@@ -1,0 +1,10 @@
+{
+  "id": "eval.m05.c06",
+  "title": "Incident Investigation, Dashboards and Release Decisions",
+  "order": 27,
+  "module": "eval.m05",
+  "checkpoint_id": "eval.m05",
+  "source_chapter": "chapters/eval.m05.c06.md",
+  "lab_path": "lab/",
+  "study_guide_path": "study-guide.md"
+}

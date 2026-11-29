@@ -1,0 +1,10 @@
+{
+  "id": "eval.m05.c05",
+  "title": "Human Feedback to Regression Dataset: Closing the Loop",
+  "order": 26,
+  "module": "eval.m05",
+  "checkpoint_id": "eval.m05",
+  "source_chapter": "chapters/eval.m05.c05.md",
+  "lab_path": "lab/",
+  "study_guide_path": "study-guide.md"
+}

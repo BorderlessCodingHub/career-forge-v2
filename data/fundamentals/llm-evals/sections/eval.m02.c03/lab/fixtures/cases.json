@@ -1,0 +1,25 @@
+{
+  "cases": [
+    {
+      "id": "dev1",
+      "input": "How to rotate API key?",
+      "split": "dev"
+    },
+    {
+      "id": "test1",
+      "input": "HOW to rotate   API key ?",
+      "split": "test"
+    },
+    {
+      "id": "test2",
+      "input": "How to change account password?",
+      "split": "test"
+    },
+    {
+      "id": "dev2",
+      "input": "Incident escalation on weekends",
+      "split": "dev"
+    }
+  ],
+  "task": "leakage"
+}

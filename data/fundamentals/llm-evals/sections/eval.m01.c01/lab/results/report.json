@@ -1,0 +1,10 @@
+{
+  "critical_failures": [
+    "o2"
+  ],
+  "judged": 3,
+  "pass_rate": 0.666667,
+  "passed": 2,
+  "release": "NO_GO",
+  "unjudged": 1
+}

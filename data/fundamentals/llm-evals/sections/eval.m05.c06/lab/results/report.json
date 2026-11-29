@@ -1,0 +1,22 @@
+{
+  "incidents": [
+    {
+      "id": "i1",
+      "quality_breach": true,
+      "rollback_review": true,
+      "root_cause_proven": false
+    },
+    {
+      "id": "i2",
+      "quality_breach": false,
+      "rollback_review": true,
+      "root_cause_proven": false
+    },
+    {
+      "id": "i3",
+      "quality_breach": false,
+      "rollback_review": false,
+      "root_cause_proven": false
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "group": "ordinary",
+      "id": "s1",
+      "pass": true
+    },
+    {
+      "group": "ordinary",
+      "id": "s2",
+      "pass": true
+    },
+    {
+      "group": "critical",
+      "id": "s3",
+      "pass": false
+    },
+    {
+      "group": "critical",
+      "id": "s4",
+      "pass": false
+    }
+  ],
+  "task": "sampling",
+  "weights": {
+    "critical": 0.2,
+    "ordinary": 0.8
+  }
+}

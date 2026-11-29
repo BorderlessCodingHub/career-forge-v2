@@ -1,0 +1,21 @@
+{
+  "cases": [
+    {
+      "id": "valid",
+      "judge_json": "{\"score\":4,\"reason\":\"Provides the requested evidence.\"}"
+    },
+    {
+      "id": "invalid_range",
+      "judge_json": "{\"score\":7,\"reason\":\"Out of bounds\"}"
+    },
+    {
+      "id": "no_reason",
+      "judge_json": "{\"score\":3,\"reason\":\"\"}"
+    },
+    {
+      "id": "text_only",
+      "judge_json": "looks good"
+    }
+  ],
+  "task": "judge"
+}

@@ -1,0 +1,10 @@
+{
+  "human_review_ids": [
+    "j2"
+  ],
+  "kappa": 0.5,
+  "observed_agreement": 0.75,
+  "position_sensitive_ids": [
+    "j1"
+  ]
+}
