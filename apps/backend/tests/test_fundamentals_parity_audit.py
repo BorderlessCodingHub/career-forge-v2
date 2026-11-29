@@ -15,12 +15,18 @@ No section uses VOLUME-CONSOLIDATED as source_chapter.
 chapter.md and study-guide.md are non-empty, and a lab is present.
 Agent Engineering ships no study-guides/; a non-empty study-guide.md is ready.
 Study-guide bytes are compared only when the volume has that file.
+
+Seam: resolve_volume_root(goal_id). Catches a volume named by
+CAREER_FORGE_VOLUME_ROOTS or found under a relative volumes/ default.
+Misses chapter prose. When the call returns None, ids must match the goal
+pattern; the 30-count and ready checks still run.
 """
 
 from __future__ import annotations
 
 import json
 import re
+import shutil
 from pathlib import Path
 
 import pytest
@@ -30,33 +36,13 @@ from career_forge.schemas.fundamentals_ingestion import (
     FundamentalsManifest,
     FundamentalsSectionMeta,
 )
-from career_forge.services.fundamentals_ingestion import assess_section
+from career_forge.services.fundamentals_ingestion import assess_section, resolve_volume_root
 
 _EXPECTED_CHAPTER_COUNT = 30
 
 _GOALS = ("rag-engineer", "llm-evals", "agent-engineer", "fine-tuning")
 
-# v1.2 unpacks. Absent on a machine that does not have the volumes: the audit
-# still requires 30 ids of the track's chapter pattern.
-_VOLUME_ROOTS: dict[str, Path] = {
-    "rag-engineer": Path(
-        "/home/pedroalano/Downloads/career-forge-rag-volume-01-pedagogical-v1.2"
-        "/career-forge-rag-volume-01-v1.2"
-    ),
-    "llm-evals": Path(
-        "/home/pedroalano/Downloads/career-forge-llm-evaluation-volume-02-complete-v1.2"
-        "/career-forge-llm-evaluation-volume-02-v1.2"
-    ),
-    "agent-engineer": Path(
-        "/home/pedroalano/Downloads/career-forge-agent-engineering-volume-03-complete-v1.2"
-        "/career-forge-agent-engineering-volume-03-v1.2"
-    ),
-    "fine-tuning": Path(
-        "/home/pedroalano/Downloads/career-forge-fine-tuning-volume-04-complete-v1.2"
-        "/career-forge-fine-tuning-volume-04-v1.2"
-    ),
-}
-
+# Absent volumes still require 30 ids of the track's chapter pattern.
 _CHAPTER_ID = {
     "rag-engineer": re.compile(r"^rag\.m\d{2}\.c\d{2}$"),
     "llm-evals": re.compile(r"^eval\.m\d{2}\.c\d{2}$"),
@@ -65,11 +51,68 @@ _CHAPTER_ID = {
 }
 
 
+def _plant_volume(root: Path, chapter_id: str) -> Path:
+    chapters = root / "chapters"
+    chapters.mkdir(parents=True)
+    (chapters / f"{chapter_id}.md").write_text("# chapter\n", encoding="utf-8")
+    (chapters / "VOLUME-CONSOLIDATED.md").write_text("audit copy\n", encoding="utf-8")
+    return root
+
+
+def test_volume_root_is_taken_from_a_colon_separated_search_path(tmp_path: Path) -> None:
+    rag = _plant_volume(tmp_path / "rag", "rag.m01.c01")
+    evals = _plant_volume(tmp_path / "evals", "eval.m02.c03")
+    search = f"{rag}:{evals}"
+
+    assert resolve_volume_root("rag-engineer", search) == rag
+    assert resolve_volume_root("llm-evals", search) == evals
+    assert resolve_volume_root("fine-tuning", search) is None
+
+
+def test_volume_root_is_discovered_under_a_parent_directory(tmp_path: Path) -> None:
+    volume = (
+        tmp_path
+        / "career-forge-rag-volume-01-pedagogical-v1.2"
+        / "career-forge-rag-volume-01-v1.2"
+    )
+    _plant_volume(volume, "rag.m06.c04")
+
+    assert resolve_volume_root("rag-engineer", str(tmp_path)) == volume
+
+
+def test_volume_root_reads_career_forge_volume_roots(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    volume = _plant_volume(tmp_path / "agents", "agent.m01.c01")
+    monkeypatch.setenv("CAREER_FORGE_VOLUME_ROOTS", str(volume))
+
+    assert resolve_volume_root("agent-engineer") == volume
+
+
+def test_set_volume_roots_do_not_fall_through_when_the_volume_is_absent(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("CAREER_FORGE_VOLUME_ROOTS", str(tmp_path / "empty"))
+
+    assert resolve_volume_root("rag-engineer") is None
+
+
+def test_relative_volumes_directory_is_used_when_the_environment_is_unset(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("CAREER_FORGE_VOLUME_ROOTS", raising=False)
+    repo = Path(__file__).resolve().parents[3]
+    assert (repo / "AGENTS.md").is_file()
+    planted = repo / "volumes"
+    assert not planted.exists()
+    volume = planted / "pkg" / "fine-tuning-v1.2"
+    try:
+        _plant_volume(volume, "ft.m03.c02")
+        assert resolve_volume_root("fine-tuning") == volume
+    finally:
+        shutil.rmtree(planted, ignore_errors=True)
+
+
 def _volume_root(goal_id: str) -> Path | None:
-    root = _VOLUME_ROOTS[goal_id]
-    if (root / "chapters").is_dir():
-        return root
-    return None
+    return resolve_volume_root(goal_id)
 
 
 def _volume_chapter_ids(root: Path) -> list[str]:

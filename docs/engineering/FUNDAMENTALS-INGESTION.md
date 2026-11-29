@@ -29,7 +29,7 @@ Chapter, lab, and study guide are files. The checkpoint is the module id (`rag.m
 |-------|--------|
 | `goal_id` | `rag-engineer`, `agent-engineer`, `llm-evals`, or `fine-tuning` |
 | `canonical_source` | `chapters` |
-| `sections` | Ordered rows: `id`, `title`, `order` (from 1), `module`, `checkpoint_id`. Empty until that goal is published |
+| `sections` | Ordered rows: `id`, `title`, `order` (from 1), `module`, `checkpoint_id`. Each published goal lists 30 sections |
 
 `data/fundamentals/{goal_id}/sections/{id}/meta.json` adds:
 
@@ -38,9 +38,9 @@ Chapter, lab, and study guide are files. The checkpoint is the module id (`rag.m
 | `source_chapter` | `chapters/{id}.md` |
 | `lab_path` | `lab/` or `lab.zip` |
 | `study_guide_path` | `study-guide.md` |
-| `study_session_count` | positive integer, optional |
+| `study_session_count` | optional positive integer. Taken from chapter frontmatter `study_session_count`, then `reading_sessions`, then `pedagogical_sessions`. Absence is allowed |
 
-`id`, `title`, `module`, and `study_session_count` are copied from the chapter frontmatter. Markdown bodies are not metadata fields.
+`id`, `title`, and `module` are copied from the chapter frontmatter. `study_session_count` uses the first of those three keys that holds a positive integer. Markdown bodies are not metadata fields.
 
 Schema: `FundamentalsManifest` and `FundamentalsSectionMeta` in `career_forge.schemas.fundamentals_ingestion`.
 
@@ -53,10 +53,10 @@ Schema: `FundamentalsManifest` and `FundamentalsSectionMeta` in `career_forge.sc
 | `chapter` | `chapter.md` is missing or blank |
 | `lab` | `lab/` contains no file, and `lab.zip` is missing or empty |
 | `study_guide` | `study-guide.md` is missing or blank |
-| `checkpoint` | `meta.json` is missing, unreadable, or `checkpoint_id` is blank |
-| `canonical_source` | `source_chapter` is not a markdown file directly under `chapters/` |
+| `checkpoint` | `checkpoint_id` is missing or invalid. Also set with `canonical_source` when `meta.json` is missing, unreadable, not an object, or fails the schema on some other field |
+| `canonical_source` | `source_chapter` is not a markdown file directly under `chapters/`. Also set with `checkpoint` in those meta.json cases |
 
-A section is ready when that call returns `ready: true`. The call validates `meta.json` as `FundamentalsSectionMeta`. A manifest is valid when `FundamentalsManifest` accepts it. An empty `sections` list is valid: no chapter of that goal is published yet.
+A section is ready when that call returns `ready: true`. The call reads `meta.json` as `FundamentalsSectionMeta` and does not raise `ValidationError` to the caller. A manifest is valid when `FundamentalsManifest` accepts it. An empty `sections` list is still valid for a goal that has not been published. `rag-engineer`, `agent-engineer`, `llm-evals`, and `fine-tuning` each list 30 sections.
 
 ## Directory layout
 
@@ -72,7 +72,7 @@ data/fundamentals/{goal_id}/
     meta.json
 ```
 
-`rag-engineer/manifest.json` is the skeleton: `canonical_source` is `chapters` and `sections` is `[]`. The locale files remain the guide the API serves.
+Each goal manifest lists its 30 sections, and `canonical_source` is `chapters`. The locale files remain the guide the API serves.
 
 ## Publishing a section
 
@@ -88,9 +88,9 @@ Locale editions stay in place until a later ticket changes what the guide endpoi
 LABS01-229. `apps/backend/tests/test_fundamentals_parity_audit.py` is the check. It passes when `rag-engineer`, `llm-evals`, `agent-engineer`, and `fine-tuning` each have:
 
 - a manifest `FundamentalsManifest` accepts, with `canonical_source` set to `chapters`
-- 30 sections, one per file in that volume's `chapters/` directory, and none of them is `VOLUME-CONSOLIDATED`
+- 30 sections in order 1–30, and none of them is `VOLUME-CONSOLIDATED`
 - `assess_section` returning `ready: true` for every section
 - a non-empty `chapter.md`, a non-empty `study-guide.md`, and a lab on disk
 - `source_chapter` set to `chapters/{id}.md`, unique across the four goals
 
-When the unpacked volume is on disk, published `chapter.md` bytes match `chapters/{id}.md`. Study-guide bytes match only when that volume ships `study-guides/{id}.md`. Agent Engineering does not ship that directory; a non-empty `study-guide.md` is the ready contract there.
+Volume roots are optional. `CAREER_FORGE_VOLUME_ROOTS` is a colon-separated list of directories (a volume root or a parent, up to two levels). When that variable is unset, the audit looks in `<repo>/volumes` and then `~/Downloads`. When a volume is on disk, the 30 section ids are exactly the files in that volume's `chapters/` directory, published `chapter.md` bytes match `chapters/{id}.md`, and study-guide bytes match only when that volume ships `study-guides/{id}.md`. When no volume is on disk, the 30 ids still have to match the goal pattern (`rag.mNN.cNN`, `eval.mNN.cNN`, `agent.mNN.cNN`, or `ft.mNN.cNN`) and every section still has to be ready. Agent Engineering does not ship `study-guides/`; a non-empty `study-guide.md` is the ready contract there.
