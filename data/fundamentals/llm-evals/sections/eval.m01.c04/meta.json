@@ -1,0 +1,10 @@
+{
+  "id": "eval.m01.c04",
+  "title": "Task Contracts, Rubrics and Acceptance Criteria",
+  "order": 4,
+  "module": "eval.m01",
+  "checkpoint_id": "eval.m01",
+  "source_chapter": "chapters/eval.m01.c04.md",
+  "lab_path": "lab/",
+  "study_guide_path": "study-guide.md"
+}

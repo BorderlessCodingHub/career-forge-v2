@@ -14,6 +14,7 @@ Last updated: **2026-07-21** (Career Forge v2 docs sync).
 ├── data/
 │   ├── catalog/          # per-track skill catalogs
 │   ├── canonical/        # git-owned canonical skill bodies (ADR-004 / CAR-94)
+│   ├── fundamentals/     # per-goal chapter sections (manifest, chapter, lab, study guide)
 │   ├── must-haves/
 │   ├── golden_cases/
 │   └── roadmap.json      # legacy single-file fallback

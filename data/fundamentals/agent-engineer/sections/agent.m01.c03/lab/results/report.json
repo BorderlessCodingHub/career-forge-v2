@@ -1,0 +1,14 @@
+{
+  "chapter_id": "agent.m01.c03",
+  "fixture_kind": "synthetic",
+  "framework_runtime": "Python standard library",
+  "llm_calls": 0,
+  "result": {
+    "execution_owner": "application_not_model",
+    "invalid": "rejected_extra_argument",
+    "read": {
+      "document_id": "ops-runbook",
+      "revision": 3
+    }
+  }
+}

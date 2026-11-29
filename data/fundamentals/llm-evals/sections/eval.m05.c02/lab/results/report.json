@@ -1,0 +1,11 @@
+{
+  "eligible_for_review": [
+    "healthy"
+  ],
+  "not_automatic_deploy": true,
+  "rejected": [
+    "unsafe",
+    "low_score",
+    "broken_tests"
+  ]
+}

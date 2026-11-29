@@ -1,0 +1,25 @@
+{
+  "decisions": [
+    {
+      "human_calibration_required": true,
+      "id": "valid",
+      "parse_valid": true
+    },
+    {
+      "human_calibration_required": true,
+      "id": "invalid_range",
+      "parse_valid": false
+    },
+    {
+      "human_calibration_required": true,
+      "id": "no_reason",
+      "parse_valid": false
+    },
+    {
+      "human_calibration_required": true,
+      "id": "text_only",
+      "parse_valid": false
+    }
+  ],
+  "llm_used": false
+}

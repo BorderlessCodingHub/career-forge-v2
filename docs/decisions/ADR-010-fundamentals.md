@@ -37,3 +37,5 @@ The text is editorial and live. A forge does not write it.
 - The skill lesson and its link from the Node leave the product.
 - Mastery checks stay on the Roadmap. This page is reading.
 - A Goal written in only one locale still appears, in that locale.
+
+Section ingest (chapter, lab, study guide, checkpoint) is [FUNDAMENTALS-INGESTION.md](../engineering/FUNDAMENTALS-INGESTION.md).

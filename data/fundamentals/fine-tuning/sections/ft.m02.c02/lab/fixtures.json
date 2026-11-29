@@ -1,0 +1,88 @@
+{
+  "chapter_id": "ft.m02.c02",
+  "cases": [
+    {
+      "name": "chat",
+      "input": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "What is P1?"
+          },
+          {
+            "role": "assistant",
+            "content": "Priority one."
+          }
+        ]
+      },
+      "expected": {
+        "roles": [
+          "user",
+          "assistant"
+        ],
+        "assistant_turns": 1,
+        "needs_model_template": true
+      },
+      "raises": false
+    },
+    {
+      "name": "multi",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "Be concise"
+          },
+          {
+            "role": "user",
+            "content": "a"
+          },
+          {
+            "role": "assistant",
+            "content": "b"
+          }
+        ]
+      },
+      "expected": {
+        "roles": [
+          "system",
+          "user",
+          "assistant"
+        ],
+        "assistant_turns": 1,
+        "needs_model_template": true
+      },
+      "raises": false
+    },
+    {
+      "name": "no answer",
+      "input": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "a"
+          }
+        ]
+      },
+      "expected": null,
+      "raises": true
+    },
+    {
+      "name": "invalid role",
+      "input": {
+        "messages": [
+          {
+            "role": "admin",
+            "content": "x"
+          },
+          {
+            "role": "assistant",
+            "content": "y"
+          }
+        ]
+      },
+      "expected": null,
+      "raises": true
+    }
+  ]
+}

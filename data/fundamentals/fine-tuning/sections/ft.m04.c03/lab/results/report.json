@@ -1,0 +1,43 @@
+{
+  "chapter_id": "ft.m04.c03",
+  "llm_inference_executed": false,
+  "gpu_training_executed": false,
+  "fixtures_synthetic": true,
+  "passed": 3,
+  "total": 3,
+  "cases": [
+    {
+      "name": "toy 4bit",
+      "passed": true,
+      "result": {
+        "codes": [
+          0,
+          7,
+          -7
+        ],
+        "max_absolute_error": 0.0,
+        "toy_uniform_quantizer_not_nf4": true
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "zero",
+      "passed": true,
+      "result": {
+        "codes": [
+          0,
+          0
+        ],
+        "max_absolute_error": 0.0,
+        "toy_uniform_quantizer_not_nf4": true
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "bad bits",
+      "passed": true,
+      "result": "ValueError",
+      "expected_failure": true
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "cases": [
+    {
+      "id": "bad_search",
+      "steps": [
+        {
+          "ok": false,
+          "stage": "retrieve"
+        },
+        {
+          "ok": true,
+          "stage": "generate"
+        }
+      ]
+    },
+    {
+      "id": "bad_tool",
+      "steps": [
+        {
+          "ok": true,
+          "stage": "retrieve"
+        },
+        {
+          "ok": false,
+          "stage": "tool"
+        }
+      ]
+    },
+    {
+      "id": "unknown",
+      "steps": [
+        {
+          "ok": true,
+          "stage": "retrieve"
+        },
+        {
+          "ok": true,
+          "stage": "assemble"
+        },
+        {
+          "ok": true,
+          "stage": "generate"
+        }
+      ]
+    }
+  ],
+  "task": "taxonomy"
+}

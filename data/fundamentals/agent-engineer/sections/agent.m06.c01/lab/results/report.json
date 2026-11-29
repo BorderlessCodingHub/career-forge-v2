@@ -1,0 +1,28 @@
+{
+  "chapter_id": "agent.m06.c01",
+  "fixture_kind": "synthetic",
+  "framework_runtime": "Python standard library",
+  "llm_calls": 0,
+  "result": {
+    "created": {
+      "http_status": "202 Accepted",
+      "response": {
+        "id": "00abdea8a076921f",
+        "status": "queued"
+      }
+    },
+    "health": {
+      "http_status": "200 OK",
+      "response": {
+        "status": "ok"
+      }
+    },
+    "read": {
+      "http_status": "200 OK",
+      "response": {
+        "id": "00abdea8a076921f",
+        "status": "queued"
+      }
+    }
+  }
+}

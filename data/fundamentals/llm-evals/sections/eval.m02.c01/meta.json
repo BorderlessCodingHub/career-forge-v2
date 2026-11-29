@@ -1,0 +1,10 @@
+{
+  "id": "eval.m02.c01",
+  "title": "Golden Datasets, Reference Answers and Human Labels",
+  "order": 6,
+  "module": "eval.m02",
+  "checkpoint_id": "eval.m02",
+  "source_chapter": "chapters/eval.m02.c01.md",
+  "lab_path": "lab/",
+  "study_guide_path": "study-guide.md"
+}

@@ -1,0 +1,8 @@
+{
+  "async_results": [
+    "done",
+    "done",
+    "timeout"
+  ],
+  "timeout_is_not_a_result_value": true
+}

@@ -1,0 +1,11 @@
+{
+  "id": "rag.m05.c05",
+  "title": "Reliability: Timeouts, Retries, Caching and Recovery",
+  "order": 25,
+  "module": "rag.m05",
+  "checkpoint_id": "rag.m05",
+  "source_chapter": "chapters/rag.m05.c05.md",
+  "lab_path": "lab.zip",
+  "study_guide_path": "study-guide.md",
+  "study_session_count": 3
+}

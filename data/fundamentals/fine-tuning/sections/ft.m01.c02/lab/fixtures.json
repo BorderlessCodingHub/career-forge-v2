@@ -1,0 +1,57 @@
+{
+  "chapter_id": "ft.m01.c02",
+  "cases": [
+    {
+      "name": "suitable",
+      "input": {
+        "id": "synthetic/tiny",
+        "revision": "sha123",
+        "license": "apache-2.0",
+        "context_length": 2048,
+        "chat_template": "dummy",
+        "gated": false
+      },
+      "expected": {
+        "eligible_for_review": true,
+        "blockers": [],
+        "id": "synthetic/tiny",
+        "revision": "sha123"
+      },
+      "raises": false
+    },
+    {
+      "name": "missing license",
+      "input": {
+        "id": "mock/gated",
+        "revision": "v1",
+        "license": "unknown",
+        "context_length": 1024,
+        "chat_template": "v1",
+        "gated": true
+      },
+      "expected": {
+        "eligible_for_review": false,
+        "blockers": [
+          "license_unverified",
+          "gated_access_not_approved"
+        ],
+        "id": "mock/gated",
+        "revision": "v1"
+      },
+      "raises": false
+    },
+    {
+      "name": "invalid length",
+      "input": {
+        "id": "a",
+        "revision": "b",
+        "license": "apache",
+        "context_length": 0,
+        "chat_template": "ok",
+        "gated": false
+      },
+      "expected": null,
+      "raises": true
+    }
+  ]
+}

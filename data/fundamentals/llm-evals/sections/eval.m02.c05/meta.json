@@ -1,0 +1,10 @@
+{
+  "id": "eval.m02.c05",
+  "title": "Dataset Versioning, Provenance and Review Workflow",
+  "order": 10,
+  "module": "eval.m02",
+  "checkpoint_id": "eval.m02",
+  "source_chapter": "chapters/eval.m02.c05.md",
+  "lab_path": "lab/",
+  "study_guide_path": "study-guide.md"
+}

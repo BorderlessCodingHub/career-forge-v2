@@ -1,0 +1,59 @@
+{
+  "chapter_id": "ft.m06.c04",
+  "cases": [
+    {
+      "name": "review",
+      "input": {
+        "candidate": "v2",
+        "champion": "v1",
+        "checks": {
+          "model_hash": "a",
+          "dataset_hash": "b",
+          "base_revision": "c",
+          "license_approved": true,
+          "holdout_pass": true,
+          "critical_failures": 0
+        }
+      },
+      "expected": {
+        "result": "STAGE_FOR_REVIEW",
+        "active_version": "v1",
+        "candidate_version": "v2",
+        "promotion_performed": false
+      },
+      "raises": false
+    },
+    {
+      "name": "block",
+      "input": {
+        "candidate": "v2",
+        "champion": "v1",
+        "checks": {
+          "model_hash": "a",
+          "dataset_hash": "b",
+          "base_revision": "c",
+          "license_approved": true,
+          "holdout_pass": true,
+          "critical_failures": 1
+        }
+      },
+      "expected": {
+        "result": "NO_GO",
+        "active_version": "v1",
+        "candidate_version": "v2",
+        "promotion_performed": false
+      },
+      "raises": false
+    },
+    {
+      "name": "missing",
+      "input": {
+        "candidate": "v2",
+        "champion": "v1",
+        "checks": {}
+      },
+      "expected": null,
+      "raises": true
+    }
+  ]
+}

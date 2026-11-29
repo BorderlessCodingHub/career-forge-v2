@@ -1,0 +1,43 @@
+{
+  "chapter_id": "ft.m03.c02",
+  "llm_inference_executed": false,
+  "gpu_training_executed": false,
+  "fixtures_synthetic": true,
+  "passed": 3,
+  "total": 3,
+  "cases": [
+    {
+      "name": "assistant",
+      "passed": true,
+      "result": {
+        "labels": [
+          -100,
+          -100,
+          2,
+          -100
+        ],
+        "trained_tokens": 1
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "full",
+      "passed": true,
+      "result": {
+        "labels": [
+          0,
+          1,
+          -100
+        ],
+        "trained_tokens": 2
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "no completion",
+      "passed": true,
+      "result": "ValueError",
+      "expected_failure": true
+    }
+  ]
+}

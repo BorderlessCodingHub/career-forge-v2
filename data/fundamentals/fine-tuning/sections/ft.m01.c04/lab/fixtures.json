@@ -1,0 +1,52 @@
+{
+  "chapter_id": "ft.m01.c04",
+  "cases": [
+    {
+      "name": "freshness",
+      "input": {
+        "freshness": "frequent",
+        "behavior_consistency": "high",
+        "authoritative_api": false
+      },
+      "expected": {
+        "recommended_first_experiment": "retrieval",
+        "training_required_initially": false
+      },
+      "raises": false
+    },
+    {
+      "name": "API",
+      "input": {
+        "freshness": "frequent",
+        "behavior_consistency": "high",
+        "authoritative_api": true
+      },
+      "expected": {
+        "recommended_first_experiment": "tool",
+        "training_required_initially": false
+      },
+      "raises": false
+    },
+    {
+      "name": "behavior",
+      "input": {
+        "freshness": "stable",
+        "behavior_consistency": "high",
+        "authoritative_api": false
+      },
+      "expected": {
+        "recommended_first_experiment": "fine_tuning",
+        "training_required_initially": false
+      },
+      "raises": false
+    },
+    {
+      "name": "missing",
+      "input": {
+        "freshness": "stable"
+      },
+      "expected": null,
+      "raises": true
+    }
+  ]
+}

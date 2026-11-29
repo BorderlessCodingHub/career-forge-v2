@@ -1,0 +1,70 @@
+{
+  "chapter_id": "ft.m02.c04",
+  "cases": [
+    {
+      "name": "clean",
+      "input": {
+        "splits": {
+          "train": [
+            "a",
+            "b"
+          ],
+          "validation": [
+            "c"
+          ],
+          "test": [
+            "d"
+          ]
+        }
+      },
+      "expected": {
+        "no_exact_id_leakage": true,
+        "overlapping_pairs": [],
+        "holdout_size": 1
+      },
+      "raises": false
+    },
+    {
+      "name": "leakage",
+      "input": {
+        "splits": {
+          "train": [
+            "a",
+            "b"
+          ],
+          "validation": [
+            "b"
+          ],
+          "test": [
+            "b"
+          ]
+        }
+      },
+      "expected": {
+        "no_exact_id_leakage": false,
+        "overlapping_pairs": [
+          "test_train",
+          "test_validation",
+          "train_validation"
+        ],
+        "holdout_size": 1
+      },
+      "raises": false
+    },
+    {
+      "name": "invalid split",
+      "input": {
+        "splits": {
+          "train": [
+            "a"
+          ],
+          "test": [
+            "b"
+          ]
+        }
+      },
+      "expected": null,
+      "raises": true
+    }
+  ]
+}

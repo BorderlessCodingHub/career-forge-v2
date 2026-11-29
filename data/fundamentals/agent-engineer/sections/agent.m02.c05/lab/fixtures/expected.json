@@ -1,0 +1,8 @@
+{
+  "concurrency": "asyncio_gather_with_bounds",
+  "merged": {
+    "a": 1,
+    "b": 2
+  },
+  "unhandled_conflict": false
+}

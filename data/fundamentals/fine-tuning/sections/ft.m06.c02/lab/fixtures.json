@@ -1,0 +1,59 @@
+{
+  "chapter_id": "ft.m06.c02",
+  "cases": [
+    {
+      "name": "fast",
+      "input": {
+        "latencies_ms": [
+          80,
+          120,
+          100,
+          90,
+          110
+        ],
+        "p95_limit_ms": 150,
+        "cost_limit_units": 5,
+        "cost_units": 3
+      },
+      "expected": {
+        "p95_ms": 120,
+        "latency_pass": true,
+        "cost_pass": true,
+        "latency_sample_count": 5,
+        "real_service_not_measured": true
+      },
+      "raises": false
+    },
+    {
+      "name": "slow",
+      "input": {
+        "latencies_ms": [
+          100,
+          200
+        ],
+        "p95_limit_ms": 150,
+        "cost_limit_units": 5,
+        "cost_units": 7
+      },
+      "expected": {
+        "p95_ms": 200,
+        "latency_pass": false,
+        "cost_pass": false,
+        "latency_sample_count": 2,
+        "real_service_not_measured": true
+      },
+      "raises": false
+    },
+    {
+      "name": "empty",
+      "input": {
+        "latencies_ms": [],
+        "p95_limit_ms": 100,
+        "cost_limit_units": 1,
+        "cost_units": 0
+      },
+      "expected": null,
+      "raises": true
+    }
+  ]
+}

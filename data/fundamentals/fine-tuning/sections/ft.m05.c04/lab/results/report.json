@@ -1,0 +1,36 @@
+{
+  "chapter_id": "ft.m05.c04",
+  "llm_inference_executed": false,
+  "gpu_training_executed": false,
+  "fixtures_synthetic": true,
+  "passed": 3,
+  "total": 3,
+  "cases": [
+    {
+      "name": "positive clipped",
+      "passed": true,
+      "result": {
+        "clipped_surrogate": 2.4,
+        "ratio_was_clipped": true,
+        "full_rlhf_not_executed": true
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "negative",
+      "passed": true,
+      "result": {
+        "clipped_surrogate": -1.6,
+        "ratio_was_clipped": true,
+        "full_rlhf_not_executed": true
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "zero ratio",
+      "passed": true,
+      "result": "ValueError",
+      "expected_failure": true
+    }
+  ]
+}

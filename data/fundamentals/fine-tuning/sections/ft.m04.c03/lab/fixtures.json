@@ -1,0 +1,55 @@
+{
+  "chapter_id": "ft.m04.c03",
+  "cases": [
+    {
+      "name": "toy 4bit",
+      "input": {
+        "weights": [
+          0,
+          1,
+          -1
+        ],
+        "bits": 4
+      },
+      "expected": {
+        "codes": [
+          0,
+          7,
+          -7
+        ],
+        "max_absolute_error": 0.0,
+        "toy_uniform_quantizer_not_nf4": true
+      },
+      "raises": false
+    },
+    {
+      "name": "zero",
+      "input": {
+        "weights": [
+          0,
+          0
+        ]
+      },
+      "expected": {
+        "codes": [
+          0,
+          0
+        ],
+        "max_absolute_error": 0.0,
+        "toy_uniform_quantizer_not_nf4": true
+      },
+      "raises": false
+    },
+    {
+      "name": "bad bits",
+      "input": {
+        "weights": [
+          1
+        ],
+        "bits": 3
+      },
+      "expected": null,
+      "raises": true
+    }
+  ]
+}

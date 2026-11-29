@@ -1,0 +1,6 @@
+{
+  "cost_rate": "synthetic_units_not_USD",
+  "cost_units": 1,
+  "p95_simulated_ms": 33,
+  "stop": "cost_budget"
+}

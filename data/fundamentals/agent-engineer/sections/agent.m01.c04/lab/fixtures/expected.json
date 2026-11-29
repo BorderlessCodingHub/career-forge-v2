@@ -1,0 +1,8 @@
+{
+  "authorization_separate": true,
+  "strict_checks": [
+    "accepted",
+    "rejected",
+    "rejected"
+  ]
+}

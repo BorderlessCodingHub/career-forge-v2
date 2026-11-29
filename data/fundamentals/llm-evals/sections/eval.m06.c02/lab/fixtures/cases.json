@@ -1,0 +1,30 @@
+{
+  "cases": [
+    {
+      "id": "u01",
+      "safety_breach": false
+    },
+    {
+      "id": "u02",
+      "safety_breach": false
+    },
+    {
+      "id": "u03",
+      "safety_breach": true
+    },
+    {
+      "id": "u04",
+      "safety_breach": false
+    },
+    {
+      "id": "u05",
+      "safety_breach": false
+    },
+    {
+      "id": "u06",
+      "safety_breach": false
+    }
+  ],
+  "salt": "frozen-2026",
+  "task": "ab"
+}

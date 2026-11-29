@@ -1,0 +1,5 @@
+{
+  "framework_used": "stdlib_only",
+  "graph_routing": "requires framework-specific optional test",
+  "plain_python": "completed"
+}

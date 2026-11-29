@@ -1,0 +1,11 @@
+{
+  "id": "agent.m02.c01",
+  "title": "Python Async Foundations: Concurrency, Timeouts and Cancellation",
+  "order": 6,
+  "module": "agent.m02",
+  "checkpoint_id": "agent.m02",
+  "source_chapter": "chapters/agent.m02.c01.md",
+  "lab_path": "lab/",
+  "study_guide_path": "study-guide.md",
+  "study_session_count": 3
+}

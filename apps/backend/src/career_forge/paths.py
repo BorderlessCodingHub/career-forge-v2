@@ -84,7 +84,7 @@ def canonical_content_dir() -> Path:
 
 
 def fundamentals_content_dir() -> Path:
-    """Resolve git-owned Fundamentals editions (`data/fundamentals/{goal}/{locale}.md`)."""
+    """Resolve git-owned Fundamentals (`data/fundamentals/{goal}/`)."""
     env_path = os.environ.get("FUNDAMENTALS_CONTENT_DIR")
     if env_path:
         return Path(env_path)

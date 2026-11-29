@@ -1,0 +1,33 @@
+{
+  "cases": [
+    {
+      "end_ms": 500,
+      "id": "root",
+      "parent_id": null,
+      "start_ms": 0,
+      "trace_id": "t1"
+    },
+    {
+      "end_ms": 150,
+      "id": "retrieval",
+      "parent_id": "root",
+      "start_ms": 40,
+      "trace_id": "t1"
+    },
+    {
+      "end_ms": 480,
+      "id": "generation",
+      "parent_id": "root",
+      "start_ms": 180,
+      "trace_id": "t1"
+    },
+    {
+      "end_ms": 220,
+      "id": "bad_child",
+      "parent_id": "root",
+      "start_ms": 100,
+      "trace_id": "t2"
+    }
+  ],
+  "task": "trace"
+}

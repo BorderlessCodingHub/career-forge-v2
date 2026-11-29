@@ -1,0 +1,13 @@
+{
+  "invalid_spans": [
+    {
+      "id": "bad_child",
+      "problem": "context_or_time_mismatch"
+    }
+  ],
+  "span_count": 4,
+  "traces": [
+    "t1",
+    "t2"
+  ]
+}

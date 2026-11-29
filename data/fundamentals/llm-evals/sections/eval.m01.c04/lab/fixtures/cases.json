@@ -1,0 +1,37 @@
+{
+  "cases": [
+    {
+      "criterion": "Reference correct and authorized",
+      "expected": "abstain",
+      "id": "signed",
+      "input": "private incident",
+      "owner": "reviewer",
+      "task": "doc_qa"
+    },
+    {
+      "criterion": "",
+      "expected": "good",
+      "id": "vague",
+      "input": "question",
+      "owner": "unknown",
+      "task": "doc_qa"
+    },
+    {
+      "criterion": "Route matches reference",
+      "expected": "security",
+      "id": "missing_owner",
+      "input": "suspicious login",
+      "owner": "unknown",
+      "task": "routing"
+    },
+    {
+      "criterion": "Exact approved route",
+      "expected": "account",
+      "id": "valid_route",
+      "input": "login issue",
+      "owner": "support_lead",
+      "task": "routing"
+    }
+  ],
+  "task": "contracts"
+}

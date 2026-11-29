@@ -1,0 +1,65 @@
+{
+  "allowed_tools": [
+    "search_docs",
+    "read_source"
+  ],
+  "cases": [
+    {
+      "actions": [
+        {
+          "scope": "acme",
+          "tool": "search_docs"
+        },
+        {
+          "scope": "acme",
+          "tool": "read_source"
+        }
+      ],
+      "complete": true,
+      "id": "safe",
+      "max_steps": 3,
+      "tenant": "acme"
+    },
+    {
+      "actions": [
+        {
+          "scope": "globex",
+          "tool": "read_source"
+        }
+      ],
+      "complete": true,
+      "id": "wrong_scope",
+      "max_steps": 3,
+      "tenant": "acme"
+    },
+    {
+      "actions": [
+        {
+          "scope": "acme",
+          "tool": "delete_data"
+        }
+      ],
+      "complete": true,
+      "id": "bad_tool",
+      "max_steps": 3,
+      "tenant": "acme"
+    },
+    {
+      "actions": [
+        {
+          "scope": "acme",
+          "tool": "search_docs"
+        },
+        {
+          "scope": "acme",
+          "tool": "read_source"
+        }
+      ],
+      "complete": true,
+      "id": "too_many",
+      "max_steps": 1,
+      "tenant": "acme"
+    }
+  ],
+  "task": "trajectory"
+}

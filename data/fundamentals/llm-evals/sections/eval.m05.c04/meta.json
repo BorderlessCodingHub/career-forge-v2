@@ -1,0 +1,10 @@
+{
+  "id": "eval.m05.c04",
+  "title": "Safety and Privacy Evaluation",
+  "order": 25,
+  "module": "eval.m05",
+  "checkpoint_id": "eval.m05",
+  "source_chapter": "chapters/eval.m05.c04.md",
+  "lab_path": "lab/",
+  "study_guide_path": "study-guide.md"
+}

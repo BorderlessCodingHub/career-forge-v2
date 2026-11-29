@@ -1,0 +1,57 @@
+{
+  "chapter_id": "ft.m06.c05",
+  "cases": [
+    {
+      "name": "rankings",
+      "input": {
+        "relevance": [
+          "d1",
+          "d2"
+        ],
+        "rankings": {
+          "base": [
+            "d3",
+            "d1",
+            "d2"
+          ],
+          "adapted": [
+            "d2",
+            "d1",
+            "d3"
+          ]
+        },
+        "k": 2
+      },
+      "expected": {
+        "metrics": {
+          "base": {
+            "recall_at_k": 0.5,
+            "reciprocal_rank": 0.5
+          },
+          "adapted": {
+            "recall_at_k": 1.0,
+            "reciprocal_rank": 1.0
+          }
+        },
+        "must_reindex_after_embedding_change": true
+      },
+      "raises": false
+    },
+    {
+      "name": "invalid k",
+      "input": {
+        "relevance": [
+          "d1"
+        ],
+        "rankings": {
+          "base": [
+            "d1"
+          ]
+        },
+        "k": 0
+      },
+      "expected": null,
+      "raises": true
+    }
+  ]
+}

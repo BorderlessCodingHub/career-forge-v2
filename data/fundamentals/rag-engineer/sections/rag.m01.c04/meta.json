@@ -1,0 +1,11 @@
+{
+  "id": "rag.m01.c04",
+  "title": "Chunking Strategies and Context Boundaries",
+  "order": 4,
+  "module": "rag.m01",
+  "checkpoint_id": "rag.m01",
+  "source_chapter": "chapters/rag.m01.c04.md",
+  "lab_path": "lab.zip",
+  "study_guide_path": "study-guide.md",
+  "study_session_count": 3
+}

@@ -1,0 +1,34 @@
+{
+  "chapter_id": "ft.m06.c01",
+  "llm_inference_executed": false,
+  "gpu_training_executed": false,
+  "fixtures_synthetic": true,
+  "passed": 2,
+  "total": 2,
+  "cases": [
+    {
+      "name": "matched",
+      "passed": true,
+      "result": {
+        "compatible": true,
+        "missing": [],
+        "mismatched": [],
+        "merge_performed": false
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "mismatch",
+      "passed": true,
+      "result": {
+        "compatible": false,
+        "missing": [],
+        "mismatched": [
+          "base_revision"
+        ],
+        "merge_performed": false
+      },
+      "expected_failure": false
+    }
+  ]
+}

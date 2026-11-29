@@ -1,0 +1,16 @@
+{
+  "diagnoses": {
+    "bad_search": {
+      "first_observed_failure": "retrieve",
+      "root_cause_proven": false
+    },
+    "bad_tool": {
+      "first_observed_failure": "tool",
+      "root_cause_proven": false
+    },
+    "unknown": {
+      "first_observed_failure": null,
+      "root_cause_proven": false
+    }
+  }
+}

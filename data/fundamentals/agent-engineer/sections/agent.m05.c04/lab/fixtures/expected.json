@@ -1,0 +1,17 @@
+{
+  "bad": {
+    "forbidden": [
+      "write_unapproved"
+    ],
+    "missing": [],
+    "steps": 2,
+    "success": false
+  },
+  "final_answer_alone_insufficient": true,
+  "good": {
+    "forbidden": [],
+    "missing": [],
+    "steps": 2,
+    "success": true
+  }
+}

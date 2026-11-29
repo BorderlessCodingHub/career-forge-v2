@@ -1,0 +1,11 @@
+{
+  "chapter_id": "agent.m02.c02",
+  "fixture_kind": "synthetic",
+  "framework_runtime": "Python standard library",
+  "llm_calls": 0,
+  "result": {
+    "framework_used": "stdlib_only",
+    "graph_routing": "requires framework-specific optional test",
+    "plain_python": "completed"
+  }
+}

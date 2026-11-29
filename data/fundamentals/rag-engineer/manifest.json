@@ -1,0 +1,216 @@
+{
+  "goal_id": "rag-engineer",
+  "canonical_source": "chapters",
+  "sections": [
+    {
+      "id": "rag.m01.c01",
+      "title": "What RAG Solves—and What It Does Not",
+      "order": 1,
+      "module": "rag.m01",
+      "checkpoint_id": "rag.m01"
+    },
+    {
+      "id": "rag.m01.c02",
+      "title": "The Two Pipelines: Indexing and Answering",
+      "order": 2,
+      "module": "rag.m01",
+      "checkpoint_id": "rag.m01"
+    },
+    {
+      "id": "rag.m01.c03",
+      "title": "Document Ingestion, Parsing and Provenance",
+      "order": 3,
+      "module": "rag.m01",
+      "checkpoint_id": "rag.m01"
+    },
+    {
+      "id": "rag.m01.c04",
+      "title": "Chunking Strategies and Context Boundaries",
+      "order": 4,
+      "module": "rag.m01",
+      "checkpoint_id": "rag.m01"
+    },
+    {
+      "id": "rag.m01.c05",
+      "title": "Embeddings, Similarity and Representation",
+      "order": 5,
+      "module": "rag.m01",
+      "checkpoint_id": "rag.m01"
+    },
+    {
+      "id": "rag.m02.c01",
+      "title": "Vector Indexes, Metadata and Persistence",
+      "order": 6,
+      "module": "rag.m02",
+      "checkpoint_id": "rag.m02"
+    },
+    {
+      "id": "rag.m02.c02",
+      "title": "Semantic Search and Score Interpretation",
+      "order": 7,
+      "module": "rag.m02",
+      "checkpoint_id": "rag.m02"
+    },
+    {
+      "id": "rag.m02.c03",
+      "title": "Metadata Filtering and Retrieval Scope",
+      "order": 8,
+      "module": "rag.m02",
+      "checkpoint_id": "rag.m02"
+    },
+    {
+      "id": "rag.m02.c04",
+      "title": "Lexical Retrieval and BM25",
+      "order": 9,
+      "module": "rag.m02",
+      "checkpoint_id": "rag.m02"
+    },
+    {
+      "id": "rag.m02.c05",
+      "title": "A Minimal End-to-End RAG Baseline",
+      "order": 10,
+      "module": "rag.m02",
+      "checkpoint_id": "rag.m02"
+    },
+    {
+      "id": "rag.m03.c01",
+      "title": "RAG Failure Modes and Error Boundaries",
+      "order": 11,
+      "module": "rag.m03",
+      "checkpoint_id": "rag.m03"
+    },
+    {
+      "id": "rag.m03.c02",
+      "title": "Building Evaluation Questions and Relevance Judgments",
+      "order": 12,
+      "module": "rag.m03",
+      "checkpoint_id": "rag.m03"
+    },
+    {
+      "id": "rag.m03.c03",
+      "title": "Retrieval Metrics That Answer Different Questions",
+      "order": 13,
+      "module": "rag.m03",
+      "checkpoint_id": "rag.m03"
+    },
+    {
+      "id": "rag.m03.c04",
+      "title": "Grounding, Citation Quality and Abstention",
+      "order": 14,
+      "module": "rag.m03",
+      "checkpoint_id": "rag.m03"
+    },
+    {
+      "id": "rag.m03.c05",
+      "title": "Root-Cause Analysis and Reproducible RAG Experiments",
+      "order": 15,
+      "module": "rag.m03",
+      "checkpoint_id": "rag.m03"
+    },
+    {
+      "id": "rag.m04.c01",
+      "title": "Hybrid Search and Reciprocal Rank Fusion",
+      "order": 16,
+      "module": "rag.m04",
+      "checkpoint_id": "rag.m04"
+    },
+    {
+      "id": "rag.m04.c02",
+      "title": "Reranking and Cross-Encoder Trade-offs",
+      "order": 17,
+      "module": "rag.m04",
+      "checkpoint_id": "rag.m04"
+    },
+    {
+      "id": "rag.m04.c03",
+      "title": "Contextual Retrieval and Context Enrichment",
+      "order": 18,
+      "module": "rag.m04",
+      "checkpoint_id": "rag.m04"
+    },
+    {
+      "id": "rag.m04.c04",
+      "title": "Query Rewriting, Decomposition and Routing",
+      "order": 19,
+      "module": "rag.m04",
+      "checkpoint_id": "rag.m04"
+    },
+    {
+      "id": "rag.m04.c05",
+      "title": "Freshness, Upserts and Index Lifecycle",
+      "order": 20,
+      "module": "rag.m04",
+      "checkpoint_id": "rag.m04"
+    },
+    {
+      "id": "rag.m05.c01",
+      "title": "RAG Service Architecture and Deployment Boundaries",
+      "order": 21,
+      "module": "rag.m05",
+      "checkpoint_id": "rag.m05"
+    },
+    {
+      "id": "rag.m05.c02",
+      "title": "Tracing, Latency, Token Usage and Cost",
+      "order": 22,
+      "module": "rag.m05",
+      "checkpoint_id": "rag.m05"
+    },
+    {
+      "id": "rag.m05.c03",
+      "title": "Prompt Injection and Untrusted Retrieved Content",
+      "order": 23,
+      "module": "rag.m05",
+      "checkpoint_id": "rag.m05"
+    },
+    {
+      "id": "rag.m05.c04",
+      "title": "Authorization-Aware Retrieval and Tenant Isolation",
+      "order": 24,
+      "module": "rag.m05",
+      "checkpoint_id": "rag.m05"
+    },
+    {
+      "id": "rag.m05.c05",
+      "title": "Reliability: Timeouts, Retries, Caching and Recovery",
+      "order": 25,
+      "module": "rag.m05",
+      "checkpoint_id": "rag.m05"
+    },
+    {
+      "id": "rag.m05.c06",
+      "title": "Capacity, Cost Controls and Release Readiness",
+      "order": 26,
+      "module": "rag.m05",
+      "checkpoint_id": "rag.m05"
+    },
+    {
+      "id": "rag.m06.c01",
+      "title": "Parent–Child Retrieval and Late Chunking",
+      "order": 27,
+      "module": "rag.m06",
+      "checkpoint_id": "rag.m06"
+    },
+    {
+      "id": "rag.m06.c02",
+      "title": "GraphRAG and Multi-Hop Retrieval",
+      "order": 28,
+      "module": "rag.m06",
+      "checkpoint_id": "rag.m06"
+    },
+    {
+      "id": "rag.m06.c03",
+      "title": "Agentic Retrieval and Self-Correction Loops",
+      "order": 29,
+      "module": "rag.m06",
+      "checkpoint_id": "rag.m06"
+    },
+    {
+      "id": "rag.m06.c04",
+      "title": "Multimodal RAG for Tables, Figures and Images",
+      "order": 30,
+      "module": "rag.m06",
+      "checkpoint_id": "rag.m06"
+    }
+  ]
+}
