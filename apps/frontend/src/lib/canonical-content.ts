@@ -3,7 +3,8 @@ export type CanonicalQuizOption = { key: string; text: string };
 export type CanonicalBlock =
   | { type: "heading"; level: 1 | 2 | 3; text: string }
   | { type: "paragraph"; text: string }
-  | { type: "list"; items: string[] }
+  | { type: "list"; ordered?: boolean; items: string[] }
+  | { type: "table"; headers: string[]; rows: string[][] }
   | { type: "code"; text: string }
   | { type: "figure"; alt: string; src: string }
   | { type: "callout"; label: string; text: string }
@@ -107,12 +108,19 @@ export function parseCanonicalMarkdown(markdown: string): CanonicalBlock[] {
     }
 
     let listItems: string[] = [];
+    let listOrdered = false;
     let quoteLines: string[] = [];
+    let tableRows: string[][] = [];
 
     const flushList = () => {
       if (listItems.length > 0) {
-        blocks.push({ type: "list", items: listItems });
+        blocks.push({
+          type: "list",
+          ...(listOrdered ? { ordered: true } : {}),
+          items: listItems,
+        });
         listItems = [];
+        listOrdered = false;
       }
     };
 
@@ -124,21 +132,60 @@ export function parseCanonicalMarkdown(markdown: string): CanonicalBlock[] {
       }
     };
 
+    const flushTable = () => {
+      if (tableRows.length === 0) {
+        return;
+      }
+      const [headers, ...body] = tableRows;
+      const rows = body.filter((row) => !row.every((cell) => /^:?-{3,}:?$/.test(cell)));
+      if (headers.length > 0) {
+        blocks.push({ type: "table", headers, rows });
+      }
+      tableRows = [];
+    };
+
+    const startList = (ordered: boolean, item: string) => {
+      if (listItems.length > 0 && listOrdered !== ordered) {
+        flushList();
+      }
+      listOrdered = ordered;
+      listItems.push(item);
+    };
+
     for (const rawLine of chunk.split("\n")) {
       const line = rawLine.trimEnd();
       const trimmed = line.trim();
       if (!trimmed) {
         flushList();
         flushQuote();
+        flushTable();
+        continue;
+      }
+      if (trimmed === "---" || trimmed === "***" || trimmed === "___") {
+        flushList();
+        flushQuote();
+        flushTable();
         continue;
       }
       const quote = trimmed.match(/^>\s?(.*)$/);
       if (quote) {
         flushList();
+        flushTable();
         quoteLines.push(quote[1]);
         continue;
       }
       flushQuote();
+      if (trimmed.startsWith("|") && trimmed.endsWith("|")) {
+        flushList();
+        tableRows.push(
+          trimmed
+            .slice(1, -1)
+            .split("|")
+            .map((cell) => cell.trim()),
+        );
+        continue;
+      }
+      flushTable();
       const heading = trimmed.match(/^(#{1,3})\s+(.+)$/);
       if (heading) {
         flushList();
@@ -156,9 +203,14 @@ export function parseCanonicalMarkdown(markdown: string): CanonicalBlock[] {
         }
         continue;
       }
+      const ordered = trimmed.match(/^\d+\.\s+(.+)$/);
+      if (ordered) {
+        startList(true, ordered[1]);
+        continue;
+      }
       const bullet = trimmed.match(/^[-*]\s+(.+)$/);
       if (bullet) {
-        listItems.push(bullet[1]);
+        startList(false, bullet[1]);
         continue;
       }
       flushList();
@@ -166,6 +218,7 @@ export function parseCanonicalMarkdown(markdown: string): CanonicalBlock[] {
     }
     flushList();
     flushQuote();
+    flushTable();
   });
 
   return blocks;

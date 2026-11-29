@@ -196,9 +196,15 @@ describe("Fundamentals guide", () => {
               "",
               "> **Engineering question:** When does retrieval help?",
               "",
+              "It simply has **not been given** the *Orion* runbook.",
+              "",
               "## Learning objectives",
               "",
-              "- Explain the distinction between parameters and sources.",
+              "1. Explain the distinction between parameters and sources.",
+              "",
+              "| Session | Sections |",
+              "|---|---|",
+              "| 1 | Why this problem exists |",
               "",
               "```python",
               "print('rag')",
@@ -222,6 +228,13 @@ describe("Fundamentals guide", () => {
     expect(guide.textContent).toContain("When does retrieval help?");
     expect(guide.textContent).toContain("Explain the distinction between parameters and sources.");
     expect(guide.textContent).toContain("print('rag')");
+    expect(guide.textContent).not.toContain("**not been given**");
+    expect(guide.querySelector("strong")?.textContent).toBe("not been given");
+    expect(guide.querySelector("em")?.textContent).toBe("Orion");
+    expect(guide.querySelector("ol")?.textContent).toContain(
+      "Explain the distinction between parameters and sources.",
+    );
+    expect(guide.querySelector("table")?.textContent).toContain("Why this problem exists");
     expect(guide.querySelector("#rag\\.m01\\.c01") || guide.querySelector('[id="rag.m01.c01"]')).toBeTruthy();
     expect(guide.querySelectorAll('[data-testid="fundamentals-chapter"]')).toHaveLength(2);
 

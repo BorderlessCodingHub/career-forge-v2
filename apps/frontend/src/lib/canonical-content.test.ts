@@ -43,6 +43,33 @@ describe("canonical content", () => {
     ]);
   });
 
+  it("parses ordered lists and pipe tables", () => {
+    const blocks = parseCanonicalMarkdown(
+      [
+        "1. Explain the distinction.",
+        "2. Trace the pipelines.",
+        "",
+        "| Session | Sections |",
+        "|---|---|",
+        "| 1 | Why this problem exists |",
+        "",
+      ].join("\n"),
+    );
+
+    expect(blocks).toEqual([
+      {
+        type: "list",
+        ordered: true,
+        items: ["Explain the distinction.", "Trace the pipelines."],
+      },
+      {
+        type: "table",
+        headers: ["Session", "Sections"],
+        rows: [["1", "Why this problem exists"]],
+      },
+    ]);
+  });
+
   it("parses a same-origin image as a figure", () => {
     const blocks = parseCanonicalMarkdown(
       "See the map.\n\n![Tube map of near](/learn/rag-embeddings-tube.svg)\n",

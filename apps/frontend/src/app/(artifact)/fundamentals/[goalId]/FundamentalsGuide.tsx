@@ -13,6 +13,7 @@ import {
 import { fundamentalsPath } from "@/lib/fundamentals";
 import { parseFundamentalsMarkdown } from "@/lib/fundamentals-markdown";
 import { trackMessageKey } from "@/lib/goal-copy";
+import { renderInlineMarkdown } from "@/lib/inline-markdown";
 import type { Locale } from "@/lib/locale";
 import type {
   FundamentalsCatalog,
@@ -44,17 +45,52 @@ function renderCanonicalBlock(block: CanonicalBlock, key: string): ReactNode {
             : "text-xl font-semibold leading-snug text-text-primary"
         }
       >
-        {block.text}
+        {renderInlineMarkdown(block.text)}
       </Tag>
     );
   }
   if (block.type === "list") {
+    const ListTag = block.ordered ? "ol" : "ul";
     return (
-      <ul key={key} className="list-disc space-y-1 pl-5">
+      <ListTag
+        key={key}
+        className={`${block.ordered ? "list-decimal" : "list-disc"} space-y-1 pl-5`}
+      >
         {block.items.map((item, index) => (
-          <li key={`${key}-${index}`}>{item}</li>
+          <li key={`${key}-${index}`}>{renderInlineMarkdown(item)}</li>
         ))}
-      </ul>
+      </ListTag>
+    );
+  }
+  if (block.type === "table") {
+    return (
+      <div key={key} className="overflow-x-auto">
+        <table className="w-full border-collapse text-left text-sm">
+          <thead>
+            <tr className="border-b border-border">
+              {block.headers.map((header, index) => (
+                <th
+                  key={`${key}-h-${index}`}
+                  className="px-2 py-1.5 font-semibold text-text-primary"
+                >
+                  {renderInlineMarkdown(header)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {block.rows.map((row, rowIndex) => (
+              <tr key={`${key}-r-${rowIndex}`} className="border-b border-border/60">
+                {row.map((cell, cellIndex) => (
+                  <td key={`${key}-c-${rowIndex}-${cellIndex}`} className="px-2 py-1.5 align-top">
+                    {renderInlineMarkdown(cell)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     );
   }
   if (block.type === "code") {
@@ -74,9 +110,11 @@ function renderCanonicalBlock(block: CanonicalBlock, key: string): ReactNode {
         className="border-l-2 border-border pl-4 text-text-secondary"
       >
         {block.label ? (
-          <p className="font-semibold text-text-primary">{block.label}</p>
+          <p className="font-semibold text-text-primary">
+            {renderInlineMarkdown(block.label)}
+          </p>
         ) : null}
-        <p>{block.text}</p>
+        <p>{renderInlineMarkdown(block.text)}</p>
       </blockquote>
     );
   }
@@ -89,18 +127,20 @@ function renderCanonicalBlock(block: CanonicalBlock, key: string): ReactNode {
   if (block.type === "quiz") {
     return (
       <div key={key} className="space-y-2 rounded-md border border-border p-4">
-        <p className="font-medium text-text-primary">{block.prompt}</p>
+        <p className="font-medium text-text-primary">
+          {renderInlineMarkdown(block.prompt)}
+        </p>
         <ul className="list-disc space-y-1 pl-5">
           {block.options.map((option) => (
             <li key={option.key}>
-              {option.key}) {option.text}
+              {option.key}) {renderInlineMarkdown(option.text)}
             </li>
           ))}
         </ul>
       </div>
     );
   }
-  return <p key={key}>{block.text}</p>;
+  return <p key={key}>{renderInlineMarkdown(block.text)}</p>;
 }
 
 function ChapterArticle({ section }: { section: FundamentalsGuideSection }) {
