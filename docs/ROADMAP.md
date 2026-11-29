@@ -44,6 +44,12 @@ Classify work as **[P]** parallel · **[S]** sequential · **[B]** blocker. Para
 
 **Done:** PR #134 (`1b80cf4`), recorded 2026-11-22. No Linear issue. Setup, sign-in, and the artifact header share `LearnerTopbarActions`. Fundamentals, Feedback, and sign out are quiet text. Mentor report stays the only filled button, on the artifact header only. No migration. Recreate the frontend.
 
+**Done:** PR #136 (`6ee088a`), recorded 2026-11-29. Fundamentals volume ingest ([LABS01-224](https://linear.app/borderless-coding/issue/LABS01-224)–[LABS01-229](https://linear.app/borderless-coding/issue/LABS01-229)). Thirty chapter sections per Goal under `data/fundamentals/*/sections`. No migration.
+
+**Done:** [LABS01-231](https://linear.app/borderless-coding/issue/LABS01-231) — PR #137 (`8eac58e`), recorded 2026-11-29. Sentry init uses `data_collection` for sentry-sdk 3 so the API boots when `SENTRY_DSN` is set. No migration. Recreate the backend.
+
+**Open:** [LABS01-230](https://linear.app/borderless-coding/issue/LABS01-230) — serve published Fundamentals chapter sections on the learner guide. Branch pushed; not merged to `main` yet.
+
 ---
 
 ## Phase 3a (Rebrand + landing + pilots) — ✅ Completed
