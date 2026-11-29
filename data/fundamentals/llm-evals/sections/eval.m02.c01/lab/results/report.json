@@ -1,0 +1,10 @@
+{
+  "accepted": [
+    "gold1"
+  ],
+  "reference_not_authorized_by_model": true,
+  "rejected": [
+    "new1",
+    "missing_ref"
+  ]
+}

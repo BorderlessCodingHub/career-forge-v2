@@ -1,0 +1,10 @@
+{
+  "id": "eval.m03.c05",
+  "title": "Judge Calibration, Bias, Disagreement and Human Adjudication",
+  "order": 15,
+  "module": "eval.m03",
+  "checkpoint_id": "eval.m03",
+  "source_chapter": "chapters/eval.m03.c05.md",
+  "lab_path": "lab/",
+  "study_guide_path": "study-guide.md"
+}

@@ -1,0 +1,26 @@
+{
+  "cases": [
+    {
+      "consent_or_legal_basis_documented": true,
+      "id": "feedback_ok",
+      "redacted": true,
+      "reference_verified": true,
+      "reviewed": true
+    },
+    {
+      "consent_or_legal_basis_documented": true,
+      "id": "raw_report",
+      "redacted": true,
+      "reference_verified": false,
+      "reviewed": false
+    },
+    {
+      "consent_or_legal_basis_documented": true,
+      "id": "no_scope",
+      "redacted": false,
+      "reference_verified": true,
+      "reviewed": true
+    }
+  ],
+  "task": "feedback"
+}

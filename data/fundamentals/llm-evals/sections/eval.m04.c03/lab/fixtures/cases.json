@@ -1,0 +1,48 @@
+{
+  "cases": [
+    {
+      "id": "missing_doc",
+      "stages": [
+        {
+          "name": "retrieval",
+          "ok": false
+        },
+        {
+          "name": "generation",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "bad_answer",
+      "stages": [
+        {
+          "name": "retrieval",
+          "ok": true
+        },
+        {
+          "name": "context",
+          "ok": true
+        },
+        {
+          "name": "generation",
+          "ok": false
+        }
+      ]
+    },
+    {
+      "id": "unknown",
+      "stages": [
+        {
+          "name": "retrieval",
+          "ok": true
+        },
+        {
+          "name": "generation",
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "task": "diagnosis"
+}

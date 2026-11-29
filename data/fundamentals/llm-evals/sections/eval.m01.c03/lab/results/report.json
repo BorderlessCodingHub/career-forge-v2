@@ -1,0 +1,13 @@
+{
+  "classified": {
+    "before_deploy": "offline",
+    "latency_counter": "monitoring",
+    "regression_replay": "offline",
+    "traffic_sample": "online_eval"
+  },
+  "needs_reference": [
+    "before_deploy",
+    "regression_replay"
+  ],
+  "runtime_metrics_are_quality": false
+}

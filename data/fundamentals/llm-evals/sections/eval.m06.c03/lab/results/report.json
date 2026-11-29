@@ -1,0 +1,10 @@
+{
+  "auditable_records": [
+    "release_a"
+  ],
+  "legal_compliance_not_certified": true,
+  "quarantined_records": [
+    "missing_owner",
+    "expired"
+  ]
+}

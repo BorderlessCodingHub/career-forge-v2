@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "claims": [
+        "A"
+      ],
+      "id": "correct_no_context",
+      "reference_claims": [
+        "A"
+      ],
+      "supported_claims": []
+    },
+    {
+      "claims": [
+        "B"
+      ],
+      "id": "faithful_but_wrong",
+      "reference_claims": [
+        "A"
+      ],
+      "supported_claims": [
+        "B"
+      ]
+    },
+    {
+      "claims": [
+        "A"
+      ],
+      "id": "partial",
+      "reference_claims": [
+        "A",
+        "B"
+      ],
+      "supported_claims": [
+        "A"
+      ]
+    }
+  ],
+  "task": "answer"
+}

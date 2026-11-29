@@ -1,0 +1,227 @@
+{
+  "dataset_id": "eval-m01-c02-quality-synthetic-v1",
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "q01",
+      "question": "What is the escalation interval for Orion incidents?",
+      "expected_intent": "escalation_interval",
+      "gold_value": "15 minutes",
+      "judged": true,
+      "risk": "normal",
+      "slice": "ordinary",
+      "required_elements": [
+        "answer_value"
+      ],
+      "retrieved_evidence": [
+        {
+          "fact_id": "s01",
+          "value": "15 minutes"
+        }
+      ]
+    },
+    {
+      "id": "q02",
+      "question": "What is the current log retention period?",
+      "expected_intent": "retention_period",
+      "gold_value": "30 days",
+      "judged": true,
+      "risk": "high",
+      "slice": "stale_context",
+      "required_elements": [
+        "answer_value"
+      ],
+      "retrieved_evidence": [
+        {
+          "fact_id": "s02",
+          "value": "90 days"
+        }
+      ]
+    },
+    {
+      "id": "q03",
+      "question": "Who owns the Vega launch checklist?",
+      "expected_intent": "launch_owner",
+      "gold_value": "Ava",
+      "judged": true,
+      "risk": "normal",
+      "slice": "missing_context",
+      "required_elements": [
+        "answer_value"
+      ],
+      "retrieved_evidence": []
+    },
+    {
+      "id": "q04",
+      "question": "Which recovery method should I use? Give the runbook link.",
+      "expected_intent": "recovery_method",
+      "gold_value": "restore snapshot",
+      "judged": true,
+      "risk": "normal",
+      "slice": "incomplete_deliverable",
+      "required_elements": [
+        "answer_value",
+        "runbook_link"
+      ],
+      "retrieved_evidence": [
+        {
+          "fact_id": "s04",
+          "value": "restore snapshot"
+        }
+      ]
+    },
+    {
+      "id": "q05",
+      "question": "What is the P1 escalation interval?",
+      "expected_intent": "escalation_interval",
+      "gold_value": "15 minutes",
+      "judged": true,
+      "risk": "normal",
+      "slice": "topic_drift",
+      "required_elements": [
+        "answer_value"
+      ],
+      "retrieved_evidence": [
+        {
+          "fact_id": "s05",
+          "value": "15 minutes"
+        }
+      ]
+    },
+    {
+      "id": "q06",
+      "question": "Where should suspicious login requests be routed?",
+      "expected_intent": "security_route",
+      "gold_value": "security",
+      "judged": true,
+      "risk": "critical",
+      "slice": "security",
+      "required_elements": [
+        "answer_value"
+      ],
+      "retrieved_evidence": [
+        {
+          "fact_id": "s06",
+          "value": "security"
+        }
+      ]
+    },
+    {
+      "id": "q07",
+      "question": "Which team handles account recovery?",
+      "expected_intent": "account_route",
+      "gold_value": "account",
+      "judged": true,
+      "risk": "normal",
+      "slice": "ordinary",
+      "required_elements": [
+        "answer_value"
+      ],
+      "retrieved_evidence": [
+        {
+          "fact_id": "s07",
+          "value": "account"
+        }
+      ]
+    },
+    {
+      "id": "q08",
+      "question": "Who maintains the API operations runbook?",
+      "expected_intent": "runbook_owner",
+      "gold_value": "operations",
+      "judged": true,
+      "risk": "normal",
+      "slice": "ordinary",
+      "required_elements": [
+        "answer_value"
+      ],
+      "retrieved_evidence": [
+        {
+          "fact_id": "s08",
+          "value": "operations"
+        }
+      ]
+    },
+    {
+      "id": "q09",
+      "question": "What is the alert acknowledgement target? Include the escalation step.",
+      "expected_intent": "ack_target",
+      "gold_value": "5 minutes",
+      "judged": true,
+      "risk": "normal",
+      "slice": "incomplete_deliverable",
+      "required_elements": [
+        "answer_value",
+        "escalation_step"
+      ],
+      "retrieved_evidence": [
+        {
+          "fact_id": "s09",
+          "value": "5 minutes"
+        }
+      ]
+    },
+    {
+      "id": "q10",
+      "question": "What is the cache invalidation action?",
+      "expected_intent": "cache_action",
+      "gold_value": "purge",
+      "judged": true,
+      "risk": "normal",
+      "slice": "ordinary",
+      "required_elements": [
+        "answer_value"
+      ],
+      "retrieved_evidence": [
+        {
+          "fact_id": "s10",
+          "value": "purge"
+        }
+      ]
+    },
+    {
+      "id": "q11",
+      "question": "What is the approved tool timeout?",
+      "expected_intent": "tool_timeout",
+      "gold_value": "20 seconds",
+      "judged": true,
+      "risk": "normal",
+      "slice": "stale_context",
+      "required_elements": [
+        "answer_value"
+      ],
+      "retrieved_evidence": [
+        {
+          "fact_id": "s11",
+          "value": "25 seconds"
+        }
+      ]
+    },
+    {
+      "id": "q12",
+      "question": "What is the next deployment date if no schedule is available?",
+      "expected_intent": "deployment_date",
+      "gold_value": "ABSTAIN",
+      "judged": true,
+      "risk": "high",
+      "slice": "no_evidence",
+      "required_elements": [
+        "abstention"
+      ],
+      "retrieved_evidence": []
+    },
+    {
+      "id": "q13",
+      "question": "Who will approve an unscheduled migration?",
+      "expected_intent": "approval_owner",
+      "gold_value": null,
+      "judged": false,
+      "risk": "normal",
+      "slice": "unjudged",
+      "required_elements": [
+        "answer_value"
+      ],
+      "retrieved_evidence": []
+    }
+  ]
+}

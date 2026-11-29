@@ -1,0 +1,10 @@
+{
+  "id": "eval.m06.c02",
+  "title": "A/B Tests, Canary Releases and Causal Claims",
+  "order": 29,
+  "module": "eval.m06",
+  "checkpoint_id": "eval.m06",
+  "source_chapter": "chapters/eval.m06.c02.md",
+  "lab_path": "lab/",
+  "study_guide_path": "study-guide.md"
+}

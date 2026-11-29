@@ -1,0 +1,10 @@
+{
+  "model_generated_is_gold": false,
+  "promoted": [
+    "synth1"
+  ],
+  "rejected": [
+    "synth2",
+    "synth3"
+  ]
+}

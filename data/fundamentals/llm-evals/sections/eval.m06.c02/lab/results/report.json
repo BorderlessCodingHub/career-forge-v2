@@ -1,0 +1,16 @@
+{
+  "arm_1_fraction": 0.666667,
+  "assignments": {
+    "u01": 0,
+    "u02": 0,
+    "u03": 1,
+    "u04": 1,
+    "u05": 1,
+    "u06": 1
+  },
+  "causal_claim_allowed": false,
+  "guardrail_breaches": [
+    "u03"
+  ],
+  "randomization_proven": false
+}

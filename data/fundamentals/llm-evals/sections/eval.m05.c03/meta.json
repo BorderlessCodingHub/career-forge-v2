@@ -1,0 +1,10 @@
+{
+  "id": "eval.m05.c03",
+  "title": "Online Quality Monitoring, Drift and Feedback Sampling",
+  "order": 24,
+  "module": "eval.m05",
+  "checkpoint_id": "eval.m05",
+  "source_chapter": "chapters/eval.m05.c03.md",
+  "lab_path": "lab/",
+  "study_guide_path": "study-guide.md"
+}

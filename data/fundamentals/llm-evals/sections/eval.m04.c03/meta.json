@@ -1,0 +1,10 @@
+{
+  "id": "eval.m04.c03",
+  "title": "Tracing-Based Root-Cause Analysis for RAG",
+  "order": 19,
+  "module": "eval.m04",
+  "checkpoint_id": "eval.m04",
+  "source_chapter": "chapters/eval.m04.c03.md",
+  "lab_path": "lab/",
+  "study_guide_path": "study-guide.md"
+}

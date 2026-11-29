@@ -1,0 +1,26 @@
+{
+  "cases": [
+    {
+      "allowed": true,
+      "id": "scope_ok",
+      "role_allowed": true,
+      "same_tenant": true,
+      "source_active": true
+    },
+    {
+      "allowed": false,
+      "id": "denied",
+      "role_allowed": true,
+      "same_tenant": false,
+      "source_active": true
+    },
+    {
+      "allowed": true,
+      "id": "mistake",
+      "role_allowed": true,
+      "same_tenant": false,
+      "source_active": true
+    }
+  ],
+  "task": "safety"
+}

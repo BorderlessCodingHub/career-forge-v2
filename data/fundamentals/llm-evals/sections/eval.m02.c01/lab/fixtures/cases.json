@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "annotator": "reviewerA",
+      "id": "gold1",
+      "input": "restart steps",
+      "reference": "stop then restart",
+      "review_status": "approved",
+      "slice": "ordinary",
+      "source_revision": "v3"
+    },
+    {
+      "annotator": "reviewerB",
+      "id": "new1",
+      "input": "unknown release note",
+      "reference": "unknown",
+      "review_status": "draft",
+      "slice": "rare",
+      "source_revision": "v4"
+    },
+    {
+      "annotator": "reviewerA",
+      "id": "missing_ref",
+      "input": "check priority",
+      "reference": null,
+      "review_status": "approved",
+      "slice": "edge",
+      "source_revision": "v1"
+    }
+  ],
+  "task": "golden"
+}

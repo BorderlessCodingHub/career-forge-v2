@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "customer_email": "someone@example.test",
+      "duration_ms": 120,
+      "id": "t1",
+      "status": "ok",
+      "trace_id": "abc",
+      "user_prompt": "private note"
+    },
+    {
+      "api_key": "FAKE-SYNTHETIC-KEY",
+      "duration_ms": 320,
+      "id": "t2",
+      "status": "fail",
+      "trace_id": "def"
+    }
+  ],
+  "task": "redaction"
+}

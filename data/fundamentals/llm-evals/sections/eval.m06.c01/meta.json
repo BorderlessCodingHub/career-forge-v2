@@ -1,0 +1,10 @@
+{
+  "id": "eval.m06.c01",
+  "title": "Sample Size, Bootstrap Confidence Intervals and Uncertainty",
+  "order": 28,
+  "module": "eval.m06",
+  "checkpoint_id": "eval.m06",
+  "source_chapter": "chapters/eval.m06.c01.md",
+  "lab_path": "lab/",
+  "study_guide_path": "study-guide.md"
+}

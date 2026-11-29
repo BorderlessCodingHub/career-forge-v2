@@ -1,0 +1,23 @@
+{
+  "cases": [
+    {
+      "id": "ok",
+      "output": "{\"ticket\":\"INC-7\",\"priority\":\"P1\"}",
+      "priority": "P1",
+      "ticket": "INC-7"
+    },
+    {
+      "id": "wrong",
+      "output": "{\"ticket\":\"INC-8\",\"priority\":\"P3\"}",
+      "priority": "P2",
+      "ticket": "INC-8"
+    },
+    {
+      "id": "broken",
+      "output": "INC-9 is P1",
+      "priority": "P1",
+      "ticket": "INC-9"
+    }
+  ],
+  "task": "deterministic"
+}

@@ -1,0 +1,216 @@
+{
+  "goal_id": "llm-evals",
+  "canonical_source": "chapters",
+  "sections": [
+    {
+      "id": "eval.m01.c01",
+      "title": "Why Evaluate LLM Applications?",
+      "order": 1,
+      "module": "eval.m01",
+      "checkpoint_id": "eval.m01"
+    },
+    {
+      "id": "eval.m01.c02",
+      "title": "Quality Dimensions: Correctness, Relevance, Faithfulness and Utility",
+      "order": 2,
+      "module": "eval.m01",
+      "checkpoint_id": "eval.m01"
+    },
+    {
+      "id": "eval.m01.c03",
+      "title": "Offline Evaluation, Online Evaluation and Monitoring",
+      "order": 3,
+      "module": "eval.m01",
+      "checkpoint_id": "eval.m01"
+    },
+    {
+      "id": "eval.m01.c04",
+      "title": "Task Contracts, Rubrics and Acceptance Criteria",
+      "order": 4,
+      "module": "eval.m01",
+      "checkpoint_id": "eval.m01"
+    },
+    {
+      "id": "eval.m01.c05",
+      "title": "Failure Taxonomy and Initial Evaluation Plan",
+      "order": 5,
+      "module": "eval.m01",
+      "checkpoint_id": "eval.m01"
+    },
+    {
+      "id": "eval.m02.c01",
+      "title": "Golden Datasets, Reference Answers and Human Labels",
+      "order": 6,
+      "module": "eval.m02",
+      "checkpoint_id": "eval.m02"
+    },
+    {
+      "id": "eval.m02.c02",
+      "title": "Coverage, Sampling and Representative Test Sets",
+      "order": 7,
+      "module": "eval.m02",
+      "checkpoint_id": "eval.m02"
+    },
+    {
+      "id": "eval.m02.c03",
+      "title": "Leakage, Contamination and Split Integrity",
+      "order": 8,
+      "module": "eval.m02",
+      "checkpoint_id": "eval.m02"
+    },
+    {
+      "id": "eval.m02.c04",
+      "title": "Synthetic and Edge-Case Test Generation",
+      "order": 9,
+      "module": "eval.m02",
+      "checkpoint_id": "eval.m02"
+    },
+    {
+      "id": "eval.m02.c05",
+      "title": "Dataset Versioning, Provenance and Review Workflow",
+      "order": 10,
+      "module": "eval.m02",
+      "checkpoint_id": "eval.m02"
+    },
+    {
+      "id": "eval.m03.c01",
+      "title": "Deterministic Evaluators and Contract Tests",
+      "order": 11,
+      "module": "eval.m03",
+      "checkpoint_id": "eval.m03"
+    },
+    {
+      "id": "eval.m03.c02",
+      "title": "Retrieval Metrics: Precision@k, Recall@k, MRR and nDCG",
+      "order": 12,
+      "module": "eval.m03",
+      "checkpoint_id": "eval.m03"
+    },
+    {
+      "id": "eval.m03.c03",
+      "title": "Generated-Answer Quality: Accuracy, Faithfulness and Coverage",
+      "order": 13,
+      "module": "eval.m03",
+      "checkpoint_id": "eval.m03"
+    },
+    {
+      "id": "eval.m03.c04",
+      "title": "LLM-as-a-Judge: Criteria, Scales and Pairwise Comparison",
+      "order": 14,
+      "module": "eval.m03",
+      "checkpoint_id": "eval.m03"
+    },
+    {
+      "id": "eval.m03.c05",
+      "title": "Judge Calibration, Bias, Disagreement and Human Adjudication",
+      "order": 15,
+      "module": "eval.m03",
+      "checkpoint_id": "eval.m03"
+    },
+    {
+      "id": "eval.m03.c06",
+      "title": "Aggregating Scores and Defining Quality Gates",
+      "order": 16,
+      "module": "eval.m03",
+      "checkpoint_id": "eval.m03"
+    },
+    {
+      "id": "eval.m04.c01",
+      "title": "Tracing Fundamentals: Traces, Spans and Context Propagation",
+      "order": 17,
+      "module": "eval.m04",
+      "checkpoint_id": "eval.m04"
+    },
+    {
+      "id": "eval.m04.c02",
+      "title": "Operational Signals: Latency, Tokens, Failures and Cost",
+      "order": 18,
+      "module": "eval.m04",
+      "checkpoint_id": "eval.m04"
+    },
+    {
+      "id": "eval.m04.c03",
+      "title": "Tracing-Based Root-Cause Analysis for RAG",
+      "order": 19,
+      "module": "eval.m04",
+      "checkpoint_id": "eval.m04"
+    },
+    {
+      "id": "eval.m04.c04",
+      "title": "Agent Trajectories and Tool-Use Evaluation",
+      "order": 20,
+      "module": "eval.m04",
+      "checkpoint_id": "eval.m04"
+    },
+    {
+      "id": "eval.m04.c05",
+      "title": "Telemetry Hygiene: Redaction, Sampling and Observability Tools",
+      "order": 21,
+      "module": "eval.m04",
+      "checkpoint_id": "eval.m04"
+    },
+    {
+      "id": "eval.m05.c01",
+      "title": "Experiments: Baselines, Controlled Variants and Regressions",
+      "order": 22,
+      "module": "eval.m05",
+      "checkpoint_id": "eval.m05"
+    },
+    {
+      "id": "eval.m05.c02",
+      "title": "CI Evaluation Pipelines and Release Gates",
+      "order": 23,
+      "module": "eval.m05",
+      "checkpoint_id": "eval.m05"
+    },
+    {
+      "id": "eval.m05.c03",
+      "title": "Online Quality Monitoring, Drift and Feedback Sampling",
+      "order": 24,
+      "module": "eval.m05",
+      "checkpoint_id": "eval.m05"
+    },
+    {
+      "id": "eval.m05.c04",
+      "title": "Safety and Privacy Evaluation",
+      "order": 25,
+      "module": "eval.m05",
+      "checkpoint_id": "eval.m05"
+    },
+    {
+      "id": "eval.m05.c05",
+      "title": "Human Feedback to Regression Dataset: Closing the Loop",
+      "order": 26,
+      "module": "eval.m05",
+      "checkpoint_id": "eval.m05"
+    },
+    {
+      "id": "eval.m05.c06",
+      "title": "Incident Investigation, Dashboards and Release Decisions",
+      "order": 27,
+      "module": "eval.m05",
+      "checkpoint_id": "eval.m05"
+    },
+    {
+      "id": "eval.m06.c01",
+      "title": "Sample Size, Bootstrap Confidence Intervals and Uncertainty",
+      "order": 28,
+      "module": "eval.m06",
+      "checkpoint_id": "eval.m06"
+    },
+    {
+      "id": "eval.m06.c02",
+      "title": "A/B Tests, Canary Releases and Causal Claims",
+      "order": 29,
+      "module": "eval.m06",
+      "checkpoint_id": "eval.m06"
+    },
+    {
+      "id": "eval.m06.c03",
+      "title": "Auditability, Evaluation Governance and Data Retention",
+      "order": 30,
+      "module": "eval.m06",
+      "checkpoint_id": "eval.m06"
+    }
+  ]
+}

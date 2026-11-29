@@ -1,0 +1,15 @@
+{
+  "groups": {
+    "critical": {
+      "n": 2,
+      "passes": 0
+    },
+    "ordinary": {
+      "n": 2,
+      "passes": 2
+    }
+  },
+  "naive_rate": 0.5,
+  "stratified_rate": 0.8,
+  "weights_are_assumptions": true
+}

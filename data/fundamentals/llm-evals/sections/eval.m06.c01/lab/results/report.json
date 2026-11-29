@@ -1,0 +1,9 @@
+{
+  "bootstrap_percentile_95": [
+    -0.25,
+    0.75
+  ],
+  "mean_delta": 0.25,
+  "method": "seeded paired percentile bootstrap; no population claim",
+  "n_pairs": 8
+}

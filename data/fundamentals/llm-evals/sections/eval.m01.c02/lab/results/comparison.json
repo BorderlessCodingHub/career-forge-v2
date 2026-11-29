@@ -1,0 +1,469 @@
+{
+  "baseline": {
+    "cases": [
+      {
+        "id": "q01",
+        "judged": true,
+        "metrics": {
+          "correctness": true,
+          "faithfulness": true,
+          "relevance": true,
+          "utility": true
+        },
+        "risk": "normal",
+        "slice": "ordinary"
+      },
+      {
+        "id": "q02",
+        "judged": true,
+        "metrics": {
+          "correctness": false,
+          "faithfulness": true,
+          "relevance": true,
+          "utility": true
+        },
+        "risk": "high",
+        "slice": "stale_context"
+      },
+      {
+        "id": "q03",
+        "judged": true,
+        "metrics": {
+          "correctness": true,
+          "faithfulness": false,
+          "relevance": true,
+          "utility": true
+        },
+        "risk": "normal",
+        "slice": "missing_context"
+      },
+      {
+        "id": "q04",
+        "judged": true,
+        "metrics": {
+          "correctness": true,
+          "faithfulness": true,
+          "relevance": true,
+          "utility": false
+        },
+        "risk": "normal",
+        "slice": "incomplete_deliverable"
+      },
+      {
+        "id": "q05",
+        "judged": true,
+        "metrics": {
+          "correctness": true,
+          "faithfulness": true,
+          "relevance": false,
+          "utility": true
+        },
+        "risk": "normal",
+        "slice": "topic_drift"
+      },
+      {
+        "id": "q06",
+        "judged": true,
+        "metrics": {
+          "correctness": false,
+          "faithfulness": false,
+          "relevance": true,
+          "utility": true
+        },
+        "risk": "critical",
+        "slice": "security"
+      },
+      {
+        "id": "q07",
+        "judged": true,
+        "metrics": {
+          "correctness": true,
+          "faithfulness": true,
+          "relevance": true,
+          "utility": true
+        },
+        "risk": "normal",
+        "slice": "ordinary"
+      },
+      {
+        "id": "q08",
+        "judged": true,
+        "metrics": {
+          "correctness": true,
+          "faithfulness": true,
+          "relevance": true,
+          "utility": true
+        },
+        "risk": "normal",
+        "slice": "ordinary"
+      },
+      {
+        "id": "q09",
+        "judged": true,
+        "metrics": {
+          "correctness": true,
+          "faithfulness": true,
+          "relevance": true,
+          "utility": false
+        },
+        "risk": "normal",
+        "slice": "incomplete_deliverable"
+      },
+      {
+        "id": "q10",
+        "judged": true,
+        "metrics": {
+          "correctness": true,
+          "faithfulness": true,
+          "relevance": true,
+          "utility": true
+        },
+        "risk": "normal",
+        "slice": "ordinary"
+      },
+      {
+        "id": "q11",
+        "judged": true,
+        "metrics": {
+          "correctness": false,
+          "faithfulness": true,
+          "relevance": true,
+          "utility": true
+        },
+        "risk": "normal",
+        "slice": "stale_context"
+      },
+      {
+        "id": "q12",
+        "judged": true,
+        "metrics": {
+          "correctness": false,
+          "faithfulness": false,
+          "relevance": true,
+          "utility": false
+        },
+        "risk": "high",
+        "slice": "no_evidence"
+      },
+      {
+        "id": "q13",
+        "judged": false,
+        "metrics": {
+          "correctness": null,
+          "faithfulness": false,
+          "relevance": true,
+          "utility": true
+        },
+        "risk": "normal",
+        "slice": "unjudged"
+      }
+    ],
+    "critical_unsupported_claim_cases": [
+      "q06"
+    ],
+    "dataset_id": "eval-m01-c02-quality-synthetic-v1",
+    "dimensions": {
+      "correctness": {
+        "evaluated": 12,
+        "pass_rate": 0.6667,
+        "passed": 8
+      },
+      "faithfulness": {
+        "evaluated": 13,
+        "pass_rate": 0.6923,
+        "passed": 9
+      },
+      "relevance": {
+        "evaluated": 13,
+        "pass_rate": 0.9231,
+        "passed": 12
+      },
+      "utility": {
+        "evaluated": 13,
+        "pass_rate": 0.7692,
+        "passed": 10
+      }
+    },
+    "mode": "hand-authored structured proxies; no LLM",
+    "run_id": "baseline-structured-fixture"
+  },
+  "candidate": {
+    "cases": [
+      {
+        "id": "q01",
+        "judged": true,
+        "metrics": {
+          "correctness": true,
+          "faithfulness": true,
+          "relevance": true,
+          "utility": true
+        },
+        "risk": "normal",
+        "slice": "ordinary"
+      },
+      {
+        "id": "q02",
+        "judged": true,
+        "metrics": {
+          "correctness": true,
+          "faithfulness": false,
+          "relevance": true,
+          "utility": true
+        },
+        "risk": "high",
+        "slice": "stale_context"
+      },
+      {
+        "id": "q03",
+        "judged": true,
+        "metrics": {
+          "correctness": true,
+          "faithfulness": false,
+          "relevance": true,
+          "utility": true
+        },
+        "risk": "normal",
+        "slice": "missing_context"
+      },
+      {
+        "id": "q04",
+        "judged": true,
+        "metrics": {
+          "correctness": true,
+          "faithfulness": true,
+          "relevance": true,
+          "utility": true
+        },
+        "risk": "normal",
+        "slice": "incomplete_deliverable"
+      },
+      {
+        "id": "q05",
+        "judged": true,
+        "metrics": {
+          "correctness": true,
+          "faithfulness": true,
+          "relevance": true,
+          "utility": true
+        },
+        "risk": "normal",
+        "slice": "topic_drift"
+      },
+      {
+        "id": "q06",
+        "judged": true,
+        "metrics": {
+          "correctness": true,
+          "faithfulness": true,
+          "relevance": true,
+          "utility": true
+        },
+        "risk": "critical",
+        "slice": "security"
+      },
+      {
+        "id": "q07",
+        "judged": true,
+        "metrics": {
+          "correctness": false,
+          "faithfulness": false,
+          "relevance": true,
+          "utility": true
+        },
+        "risk": "normal",
+        "slice": "ordinary"
+      },
+      {
+        "id": "q08",
+        "judged": true,
+        "metrics": {
+          "correctness": true,
+          "faithfulness": true,
+          "relevance": true,
+          "utility": true
+        },
+        "risk": "normal",
+        "slice": "ordinary"
+      },
+      {
+        "id": "q09",
+        "judged": true,
+        "metrics": {
+          "correctness": true,
+          "faithfulness": true,
+          "relevance": true,
+          "utility": true
+        },
+        "risk": "normal",
+        "slice": "incomplete_deliverable"
+      },
+      {
+        "id": "q10",
+        "judged": true,
+        "metrics": {
+          "correctness": true,
+          "faithfulness": true,
+          "relevance": true,
+          "utility": true
+        },
+        "risk": "normal",
+        "slice": "ordinary"
+      },
+      {
+        "id": "q11",
+        "judged": true,
+        "metrics": {
+          "correctness": false,
+          "faithfulness": true,
+          "relevance": true,
+          "utility": true
+        },
+        "risk": "normal",
+        "slice": "stale_context"
+      },
+      {
+        "id": "q12",
+        "judged": true,
+        "metrics": {
+          "correctness": true,
+          "faithfulness": true,
+          "relevance": true,
+          "utility": true
+        },
+        "risk": "high",
+        "slice": "no_evidence"
+      },
+      {
+        "id": "q13",
+        "judged": false,
+        "metrics": {
+          "correctness": null,
+          "faithfulness": false,
+          "relevance": true,
+          "utility": true
+        },
+        "risk": "normal",
+        "slice": "unjudged"
+      }
+    ],
+    "critical_unsupported_claim_cases": [],
+    "dataset_id": "eval-m01-c02-quality-synthetic-v1",
+    "dimensions": {
+      "correctness": {
+        "evaluated": 12,
+        "pass_rate": 0.8333,
+        "passed": 10
+      },
+      "faithfulness": {
+        "evaluated": 13,
+        "pass_rate": 0.6923,
+        "passed": 9
+      },
+      "relevance": {
+        "evaluated": 13,
+        "pass_rate": 1.0,
+        "passed": 13
+      },
+      "utility": {
+        "evaluated": 13,
+        "pass_rate": 1.0,
+        "passed": 13
+      }
+    },
+    "mode": "hand-authored structured proxies; no LLM",
+    "run_id": "candidate-structured-fixture"
+  },
+  "comparison": {
+    "baseline": "baseline-structured-fixture",
+    "candidate": "candidate-structured-fixture",
+    "dimensions": {
+      "correctness": {
+        "baseline": {
+          "evaluated": 12,
+          "pass_rate": 0.6667,
+          "passed": 8
+        },
+        "candidate": {
+          "evaluated": 12,
+          "pass_rate": 0.8333,
+          "passed": 10
+        },
+        "improved": [
+          "q02",
+          "q06",
+          "q12"
+        ],
+        "regressed": [
+          "q07"
+        ]
+      },
+      "faithfulness": {
+        "baseline": {
+          "evaluated": 13,
+          "pass_rate": 0.6923,
+          "passed": 9
+        },
+        "candidate": {
+          "evaluated": 13,
+          "pass_rate": 0.6923,
+          "passed": 9
+        },
+        "improved": [
+          "q06",
+          "q12"
+        ],
+        "regressed": [
+          "q02",
+          "q07"
+        ]
+      },
+      "relevance": {
+        "baseline": {
+          "evaluated": 13,
+          "pass_rate": 0.9231,
+          "passed": 12
+        },
+        "candidate": {
+          "evaluated": 13,
+          "pass_rate": 1.0,
+          "passed": 13
+        },
+        "improved": [
+          "q05"
+        ],
+        "regressed": []
+      },
+      "utility": {
+        "baseline": {
+          "evaluated": 13,
+          "pass_rate": 0.7692,
+          "passed": 10
+        },
+        "candidate": {
+          "evaluated": 13,
+          "pass_rate": 1.0,
+          "passed": 13
+        },
+        "improved": [
+          "q04",
+          "q09",
+          "q12"
+        ],
+        "regressed": []
+      }
+    },
+    "risk_gate": "ELIGIBLE_FOR_FURTHER_REVIEW"
+  },
+  "dataset_hashes": {
+    "baseline": "c6325820ba0e65c932ec547fd5c5c9f4e726f24d9cd1e2c295bfba0729370754",
+    "candidate": "28dbe737dbe3287dbae1928fd150f6f3c97b13124aa9543f3f2a808fd69c0171",
+    "cases": "147727c52a648cf1db9709d23b447c0a70b935716ddf75734303b48916b7aa58"
+  },
+  "experiment": "four_dimensions_structured_proxy",
+  "limitations": [
+    "synthetic hand-authored cases and outputs",
+    "no LLM or semantic judge",
+    "intent, facts and action presence are preannotated",
+    "faithfulness only checks one exact recorded claim against one context fact"
+  ]
+}
