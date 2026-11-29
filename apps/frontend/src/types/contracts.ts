@@ -122,10 +122,18 @@ export type CanonicalPage = {
   body_markdown: string;
 };
 
+export type FundamentalsGuideSection = {
+  id: string;
+  title: string;
+  order: number;
+  body_markdown: string;
+};
+
 export type FundamentalsGuide = {
   goal_id: string;
   locale: "en" | "pt-BR";
   body_markdown: string;
+  sections?: FundamentalsGuideSection[];
 };
 
 export type PublishedGoal = {

@@ -1,6 +1,6 @@
 # Fundamentals ingestion
 
-LABS01-224. A **section** is one chapter. Publish tickets copy that chapter into the layout below and leave the prose unchanged. [ADR-010](../decisions/ADR-010-fundamentals.md) still holds: one reading per Goal. `GET /fundamentals/{goal_id}/guide` serves the locale edition (`en.md`, `pt-BR.md`).
+LABS01-224. A **section** is one chapter. Publish tickets copy that chapter into the layout below and leave the prose unchanged. [ADR-010](../decisions/ADR-010-fundamentals.md) still holds: one reading per Goal. `GET /fundamentals/{goal_id}/guide` serves published `sections/{id}/chapter.md` bodies from `manifest.json` when present (LABS01-230). Locale editions (`en.md`, `pt-BR.md`) remain the fallback when a Goal has no usable published sections.
 
 ## Blueprint
 
@@ -72,7 +72,7 @@ data/fundamentals/{goal_id}/
     meta.json
 ```
 
-Each goal manifest lists its 30 sections, and `canonical_source` is `chapters`. The locale files remain the guide the API serves.
+Each goal manifest lists its 30 sections, and `canonical_source` is `chapters`. The guide API prefers those chapter bodies; locale files remain the fallback when sections are missing.
 
 ## Publishing a section
 
@@ -81,7 +81,7 @@ Each goal manifest lists its 30 sections, and `canonical_source` is `chapters`. 
 3. Append that section's row to `manifest.json` in chapter order.
 4. Done when `FundamentalsManifest` accepts the manifest and `assess_section` returns `ready: true` for the section.
 
-Locale editions stay in place until a later ticket changes what the guide endpoint returns.
+Locale editions stay on disk as the fallback when a Goal has no published sections (or an incomplete section tree).
 
 ## Go-live checklist
 

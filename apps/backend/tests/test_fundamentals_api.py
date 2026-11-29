@@ -53,6 +53,7 @@ def test_signed_in_read_returns_the_requested_edition(
         "goal_id": "rag-engineer",
         "locale": "en",
         "body_markdown": ENGLISH_BODY,
+        "sections": [],
     }
 
 
@@ -69,6 +70,7 @@ def test_missing_edition_falls_back_to_the_other_locale(
         "goal_id": "rag-engineer",
         "locale": "en",
         "body_markdown": ENGLISH_BODY,
+        "sections": [],
     }
 
     _write_edition(root, "agent-engineer", "pt-BR", PORTUGUESE_BODY)
@@ -78,6 +80,7 @@ def test_missing_edition_falls_back_to_the_other_locale(
         "goal_id": "agent-engineer",
         "locale": "pt-BR",
         "body_markdown": PORTUGUESE_BODY,
+        "sections": [],
     }
 
     _write_edition(root, "rag-engineer", "pt-BR", PORTUGUESE_BODY)
@@ -189,23 +192,22 @@ def test_published_goals_come_back_in_catalog_order_and_a_goal_with_no_edition_i
     }
 
 
-def test_shipped_rag_engineer_guide_is_english_with_a_video(client: TestClient) -> None:
+def test_shipped_rag_engineer_guide_serves_published_chapters(client: TestClient) -> None:
     found = client.get("/fundamentals/rag-engineer/guide", params={"locale": "en"})
 
     assert found.status_code == 200, found.text
     payload = found.json()
     assert payload["goal_id"] == "rag-engineer"
     assert payload["locale"] == "en"
-    body = payload["body_markdown"]
-    assert body.startswith(
-        "A production RAG system retrieves passages first, then asks the model to answer from those passages.\n"
-    )
-    assert "## Retrieve before the model writes\n" in body
-    assert "## Chunks the retriever can find\n" in body
-    assert "## Answer from the passages\n" in body
-    assert "## Watch the retrieval loop\n" in body
-    assert body.count("https://www.youtube.com/watch?v=T-D1OfcDW1M") == 1
-    assert "goal_id:" not in body
+    assert len(payload["sections"]) == 30
+    first = payload["sections"][0]
+    assert first["id"] == "rag.m01.c01"
+    assert first["title"] == "What RAG Solves—and What It Does Not"
+    assert first["order"] == 1
+    assert first["body_markdown"].startswith("# What RAG Solves—and What It Does Not\n")
+    assert payload["body_markdown"].startswith("# What RAG Solves—and What It Does Not\n")
+    assert "goal_id:" not in payload["body_markdown"]
+    assert "id: rag.m01.c01" not in payload["body_markdown"]
 
 
 def test_shipped_published_goals_follow_catalog_order(client: TestClient) -> None:
@@ -224,36 +226,11 @@ def test_shipped_published_goals_follow_catalog_order(client: TestClient) -> Non
     evals = client.get("/fundamentals/llm-evals/guide", params={"locale": "en"})
     assert evals.status_code == 200, evals.text
     assert evals.json()["goal_id"] == "llm-evals"
-    assert evals.json()["body_markdown"].startswith(
-        "An eval checks a behavior you can fail."
-    )
+    assert evals.json()["sections"][0]["id"] == "eval.m01.c01"
+    assert evals.json()["body_markdown"].startswith("# Why Evaluate LLM Applications?\n")
 
 
-ENGLISH_SECTIONS = (
-    "Retrieve before the model writes",
-    "Chunks the retriever can find",
-    "Answer from the passages",
-    "Watch the retrieval loop",
-    "Know when the answer is unsupported",
-)
-PORTUGUESE_SECTIONS = (
-    "Recupere antes de o modelo escrever",
-    "Trechos que o recuperador encontra",
-    "Responda a partir das passagens",
-    "Observe o ciclo de recuperação",
-    "Saiba quando a resposta não se sustenta",
-)
-PORTUGUESE_LEDE = (
-    "Um sistema de RAG em produção recupera passagens primeiro e só então "
-    "pede ao modelo que responda a partir dessas passagens.\n"
-)
-
-
-def _sections(body: str) -> list[str]:
-    return [line.removeprefix("## ") for line in body.splitlines() if line.startswith("## ")]
-
-
-def test_shipped_rag_engineer_guide_has_a_portuguese_edition(client: TestClient) -> None:
+def test_shipped_rag_engineer_chapters_win_over_locale_editions(client: TestClient) -> None:
     portuguese = client.get("/fundamentals/rag-engineer/guide", params={"locale": "pt-BR"})
     english = client.get("/fundamentals/rag-engineer/guide", params={"locale": "en"})
 
@@ -263,11 +240,33 @@ def test_shipped_rag_engineer_guide_has_a_portuguese_edition(client: TestClient)
     en = english.json()
     assert pt["goal_id"] == "rag-engineer"
     assert en["goal_id"] == "rag-engineer"
-    assert pt["locale"] == "pt-BR"
+    assert pt["locale"] == "en"
     assert en["locale"] == "en"
-    assert pt["body_markdown"].startswith(PORTUGUESE_LEDE)
-    assert "goal_id:" not in pt["body_markdown"]
-    assert _sections(pt["body_markdown"]) == list(PORTUGUESE_SECTIONS)
-    assert _sections(en["body_markdown"]) == list(ENGLISH_SECTIONS)
-    assert pt["body_markdown"].count("https://www.youtube.com/watch?v=T-D1OfcDW1M") == 1
-    assert en["body_markdown"].count("https://www.youtube.com/watch?v=T-D1OfcDW1M") == 1
+    assert pt["sections"] == en["sections"]
+    assert len(en["sections"]) == 30
+    assert en["body_markdown"].startswith("# What RAG Solves—and What It Does Not\n")
+    assert "goal_id:" not in en["body_markdown"]
+
+
+def test_locale_edition_is_used_when_manifest_sections_are_missing(
+    client: TestClient, monkeypatch, tmp_path
+) -> None:
+    root = tmp_path / "fundamentals"
+    goal = root / "rag-engineer"
+    goal.mkdir(parents=True)
+    (goal / "en.md").write_text(ENGLISH_BODY, encoding="utf-8")
+    (goal / "manifest.json").write_text(
+        '{"goal_id":"rag-engineer","canonical_source":"chapters","sections":[]}',
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("FUNDAMENTALS_CONTENT_DIR", str(root))
+
+    found = client.get("/fundamentals/rag-engineer/guide", params={"locale": "en"})
+
+    assert found.status_code == 200, found.text
+    assert found.json() == {
+        "goal_id": "rag-engineer",
+        "locale": "en",
+        "body_markdown": ENGLISH_BODY,
+        "sections": [],
+    }

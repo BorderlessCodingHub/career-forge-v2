@@ -320,6 +320,8 @@ def test_published_fine_tuning_sections_are_ready_and_the_manifest_validates() -
     english = load_fundamentals("fine-tuning", "en")
     assert english is not None
     assert english.locale == "en"
+    assert len(english.sections) == 30
+    assert english.sections[0].id == "ft.m01.c01"
     assert english.body_markdown.startswith(
-        "Fine-tuning changes the weights. It does not replace a missing fact in the prompt.\n"
+        "# Model Training Stages: Pretraining, SFT and Preference Optimization\n"
     )

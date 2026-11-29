@@ -3,9 +3,13 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { getFundamentalsGuide, listFundamentals } from "@/lib/api-client";
+import {
+  parseCanonicalMarkdown,
+  type CanonicalBlock,
+} from "@/lib/canonical-content";
 import { fundamentalsPath } from "@/lib/fundamentals";
 import { parseFundamentalsMarkdown } from "@/lib/fundamentals-markdown";
 import { trackMessageKey } from "@/lib/goal-copy";
@@ -13,7 +17,140 @@ import type { Locale } from "@/lib/locale";
 import type {
   FundamentalsCatalog,
   FundamentalsGuide as FundamentalsGuidePage,
+  FundamentalsGuideSection,
 } from "@/types/contracts";
+
+function headingId(text: string): string {
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, "")
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-");
+}
+
+function renderCanonicalBlock(block: CanonicalBlock, key: string): ReactNode {
+  if (block.type === "heading") {
+    const Tag = block.level === 1 ? "h2" : block.level === 2 ? "h3" : "h4";
+    const id = block.level === 1 ? undefined : headingId(block.text);
+    return (
+      <Tag
+        key={key}
+        id={id}
+        className={
+          block.level === 1
+            ? "text-2xl font-semibold leading-snug text-text-primary"
+            : "text-xl font-semibold leading-snug text-text-primary"
+        }
+      >
+        {block.text}
+      </Tag>
+    );
+  }
+  if (block.type === "list") {
+    return (
+      <ul key={key} className="list-disc space-y-1 pl-5">
+        {block.items.map((item, index) => (
+          <li key={`${key}-${index}`}>{item}</li>
+        ))}
+      </ul>
+    );
+  }
+  if (block.type === "code") {
+    return (
+      <pre
+        key={key}
+        className="overflow-x-auto rounded-md border border-border bg-surface p-3 text-sm leading-6 text-text-primary"
+      >
+        <code>{block.text}</code>
+      </pre>
+    );
+  }
+  if (block.type === "callout") {
+    return (
+      <blockquote
+        key={key}
+        className="border-l-2 border-border pl-4 text-text-secondary"
+      >
+        {block.label ? (
+          <p className="font-semibold text-text-primary">{block.label}</p>
+        ) : null}
+        <p>{block.text}</p>
+      </blockquote>
+    );
+  }
+  if (block.type === "figure") {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img key={key} src={block.src} alt={block.alt} className="max-w-full" />
+    );
+  }
+  if (block.type === "quiz") {
+    return (
+      <div key={key} className="space-y-2 rounded-md border border-border p-4">
+        <p className="font-medium text-text-primary">{block.prompt}</p>
+        <ul className="list-disc space-y-1 pl-5">
+          {block.options.map((option) => (
+            <li key={option.key}>
+              {option.key}) {option.text}
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+  return <p key={key}>{block.text}</p>;
+}
+
+function ChapterArticle({ section }: { section: FundamentalsGuideSection }) {
+  const blocks = parseCanonicalMarkdown(section.body_markdown);
+  return (
+    <section
+      id={section.id}
+      className="scroll-mt-8 space-y-4"
+      data-testid="fundamentals-chapter"
+      data-chapter-id={section.id}
+    >
+      {blocks.map((block, index) => renderCanonicalBlock(block, `${section.id}-${index}`))}
+    </section>
+  );
+}
+
+function LocaleArticle({ body }: { body: string }) {
+  const blocks = parseFundamentalsMarkdown(body);
+  return (
+    <>
+      {blocks.map((block, index) => {
+        if (block.type === "heading") {
+          const Tag = block.level === 2 ? "h2" : "h3";
+          return (
+            <Tag
+              key={block.id}
+              id={block.id}
+              className="text-xl font-semibold leading-snug text-text-primary"
+            >
+              {block.text}
+            </Tag>
+          );
+        }
+        if (block.type === "video") {
+          return (
+            <iframe
+              key={block.videoId}
+              title="YouTube video"
+              src={`https://www.youtube.com/embed/${block.videoId}`}
+              className="aspect-video w-full rounded-md border border-border"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+            />
+          );
+        }
+        return <p key={index}>{block.text}</p>;
+      })}
+    </>
+  );
+}
 
 export default function FundamentalsGuide() {
   const params = useParams<{ goalId: string }>();
@@ -66,11 +203,19 @@ export default function FundamentalsGuide() {
 
   if (!page) return null;
 
-  const blocks = parseFundamentalsMarkdown(page.body_markdown);
-  const sections = blocks.filter(
-    (block): block is Extract<typeof block, { type: "heading" }> =>
-      block.type === "heading" && block.level === 2,
-  );
+  const chapterSections = page.sections ?? [];
+  const useChapters = chapterSections.length > 0;
+  const toc = useChapters
+    ? chapterSections.map((section) => ({
+        id: section.id,
+        text: section.title,
+      }))
+    : parseFundamentalsMarkdown(page.body_markdown)
+        .filter(
+          (block): block is Extract<typeof block, { type: "heading" }> =>
+            block.type === "heading" && block.level === 2,
+        )
+        .map((block) => ({ id: block.id, text: block.text }));
 
   return (
     <div
@@ -108,44 +253,24 @@ export default function FundamentalsGuide() {
         ) : null}
       </aside>
       <article
-        className="min-w-0 space-y-5 text-base leading-7 text-text-secondary"
+        className="min-w-0 space-y-8 text-base leading-7 text-text-secondary"
         data-testid="fundamentals-guide"
       >
-        {blocks.map((block, index) => {
-          if (block.type === "heading") {
-            const Tag = block.level === 2 ? "h2" : "h3";
-            return (
-              <Tag
-                key={block.id}
-                id={block.id}
-                className="text-xl font-semibold leading-snug text-text-primary"
-              >
-                {block.text}
-              </Tag>
-            );
-          }
-          if (block.type === "video") {
-            return (
-              <iframe
-                key={block.videoId}
-                title="YouTube video"
-                src={`https://www.youtube.com/embed/${block.videoId}`}
-                className="aspect-video w-full rounded-md border border-border"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                allowFullScreen
-              />
-            );
-          }
-          return <p key={index}>{block.text}</p>;
-        })}
+        {useChapters ? (
+          chapterSections.map((section) => (
+            <ChapterArticle key={section.id} section={section} />
+          ))
+        ) : (
+          <LocaleArticle body={page.body_markdown} />
+        )}
       </article>
       <nav
-        className="text-sm md:sticky md:top-8"
+        className="text-sm md:sticky md:top-8 md:max-h-[calc(100vh-4rem)] md:overflow-y-auto"
         data-testid="fundamentals-sections"
         aria-label={t("sections")}
       >
         <ol className="space-y-2">
-          {sections.map((section) => (
+          {toc.map((section) => (
             <li key={section.id}>
               <a
                 href={`#${section.id}`}

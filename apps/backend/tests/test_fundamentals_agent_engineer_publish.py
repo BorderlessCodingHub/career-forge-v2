@@ -113,13 +113,15 @@ def test_every_agent_engineer_section_is_ready_with_verbatim_chapter_and_lab() -
         assert "VOLUME-CONSOLIDATED.md" not in meta.source_chapter
 
 
-def test_agent_engineer_english_edition_stays_the_short_guide() -> None:
+def test_agent_engineer_guide_serves_published_chapters() -> None:
     english = load_fundamentals("agent-engineer", "en")
 
     assert english is not None
     assert english.locale == "en"
+    assert len(english.sections) == 30
+    assert english.sections[0].id == "agent.m01.c01"
     assert english.body_markdown.startswith(
-        "An agent chooses a tool, runs it, and writes from the result.\n"
+        "# Agents, Chatbots and Deterministic Workflows\n"
     )
     assert "goal_id:" not in english.body_markdown
 
