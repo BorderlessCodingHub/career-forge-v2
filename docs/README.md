@@ -40,6 +40,7 @@ Career Forge v2 — Borderless Labs (`labs.borderlesscoding.com/career-forge`). 
 | [engineering/DEPLOY-VPS.md](./engineering/DEPLOY-VPS.md) | Alternate VPS notes (Labs path is primary) |
 | [engineering/MEMBERSHIP.md](./engineering/MEMBERSHIP.md) | CAR-45 soft label · Borderless `GET members?email=` contract |
 | [engineering/ENTITLEMENT.md](./engineering/ENTITLEMENT.md) | Paywall · unpaid `external` blocked before diagnosis (ADR-005 / CAR-57) |
+| [engineering/FUNDAMENTALS-INGESTION.md](./engineering/FUNDAMENTALS-INGESTION.md) | Section blueprint · chapter is canonical · section ready |
 
 ## Product decisions (ADRs)
 
