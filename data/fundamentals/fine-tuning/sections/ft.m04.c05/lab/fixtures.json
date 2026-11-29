@@ -1,0 +1,70 @@
+{
+  "chapter_id": "ft.m04.c05",
+  "cases": [
+    {
+      "name": "options",
+      "input": {
+        "required_features": [
+          "lora"
+        ],
+        "frameworks": [
+          {
+            "name": "TRL",
+            "features": [
+              "lora",
+              "dpo"
+            ],
+            "verified": true
+          },
+          {
+            "name": "Fancy",
+            "features": [
+              "lora"
+            ],
+            "verified": false
+          }
+        ]
+      },
+      "expected": {
+        "compatible_verified_frameworks": [
+          "TRL"
+        ],
+        "requires_version_pin": true,
+        "speed_claims_tested": false
+      },
+      "raises": false
+    },
+    {
+      "name": "none",
+      "input": {
+        "required_features": [
+          "image"
+        ],
+        "frameworks": [
+          {
+            "name": "TRL",
+            "features": [
+              "lora"
+            ],
+            "verified": true
+          }
+        ]
+      },
+      "expected": {
+        "compatible_verified_frameworks": [],
+        "requires_version_pin": true,
+        "speed_claims_tested": false
+      },
+      "raises": false
+    },
+    {
+      "name": "empty",
+      "input": {
+        "required_features": [],
+        "frameworks": []
+      },
+      "expected": null,
+      "raises": true
+    }
+  ]
+}

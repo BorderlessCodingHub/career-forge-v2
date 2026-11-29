@@ -1,0 +1,11 @@
+{
+  "id": "ft.m04.c04",
+  "title": "VRAM Planning, Compute Budgets and Reproducibility",
+  "order": 18,
+  "module": "ft.m04",
+  "checkpoint_id": "ft.m04",
+  "source_chapter": "chapters/ft.m04.c04.md",
+  "lab_path": "lab/",
+  "study_guide_path": "study-guide.md",
+  "study_session_count": 3
+}

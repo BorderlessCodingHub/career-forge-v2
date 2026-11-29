@@ -1,0 +1,57 @@
+{
+  "chapter_id": "ft.m02.c01",
+  "cases": [
+    {
+      "name": "raw text",
+      "input": {
+        "task": "domain_continuation",
+        "objective": "next_token",
+        "format": "raw_documents"
+      },
+      "expected": {
+        "compatible": true,
+        "requires_domain_continuation": false,
+        "target": "next_token"
+      },
+      "raises": false
+    },
+    {
+      "name": "instruction",
+      "input": {
+        "task": "instruction_behavior",
+        "objective": "supervised_response",
+        "format": "prompt_completion"
+      },
+      "expected": {
+        "compatible": true,
+        "requires_domain_continuation": false,
+        "target": "supervised_response"
+      },
+      "raises": false
+    },
+    {
+      "name": "mismatch",
+      "input": {
+        "task": "instruction_behavior",
+        "objective": "next_token",
+        "format": "raw_documents"
+      },
+      "expected": {
+        "compatible": false,
+        "requires_domain_continuation": false,
+        "target": "supervised_response"
+      },
+      "raises": false
+    },
+    {
+      "name": "unknown task",
+      "input": {
+        "task": "other",
+        "objective": "x",
+        "format": "y"
+      },
+      "expected": null,
+      "raises": true
+    }
+  ]
+}

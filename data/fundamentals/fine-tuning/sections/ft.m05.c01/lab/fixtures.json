@@ -1,0 +1,68 @@
+{
+  "chapter_id": "ft.m05.c01",
+  "cases": [
+    {
+      "name": "mixed",
+      "input": {
+        "feedback": [
+          {
+            "dimension": "clarity",
+            "rating": 5
+          }
+        ],
+        "dimensions": [
+          "clarity",
+          "factuality"
+        ]
+      },
+      "expected": {
+        "covered_dimensions": [
+          "clarity"
+        ],
+        "uncovered_dimensions": [
+          "factuality"
+        ],
+        "preference_is_not_truth": true
+      },
+      "raises": false
+    },
+    {
+      "name": "covered",
+      "input": {
+        "feedback": [
+          {
+            "dimension": "helpfulness",
+            "rating": 2
+          }
+        ],
+        "dimensions": [
+          "helpfulness"
+        ]
+      },
+      "expected": {
+        "covered_dimensions": [
+          "helpfulness"
+        ],
+        "uncovered_dimensions": [],
+        "preference_is_not_truth": true
+      },
+      "raises": false
+    },
+    {
+      "name": "bad rating",
+      "input": {
+        "feedback": [
+          {
+            "dimension": "x",
+            "rating": 6
+          }
+        ],
+        "dimensions": [
+          "x"
+        ]
+      },
+      "expected": null,
+      "raises": true
+    }
+  ]
+}

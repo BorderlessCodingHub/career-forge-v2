@@ -1,0 +1,40 @@
+{
+  "chapter_id": "ft.m06.c02",
+  "llm_inference_executed": false,
+  "gpu_training_executed": false,
+  "fixtures_synthetic": true,
+  "passed": 3,
+  "total": 3,
+  "cases": [
+    {
+      "name": "fast",
+      "passed": true,
+      "result": {
+        "p95_ms": 120,
+        "latency_pass": true,
+        "cost_pass": true,
+        "latency_sample_count": 5,
+        "real_service_not_measured": true
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "slow",
+      "passed": true,
+      "result": {
+        "p95_ms": 200,
+        "latency_pass": false,
+        "cost_pass": false,
+        "latency_sample_count": 2,
+        "real_service_not_measured": true
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "empty",
+      "passed": true,
+      "result": "ValueError",
+      "expected_failure": true
+    }
+  ]
+}

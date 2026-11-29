@@ -1,0 +1,43 @@
+{
+  "chapter_id": "ft.m05.c04",
+  "cases": [
+    {
+      "name": "positive clipped",
+      "input": {
+        "policy_ratio": 1.5,
+        "advantage": 2,
+        "clip_epsilon": 0.2
+      },
+      "expected": {
+        "clipped_surrogate": 2.4,
+        "ratio_was_clipped": true,
+        "full_rlhf_not_executed": true
+      },
+      "raises": false
+    },
+    {
+      "name": "negative",
+      "input": {
+        "policy_ratio": 0.5,
+        "advantage": -2,
+        "clip_epsilon": 0.2
+      },
+      "expected": {
+        "clipped_surrogate": -1.6,
+        "ratio_was_clipped": true,
+        "full_rlhf_not_executed": true
+      },
+      "raises": false
+    },
+    {
+      "name": "zero ratio",
+      "input": {
+        "policy_ratio": 0,
+        "advantage": 1,
+        "clip_epsilon": 0.2
+      },
+      "expected": null,
+      "raises": true
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "ft.m04.c05",
+  "title": "Optional Framework Path: Unsloth and LLaMA-Factory",
+  "order": 19,
+  "module": "ft.m04",
+  "checkpoint_id": "ft.m04",
+  "source_chapter": "chapters/ft.m04.c05.md",
+  "lab_path": "lab/",
+  "study_guide_path": "study-guide.md",
+  "study_session_count": 3
+}

@@ -1,0 +1,69 @@
+{
+  "chapter_id": "ft.m02.c03",
+  "cases": [
+    {
+      "name": "perfect agreement",
+      "input": {
+        "reviewer_a": [
+          "ok",
+          "bad",
+          "ok",
+          "bad"
+        ],
+        "reviewer_b": [
+          "ok",
+          "bad",
+          "ok",
+          "bad"
+        ],
+        "labels": [
+          "ok",
+          "bad"
+        ]
+      },
+      "expected": {
+        "agreement": 1.0,
+        "cohen_kappa": 1.0,
+        "review_needed": false
+      },
+      "raises": false
+    },
+    {
+      "name": "complete disagreement",
+      "input": {
+        "reviewer_a": [
+          "ok",
+          "bad"
+        ],
+        "reviewer_b": [
+          "bad",
+          "ok"
+        ],
+        "labels": [
+          "ok",
+          "bad"
+        ]
+      },
+      "expected": {
+        "agreement": 0.0,
+        "cohen_kappa": -1.0,
+        "review_needed": true
+      },
+      "raises": false
+    },
+    {
+      "name": "length mismatch",
+      "input": {
+        "reviewer_a": [
+          "ok"
+        ],
+        "reviewer_b": [],
+        "labels": [
+          "ok"
+        ]
+      },
+      "expected": null,
+      "raises": true
+    }
+  ]
+}

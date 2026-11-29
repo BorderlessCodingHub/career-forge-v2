@@ -1,0 +1,41 @@
+{
+  "chapter_id": "ft.m01.c02",
+  "llm_inference_executed": false,
+  "gpu_training_executed": false,
+  "fixtures_synthetic": true,
+  "passed": 3,
+  "total": 3,
+  "cases": [
+    {
+      "name": "suitable",
+      "passed": true,
+      "result": {
+        "eligible_for_review": true,
+        "blockers": [],
+        "id": "synthetic/tiny",
+        "revision": "sha123"
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "missing license",
+      "passed": true,
+      "result": {
+        "eligible_for_review": false,
+        "blockers": [
+          "license_unverified",
+          "gated_access_not_approved"
+        ],
+        "id": "mock/gated",
+        "revision": "v1"
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "invalid length",
+      "passed": true,
+      "result": "ValueError",
+      "expected_failure": true
+    }
+  ]
+}

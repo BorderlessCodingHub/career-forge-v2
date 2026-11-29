@@ -1,0 +1,59 @@
+{
+  "chapter_id": "ft.m03.c01",
+  "cases": [
+    {
+      "name": "complete config",
+      "input": {
+        "model_revision": "sha:a",
+        "tokenizer_revision": "sha:b",
+        "dataset_hash": "sha:c",
+        "seed": 0,
+        "trainer_version": "pinned",
+        "learning_rate": 0.0001,
+        "train_split": "train",
+        "validation_split": "dev"
+      },
+      "expected": {
+        "reproducible_config": true,
+        "missing": [],
+        "gpu_training_executed": false
+      },
+      "raises": false
+    },
+    {
+      "name": "missing",
+      "input": {
+        "model_revision": "sha:a"
+      },
+      "expected": {
+        "reproducible_config": false,
+        "missing": [
+          "tokenizer_revision",
+          "dataset_hash",
+          "seed",
+          "trainer_version",
+          "learning_rate",
+          "train_split",
+          "validation_split"
+        ],
+        "gpu_training_executed": false
+      },
+      "raises": false
+    },
+    {
+      "name": "overlap",
+      "input": {
+        "model_revision": "a",
+        "tokenizer_revision": "b",
+        "dataset_hash": "c",
+        "seed": 0,
+        "trainer_version": "v",
+        "learning_rate": 1,
+        "train_split": "same",
+        "validation_split": "same"
+      },
+      "expected": null,
+      "raises": true
+    }
+  ]
+}

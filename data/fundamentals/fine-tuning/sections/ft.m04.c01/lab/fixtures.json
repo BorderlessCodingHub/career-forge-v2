@@ -1,0 +1,41 @@
+{
+  "chapter_id": "ft.m04.c01",
+  "cases": [
+    {
+      "name": "peft",
+      "input": {
+        "total_params": 1000000,
+        "trainable_params": 10000,
+        "weight_bytes": 2
+      },
+      "expected": {
+        "trainable_fraction": 0.01,
+        "frozen_params": 990000,
+        "weight_storage_bytes": 2000000
+      },
+      "raises": false
+    },
+    {
+      "name": "full",
+      "input": {
+        "total_params": 100,
+        "trainable_params": 100
+      },
+      "expected": {
+        "trainable_fraction": 1.0,
+        "frozen_params": 0,
+        "weight_storage_bytes": 200
+      },
+      "raises": false
+    },
+    {
+      "name": "greater train",
+      "input": {
+        "total_params": 100,
+        "trainable_params": 101
+      },
+      "expected": null,
+      "raises": true
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "chapter_id": "ft.m01.c03",
+  "llm_inference_executed": false,
+  "gpu_training_executed": false,
+  "fixtures_synthetic": true,
+  "passed": 4,
+  "total": 4,
+  "cases": [
+    {
+      "name": "masked",
+      "passed": true,
+      "result": {
+        "active_tokens": 2,
+        "masked_tokens": 1,
+        "mean_nll": 0.693147
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "all trained",
+      "passed": true,
+      "result": {
+        "active_tokens": 2,
+        "masked_tokens": 0,
+        "mean_nll": 0.693147
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "no labels",
+      "passed": true,
+      "result": "ValueError",
+      "expected_failure": true
+    },
+    {
+      "name": "negative probability",
+      "passed": true,
+      "result": "ValueError",
+      "expected_failure": true
+    }
+  ]
+}

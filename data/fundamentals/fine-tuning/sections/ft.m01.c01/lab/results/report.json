@@ -1,0 +1,46 @@
+{
+  "chapter_id": "ft.m01.c01",
+  "llm_inference_executed": false,
+  "gpu_training_executed": false,
+  "fixtures_synthetic": true,
+  "passed": 4,
+  "total": 4,
+  "cases": [
+    {
+      "name": "SFT instruction",
+      "passed": true,
+      "result": {
+        "valid": true,
+        "objective": "supervised_response",
+        "data_type": "instruction_response"
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "SFT wrong objective",
+      "passed": true,
+      "result": {
+        "valid": false,
+        "objective": "supervised_response",
+        "data_type": "instruction_response"
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "DPO pairs",
+      "passed": true,
+      "result": {
+        "valid": true,
+        "objective": "preference_loss",
+        "data_type": "chosen_rejected"
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "invalid stage",
+      "passed": true,
+      "result": "ValueError",
+      "expected_failure": true
+    }
+  ]
+}

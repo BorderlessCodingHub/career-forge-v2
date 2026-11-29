@@ -1,0 +1,34 @@
+{
+  "chapter_id": "ft.m06.c03",
+  "llm_inference_executed": false,
+  "gpu_training_executed": false,
+  "fixtures_synthetic": true,
+  "passed": 3,
+  "total": 3,
+  "cases": [
+    {
+      "name": "small wins",
+      "passed": true,
+      "result": {
+        "recommended_for_pilot": "small",
+        "comparison_is_fictional": true
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "no eligible",
+      "passed": true,
+      "result": {
+        "recommended_for_pilot": null,
+        "comparison_is_fictional": true
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "bad cost",
+      "passed": true,
+      "result": "ValueError",
+      "expected_failure": true
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "ft.m01.c01",
+  "title": "Model Training Stages: Pretraining, SFT and Preference Optimization",
+  "order": 1,
+  "module": "ft.m01",
+  "checkpoint_id": "ft.m01",
+  "source_chapter": "chapters/ft.m01.c01.md",
+  "lab_path": "lab/",
+  "study_guide_path": "study-guide.md",
+  "study_session_count": 3
+}
