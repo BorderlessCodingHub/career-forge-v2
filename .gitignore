@@ -36,6 +36,9 @@ logs/
 .idea/
 .vscode/
 
+# Local git worktrees
+.worktrees/
+
 # Cursor (local editor settings — keep rules/mcp.json tracked)
 .cursor/settings.json
 
