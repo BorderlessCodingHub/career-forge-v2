@@ -82,3 +82,15 @@ data/fundamentals/{goal_id}/
 4. Done when `FundamentalsManifest` accepts the manifest and `assess_section` returns `ready: true` for the section.
 
 Locale editions stay in place until a later ticket changes what the guide endpoint returns.
+
+## Go-live checklist
+
+LABS01-229. `apps/backend/tests/test_fundamentals_parity_audit.py` is the check. It passes when `rag-engineer`, `llm-evals`, `agent-engineer`, and `fine-tuning` each have:
+
+- a manifest `FundamentalsManifest` accepts, with `canonical_source` set to `chapters`
+- 30 sections, one per file in that volume's `chapters/` directory, and none of them is `VOLUME-CONSOLIDATED`
+- `assess_section` returning `ready: true` for every section
+- a non-empty `chapter.md`, a non-empty `study-guide.md`, and a lab on disk
+- `source_chapter` set to `chapters/{id}.md`, unique across the four goals
+
+When the unpacked volume is on disk, published `chapter.md` bytes match `chapters/{id}.md`. Study-guide bytes match only when that volume ships `study-guides/{id}.md`. Agent Engineering does not ship that directory; a non-empty `study-guide.md` is the ready contract there.
