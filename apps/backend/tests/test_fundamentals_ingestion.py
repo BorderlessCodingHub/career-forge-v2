@@ -381,7 +381,7 @@ def test_published_rag_engineer_sections_are_ready_and_the_manifest_validates() 
         assert meta.study_session_count is not None
 
 
-def test_shipped_locale_editions_still_load_beside_the_published_manifest() -> None:
+def test_shipped_guide_serves_published_rag_chapters() -> None:
     from career_forge.services.fundamentals import load_fundamentals
 
     english = load_fundamentals("rag-engineer", "en")
@@ -390,13 +390,10 @@ def test_shipped_locale_editions_still_load_beside_the_published_manifest() -> N
     assert english is not None
     assert portuguese is not None
     assert english.locale == "en"
-    assert portuguese.locale == "pt-BR"
-    assert english.body_markdown.startswith(
-        "A production RAG system retrieves passages first, then asks the model to answer from those passages.\n"
-    )
-    assert portuguese.body_markdown.startswith(
-        "Um sistema de RAG em produção recupera passagens primeiro e só então "
-        "pede ao modelo que responda a partir dessas passagens.\n"
-    )
+    assert portuguese.locale == "en"
+    assert len(english.sections) == 30
+    assert english.sections[0].id == "rag.m01.c01"
+    assert english.body_markdown.startswith("# What RAG Solves—and What It Does Not\n")
+    assert portuguese.body_markdown == english.body_markdown
     assert "goal_id:" not in english.body_markdown
-    assert "goal_id:" not in portuguese.body_markdown
+    assert "id: rag.m01.c01" not in english.body_markdown

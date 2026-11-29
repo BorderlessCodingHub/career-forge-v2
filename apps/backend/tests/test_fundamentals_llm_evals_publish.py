@@ -91,12 +91,12 @@ def test_published_llm_evals_sections_are_ready() -> None:
     assert quality.study_session_count == 3
 
 
-def test_llm_evals_english_guide_still_loads() -> None:
+def test_llm_evals_guide_serves_published_chapters() -> None:
     english = load_fundamentals("llm-evals", "en")
 
     assert english is not None
     assert english.goal_id == "llm-evals"
     assert english.locale == "en"
-    assert english.body_markdown.startswith(
-        "An eval checks a behavior you can fail. Observability is the record of that check on a real run.\n"
-    )
+    assert len(english.sections) == 30
+    assert english.sections[0].id == "eval.m01.c01"
+    assert english.body_markdown.startswith("# Why Evaluate LLM Applications?\n")

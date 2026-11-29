@@ -178,6 +178,70 @@ describe("Fundamentals guide", () => {
     expect(guide.contains(video)).toBe(true);
   });
 
+  it("renders published chapter sections and TOC from the guide payload", async () => {
+    vi.mocked(getFundamentalsGuide).mockImplementation(async (goalId, locale) => {
+      expect(goalId).toBe("rag-engineer");
+      expect(locale).toBe("en");
+      return {
+        goal_id: "rag-engineer",
+        locale: "en",
+        body_markdown: "# What RAG Solves\n\nChapter body.\n",
+        sections: [
+          {
+            id: "rag.m01.c01",
+            title: "What RAG Solves—and What It Does Not",
+            order: 1,
+            body_markdown: [
+              "# What RAG Solves—and What It Does Not",
+              "",
+              "> **Engineering question:** When does retrieval help?",
+              "",
+              "## Learning objectives",
+              "",
+              "- Explain the distinction between parameters and sources.",
+              "",
+              "```python",
+              "print('rag')",
+              "```",
+              "",
+            ].join("\n"),
+          },
+          {
+            id: "rag.m01.c02",
+            title: "The Two Pipelines: Indexing and Answering",
+            order: 2,
+            body_markdown: "# The Two Pipelines: Indexing and Answering\n\nSecond chapter.\n",
+          },
+        ],
+      };
+    });
+
+    render(<FundamentalsGuide />);
+
+    const guide = await screen.findByTestId("fundamentals-guide");
+    expect(guide.textContent).toContain("When does retrieval help?");
+    expect(guide.textContent).toContain("Explain the distinction between parameters and sources.");
+    expect(guide.textContent).toContain("print('rag')");
+    expect(guide.querySelector("#rag\\.m01\\.c01") || guide.querySelector('[id="rag.m01.c01"]')).toBeTruthy();
+    expect(guide.querySelectorAll('[data-testid="fundamentals-chapter"]')).toHaveLength(2);
+
+    const sections = screen.getByTestId("fundamentals-sections");
+    const links = [...sections.querySelectorAll("a")].map((link) => ({
+      text: link.textContent,
+      href: link.getAttribute("href"),
+    }));
+    expect(links).toEqual([
+      {
+        text: "What RAG Solves—and What It Does Not",
+        href: "#rag.m01.c01",
+      },
+      {
+        text: "The Two Pipelines: Indexing and Answering",
+        href: "#rag.m01.c02",
+      },
+    ]);
+  });
+
   it("lists published Goals in catalog order and opening another leaves the Roadmap Goal", async () => {
     navigation.goalId = "fine-tuning";
     setSelectedGoal("fine-tuning");
