@@ -127,6 +127,7 @@ export type FundamentalsGuideSection = {
   title: string;
   order: number;
   body_markdown: string;
+  lab_available?: boolean;
 };
 
 export type FundamentalsGuide = {

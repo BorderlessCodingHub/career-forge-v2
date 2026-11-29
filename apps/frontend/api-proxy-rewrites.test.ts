@@ -29,7 +29,7 @@ describe("apiPrefixRewrites", () => {
 });
 
 describe("fundamentalsJsonRewrites", () => {
-  it("proxies the catalog and the guide, and leaves the page path alone", () => {
+  it("proxies the catalog, guide, and lab download, and leaves the page path alone", () => {
     expect(fundamentalsJsonRewrites("http://backend:8000/")).toEqual([
       {
         source: "/fundamentals",
@@ -38,6 +38,10 @@ describe("fundamentalsJsonRewrites", () => {
       {
         source: "/fundamentals/:goalId/guide",
         destination: "http://backend:8000/fundamentals/:goalId/guide",
+      },
+      {
+        source: "/fundamentals/:goalId/sections/:sectionId/lab",
+        destination: "http://backend:8000/fundamentals/:goalId/sections/:sectionId/lab",
       },
     ]);
   });

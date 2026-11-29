@@ -191,6 +191,7 @@ describe("Fundamentals guide", () => {
             id: "rag.m01.c01",
             title: "What RAG Solves—and What It Does Not",
             order: 1,
+            lab_available: true,
             body_markdown: [
               "# What RAG Solves—and What It Does Not",
               "",
@@ -216,6 +217,7 @@ describe("Fundamentals guide", () => {
             id: "rag.m01.c02",
             title: "The Two Pipelines: Indexing and Answering",
             order: 2,
+            lab_available: false,
             body_markdown: "# The Two Pipelines: Indexing and Answering\n\nSecond chapter.\n",
           },
         ],
@@ -237,6 +239,7 @@ describe("Fundamentals guide", () => {
     expect(guide.querySelector("table")?.textContent).toContain("Why this problem exists");
     expect(guide.querySelector("#rag\\.m01\\.c01") || guide.querySelector('[id="rag.m01.c01"]')).toBeTruthy();
     expect(guide.querySelectorAll('[data-testid="fundamentals-chapter"]')).toHaveLength(2);
+    expect(screen.getAllByTestId("fundamentals-lab-download")).toHaveLength(1);
 
     const sections = screen.getByTestId("fundamentals-sections");
     const links = [...sections.querySelectorAll("a")].map((link) => ({

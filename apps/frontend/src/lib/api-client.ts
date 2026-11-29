@@ -360,6 +360,38 @@ export async function getFundamentalsGuide(
   );
 }
 
+/** Download a published section lab zip (Bearer required). */
+export async function downloadFundamentalsLab(
+  goalId: string,
+  sectionId: string,
+): Promise<void> {
+  const token = await ensureAccessToken();
+  const path = `/fundamentals/${encodeURIComponent(goalId)}/sections/${encodeURIComponent(sectionId)}/lab`;
+  const res = await fetch(`${backendUrl}${path}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    throw await readApiError(res);
+  }
+  const blob = await res.blob();
+  const disposition = res.headers.get("Content-Disposition") ?? "";
+  const matched = /filename="([^"]+)"/i.exec(disposition);
+  const filename =
+    matched?.[1] ?? `career-forge-${sectionId}-lab.zip`;
+  const objectUrl = URL.createObjectURL(blob);
+  try {
+    const anchor = document.createElement("a");
+    anchor.href = objectUrl;
+    anchor.download = filename;
+    anchor.rel = "noopener";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 export async function syncRoadmap(
   nodes: RoadmapSyncNode[],
   userId?: string,

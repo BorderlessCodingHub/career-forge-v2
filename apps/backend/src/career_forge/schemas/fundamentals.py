@@ -16,6 +16,7 @@ class FundamentalsGuideSection(BaseModel):
     title: str = Field(min_length=1)
     order: int = Field(ge=1)
     body_markdown: str = Field(min_length=1)
+    lab_available: bool = False
 
 
 class FundamentalsGuide(BaseModel):
