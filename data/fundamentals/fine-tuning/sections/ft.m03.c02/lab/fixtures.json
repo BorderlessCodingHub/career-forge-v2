@@ -1,0 +1,59 @@
+{
+  "chapter_id": "ft.m03.c02",
+  "cases": [
+    {
+      "name": "assistant",
+      "input": {
+        "roles": [
+          "system",
+          "user",
+          "assistant",
+          "PAD"
+        ],
+        "mode": "assistant"
+      },
+      "expected": {
+        "labels": [
+          -100,
+          -100,
+          2,
+          -100
+        ],
+        "trained_tokens": 1
+      },
+      "raises": false
+    },
+    {
+      "name": "full",
+      "input": {
+        "roles": [
+          "user",
+          "assistant",
+          "PAD"
+        ],
+        "mode": "full"
+      },
+      "expected": {
+        "labels": [
+          0,
+          1,
+          -100
+        ],
+        "trained_tokens": 2
+      },
+      "raises": false
+    },
+    {
+      "name": "no completion",
+      "input": {
+        "roles": [
+          "user",
+          "PAD"
+        ],
+        "mode": "assistant"
+      },
+      "expected": null,
+      "raises": true
+    }
+  ]
+}

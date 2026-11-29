@@ -1,0 +1,49 @@
+{
+  "chapter_id": "ft.m05.c03",
+  "cases": [
+    {
+      "name": "balanced",
+      "input": {
+        "beta": 0.1,
+        "policy_chosen_logp": -1,
+        "policy_rejected_logp": -2,
+        "reference_chosen_logp": -1,
+        "reference_rejected_logp": -2
+      },
+      "expected": {
+        "logit": 0.0,
+        "loss": 0.693147,
+        "requires_reference_policy": true
+      },
+      "raises": false
+    },
+    {
+      "name": "preferred improved",
+      "input": {
+        "beta": 1,
+        "policy_chosen_logp": -0.2,
+        "policy_rejected_logp": -1.2,
+        "reference_chosen_logp": -0.5,
+        "reference_rejected_logp": -0.5
+      },
+      "expected": {
+        "logit": 1.0,
+        "loss": 0.313262,
+        "requires_reference_policy": true
+      },
+      "raises": false
+    },
+    {
+      "name": "beta negative",
+      "input": {
+        "beta": -1,
+        "policy_chosen_logp": -1,
+        "policy_rejected_logp": -2,
+        "reference_chosen_logp": -1,
+        "reference_rejected_logp": -2
+      },
+      "expected": null,
+      "raises": true
+    }
+  ]
+}

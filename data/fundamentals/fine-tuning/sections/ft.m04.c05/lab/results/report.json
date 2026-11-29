@@ -1,0 +1,38 @@
+{
+  "chapter_id": "ft.m04.c05",
+  "llm_inference_executed": false,
+  "gpu_training_executed": false,
+  "fixtures_synthetic": true,
+  "passed": 3,
+  "total": 3,
+  "cases": [
+    {
+      "name": "options",
+      "passed": true,
+      "result": {
+        "compatible_verified_frameworks": [
+          "TRL"
+        ],
+        "requires_version_pin": true,
+        "speed_claims_tested": false
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "none",
+      "passed": true,
+      "result": {
+        "compatible_verified_frameworks": [],
+        "requires_version_pin": true,
+        "speed_claims_tested": false
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "empty",
+      "passed": true,
+      "result": "ValueError",
+      "expected_failure": true
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "chapter_id": "ft.m02.c04",
+  "llm_inference_executed": false,
+  "gpu_training_executed": false,
+  "fixtures_synthetic": true,
+  "passed": 3,
+  "total": 3,
+  "cases": [
+    {
+      "name": "clean",
+      "passed": true,
+      "result": {
+        "no_exact_id_leakage": true,
+        "overlapping_pairs": [],
+        "holdout_size": 1
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "leakage",
+      "passed": true,
+      "result": {
+        "no_exact_id_leakage": false,
+        "overlapping_pairs": [
+          "test_train",
+          "test_validation",
+          "train_validation"
+        ],
+        "holdout_size": 1
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "invalid split",
+      "passed": true,
+      "result": "ValueError",
+      "expected_failure": true
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "chapter_id": "ft.m06.c01",
+  "cases": [
+    {
+      "name": "matched",
+      "input": {
+        "adapter": {
+          "base_revision": "b",
+          "tokenizer_revision": "t",
+          "chat_template_hash": "h"
+        },
+        "runtime": {
+          "base_revision": "b",
+          "tokenizer_revision": "t",
+          "chat_template_hash": "h"
+        }
+      },
+      "expected": {
+        "compatible": true,
+        "missing": [],
+        "mismatched": [],
+        "merge_performed": false
+      },
+      "raises": false
+    },
+    {
+      "name": "mismatch",
+      "input": {
+        "adapter": {
+          "base_revision": "b",
+          "tokenizer_revision": "t",
+          "chat_template_hash": "h"
+        },
+        "runtime": {
+          "base_revision": "c",
+          "tokenizer_revision": "t",
+          "chat_template_hash": "h"
+        }
+      },
+      "expected": {
+        "compatible": false,
+        "missing": [],
+        "mismatched": [
+          "base_revision"
+        ],
+        "merge_performed": false
+      },
+      "raises": false
+    }
+  ]
+}

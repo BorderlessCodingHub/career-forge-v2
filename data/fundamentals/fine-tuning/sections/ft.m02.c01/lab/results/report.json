@@ -1,0 +1,46 @@
+{
+  "chapter_id": "ft.m02.c01",
+  "llm_inference_executed": false,
+  "gpu_training_executed": false,
+  "fixtures_synthetic": true,
+  "passed": 4,
+  "total": 4,
+  "cases": [
+    {
+      "name": "raw text",
+      "passed": true,
+      "result": {
+        "compatible": true,
+        "requires_domain_continuation": false,
+        "target": "next_token"
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "instruction",
+      "passed": true,
+      "result": {
+        "compatible": true,
+        "requires_domain_continuation": false,
+        "target": "supervised_response"
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "mismatch",
+      "passed": true,
+      "result": {
+        "compatible": false,
+        "requires_domain_continuation": false,
+        "target": "supervised_response"
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "unknown task",
+      "passed": true,
+      "result": "ValueError",
+      "expected_failure": true
+    }
+  ]
+}

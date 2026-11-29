@@ -1,0 +1,48 @@
+{
+  "chapter_id": "ft.m04.c04",
+  "cases": [
+    {
+      "name": "fits",
+      "input": {
+        "parameters": 1000000000,
+        "weight_bits": 4,
+        "vram_gb": 8,
+        "additional_gb": 2
+      },
+      "expected": {
+        "weight_gb_decimal": 0.5,
+        "estimated_lower_bound_gb": 2.5,
+        "fits_estimate": true,
+        "real_peak_unmeasured": true
+      },
+      "raises": false
+    },
+    {
+      "name": "exceeds",
+      "input": {
+        "parameters": 10000000000,
+        "weight_bits": 16,
+        "vram_gb": 12,
+        "additional_gb": 1
+      },
+      "expected": {
+        "weight_gb_decimal": 20,
+        "estimated_lower_bound_gb": 21,
+        "fits_estimate": false,
+        "real_peak_unmeasured": true
+      },
+      "raises": false
+    },
+    {
+      "name": "unknown bits",
+      "input": {
+        "parameters": 10,
+        "weight_bits": 3,
+        "vram_gb": 1,
+        "additional_gb": 0
+      },
+      "expected": null,
+      "raises": true
+    }
+  ]
+}

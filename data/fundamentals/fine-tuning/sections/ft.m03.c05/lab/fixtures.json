@@ -1,0 +1,64 @@
+{
+  "chapter_id": "ft.m03.c05",
+  "cases": [
+    {
+      "name": "win and critical loss",
+      "input": {
+        "before": [
+          true,
+          false,
+          true,
+          false
+        ],
+        "after": [
+          false,
+          true,
+          true,
+          true
+        ],
+        "critical_indices": [
+          0
+        ]
+      },
+      "expected": {
+        "wins": 2,
+        "regressions": 1,
+        "accuracy_delta": 0.25,
+        "no_go": true
+      },
+      "raises": false
+    },
+    {
+      "name": "flat",
+      "input": {
+        "before": [
+          true,
+          false
+        ],
+        "after": [
+          true,
+          false
+        ],
+        "critical_indices": []
+      },
+      "expected": {
+        "wins": 0,
+        "regressions": 0,
+        "accuracy_delta": 0,
+        "no_go": false
+      },
+      "raises": false
+    },
+    {
+      "name": "bad shape",
+      "input": {
+        "before": [
+          true
+        ],
+        "after": []
+      },
+      "expected": null,
+      "raises": true
+    }
+  ]
+}

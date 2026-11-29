@@ -1,0 +1,34 @@
+{
+  "chapter_id": "ft.m06.c05",
+  "llm_inference_executed": false,
+  "gpu_training_executed": false,
+  "fixtures_synthetic": true,
+  "passed": 2,
+  "total": 2,
+  "cases": [
+    {
+      "name": "rankings",
+      "passed": true,
+      "result": {
+        "metrics": {
+          "base": {
+            "recall_at_k": 0.5,
+            "reciprocal_rank": 0.5
+          },
+          "adapted": {
+            "recall_at_k": 1.0,
+            "reciprocal_rank": 1.0
+          }
+        },
+        "must_reindex_after_embedding_change": true
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "invalid k",
+      "passed": true,
+      "result": "ValueError",
+      "expected_failure": true
+    }
+  ]
+}

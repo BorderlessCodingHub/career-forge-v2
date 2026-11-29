@@ -1,0 +1,49 @@
+{
+  "chapter_id": "ft.m02.c02",
+  "llm_inference_executed": false,
+  "gpu_training_executed": false,
+  "fixtures_synthetic": true,
+  "passed": 4,
+  "total": 4,
+  "cases": [
+    {
+      "name": "chat",
+      "passed": true,
+      "result": {
+        "roles": [
+          "user",
+          "assistant"
+        ],
+        "assistant_turns": 1,
+        "needs_model_template": true
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "multi",
+      "passed": true,
+      "result": {
+        "roles": [
+          "system",
+          "user",
+          "assistant"
+        ],
+        "assistant_turns": 1,
+        "needs_model_template": true
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "no answer",
+      "passed": true,
+      "result": "ValueError",
+      "expected_failure": true
+    },
+    {
+      "name": "invalid role",
+      "passed": true,
+      "result": "ValueError",
+      "expected_failure": true
+    }
+  ]
+}

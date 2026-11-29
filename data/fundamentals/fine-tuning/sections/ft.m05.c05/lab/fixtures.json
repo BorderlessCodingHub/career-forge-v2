@@ -1,0 +1,63 @@
+{
+  "chapter_id": "ft.m05.c05",
+  "cases": [
+    {
+      "name": "safety regression",
+      "input": {
+        "baseline": {
+          "a": true,
+          "b": false
+        },
+        "candidate": {
+          "a": false,
+          "b": true
+        },
+        "critical_ids": [
+          "a"
+        ]
+      },
+      "expected": {
+        "delta": 0.0,
+        "critical_regressions": [
+          "a"
+        ],
+        "release": "NO_GO"
+      },
+      "raises": false
+    },
+    {
+      "name": "improved",
+      "input": {
+        "baseline": {
+          "a": false,
+          "b": true
+        },
+        "candidate": {
+          "a": true,
+          "b": true
+        },
+        "critical_ids": []
+      },
+      "expected": {
+        "delta": 0.5,
+        "critical_regressions": [],
+        "release": "REVIEW_REQUIRED"
+      },
+      "raises": false
+    },
+    {
+      "name": "mismatch",
+      "input": {
+        "baseline": {
+          "a": true
+        },
+        "candidate": {
+          "b": true
+        },
+        "critical_ids": []
+      },
+      "expected": null,
+      "raises": true
+    }
+  ]
+}

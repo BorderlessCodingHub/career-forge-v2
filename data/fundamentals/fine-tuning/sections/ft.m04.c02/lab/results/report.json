@@ -1,0 +1,39 @@
+{
+  "chapter_id": "ft.m04.c02",
+  "llm_inference_executed": false,
+  "gpu_training_executed": false,
+  "fixtures_synthetic": true,
+  "passed": 3,
+  "total": 3,
+  "cases": [
+    {
+      "name": "matrix rank one",
+      "passed": true,
+      "result": {
+        "lora_delta": [
+          6.0,
+          12.0
+        ],
+        "trainable_parameters": 4
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "zero update",
+      "passed": true,
+      "result": {
+        "lora_delta": [
+          0.0
+        ],
+        "trainable_parameters": 2
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "mismatch",
+      "passed": true,
+      "result": "ValueError",
+      "expected_failure": true
+    }
+  ]
+}

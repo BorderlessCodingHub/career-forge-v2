@@ -1,0 +1,50 @@
+{
+  "chapter_id": "ft.m02.c05",
+  "llm_inference_executed": false,
+  "gpu_training_executed": false,
+  "fixtures_synthetic": true,
+  "passed": 3,
+  "total": 3,
+  "cases": [
+    {
+      "name": "complete",
+      "passed": true,
+      "result": {
+        "ready_for_dataset_review": true,
+        "missing": [],
+        "blocking": []
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "no rights",
+      "passed": true,
+      "result": {
+        "ready_for_dataset_review": false,
+        "missing": [
+          "license",
+          "consent_basis"
+        ],
+        "blocking": [
+          "license",
+          "consent_basis"
+        ]
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "pii",
+      "passed": true,
+      "result": {
+        "ready_for_dataset_review": false,
+        "missing": [
+          "pii_review"
+        ],
+        "blocking": [
+          "pii_review"
+        ]
+      },
+      "expected_failure": false
+    }
+  ]
+}

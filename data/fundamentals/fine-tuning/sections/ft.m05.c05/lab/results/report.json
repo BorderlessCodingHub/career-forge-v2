@@ -1,0 +1,38 @@
+{
+  "chapter_id": "ft.m05.c05",
+  "llm_inference_executed": false,
+  "gpu_training_executed": false,
+  "fixtures_synthetic": true,
+  "passed": 3,
+  "total": 3,
+  "cases": [
+    {
+      "name": "safety regression",
+      "passed": true,
+      "result": {
+        "delta": 0.0,
+        "critical_regressions": [
+          "a"
+        ],
+        "release": "NO_GO"
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "improved",
+      "passed": true,
+      "result": {
+        "delta": 0.5,
+        "critical_regressions": [],
+        "release": "REVIEW_REQUIRED"
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "mismatch",
+      "passed": true,
+      "result": "ValueError",
+      "expected_failure": true
+    }
+  ]
+}

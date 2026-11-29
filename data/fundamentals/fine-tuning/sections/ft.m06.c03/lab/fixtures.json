@@ -1,0 +1,68 @@
+{
+  "chapter_id": "ft.m06.c03",
+  "cases": [
+    {
+      "name": "small wins",
+      "input": {
+        "candidates": [
+          {
+            "id": "small",
+            "quality": 0.9,
+            "cost": 1,
+            "latency_ms": 50
+          },
+          {
+            "id": "large",
+            "quality": 0.95,
+            "cost": 5,
+            "latency_ms": 80
+          }
+        ],
+        "min_quality": 0.85,
+        "max_cost": 6
+      },
+      "expected": {
+        "recommended_for_pilot": "small",
+        "comparison_is_fictional": true
+      },
+      "raises": false
+    },
+    {
+      "name": "no eligible",
+      "input": {
+        "candidates": [
+          {
+            "id": "tiny",
+            "quality": 0.5,
+            "cost": 1,
+            "latency_ms": 20
+          }
+        ],
+        "min_quality": 0.9,
+        "max_cost": 2
+      },
+      "expected": {
+        "recommended_for_pilot": null,
+        "comparison_is_fictional": true
+      },
+      "raises": false
+    },
+    {
+      "name": "bad cost",
+      "input": {
+        "candidates": [
+          {
+            "id": "a",
+            "quality": 1,
+            "cost": 1,
+            "latency_ms": 1
+          }
+        ],
+        "min_quality": 0.5,
+        "max_cost": 0
+      },
+      "expected": null,
+      "raises": true
+    }
+  ]
+}

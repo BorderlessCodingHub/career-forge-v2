@@ -1,0 +1,47 @@
+{
+  "chapter_id": "ft.m03.c03",
+  "cases": [
+    {
+      "name": "full accumulation",
+      "input": {
+        "micro_batch": 2,
+        "grad_accum": 4,
+        "devices": 2,
+        "examples": 33
+      },
+      "expected": {
+        "effective_batch": 16,
+        "optimizer_steps_per_epoch": 3,
+        "examples_processed": 33
+      },
+      "raises": false
+    },
+    {
+      "name": "drop partial",
+      "input": {
+        "micro_batch": 2,
+        "grad_accum": 4,
+        "devices": 2,
+        "examples": 33,
+        "drop_last": true
+      },
+      "expected": {
+        "effective_batch": 16,
+        "optimizer_steps_per_epoch": 2,
+        "examples_processed": 32
+      },
+      "raises": false
+    },
+    {
+      "name": "bad batch",
+      "input": {
+        "micro_batch": 0,
+        "grad_accum": 1,
+        "devices": 1,
+        "examples": 10
+      },
+      "expected": null,
+      "raises": true
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "chapter_id": "ft.m02.c03",
+  "llm_inference_executed": false,
+  "gpu_training_executed": false,
+  "fixtures_synthetic": true,
+  "passed": 3,
+  "total": 3,
+  "cases": [
+    {
+      "name": "perfect agreement",
+      "passed": true,
+      "result": {
+        "agreement": 1.0,
+        "cohen_kappa": 1.0,
+        "review_needed": false
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "complete disagreement",
+      "passed": true,
+      "result": {
+        "agreement": 0.0,
+        "cohen_kappa": -1.0,
+        "review_needed": true
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "length mismatch",
+      "passed": true,
+      "result": "ValueError",
+      "expected_failure": true
+    }
+  ]
+}

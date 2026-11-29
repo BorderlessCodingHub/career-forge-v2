@@ -1,0 +1,42 @@
+{
+  "chapter_id": "ft.m05.c01",
+  "llm_inference_executed": false,
+  "gpu_training_executed": false,
+  "fixtures_synthetic": true,
+  "passed": 3,
+  "total": 3,
+  "cases": [
+    {
+      "name": "mixed",
+      "passed": true,
+      "result": {
+        "covered_dimensions": [
+          "clarity"
+        ],
+        "uncovered_dimensions": [
+          "factuality"
+        ],
+        "preference_is_not_truth": true
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "covered",
+      "passed": true,
+      "result": {
+        "covered_dimensions": [
+          "helpfulness"
+        ],
+        "uncovered_dimensions": [],
+        "preference_is_not_truth": true
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "bad rating",
+      "passed": true,
+      "result": "ValueError",
+      "expected_failure": true
+    }
+  ]
+}

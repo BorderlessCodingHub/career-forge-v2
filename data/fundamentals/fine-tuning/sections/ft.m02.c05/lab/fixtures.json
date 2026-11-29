@@ -1,0 +1,66 @@
+{
+  "chapter_id": "ft.m02.c05",
+  "cases": [
+    {
+      "name": "complete",
+      "input": {
+        "license": "cc0",
+        "consent_basis": "synthetic",
+        "source": "author",
+        "pii_review": "passed",
+        "intended_use": "test",
+        "holdout_hash": "sha256"
+      },
+      "expected": {
+        "ready_for_dataset_review": true,
+        "missing": [],
+        "blocking": []
+      },
+      "raises": false
+    },
+    {
+      "name": "no rights",
+      "input": {
+        "license": null,
+        "consent_basis": null,
+        "source": "author",
+        "pii_review": "passed",
+        "intended_use": "test",
+        "holdout_hash": "sha256"
+      },
+      "expected": {
+        "ready_for_dataset_review": false,
+        "missing": [
+          "license",
+          "consent_basis"
+        ],
+        "blocking": [
+          "license",
+          "consent_basis"
+        ]
+      },
+      "raises": false
+    },
+    {
+      "name": "pii",
+      "input": {
+        "license": "cc0",
+        "consent_basis": "synthetic",
+        "source": "author",
+        "pii_review": null,
+        "intended_use": "test",
+        "holdout_hash": "sha256"
+      },
+      "expected": {
+        "ready_for_dataset_review": false,
+        "missing": [
+          "pii_review"
+        ],
+        "blocking": [
+          "pii_review"
+        ]
+      },
+      "raises": false
+    }
+  ]
+}

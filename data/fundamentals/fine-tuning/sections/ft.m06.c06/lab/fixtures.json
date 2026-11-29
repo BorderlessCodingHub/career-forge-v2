@@ -1,0 +1,65 @@
+{
+  "chapter_id": "ft.m06.c06",
+  "cases": [
+    {
+      "name": "mixed",
+      "input": {
+        "records": [
+          {
+            "image_id": "img1",
+            "text": "a",
+            "license": "cc0",
+            "processor_revision": "v1",
+            "source_hash": "abc",
+            "consent": true
+          },
+          {
+            "image_id": "img2",
+            "text": "b",
+            "license": "unknown",
+            "processor_revision": "v1",
+            "source_hash": "def",
+            "consent": false
+          }
+        ]
+      },
+      "expected": {
+        "valid_count": 1,
+        "invalid_indices": [
+          1
+        ],
+        "vision_model_executed": false
+      },
+      "raises": false
+    },
+    {
+      "name": "valid",
+      "input": {
+        "records": [
+          {
+            "image_id": "im",
+            "text": "x",
+            "license": "cc0",
+            "processor_revision": "p",
+            "source_hash": "sha",
+            "consent": true
+          }
+        ]
+      },
+      "expected": {
+        "valid_count": 1,
+        "invalid_indices": [],
+        "vision_model_executed": false
+      },
+      "raises": false
+    },
+    {
+      "name": "none",
+      "input": {
+        "records": []
+      },
+      "expected": null,
+      "raises": true
+    }
+  ]
+}
