@@ -1,0 +1,11 @@
+{
+  "id": "rag.m01.c01",
+  "title": "What RAG Solves—and What It Does Not",
+  "order": 1,
+  "module": "rag.m01",
+  "checkpoint_id": "rag.m01",
+  "source_chapter": "chapters/rag.m01.c01.md",
+  "lab_path": "lab.zip",
+  "study_guide_path": "study-guide.md",
+  "study_session_count": 3
+}

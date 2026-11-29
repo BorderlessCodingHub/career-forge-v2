@@ -1,8 +1,10 @@
 """LABS01-224 — Fundamentals ingestion contract.
+LABS01-227 — Volume 01 (RAG) published as chapter sections.
 
 Seam: assess_section(section_dir) → ready, or missing chapter / lab / study_guide / checkpoint / canonical_source.
 Seam: FundamentalsManifest and FundamentalsSectionMeta accept chapters as the canonical source.
-Seam: locale editions still load beside an empty manifest.
+Seam: locale editions still load beside the published rag-engineer manifest.
+Seam: every published rag-engineer section is ready, and the manifest lists those chapters in order.
 """
 
 from __future__ import annotations
@@ -182,18 +184,84 @@ def test_section_is_not_ready_when_the_lab_archive_is_empty(tmp_path: Path) -> N
     assert report.missing == ["lab"]
 
 
-def test_shipped_rag_engineer_manifest_lists_no_sections_yet() -> None:
+# Volume 01 chapter ids in syllabus order (rag.m01.c01 … rag.m06.c04).
+_RAG_ENGINEER_CHAPTER_IDS = (
+    "rag.m01.c01",
+    "rag.m01.c02",
+    "rag.m01.c03",
+    "rag.m01.c04",
+    "rag.m01.c05",
+    "rag.m02.c01",
+    "rag.m02.c02",
+    "rag.m02.c03",
+    "rag.m02.c04",
+    "rag.m02.c05",
+    "rag.m03.c01",
+    "rag.m03.c02",
+    "rag.m03.c03",
+    "rag.m03.c04",
+    "rag.m03.c05",
+    "rag.m04.c01",
+    "rag.m04.c02",
+    "rag.m04.c03",
+    "rag.m04.c04",
+    "rag.m04.c05",
+    "rag.m05.c01",
+    "rag.m05.c02",
+    "rag.m05.c03",
+    "rag.m05.c04",
+    "rag.m05.c05",
+    "rag.m05.c06",
+    "rag.m06.c01",
+    "rag.m06.c02",
+    "rag.m06.c03",
+    "rag.m06.c04",
+)
+
+
+def test_published_rag_engineer_sections_are_ready_and_the_manifest_validates() -> None:
     from career_forge.paths import fundamentals_content_dir
 
-    path = fundamentals_content_dir() / "rag-engineer" / "manifest.json"
-    manifest = FundamentalsManifest.model_validate_json(path.read_text(encoding="utf-8"))
+    goal = fundamentals_content_dir() / "rag-engineer"
+    manifest = FundamentalsManifest.model_validate_json(
+        (goal / "manifest.json").read_text(encoding="utf-8")
+    )
 
     assert manifest.goal_id == "rag-engineer"
     assert manifest.canonical_source == "chapters"
-    assert manifest.sections == []
+    assert [section.id for section in manifest.sections] == list(_RAG_ENGINEER_CHAPTER_IDS)
+    assert [section.order for section in manifest.sections] == list(
+        range(1, len(_RAG_ENGINEER_CHAPTER_IDS) + 1)
+    )
+
+    sections_root = goal / "sections"
+    assert sections_root.is_dir()
+    published = sorted(path.name for path in sections_root.iterdir() if path.is_dir())
+    assert published == list(_RAG_ENGINEER_CHAPTER_IDS)
+
+    for section in manifest.sections:
+        section_dir = sections_root / section.id
+        report = assess_section(section_dir)
+        assert report.ready is True
+        assert report.missing == []
+        meta = FundamentalsSectionMeta.model_validate_json(
+            (section_dir / "meta.json").read_text(encoding="utf-8")
+        )
+        module_id = section.id.rsplit(".c", 1)[0]
+        assert meta.id == section.id
+        assert meta.title == section.title
+        assert meta.order == section.order
+        assert section.module == module_id
+        assert section.checkpoint_id == module_id
+        assert meta.module == module_id
+        assert meta.checkpoint_id == module_id
+        assert meta.source_chapter == f"chapters/{section.id}.md"
+        assert meta.study_guide_path == "study-guide.md"
+        assert meta.lab_path in ("lab/", "lab.zip")
+        assert meta.study_session_count is not None
 
 
-def test_shipped_locale_editions_still_load_beside_an_empty_manifest() -> None:
+def test_shipped_locale_editions_still_load_beside_the_published_manifest() -> None:
     from career_forge.services.fundamentals import load_fundamentals
 
     english = load_fundamentals("rag-engineer", "en")

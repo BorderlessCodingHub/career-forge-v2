@@ -1,0 +1,11 @@
+{
+  "id": "rag.m06.c02",
+  "title": "GraphRAG and Multi-Hop Retrieval",
+  "order": 28,
+  "module": "rag.m06",
+  "checkpoint_id": "rag.m06",
+  "source_chapter": "chapters/rag.m06.c02.md",
+  "lab_path": "lab.zip",
+  "study_guide_path": "study-guide.md",
+  "study_session_count": 3
+}
