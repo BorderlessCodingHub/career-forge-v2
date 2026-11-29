@@ -14,6 +14,32 @@ def _scrub_email(event: dict[str, Any], _hint: dict[str, Any]) -> dict[str, Any]
     return event
 
 
+# sentry-sdk 3 removed send_default_pii; this matches the old False behavior.
+_DATA_COLLECTION = {
+    "user_info": False,
+    "http_bodies": [],
+    "graphql": {"document": False, "variables": False},
+    "gen_ai": {"inputs": False, "outputs": False},
+    "mcp": {"inputs": False, "outputs": False},
+    "database_query_data": False,
+    "queues": False,
+    "http_headers": {
+        "request": {
+            "mode": "denylist",
+            "terms": ["forwarded", "-ip", "remote-", "via", "-user"],
+        },
+    },
+    "cookies": {
+        "mode": "denylist",
+        "terms": ["forwarded", "-ip", "remote-", "via", "-user"],
+    },
+    "url_query_params": {
+        "mode": "denylist",
+        "terms": ["forwarded", "-ip", "remote-", "via", "-user"],
+    },
+}
+
+
 def init_sentry() -> None:
     dsn = settings.sentry_dsn.strip()
     if not dsn:
@@ -24,7 +50,7 @@ def init_sentry() -> None:
         dsn=dsn,
         environment=environment,
         release=release,
-        send_default_pii=False,
+        data_collection=_DATA_COLLECTION,
         traces_sample_rate=1.0 if settings.env.lower() != "production" else 0.1,
         before_send=_scrub_email,
     )
