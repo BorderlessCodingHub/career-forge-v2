@@ -1,0 +1,20 @@
+{
+  "chapter_id": "agent.m04.c03",
+  "fixture_kind": "synthetic",
+  "framework_runtime": "Python standard library",
+  "llm_calls": 0,
+  "result": {
+    "exhausted": {
+      "calls": 2,
+      "status": "exhausted"
+    },
+    "permanent": {
+      "calls": 1,
+      "status": "invalid"
+    },
+    "transient": {
+      "calls": 3,
+      "status": "ok"
+    }
+  }
+}

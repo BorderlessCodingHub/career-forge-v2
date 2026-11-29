@@ -1,0 +1,9 @@
+{
+  "memory_at_t10": "en",
+  "not_memory": [
+    "credential",
+    "retrieved-private-body"
+  ],
+  "request_context": "transient",
+  "thread_checkpoint": "run_scoped"
+}
