@@ -1,0 +1,10 @@
+{
+  "id": "eval.m04.c01",
+  "title": "Tracing Fundamentals: Traces, Spans and Context Propagation",
+  "order": 17,
+  "module": "eval.m04",
+  "checkpoint_id": "eval.m04",
+  "source_chapter": "chapters/eval.m04.c01.md",
+  "lab_path": "lab/",
+  "study_guide_path": "study-guide.md"
+}

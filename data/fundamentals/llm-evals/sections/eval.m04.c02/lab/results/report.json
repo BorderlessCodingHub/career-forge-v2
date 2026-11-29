@@ -1,0 +1,9 @@
+{
+  "count": 3,
+  "error_rate": 0.333333,
+  "known_tokens": 1400,
+  "p95_ms": 500,
+  "partial_cost_usd": 0.0021,
+  "total_cost_usd": null,
+  "usage_unknown_count": 1
+}

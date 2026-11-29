@@ -1,0 +1,10 @@
+{
+  "id": "eval.m02.c03",
+  "title": "Leakage, Contamination and Split Integrity",
+  "order": 8,
+  "module": "eval.m02",
+  "checkpoint_id": "eval.m02",
+  "source_chapter": "chapters/eval.m02.c03.md",
+  "lab_path": "lab/",
+  "study_guide_path": "study-guide.md"
+}

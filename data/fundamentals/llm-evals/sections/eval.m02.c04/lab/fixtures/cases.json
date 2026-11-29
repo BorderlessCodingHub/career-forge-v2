@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "id": "synth1",
+      "review_status": "approved",
+      "source_verified": true
+    },
+    {
+      "id": "synth2",
+      "review_status": "pending",
+      "source_verified": true
+    },
+    {
+      "id": "synth3",
+      "review_status": "approved",
+      "source_verified": false
+    }
+  ],
+  "task": "synthetic"
+}

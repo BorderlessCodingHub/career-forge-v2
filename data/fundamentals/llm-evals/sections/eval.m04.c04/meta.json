@@ -1,0 +1,10 @@
+{
+  "id": "eval.m04.c04",
+  "title": "Agent Trajectories and Tool-Use Evaluation",
+  "order": 20,
+  "module": "eval.m04",
+  "checkpoint_id": "eval.m04",
+  "source_chapter": "chapters/eval.m04.c04.md",
+  "lab_path": "lab/",
+  "study_guide_path": "study-guide.md"
+}

@@ -1,0 +1,11 @@
+{
+  "id": "agent.m04.c03",
+  "title": "Tool Failures, Retries, Timeouts and Fallbacks",
+  "order": 18,
+  "module": "agent.m04",
+  "checkpoint_id": "agent.m04",
+  "source_chapter": "chapters/agent.m04.c03.md",
+  "lab_path": "lab/",
+  "study_guide_path": "study-guide.md",
+  "study_session_count": 3
+}

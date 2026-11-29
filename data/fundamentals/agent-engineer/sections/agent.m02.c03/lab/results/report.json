@@ -1,0 +1,14 @@
+{
+  "chapter_id": "agent.m02.c03",
+  "fixture_kind": "synthetic",
+  "framework_runtime": "Python standard library",
+  "llm_calls": 0,
+  "result": {
+    "compiled_state": {
+      "retrieval": "done",
+      "review": "pending"
+    },
+    "engine": "mock_DAG_not_LangGraph",
+    "node_count": 2
+  }
+}

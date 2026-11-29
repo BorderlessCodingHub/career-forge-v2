@@ -1,0 +1,18 @@
+{
+  "exported_spans": [
+    {
+      "duration_ms": 120,
+      "id": "t1",
+      "status": "ok",
+      "trace_id": "abc"
+    },
+    {
+      "duration_ms": 320,
+      "id": "t2",
+      "status": "fail",
+      "trace_id": "def"
+    }
+  ],
+  "redaction_is_not_full_privacy_audit": true,
+  "sensitive_field_names_present": []
+}

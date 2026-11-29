@@ -1,0 +1,23 @@
+{
+  "cases": [
+    {
+      "decision": "approved",
+      "id": "ds1",
+      "label_reviewer": "A",
+      "source_revision": "v1"
+    },
+    {
+      "decision": "approved",
+      "id": "ds2",
+      "label_reviewer": "B",
+      "source_revision": null
+    },
+    {
+      "decision": "rework",
+      "id": "ds3",
+      "label_reviewer": "A",
+      "source_revision": "v2"
+    }
+  ],
+  "task": "versioning"
+}

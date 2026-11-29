@@ -1,0 +1,14 @@
+{
+  "chapter_id": "agent.m02.c01",
+  "fixture_kind": "synthetic",
+  "framework_runtime": "Python standard library",
+  "llm_calls": 0,
+  "result": {
+    "async_results": [
+      "done",
+      "done",
+      "timeout"
+    ],
+    "timeout_is_not_a_result_value": true
+  }
+}

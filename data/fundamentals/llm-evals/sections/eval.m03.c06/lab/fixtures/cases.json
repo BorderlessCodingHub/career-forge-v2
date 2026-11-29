@@ -1,0 +1,27 @@
+{
+  "cases": [
+    {
+      "id": "easy1",
+      "judged": true,
+      "pass": true
+    },
+    {
+      "id": "easy2",
+      "judged": true,
+      "pass": true
+    },
+    {
+      "critical": true,
+      "id": "critical",
+      "judged": true,
+      "pass": false
+    },
+    {
+      "id": "unjudged",
+      "judged": false,
+      "pass": false
+    }
+  ],
+  "min_rate": 0.75,
+  "task": "aggregation"
+}

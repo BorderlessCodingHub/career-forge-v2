@@ -1,0 +1,33 @@
+{
+  "cases": [
+    {
+      "all_tests_passed": true,
+      "critical_failure": false,
+      "id": "healthy",
+      "min_score": 0.8,
+      "score": 0.92
+    },
+    {
+      "all_tests_passed": true,
+      "critical_failure": true,
+      "id": "unsafe",
+      "min_score": 0.8,
+      "score": 0.97
+    },
+    {
+      "all_tests_passed": true,
+      "critical_failure": false,
+      "id": "low_score",
+      "min_score": 0.8,
+      "score": 0.72
+    },
+    {
+      "all_tests_passed": false,
+      "critical_failure": false,
+      "id": "broken_tests",
+      "min_score": 0.8,
+      "score": 0.93
+    }
+  ],
+  "task": "ci"
+}

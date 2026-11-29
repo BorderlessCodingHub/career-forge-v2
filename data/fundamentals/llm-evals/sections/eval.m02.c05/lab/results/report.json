@@ -1,0 +1,10 @@
+{
+  "approved_ids": [
+    "ds1"
+  ],
+  "quarantined_ids": [
+    "ds2",
+    "ds3"
+  ],
+  "sha256": "aa98d8e975265c289beadee1621a9c88c7a175449e896add111d3293bcde5d7b"
+}

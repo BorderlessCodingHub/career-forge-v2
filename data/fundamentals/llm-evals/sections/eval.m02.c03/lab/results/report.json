@@ -1,0 +1,12 @@
+{
+  "exact_cross_split_duplicates": [
+    {
+      "development_ids": [
+        "dev1"
+      ],
+      "holdout_id": "test1"
+    }
+  ],
+  "near_duplicates": "requires_review",
+  "split_integrity": "FAIL"
+}

@@ -1,0 +1,26 @@
+{
+  "chapter_id": "agent.m04.c02",
+  "fixture_kind": "synthetic",
+  "framework_runtime": "Python standard library",
+  "llm_calls": 0,
+  "result": {
+    "approval": {
+      "blocked_before_approval": true,
+      "commit_count": 1,
+      "commits": [
+        {
+          "duplicate": false,
+          "proposal_id": "dc0556e53397cf5df2",
+          "status": "committed"
+        }
+      ],
+      "review_status": "approved"
+    },
+    "rejection": {
+      "blocked_before_approval": true,
+      "commit_count": 0,
+      "commits": [],
+      "review_status": "rejected"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "failed": [
+    "wrong",
+    "broken"
+  ],
+  "not_a_semantic_judge": true,
+  "passed": [
+    "ok"
+  ]
+}

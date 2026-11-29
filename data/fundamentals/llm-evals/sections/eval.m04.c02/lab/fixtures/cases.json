@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "duration_ms": 100,
+      "error": false,
+      "id": "p1",
+      "tokens": 500
+    },
+    {
+      "duration_ms": 250,
+      "error": true,
+      "id": "p2",
+      "tokens": null
+    },
+    {
+      "duration_ms": 500,
+      "error": false,
+      "id": "p3",
+      "tokens": 900
+    }
+  ],
+  "task": "ops",
+  "usd_per_thousand_tokens": 0.0015
+}

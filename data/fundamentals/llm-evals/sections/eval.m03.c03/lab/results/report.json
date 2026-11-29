@@ -1,0 +1,25 @@
+{
+  "factual_reference_is_distinct_from_supplied_context": true,
+  "grades": {
+    "correct_no_context": {
+      "complete": true,
+      "correct": true,
+      "faithful": false,
+      "unsupported_claims": [
+        "A"
+      ]
+    },
+    "faithful_but_wrong": {
+      "complete": false,
+      "correct": false,
+      "faithful": true,
+      "unsupported_claims": []
+    },
+    "partial": {
+      "complete": false,
+      "correct": false,
+      "faithful": true,
+      "unsupported_claims": []
+    }
+  }
+}

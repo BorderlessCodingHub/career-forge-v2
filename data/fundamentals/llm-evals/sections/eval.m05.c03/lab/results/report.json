@@ -1,0 +1,17 @@
+{
+  "sample_is_not_population": true,
+  "segments": {
+    "critical": {
+      "insufficient_labels": false,
+      "judged": 1,
+      "observed": 2,
+      "quality_rate": 0.0
+    },
+    "ordinary": {
+      "insufficient_labels": false,
+      "judged": 2,
+      "observed": 2,
+      "quality_rate": 1.0
+    }
+  }
+}

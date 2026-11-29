@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "id": "m1",
+      "judged": true,
+      "pass": true,
+      "segment": "ordinary"
+    },
+    {
+      "id": "m2",
+      "judged": true,
+      "pass": true,
+      "segment": "ordinary"
+    },
+    {
+      "id": "m3",
+      "judged": true,
+      "pass": false,
+      "segment": "critical"
+    },
+    {
+      "id": "m4",
+      "judged": false,
+      "pass": false,
+      "segment": "critical"
+    }
+  ],
+  "task": "monitor"
+}

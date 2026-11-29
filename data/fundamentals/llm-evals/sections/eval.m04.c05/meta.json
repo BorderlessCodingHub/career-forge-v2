@@ -1,0 +1,10 @@
+{
+  "id": "eval.m04.c05",
+  "title": "Telemetry Hygiene: Redaction, Sampling and Observability Tools",
+  "order": 21,
+  "module": "eval.m04",
+  "checkpoint_id": "eval.m04",
+  "source_chapter": "chapters/eval.m04.c05.md",
+  "lab_path": "lab/",
+  "study_guide_path": "study-guide.md"
+}

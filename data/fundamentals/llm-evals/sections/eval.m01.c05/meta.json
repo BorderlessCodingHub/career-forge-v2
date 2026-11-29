@@ -1,0 +1,10 @@
+{
+  "id": "eval.m01.c05",
+  "title": "Failure Taxonomy and Initial Evaluation Plan",
+  "order": 5,
+  "module": "eval.m01",
+  "checkpoint_id": "eval.m01",
+  "source_chapter": "chapters/eval.m01.c05.md",
+  "lab_path": "lab/",
+  "study_guide_path": "study-guide.md"
+}

@@ -1,0 +1,5 @@
+{
+  "least_privilege": "reader cannot write",
+  "secret_capture": "disabled",
+  "unauthorized_action_blocked": true
+}
