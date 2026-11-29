@@ -7,6 +7,7 @@ Seam: GET /fundamentals
 
 from __future__ import annotations
 
+import json
 import uuid
 from datetime import UTC, datetime
 
@@ -204,10 +205,69 @@ def test_shipped_rag_engineer_guide_serves_published_chapters(client: TestClient
     assert first["id"] == "rag.m01.c01"
     assert first["title"] == "What RAG Solves—and What It Does Not"
     assert first["order"] == 1
+    assert first["lab_available"] is True
     assert first["body_markdown"].startswith("# What RAG Solves—and What It Does Not\n")
     assert payload["body_markdown"].startswith("# What RAG Solves—and What It Does Not\n")
     assert "goal_id:" not in payload["body_markdown"]
     assert "id: rag.m01.c01" not in payload["body_markdown"]
+
+
+def test_shipped_rag_engineer_lab_zip_downloads(client: TestClient) -> None:
+    found = client.get("/fundamentals/rag-engineer/sections/rag.m01.c01/lab")
+
+    assert found.status_code == 200, found.text
+    assert found.headers["content-type"].startswith("application/zip")
+    assert 'filename="career-forge-rag.m01.c01-lab.zip"' in found.headers.get(
+        "content-disposition", ""
+    )
+    assert found.content[:2] == b"PK"
+
+
+def test_shipped_agent_engineer_lab_directory_downloads_as_zip(
+    client: TestClient,
+) -> None:
+    found = client.get("/fundamentals/agent-engineer/sections/agent.m01.c01/lab")
+
+    assert found.status_code == 200, found.text
+    assert found.headers["content-type"].startswith("application/zip")
+    assert 'filename="career-forge-agent.m01.c01-lab.zip"' in found.headers.get(
+        "content-disposition", ""
+    )
+    assert found.content[:2] == b"PK"
+
+
+def test_missing_lab_section_is_404(client: TestClient, monkeypatch, tmp_path) -> None:
+    root = tmp_path / "fundamentals"
+    goal = root / "rag-engineer"
+    section = goal / "sections" / "rag.m01.c01"
+    section.mkdir(parents=True)
+    (section / "chapter.md").write_text("# Title\n\nBody.\n", encoding="utf-8")
+    (goal / "manifest.json").write_text(
+        json.dumps(
+            {
+                "goal_id": "rag-engineer",
+                "canonical_source": "chapters",
+                "sections": [
+                    {
+                        "id": "rag.m01.c01",
+                        "title": "Title",
+                        "order": 1,
+                        "module": "rag.m01",
+                        "checkpoint_id": "rag.m01",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("FUNDAMENTALS_CONTENT_DIR", str(root))
+
+    missing = client.get("/fundamentals/rag-engineer/sections/rag.m01.c01/lab")
+    assert missing.status_code == 404
+    assert missing.json()["detail"] == "fundamentals lab not found"
+
+    unknown = client.get("/fundamentals/rag-engineer/sections/not-a-section/lab")
+    assert unknown.status_code == 404
 
 
 def test_shipped_published_goals_follow_catalog_order(client: TestClient) -> None:

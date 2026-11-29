@@ -10,7 +10,9 @@
   },
   "fundamentals": {
     "goals": "Goals",
-    "sections": "Sections"
+    "sections": "Sections",
+    "downloadLab": "Download lab",
+    "downloadingLab": "Downloading…"
   },
   "feedback": {
     "link": "Feedback",

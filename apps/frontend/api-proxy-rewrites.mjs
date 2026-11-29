@@ -50,5 +50,9 @@ export function fundamentalsJsonRewrites(internal) {
       source: "/fundamentals/:goalId/guide",
       destination: `${base}/fundamentals/:goalId/guide`,
     },
+    {
+      source: "/fundamentals/:goalId/sections/:sectionId/lab",
+      destination: `${base}/fundamentals/:goalId/sections/:sectionId/lab`,
+    },
   ];
 }

@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import io
 import json
+import re
+import zipfile
+from dataclasses import dataclass
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -17,10 +21,28 @@ from career_forge.schemas.fundamentals import (
 from career_forge.schemas.fundamentals_ingestion import FundamentalsManifest
 
 GOAL_IDS = ("rag-engineer", "agent-engineer", "llm-evals", "fine-tuning")
+_SECTION_ID = re.compile(r"^[a-z][a-z0-9]*(?:\.[a-z0-9]+)+$")
 
 
 class FundamentalsNotFoundError(NotFoundError):
     """This Goal has no edition the learner can read."""
+
+
+class FundamentalsLabNotFoundError(NotFoundError):
+    """This section has no lab the learner can download."""
+
+
+@dataclass(frozen=True)
+class FundamentalsLabDownload:
+    """Zip bytes or an on-disk archive for one section lab."""
+
+    filename: str
+    path: Path | None = None
+    content: bytes | None = None
+
+    @property
+    def media_type(self) -> str:
+        return "application/zip"
 
 
 def _strip_frontmatter(raw: str) -> str:
@@ -69,15 +91,72 @@ def _chapter_sections(goal_id: str) -> list[FundamentalsGuideSection] | None:
         body = _read_chapter_body(chapter_path)
         if body is None:
             return None
+        section_dir = root / "sections" / record.id
         sections.append(
             FundamentalsGuideSection(
                 id=record.id,
                 title=record.title,
                 order=record.order,
                 body_markdown=body,
+                lab_available=_lab_present(section_dir),
             )
         )
     return sections or None
+
+
+def lab_download_filename(section_id: str) -> str:
+    return f"career-forge-{section_id}-lab.zip"
+
+
+def _lab_present(section_dir: Path) -> bool:
+    lab_dir = section_dir / "lab"
+    if lab_dir.is_dir() and any(path.is_file() for path in lab_dir.rglob("*")):
+        return True
+    archive = section_dir / "lab.zip"
+    return archive.is_file() and archive.stat().st_size > 0
+
+
+def _section_dir(goal_id: str, section_id: str) -> Path | None:
+    if goal_id not in GOAL_IDS or not _SECTION_ID.fullmatch(section_id):
+        return None
+    path = fundamentals_content_dir() / goal_id / "sections" / section_id
+    if not path.is_dir():
+        return None
+    # Reject path escape if section_id somehow resolved outside sections/.
+    try:
+        path.resolve().relative_to(
+            (fundamentals_content_dir() / goal_id / "sections").resolve()
+        )
+    except ValueError:
+        return None
+    return path
+
+
+def _zip_lab_directory(lab_dir: Path, archive_root: str) -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for file_path in sorted(path for path in lab_dir.rglob("*") if path.is_file()):
+            relative = file_path.relative_to(lab_dir).as_posix()
+            archive.write(file_path, f"{archive_root}/{relative}")
+    return buffer.getvalue()
+
+
+def require_lab_download(goal_id: str, section_id: str) -> FundamentalsLabDownload:
+    section_dir = _section_dir(goal_id, section_id)
+    if section_dir is None or not _lab_present(section_dir):
+        raise FundamentalsLabNotFoundError("fundamentals lab not found")
+
+    filename = lab_download_filename(section_id)
+    archive = section_dir / "lab.zip"
+    if archive.is_file() and archive.stat().st_size > 0:
+        return FundamentalsLabDownload(filename=filename, path=archive)
+
+    lab_dir = section_dir / "lab"
+    root_name = filename.removesuffix(".zip")
+    return FundamentalsLabDownload(
+        filename=filename,
+        content=_zip_lab_directory(lab_dir, root_name),
+    )
 
 
 def _read_chapter_body(path: Path) -> str | None:

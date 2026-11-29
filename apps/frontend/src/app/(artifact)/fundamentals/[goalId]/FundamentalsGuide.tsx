@@ -5,7 +5,11 @@ import { useParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
 
-import { getFundamentalsGuide, listFundamentals } from "@/lib/api-client";
+import {
+  downloadFundamentalsLab,
+  getFundamentalsGuide,
+  listFundamentals,
+} from "@/lib/api-client";
 import {
   parseCanonicalMarkdown,
   type CanonicalBlock,
@@ -103,8 +107,29 @@ function renderCanonicalBlock(block: CanonicalBlock, key: string): ReactNode {
   return <p key={key}>{block.text}</p>;
 }
 
-function ChapterArticle({ section }: { section: FundamentalsGuideSection }) {
+function ChapterArticle({
+  goalId,
+  section,
+}: {
+  goalId: string;
+  section: FundamentalsGuideSection;
+}) {
+  const t = useTranslations("fundamentals");
+  const [downloading, setDownloading] = useState(false);
   const blocks = parseCanonicalMarkdown(section.body_markdown);
+
+  async function onDownloadLab() {
+    if (downloading) return;
+    setDownloading(true);
+    try {
+      await downloadFundamentalsLab(goalId, section.id);
+    } catch {
+      // Keep the chapter readable; the button label resets below.
+    } finally {
+      setDownloading(false);
+    }
+  }
+
   return (
     <section
       id={section.id}
@@ -112,7 +137,22 @@ function ChapterArticle({ section }: { section: FundamentalsGuideSection }) {
       data-testid="fundamentals-chapter"
       data-chapter-id={section.id}
     >
-      {blocks.map((block, index) => renderCanonicalBlock(block, `${section.id}-${index}`))}
+      {section.lab_available ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => void onDownloadLab()}
+            disabled={downloading}
+            data-testid="fundamentals-lab-download"
+            className="rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium text-text-primary hover:border-accent disabled:opacity-60"
+          >
+            {downloading ? t("downloadingLab") : t("downloadLab")}
+          </button>
+        </div>
+      ) : null}
+      {blocks.map((block, index) =>
+        renderCanonicalBlock(block, `${section.id}-${index}`),
+      )}
     </section>
   );
 }
@@ -258,7 +298,11 @@ export default function FundamentalsGuide() {
       >
         {useChapters ? (
           chapterSections.map((section) => (
-            <ChapterArticle key={section.id} section={section} />
+            <ChapterArticle
+              key={section.id}
+              goalId={page.goal_id}
+              section={section}
+            />
           ))
         ) : (
           <LocaleArticle body={page.body_markdown} />
