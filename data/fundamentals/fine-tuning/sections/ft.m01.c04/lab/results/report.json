@@ -1,0 +1,43 @@
+{
+  "chapter_id": "ft.m01.c04",
+  "llm_inference_executed": false,
+  "gpu_training_executed": false,
+  "fixtures_synthetic": true,
+  "passed": 4,
+  "total": 4,
+  "cases": [
+    {
+      "name": "freshness",
+      "passed": true,
+      "result": {
+        "recommended_first_experiment": "retrieval",
+        "training_required_initially": false
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "API",
+      "passed": true,
+      "result": {
+        "recommended_first_experiment": "tool",
+        "training_required_initially": false
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "behavior",
+      "passed": true,
+      "result": {
+        "recommended_first_experiment": "fine_tuning",
+        "training_required_initially": false
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "missing",
+      "passed": true,
+      "result": "ValueError",
+      "expected_failure": true
+    }
+  ]
+}

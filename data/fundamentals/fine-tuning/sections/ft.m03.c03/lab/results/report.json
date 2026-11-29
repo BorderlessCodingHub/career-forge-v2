@@ -1,0 +1,36 @@
+{
+  "chapter_id": "ft.m03.c03",
+  "llm_inference_executed": false,
+  "gpu_training_executed": false,
+  "fixtures_synthetic": true,
+  "passed": 3,
+  "total": 3,
+  "cases": [
+    {
+      "name": "full accumulation",
+      "passed": true,
+      "result": {
+        "effective_batch": 16,
+        "optimizer_steps_per_epoch": 3,
+        "examples_processed": 33
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "drop partial",
+      "passed": true,
+      "result": {
+        "effective_batch": 16,
+        "optimizer_steps_per_epoch": 2,
+        "examples_processed": 32
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "bad batch",
+      "passed": true,
+      "result": "ValueError",
+      "expected_failure": true
+    }
+  ]
+}

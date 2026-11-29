@@ -1,0 +1,11 @@
+{
+  "id": "ft.m02.c03",
+  "title": "Human Annotation, Synthetic Data and Label Quality",
+  "order": 7,
+  "module": "ft.m02",
+  "checkpoint_id": "ft.m02",
+  "source_chapter": "chapters/ft.m02.c03.md",
+  "lab_path": "lab/",
+  "study_guide_path": "study-guide.md",
+  "study_session_count": 3
+}

@@ -1,0 +1,216 @@
+{
+  "goal_id": "fine-tuning",
+  "canonical_source": "chapters",
+  "sections": [
+    {
+      "id": "ft.m01.c01",
+      "title": "Model Training Stages: Pretraining, SFT and Preference Optimization",
+      "order": 1,
+      "module": "ft.m01",
+      "checkpoint_id": "ft.m01"
+    },
+    {
+      "id": "ft.m01.c02",
+      "title": "Base vs Instruct Models: Suitability, Model Cards and Licenses",
+      "order": 2,
+      "module": "ft.m01",
+      "checkpoint_id": "ft.m01"
+    },
+    {
+      "id": "ft.m01.c03",
+      "title": "Tokens, Causal Language Modeling, Labels and Loss",
+      "order": 3,
+      "module": "ft.m01",
+      "checkpoint_id": "ft.m01"
+    },
+    {
+      "id": "ft.m01.c04",
+      "title": "When NOT to Fine-Tune: Prompting, RAG, Tools and Baselines",
+      "order": 4,
+      "module": "ft.m01",
+      "checkpoint_id": "ft.m01"
+    },
+    {
+      "id": "ft.m02.c01",
+      "title": "Continued Pretraining vs Instruction Tuning: Choosing the Data Objective",
+      "order": 5,
+      "module": "ft.m02",
+      "checkpoint_id": "ft.m02"
+    },
+    {
+      "id": "ft.m02.c02",
+      "title": "Instruction Schemas, Conversation Roles and Chat Templates",
+      "order": 6,
+      "module": "ft.m02",
+      "checkpoint_id": "ft.m02"
+    },
+    {
+      "id": "ft.m02.c03",
+      "title": "Human Annotation, Synthetic Data and Label Quality",
+      "order": 7,
+      "module": "ft.m02",
+      "checkpoint_id": "ft.m02"
+    },
+    {
+      "id": "ft.m02.c04",
+      "title": "Splits, Deduplication, Leakage and Data Quality Testing",
+      "order": 8,
+      "module": "ft.m02",
+      "checkpoint_id": "ft.m02"
+    },
+    {
+      "id": "ft.m02.c05",
+      "title": "Dataset Cards, Rights, Privacy and Acceptance Gates",
+      "order": 9,
+      "module": "ft.m02",
+      "checkpoint_id": "ft.m02"
+    },
+    {
+      "id": "ft.m03.c01",
+      "title": "Implementing an SFT Pipeline with Transformers and TRL",
+      "order": 10,
+      "module": "ft.m03",
+      "checkpoint_id": "ft.m03"
+    },
+    {
+      "id": "ft.m03.c02",
+      "title": "Training Targets: Full-Sequence, Completion and Assistant-Only Loss",
+      "order": 11,
+      "module": "ft.m03",
+      "checkpoint_id": "ft.m03"
+    },
+    {
+      "id": "ft.m03.c03",
+      "title": "Batch Size, Gradient Accumulation, Learning Rate and Checkpoints",
+      "order": 12,
+      "module": "ft.m03",
+      "checkpoint_id": "ft.m03"
+    },
+    {
+      "id": "ft.m03.c04",
+      "title": "Overfitting, Forgetting and Training Failure Diagnosis",
+      "order": 13,
+      "module": "ft.m03",
+      "checkpoint_id": "ft.m03"
+    },
+    {
+      "id": "ft.m03.c05",
+      "title": "Fair Base-vs-Tuned Evaluation: Holdouts, Cost and Failure Cases",
+      "order": 14,
+      "module": "ft.m03",
+      "checkpoint_id": "ft.m03"
+    },
+    {
+      "id": "ft.m04.c01",
+      "title": "Full Fine-Tuning vs PEFT: Trainable Parameters and Constraints",
+      "order": 15,
+      "module": "ft.m04",
+      "checkpoint_id": "ft.m04"
+    },
+    {
+      "id": "ft.m04.c02",
+      "title": "LoRA Internals: Rank, Scaling, Target Modules and Adapter Lifecycle",
+      "order": 16,
+      "module": "ft.m04",
+      "checkpoint_id": "ft.m04"
+    },
+    {
+      "id": "ft.m04.c03",
+      "title": "Quantization and QLoRA: Correct Concepts and Limitations",
+      "order": 17,
+      "module": "ft.m04",
+      "checkpoint_id": "ft.m04"
+    },
+    {
+      "id": "ft.m04.c04",
+      "title": "VRAM Planning, Compute Budgets and Reproducibility",
+      "order": 18,
+      "module": "ft.m04",
+      "checkpoint_id": "ft.m04"
+    },
+    {
+      "id": "ft.m04.c05",
+      "title": "Optional Framework Path: Unsloth and LLaMA-Factory",
+      "order": 19,
+      "module": "ft.m04",
+      "checkpoint_id": "ft.m04"
+    },
+    {
+      "id": "ft.m05.c01",
+      "title": "Why Preference Optimization? Scope and Alignment Objectives",
+      "order": 20,
+      "module": "ft.m05",
+      "checkpoint_id": "ft.m05"
+    },
+    {
+      "id": "ft.m05.c02",
+      "title": "Preference Datasets: Prompts, Chosen/Rejected and Pair Quality",
+      "order": 21,
+      "module": "ft.m05",
+      "checkpoint_id": "ft.m05"
+    },
+    {
+      "id": "ft.m05.c03",
+      "title": "DPO: Objective Intuition, Reference Policy and Trainer Workflow",
+      "order": 22,
+      "module": "ft.m05",
+      "checkpoint_id": "ft.m05"
+    },
+    {
+      "id": "ft.m05.c04",
+      "title": "RLHF, Reward Models and PPO: A Comparison to DPO",
+      "order": 23,
+      "module": "ft.m05",
+      "checkpoint_id": "ft.m05"
+    },
+    {
+      "id": "ft.m05.c05",
+      "title": "Alignment Evaluation: Helpfulness, Safety, Robustness and Trade-offs",
+      "order": 24,
+      "module": "ft.m05",
+      "checkpoint_id": "ft.m05"
+    },
+    {
+      "id": "ft.m06.c01",
+      "title": "Adapter Artifacts: Save, Load, Merge and Compatibility",
+      "order": 25,
+      "module": "ft.m06",
+      "checkpoint_id": "ft.m06"
+    },
+    {
+      "id": "ft.m06.c02",
+      "title": "Serving Tuned Models: Latency, Throughput, Cost and Quality",
+      "order": 26,
+      "module": "ft.m06",
+      "checkpoint_id": "ft.m06"
+    },
+    {
+      "id": "ft.m06.c03",
+      "title": "Small Language Models: Specialization and Operating Trade-offs",
+      "order": 27,
+      "module": "ft.m06",
+      "checkpoint_id": "ft.m06"
+    },
+    {
+      "id": "ft.m06.c04",
+      "title": "Model Registry, Dataset Lineage, Permissions and Rollback",
+      "order": 28,
+      "module": "ft.m06",
+      "checkpoint_id": "ft.m06"
+    },
+    {
+      "id": "ft.m06.c05",
+      "title": "Extension: Embedding-Model Fine-Tuning and Retrieval Quality",
+      "order": 29,
+      "module": "ft.m06",
+      "checkpoint_id": "ft.m06"
+    },
+    {
+      "id": "ft.m06.c06",
+      "title": "Extension: Multimodal Fine-Tuning and Data/Compute Boundaries",
+      "order": 30,
+      "module": "ft.m06",
+      "checkpoint_id": "ft.m06"
+    }
+  ]
+}

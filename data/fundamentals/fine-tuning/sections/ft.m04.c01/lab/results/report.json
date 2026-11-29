@@ -1,0 +1,36 @@
+{
+  "chapter_id": "ft.m04.c01",
+  "llm_inference_executed": false,
+  "gpu_training_executed": false,
+  "fixtures_synthetic": true,
+  "passed": 3,
+  "total": 3,
+  "cases": [
+    {
+      "name": "peft",
+      "passed": true,
+      "result": {
+        "trainable_fraction": 0.01,
+        "frozen_params": 990000,
+        "weight_storage_bytes": 2000000
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "full",
+      "passed": true,
+      "result": {
+        "trainable_fraction": 1.0,
+        "frozen_params": 0,
+        "weight_storage_bytes": 200
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "greater train",
+      "passed": true,
+      "result": "ValueError",
+      "expected_failure": true
+    }
+  ]
+}

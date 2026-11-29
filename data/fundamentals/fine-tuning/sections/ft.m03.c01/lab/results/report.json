@@ -1,0 +1,44 @@
+{
+  "chapter_id": "ft.m03.c01",
+  "llm_inference_executed": false,
+  "gpu_training_executed": false,
+  "fixtures_synthetic": true,
+  "passed": 3,
+  "total": 3,
+  "cases": [
+    {
+      "name": "complete config",
+      "passed": true,
+      "result": {
+        "reproducible_config": true,
+        "missing": [],
+        "gpu_training_executed": false
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "missing",
+      "passed": true,
+      "result": {
+        "reproducible_config": false,
+        "missing": [
+          "tokenizer_revision",
+          "dataset_hash",
+          "seed",
+          "trainer_version",
+          "learning_rate",
+          "train_split",
+          "validation_split"
+        ],
+        "gpu_training_executed": false
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "overlap",
+      "passed": true,
+      "result": "ValueError",
+      "expected_failure": true
+    }
+  ]
+}

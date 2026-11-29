@@ -1,0 +1,56 @@
+{
+  "chapter_id": "ft.m05.c02",
+  "cases": [
+    {
+      "name": "two pairs",
+      "input": {
+        "pairs": [
+          {
+            "prompt": "p",
+            "chosen": "yes",
+            "rejected": "no"
+          },
+          {
+            "prompt": "p2",
+            "chosen": "yes",
+            "rejected": "yes"
+          }
+        ]
+      },
+      "expected": {
+        "valid_pairs": 1,
+        "invalid_indices": [
+          1
+        ],
+        "needs_reviewer_provenance": true
+      },
+      "raises": false
+    },
+    {
+      "name": "good",
+      "input": {
+        "pairs": [
+          {
+            "prompt": "q",
+            "chosen": "A",
+            "rejected": "B"
+          }
+        ]
+      },
+      "expected": {
+        "valid_pairs": 1,
+        "invalid_indices": [],
+        "needs_reviewer_provenance": true
+      },
+      "raises": false
+    },
+    {
+      "name": "empty",
+      "input": {
+        "pairs": []
+      },
+      "expected": null,
+      "raises": true
+    }
+  ]
+}

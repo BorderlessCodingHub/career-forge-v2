@@ -1,0 +1,38 @@
+{
+  "chapter_id": "ft.m03.c05",
+  "llm_inference_executed": false,
+  "gpu_training_executed": false,
+  "fixtures_synthetic": true,
+  "passed": 3,
+  "total": 3,
+  "cases": [
+    {
+      "name": "win and critical loss",
+      "passed": true,
+      "result": {
+        "wins": 2,
+        "regressions": 1,
+        "accuracy_delta": 0.25,
+        "no_go": true
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "flat",
+      "passed": true,
+      "result": {
+        "wins": 0,
+        "regressions": 0,
+        "accuracy_delta": 0.0,
+        "no_go": false
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "bad shape",
+      "passed": true,
+      "result": "ValueError",
+      "expected_failure": true
+    }
+  ]
+}

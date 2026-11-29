@@ -1,0 +1,36 @@
+{
+  "chapter_id": "ft.m05.c03",
+  "llm_inference_executed": false,
+  "gpu_training_executed": false,
+  "fixtures_synthetic": true,
+  "passed": 3,
+  "total": 3,
+  "cases": [
+    {
+      "name": "balanced",
+      "passed": true,
+      "result": {
+        "logit": 0.0,
+        "loss": 0.693147,
+        "requires_reference_policy": true
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "preferred improved",
+      "passed": true,
+      "result": {
+        "logit": 1.0,
+        "loss": 0.313262,
+        "requires_reference_policy": true
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "beta negative",
+      "passed": true,
+      "result": "ValueError",
+      "expected_failure": true
+    }
+  ]
+}

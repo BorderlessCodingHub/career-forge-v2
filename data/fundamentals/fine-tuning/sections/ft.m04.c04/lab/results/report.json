@@ -1,0 +1,38 @@
+{
+  "chapter_id": "ft.m04.c04",
+  "llm_inference_executed": false,
+  "gpu_training_executed": false,
+  "fixtures_synthetic": true,
+  "passed": 3,
+  "total": 3,
+  "cases": [
+    {
+      "name": "fits",
+      "passed": true,
+      "result": {
+        "weight_gb_decimal": 0.5,
+        "estimated_lower_bound_gb": 2.5,
+        "fits_estimate": true,
+        "real_peak_unmeasured": true
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "exceeds",
+      "passed": true,
+      "result": {
+        "weight_gb_decimal": 20.0,
+        "estimated_lower_bound_gb": 21.0,
+        "fits_estimate": false,
+        "real_peak_unmeasured": true
+      },
+      "expected_failure": false
+    },
+    {
+      "name": "unknown bits",
+      "passed": true,
+      "result": "ValueError",
+      "expected_failure": true
+    }
+  ]
+}

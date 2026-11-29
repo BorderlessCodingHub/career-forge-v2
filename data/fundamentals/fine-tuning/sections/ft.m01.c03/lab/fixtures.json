@@ -1,0 +1,71 @@
+{
+  "chapter_id": "ft.m01.c03",
+  "cases": [
+    {
+      "name": "masked",
+      "input": {
+        "correct_token_probs": [
+          0.5,
+          0.25,
+          1.0
+        ],
+        "labels": [
+          -100,
+          2,
+          3
+        ]
+      },
+      "expected": {
+        "active_tokens": 2,
+        "masked_tokens": 1,
+        "mean_nll": 0.693147
+      },
+      "raises": false
+    },
+    {
+      "name": "all trained",
+      "input": {
+        "correct_token_probs": [
+          0.5,
+          0.5
+        ],
+        "labels": [
+          1,
+          2
+        ]
+      },
+      "expected": {
+        "active_tokens": 2,
+        "masked_tokens": 0,
+        "mean_nll": 0.693147
+      },
+      "raises": false
+    },
+    {
+      "name": "no labels",
+      "input": {
+        "correct_token_probs": [
+          0.5
+        ],
+        "labels": [
+          -100
+        ]
+      },
+      "expected": null,
+      "raises": true
+    },
+    {
+      "name": "negative probability",
+      "input": {
+        "correct_token_probs": [
+          -1
+        ],
+        "labels": [
+          1
+        ]
+      },
+      "expected": null,
+      "raises": true
+    }
+  ]
+}
