@@ -48,7 +48,7 @@ Classify work as **[P]** parallel · **[S]** sequential · **[B]** blocker. Para
 
 **Done:** [LABS01-231](https://linear.app/borderless-coding/issue/LABS01-231) — PR #137 (`8eac58e`), recorded 2026-11-29. Sentry init uses `data_collection` for sentry-sdk 3 so the API boots when `SENTRY_DSN` is set. No migration. Recreate the backend.
 
-**Open:** [LABS01-230](https://linear.app/borderless-coding/issue/LABS01-230) — serve published Fundamentals chapter sections on the learner guide. Branch pushed; not merged to `main` yet.
+**Done:** [LABS01-230](https://linear.app/borderless-coding/issue/LABS01-230) — PR #139 (`3a5523e`), recorded 2026-11-29. The Fundamentals guide serves published chapter sections from the goal manifest. Locale editions remain the fallback. No migration. Recreate the backend and the frontend together.
 
 ---
 
