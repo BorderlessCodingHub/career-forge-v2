@@ -50,6 +50,10 @@ Classify work as **[P]** parallel · **[S]** sequential · **[B]** blocker. Para
 
 **Done:** [LABS01-230](https://linear.app/borderless-coding/issue/LABS01-230) — PR #139 (`3a5523e`), recorded 2026-11-29. The Fundamentals guide serves published chapter sections from the goal manifest. Locale editions remain the fallback. No migration. Recreate the backend and the frontend together.
 
+**Done:** [LABS01-232](https://linear.app/borderless-coding/issue/LABS01-232) — PR #141 (`7a3d4d2`), recorded 2026-11-29. Fundamentals chapters render inline bold, italic, code, and links. Tables and ordered lists land in the block parser. No migration. Recreate the frontend.
+
+**Done:** [LABS01-233](https://linear.app/borderless-coding/issue/LABS01-233) — PR #142 (`8e7e6c0`), recorded 2026-11-29. Authenticated lab zip download per section; chapter UI shows Download lab when available. No migration. Recreate the backend and the frontend together.
+
 ---
 
 ## Phase 3a (Rebrand + landing + pilots) — ✅ Completed
