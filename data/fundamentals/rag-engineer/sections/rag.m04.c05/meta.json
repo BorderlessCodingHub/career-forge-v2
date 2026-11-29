@@ -1,0 +1,11 @@
+{
+  "id": "rag.m04.c05",
+  "title": "Freshness, Upserts and Index Lifecycle",
+  "order": 20,
+  "module": "rag.m04",
+  "checkpoint_id": "rag.m04",
+  "source_chapter": "chapters/rag.m04.c05.md",
+  "lab_path": "lab.zip",
+  "study_guide_path": "study-guide.md",
+  "study_session_count": 3
+}
