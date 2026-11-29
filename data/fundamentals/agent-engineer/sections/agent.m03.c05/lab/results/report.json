@@ -1,0 +1,13 @@
+{
+  "chapter_id": "agent.m03.c05",
+  "fixture_kind": "synthetic",
+  "framework_runtime": "Python standard library",
+  "llm_calls": 0,
+  "result": {
+    "cross_tenant_blocked": true,
+    "source": {
+      "id": "ops-runbook",
+      "revision": 3
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "chapter_id": "agent.m05.c03",
+  "fixture_kind": "synthetic",
+  "framework_runtime": "Python standard library",
+  "llm_calls": 0,
+  "result": {
+    "action_stop": "denied",
+    "tool_content_redacted": true,
+    "untrusted_text_used_as_authority": false
+  }
+}

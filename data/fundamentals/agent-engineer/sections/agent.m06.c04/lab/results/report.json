@@ -1,0 +1,12 @@
+{
+  "chapter_id": "agent.m06.c04",
+  "fixture_kind": "synthetic",
+  "framework_runtime": "Python standard library",
+  "llm_calls": 0,
+  "result": {
+    "cost_rate": "synthetic_units_not_USD",
+    "cost_units": 1,
+    "p95_simulated_ms": 33,
+    "stop": "cost_budget"
+  }
+}

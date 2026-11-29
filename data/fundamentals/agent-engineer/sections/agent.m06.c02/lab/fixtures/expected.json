@@ -1,0 +1,6 @@
+{
+  "api_status": "200 OK",
+  "container": "mock_wsgi",
+  "python": "3.12-slim",
+  "secrets_in_image": false
+}

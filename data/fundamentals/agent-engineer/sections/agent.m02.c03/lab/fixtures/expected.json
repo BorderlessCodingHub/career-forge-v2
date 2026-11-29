@@ -1,0 +1,8 @@
+{
+  "compiled_state": {
+    "retrieval": "done",
+    "review": "pending"
+  },
+  "engine": "mock_DAG_not_LangGraph",
+  "node_count": 2
+}

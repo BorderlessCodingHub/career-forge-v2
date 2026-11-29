@@ -1,0 +1,22 @@
+{
+  "created": {
+    "http_status": "202 Accepted",
+    "response": {
+      "id": "00abdea8a076921f",
+      "status": "queued"
+    }
+  },
+  "health": {
+    "http_status": "200 OK",
+    "response": {
+      "status": "ok"
+    }
+  },
+  "read": {
+    "http_status": "200 OK",
+    "response": {
+      "id": "00abdea8a076921f",
+      "status": "queued"
+    }
+  }
+}

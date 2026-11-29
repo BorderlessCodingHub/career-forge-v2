@@ -1,0 +1,17 @@
+{
+  "diagnosis": "policy_denial",
+  "trace": {
+    "spans": [
+      {
+        "content": "[REDACTED]",
+        "tool": "read_document"
+      },
+      {
+        "status": "denied",
+        "tool": "submit_change"
+      }
+    ],
+    "token": "[REDACTED]",
+    "trace_id": "T123"
+  }
+}

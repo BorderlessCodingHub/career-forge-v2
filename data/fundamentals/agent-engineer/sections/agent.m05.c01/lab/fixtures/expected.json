@@ -1,0 +1,17 @@
+{
+  "trust_boundaries": [
+    "user_input",
+    "retrieved_document",
+    "model_suggestion",
+    "tool_gateway",
+    "database"
+  ],
+  "trusted_authority": [
+    "application_policy",
+    "verified_human_review"
+  ],
+  "untrusted": [
+    "tool_result_instructions",
+    "model_selected_tenant"
+  ]
+}
