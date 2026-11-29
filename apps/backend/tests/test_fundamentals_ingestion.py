@@ -2,9 +2,12 @@
 LABS01-227 — Volume 01 (RAG) published as chapter sections.
 
 Seam: assess_section(section_dir) → ready, or missing chapter / lab / study_guide / checkpoint / canonical_source.
+A bad meta.json does not raise. Missing, unreadable, and non-object meta report checkpoint and canonical_source.
+Other schema failures report checkpoint and canonical_source. A bad checkpoint_id or source_chapter reports only that token.
 Seam: FundamentalsManifest and FundamentalsSectionMeta accept chapters as the canonical source.
 Seam: locale editions still load beside the published rag-engineer manifest.
 Seam: every published rag-engineer section is ready, and the manifest lists those chapters in order.
+Seam: study_session_count_from_frontmatter. Catches study_session_count, then reading_sessions, then pedagogical_sessions. Misses chapter prose. Absence is allowed.
 """
 
 from __future__ import annotations
@@ -19,7 +22,10 @@ from career_forge.schemas.fundamentals_ingestion import (
     FundamentalsManifest,
     FundamentalsSectionMeta,
 )
-from career_forge.services.fundamentals_ingestion import assess_section
+from career_forge.services.fundamentals_ingestion import (
+    assess_section,
+    study_session_count_from_frontmatter,
+)
 
 _SECTION_META = {
     "id": "rag.m01.c01",
@@ -104,6 +110,58 @@ def test_section_is_not_ready_when_the_chapter_is_missing(tmp_path: Path) -> Non
     assert report.missing == ["chapter"]
 
 
+def test_section_is_not_ready_when_meta_is_missing(tmp_path: Path) -> None:
+    section = _write_section(tmp_path)
+    (section / "meta.json").unlink()
+
+    report = assess_section(section)
+
+    assert report.ready is False
+    assert report.missing == ["checkpoint", "canonical_source"]
+
+
+def test_section_is_not_ready_when_meta_is_unreadable(tmp_path: Path) -> None:
+    section = _write_section(tmp_path)
+    (section / "meta.json").write_text("{", encoding="utf-8")
+
+    report = assess_section(section)
+
+    assert report.ready is False
+    assert report.missing == ["checkpoint", "canonical_source"]
+
+
+@pytest.mark.parametrize("payload", ["[]", "null", '"meta"'])
+def test_section_is_not_ready_when_meta_is_not_an_object(tmp_path: Path, payload: str) -> None:
+    section = _write_section(tmp_path)
+    (section / "meta.json").write_text(payload, encoding="utf-8")
+
+    report = assess_section(section)
+
+    assert report.ready is False
+    assert report.missing == ["checkpoint", "canonical_source"]
+
+
+def test_study_session_count_may_come_from_frontmatter_keys() -> None:
+    assert study_session_count_from_frontmatter(
+        {"study_session_count": 3, "reading_sessions": 9, "pedagogical_sessions": 8}
+    ) == 3
+    assert study_session_count_from_frontmatter({"reading_sessions": 4}) == 4
+    assert study_session_count_from_frontmatter({"pedagogical_sessions": 2}) == 2
+    assert study_session_count_from_frontmatter({}) is None
+
+
+def test_section_is_ready_when_study_session_count_is_absent(tmp_path: Path) -> None:
+    section = _write_section(tmp_path)
+    meta = json.loads((section / "meta.json").read_text(encoding="utf-8"))
+    del meta["study_session_count"]
+    (section / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+
+    report = assess_section(section)
+
+    assert report.ready is True
+    assert report.missing == []
+
+
 def test_section_meta_records_a_chapter_file_as_the_canonical_source() -> None:
     meta = FundamentalsSectionMeta.model_validate(_SECTION_META)
 
@@ -144,6 +202,68 @@ def test_manifest_rejects_a_canonical_source_other_than_chapters() -> None:
                 "sections": [],
             }
         )
+
+
+def test_missing_blueprint_parts_are_listed_in_order(tmp_path: Path) -> None:
+    section = tmp_path / "rag.m01.c01"
+    section.mkdir()
+
+    report = assess_section(section)
+
+    assert report.ready is False
+    assert report.missing == [
+        "chapter",
+        "lab",
+        "study_guide",
+        "checkpoint",
+        "canonical_source",
+    ]
+
+
+def test_section_is_not_ready_when_meta_bytes_are_not_utf8(tmp_path: Path) -> None:
+    section = _write_section(tmp_path)
+    (section / "meta.json").write_bytes(b"\xff\xfe{")
+
+    report = assess_section(section)
+
+    assert report.ready is False
+    assert report.missing == ["checkpoint", "canonical_source"]
+
+
+def test_section_is_not_ready_when_meta_has_an_unknown_field(tmp_path: Path) -> None:
+    section = _write_section(tmp_path)
+    meta = json.loads((section / "meta.json").read_text(encoding="utf-8"))
+    meta["publisher"] = "volume"
+    (section / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+
+    report = assess_section(section)
+
+    assert report.ready is False
+    assert report.missing == ["checkpoint", "canonical_source"]
+
+
+def test_section_is_not_ready_when_lab_path_is_outside_the_schema(tmp_path: Path) -> None:
+    section = _write_section(tmp_path)
+    meta = json.loads((section / "meta.json").read_text(encoding="utf-8"))
+    meta["lab_path"] = "labs/"
+    (section / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+
+    report = assess_section(section)
+
+    assert report.ready is False
+    assert report.missing == ["checkpoint", "canonical_source"]
+
+
+def test_section_reports_checkpoint_before_canonical_source(tmp_path: Path) -> None:
+    section = _write_section(tmp_path, checkpoint=False)
+    meta = json.loads((section / "meta.json").read_text(encoding="utf-8"))
+    meta["source_chapter"] = "VOLUME-CONSOLIDATED.md"
+    (section / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+
+    report = assess_section(section)
+
+    assert report.ready is False
+    assert report.missing == ["checkpoint", "canonical_source"]
 
 
 def test_section_is_not_ready_when_meta_points_at_the_consolidated_file(tmp_path: Path) -> None:
