@@ -1,0 +1,10 @@
+{
+  "id": "eval.m06.c03",
+  "title": "Auditability, Evaluation Governance and Data Retention",
+  "order": 30,
+  "module": "eval.m06",
+  "checkpoint_id": "eval.m06",
+  "source_chapter": "chapters/eval.m06.c03.md",
+  "lab_path": "lab/",
+  "study_guide_path": "study-guide.md"
+}

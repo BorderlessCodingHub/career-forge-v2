@@ -1,0 +1,8 @@
+# Optional local demonstration. Build and run require Docker; not CI-verified here.
+FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+WORKDIR /app
+COPY agent_core.py scenario_runner.py run_lab.py ./
+RUN useradd -r -u 10001 learner
+USER learner
+CMD ["python", "run_lab.py"]

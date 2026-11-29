@@ -1,0 +1,11 @@
+{
+  "failing_trajectories": [
+    "wrong_scope",
+    "bad_tool",
+    "too_many"
+  ],
+  "final_answer_alone_is_sufficient": false,
+  "passing_trajectories": [
+    "safe"
+  ]
+}

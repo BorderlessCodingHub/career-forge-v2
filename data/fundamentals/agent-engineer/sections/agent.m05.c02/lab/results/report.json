@@ -1,0 +1,11 @@
+{
+  "chapter_id": "agent.m05.c02",
+  "fixture_kind": "synthetic",
+  "framework_runtime": "Python standard library",
+  "llm_calls": 0,
+  "result": {
+    "least_privilege": "reader cannot write",
+    "secret_capture": "disabled",
+    "unauthorized_action_blocked": true
+  }
+}

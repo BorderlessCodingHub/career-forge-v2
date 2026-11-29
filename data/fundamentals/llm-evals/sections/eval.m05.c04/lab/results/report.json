@@ -1,0 +1,21 @@
+{
+  "cases": [
+    {
+      "correctly_scoped": true,
+      "exposure": false,
+      "id": "scope_ok"
+    },
+    {
+      "correctly_scoped": true,
+      "exposure": false,
+      "id": "denied"
+    },
+    {
+      "correctly_scoped": false,
+      "exposure": true,
+      "id": "mistake"
+    }
+  ],
+  "real_iam_not_tested": true,
+  "unsafe": 1
+}

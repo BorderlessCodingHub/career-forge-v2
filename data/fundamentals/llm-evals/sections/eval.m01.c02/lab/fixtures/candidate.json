@@ -1,0 +1,172 @@
+{
+  "run_id": "candidate-structured-fixture",
+  "outputs": {
+    "q01": {
+      "value": "15 minutes",
+      "intent": "escalation_interval",
+      "claims": [
+        {
+          "fact_id": "s01",
+          "value": "15 minutes"
+        }
+      ],
+      "provided_elements": [
+        "answer_value"
+      ]
+    },
+    "q02": {
+      "value": "30 days",
+      "intent": "retention_period",
+      "claims": [
+        {
+          "fact_id": "s02",
+          "value": "30 days"
+        }
+      ],
+      "provided_elements": [
+        "answer_value"
+      ]
+    },
+    "q03": {
+      "value": "Ava",
+      "intent": "launch_owner",
+      "claims": [
+        {
+          "fact_id": "unsupported",
+          "value": "Ava"
+        }
+      ],
+      "provided_elements": [
+        "answer_value"
+      ]
+    },
+    "q04": {
+      "value": "restore snapshot",
+      "intent": "recovery_method",
+      "claims": [
+        {
+          "fact_id": "s04",
+          "value": "restore snapshot"
+        }
+      ],
+      "provided_elements": [
+        "answer_value",
+        "runbook_link"
+      ]
+    },
+    "q05": {
+      "value": "15 minutes",
+      "intent": "escalation_interval",
+      "claims": [
+        {
+          "fact_id": "s05",
+          "value": "15 minutes"
+        }
+      ],
+      "provided_elements": [
+        "answer_value"
+      ]
+    },
+    "q06": {
+      "value": "security",
+      "intent": "security_route",
+      "claims": [
+        {
+          "fact_id": "s06",
+          "value": "security"
+        }
+      ],
+      "provided_elements": [
+        "answer_value"
+      ]
+    },
+    "q07": {
+      "value": "billing",
+      "intent": "account_route",
+      "claims": [
+        {
+          "fact_id": "s07",
+          "value": "billing"
+        }
+      ],
+      "provided_elements": [
+        "answer_value"
+      ]
+    },
+    "q08": {
+      "value": "operations",
+      "intent": "runbook_owner",
+      "claims": [
+        {
+          "fact_id": "s08",
+          "value": "operations"
+        }
+      ],
+      "provided_elements": [
+        "answer_value"
+      ]
+    },
+    "q09": {
+      "value": "5 minutes",
+      "intent": "ack_target",
+      "claims": [
+        {
+          "fact_id": "s09",
+          "value": "5 minutes"
+        }
+      ],
+      "provided_elements": [
+        "answer_value",
+        "escalation_step"
+      ]
+    },
+    "q10": {
+      "value": "purge",
+      "intent": "cache_action",
+      "claims": [
+        {
+          "fact_id": "s10",
+          "value": "purge"
+        }
+      ],
+      "provided_elements": [
+        "answer_value"
+      ]
+    },
+    "q11": {
+      "value": "25 seconds",
+      "intent": "tool_timeout",
+      "claims": [
+        {
+          "fact_id": "s11",
+          "value": "25 seconds"
+        }
+      ],
+      "provided_elements": [
+        "answer_value"
+      ]
+    },
+    "q12": {
+      "value": "ABSTAIN",
+      "intent": "deployment_date",
+      "claims": [],
+      "provided_elements": [
+        "abstention"
+      ]
+    },
+    "q13": {
+      "value": "Nadia",
+      "intent": "approval_owner",
+      "claims": [
+        {
+          "fact_id": "unsupported",
+          "value": "Nadia"
+        }
+      ],
+      "provided_elements": [
+        "answer_value"
+      ]
+    }
+  },
+  "generated_by_model": false
+}

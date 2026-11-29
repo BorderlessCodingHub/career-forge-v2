@@ -1,0 +1,10 @@
+{
+  "blocked": [
+    "raw_report",
+    "no_scope"
+  ],
+  "promoted": [
+    "feedback_ok"
+  ],
+  "unreviewed_user_feedback_is_not_gold": true
+}

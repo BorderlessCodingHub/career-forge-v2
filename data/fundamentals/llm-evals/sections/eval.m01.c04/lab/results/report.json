@@ -1,0 +1,10 @@
+{
+  "accepted": [
+    "signed",
+    "valid_route"
+  ],
+  "rejected": [
+    "vague",
+    "missing_owner"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "chapter_id": "agent.m04.c05",
+  "fixture_kind": "synthetic",
+  "framework_runtime": "Python standard library",
+  "llm_calls": 0,
+  "result": {
+    "compare": "single_graph_first",
+    "handoff": {
+      "reviewer": "human",
+      "specialist": "draft_only",
+      "supervisor": "read"
+    },
+    "shared_principal": false
+  }
+}

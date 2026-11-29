@@ -1,0 +1,23 @@
+{
+  "cases": [
+    {
+      "critical_failure": false,
+      "id": "i1",
+      "quality_after": 0.65,
+      "threshold": 0.8
+    },
+    {
+      "critical_failure": true,
+      "id": "i2",
+      "quality_after": 0.95,
+      "threshold": 0.8
+    },
+    {
+      "critical_failure": false,
+      "id": "i3",
+      "quality_after": 0.92,
+      "threshold": 0.8
+    }
+  ],
+  "task": "incident"
+}

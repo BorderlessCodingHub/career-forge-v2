@@ -1,0 +1,19 @@
+{
+  "cases": [
+    {
+      "first_observed_failure": "retrieval",
+      "id": "missing_doc",
+      "root_cause_proven": false
+    },
+    {
+      "first_observed_failure": "generation",
+      "id": "bad_answer",
+      "root_cause_proven": false
+    },
+    {
+      "first_observed_failure": null,
+      "id": "unknown",
+      "root_cause_proven": false
+    }
+  ]
+}

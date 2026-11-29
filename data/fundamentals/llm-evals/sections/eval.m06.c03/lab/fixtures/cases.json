@@ -1,0 +1,35 @@
+{
+  "cases": [
+    {
+      "approved_at": "2026-09-10",
+      "dataset_sha256": "sha256:abc",
+      "decision": "review",
+      "expires_at": "2027-01-01",
+      "id": "release_a",
+      "judge_version": "v2",
+      "model_version": "mock-1",
+      "owner": "qa-lead"
+    },
+    {
+      "approved_at": "2026-09-10",
+      "dataset_sha256": "sha256:def",
+      "decision": "review",
+      "expires_at": "2027-01-01",
+      "id": "missing_owner",
+      "judge_version": "v2",
+      "model_version": "mock-1",
+      "owner": null
+    },
+    {
+      "approved_at": "2026-09-10",
+      "dataset_sha256": "sha256:ghi",
+      "decision": "review",
+      "expires_at": "2026-09-01",
+      "id": "expired",
+      "judge_version": "v2",
+      "model_version": "mock-1",
+      "owner": "qa-lead"
+    }
+  ],
+  "task": "governance"
+}

@@ -1,0 +1,25 @@
+{
+  "cases": [
+    {
+      "description": "Versioned evaluation against frozen cases before release.",
+      "id": "before_deploy",
+      "kind": "fixed_dataset"
+    },
+    {
+      "description": "Sample a privacy-reviewed production response to score behavior.",
+      "id": "traffic_sample",
+      "kind": "live_sample"
+    },
+    {
+      "description": "Aggregate request latency without calling it correctness.",
+      "id": "latency_counter",
+      "kind": "runtime_counter"
+    },
+    {
+      "description": "Re-run the same golden set after prompt change.",
+      "id": "regression_replay",
+      "kind": "fixed_dataset"
+    }
+  ],
+  "task": "offline_online"
+}

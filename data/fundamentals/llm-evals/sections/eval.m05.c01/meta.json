@@ -1,0 +1,10 @@
+{
+  "id": "eval.m05.c01",
+  "title": "Experiments: Baselines, Controlled Variants and Regressions",
+  "order": 22,
+  "module": "eval.m05",
+  "checkpoint_id": "eval.m05",
+  "source_chapter": "chapters/eval.m05.c01.md",
+  "lab_path": "lab/",
+  "study_guide_path": "study-guide.md"
+}

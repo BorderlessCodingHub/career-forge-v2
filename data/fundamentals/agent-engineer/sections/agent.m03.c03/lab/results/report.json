@@ -1,0 +1,11 @@
+{
+  "chapter_id": "agent.m03.c03",
+  "fixture_kind": "synthetic",
+  "framework_runtime": "Python standard library",
+  "llm_calls": 0,
+  "result": {
+    "expired_value": null,
+    "other_tenant_value": null,
+    "owner_value": "pt-BR"
+  }
+}

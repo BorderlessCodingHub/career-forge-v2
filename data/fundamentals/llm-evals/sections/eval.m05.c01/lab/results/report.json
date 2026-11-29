@@ -1,0 +1,13 @@
+{
+  "matched_ids": [
+    "e1",
+    "e2",
+    "e3",
+    "e4"
+  ],
+  "mean_delta": 0.25,
+  "paired_count": 4,
+  "regressions": [
+    "e2"
+  ]
+}

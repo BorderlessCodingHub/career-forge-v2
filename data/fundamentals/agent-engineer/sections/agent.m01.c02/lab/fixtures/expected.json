@@ -1,0 +1,24 @@
+{
+  "bounded_run": {
+    "cost_units": 1,
+    "outputs": [
+      {
+        "content": "Atlas service owner SRE. Restart requires human review.",
+        "document_id": "ops-runbook",
+        "revision": 3,
+        "source": "Operations runbook"
+      }
+    ],
+    "steps": 1,
+    "stop": "repeated_action",
+    "trace": [
+      {
+        "cost_units": 1,
+        "status": "ok",
+        "step": 1,
+        "tool": "read_document"
+      }
+    ]
+  },
+  "stop_policy": "duplicate-action detected before any repetition"
+}

@@ -1,0 +1,9 @@
+{
+  "compare": "single_graph_first",
+  "handoff": {
+    "reviewer": "human",
+    "specialist": "draft_only",
+    "supervisor": "read"
+  },
+  "shared_principal": false
+}

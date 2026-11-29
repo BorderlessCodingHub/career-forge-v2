@@ -1,0 +1,25 @@
+{
+  "queries": [
+    {
+      "id": "r1",
+      "ndcg_at_k": 0.826235,
+      "p_at_k": 0.5,
+      "recall_at_k": 0.5,
+      "rr_at_k": 1.0,
+      "unjudged_in_topk": [
+        "b"
+      ]
+    },
+    {
+      "id": "r2",
+      "ndcg_at_k": 0.659002,
+      "p_at_k": 0.666667,
+      "recall_at_k": 1.0,
+      "rr_at_k": 0.5,
+      "unjudged_in_topk": [
+        "x"
+      ]
+    }
+  ],
+  "unjudged_assumption": "missing judgments are scored as nonrelevant in this toy metric, but actual relevance is unknown; known-relevant denominator only from qrels"
+}

@@ -1,0 +1,10 @@
+{
+  "id": "eval.m05.c02",
+  "title": "CI Evaluation Pipelines and Release Gates",
+  "order": 23,
+  "module": "eval.m05",
+  "checkpoint_id": "eval.m05",
+  "source_chapter": "chapters/eval.m05.c02.md",
+  "lab_path": "lab/",
+  "study_guide_path": "study-guide.md"
+}

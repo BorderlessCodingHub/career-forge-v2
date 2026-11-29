@@ -1,0 +1,5 @@
+{
+  "critical_regression": "NO_GO",
+  "rollback": "previous_mock_version",
+  "safe": "REVIEW_ONLY"
+}

@@ -1,0 +1,47 @@
+{
+  "cases": [
+    {
+      "baseline": 0,
+      "candidate": 1,
+      "id": "b1"
+    },
+    {
+      "baseline": 1,
+      "candidate": 1,
+      "id": "b2"
+    },
+    {
+      "baseline": 1,
+      "candidate": 0,
+      "id": "b3"
+    },
+    {
+      "baseline": 0,
+      "candidate": 1,
+      "id": "b4"
+    },
+    {
+      "baseline": 1,
+      "candidate": 1,
+      "id": "b5"
+    },
+    {
+      "baseline": 0,
+      "candidate": 0,
+      "id": "b6"
+    },
+    {
+      "baseline": 1,
+      "candidate": 1,
+      "id": "b7"
+    },
+    {
+      "baseline": 0,
+      "candidate": 1,
+      "id": "b8"
+    }
+  ],
+  "resamples": 2000,
+  "seed": 2077,
+  "task": "bootstrap"
+}

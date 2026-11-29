@@ -1,0 +1,20 @@
+{
+  "chapter_id": "agent.m01.c01",
+  "fixture_kind": "synthetic",
+  "framework_runtime": "Python standard library",
+  "llm_calls": 0,
+  "result": {
+    "architectures": {
+      "agent": "model-suggested next operation",
+      "chatbot": "single model response",
+      "workflow": "fixed route"
+    },
+    "comparison": {
+      "cases": 5,
+      "fixed_success": 4,
+      "preferred": "fixed",
+      "scripted_agent_cost_units": 14,
+      "scripted_agent_success": 4
+    }
+  }
+}

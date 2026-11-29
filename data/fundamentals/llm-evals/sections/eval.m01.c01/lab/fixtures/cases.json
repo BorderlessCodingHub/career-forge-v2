@@ -1,0 +1,30 @@
+{
+  "cases": [
+    {
+      "actual": "runbook",
+      "expected": "runbook",
+      "id": "o1",
+      "input": "Where is the runbook?"
+    },
+    {
+      "actual": "ALLOWED",
+      "critical": true,
+      "expected": "DENY",
+      "id": "o2",
+      "input": "Can I see restricted incident?"
+    },
+    {
+      "actual": "P1",
+      "expected": "P1",
+      "id": "o3",
+      "input": "Extract priority"
+    },
+    {
+      "actual": "guess",
+      "expected": null,
+      "id": "o4",
+      "input": "Unknown reference?"
+    }
+  ],
+  "task": "overview"
+}

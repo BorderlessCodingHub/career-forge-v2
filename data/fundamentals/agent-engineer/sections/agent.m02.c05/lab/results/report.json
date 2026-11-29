@@ -1,0 +1,14 @@
+{
+  "chapter_id": "agent.m02.c05",
+  "fixture_kind": "synthetic",
+  "framework_runtime": "Python standard library",
+  "llm_calls": 0,
+  "result": {
+    "concurrency": "asyncio_gather_with_bounds",
+    "merged": {
+      "a": 1,
+      "b": 2
+    },
+    "unhandled_conflict": false
+  }
+}

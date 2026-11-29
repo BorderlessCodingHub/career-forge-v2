@@ -1,0 +1,15 @@
+{
+  "chapter_id": "agent.m03.c01",
+  "fixture_kind": "synthetic",
+  "framework_runtime": "Python standard library",
+  "llm_calls": 0,
+  "result": {
+    "memory_at_t10": "en",
+    "not_memory": [
+      "credential",
+      "retrieved-private-body"
+    ],
+    "request_context": "transient",
+    "thread_checkpoint": "run_scoped"
+  }
+}
