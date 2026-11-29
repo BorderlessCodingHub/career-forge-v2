@@ -1,0 +1,23 @@
+{
+  "chapter_id": "agent.m05.c01",
+  "fixture_kind": "synthetic",
+  "framework_runtime": "Python standard library",
+  "llm_calls": 0,
+  "result": {
+    "trust_boundaries": [
+      "user_input",
+      "retrieved_document",
+      "model_suggestion",
+      "tool_gateway",
+      "database"
+    ],
+    "trusted_authority": [
+      "application_policy",
+      "verified_human_review"
+    ],
+    "untrusted": [
+      "tool_result_instructions",
+      "model_selected_tenant"
+    ]
+  }
+}

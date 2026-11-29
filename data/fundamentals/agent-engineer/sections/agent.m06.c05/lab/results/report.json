@@ -1,0 +1,18 @@
+{
+  "chapter_id": "agent.m06.c05",
+  "fixture_kind": "synthetic",
+  "framework_runtime": "Python standard library",
+  "llm_calls": 0,
+  "result": {
+    "caveat": "synthetic_data_not_model_benchmark",
+    "decision": "fixed",
+    "evidence": {
+      "cases": 5,
+      "fixed_success": 4,
+      "preferred": "fixed",
+      "scripted_agent_cost_units": 14,
+      "scripted_agent_success": 4
+    },
+    "release": "REVIEW_ONLY"
+  }
+}

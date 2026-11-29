@@ -1,0 +1,216 @@
+{
+  "goal_id": "agent-engineer",
+  "canonical_source": "chapters",
+  "sections": [
+    {
+      "id": "agent.m01.c01",
+      "title": "Agents, Chatbots and Deterministic Workflows",
+      "order": 1,
+      "module": "agent.m01",
+      "checkpoint_id": "agent.m01"
+    },
+    {
+      "id": "agent.m01.c02",
+      "title": "Agent Anatomy: Goals, Planning, Routing and Stop Conditions",
+      "order": 2,
+      "module": "agent.m01",
+      "checkpoint_id": "agent.m01"
+    },
+    {
+      "id": "agent.m01.c03",
+      "title": "Tool Calling Lifecycle: Definitions, Arguments and Results",
+      "order": 3,
+      "module": "agent.m01",
+      "checkpoint_id": "agent.m01"
+    },
+    {
+      "id": "agent.m01.c04",
+      "title": "Structured Output and Boundary Validation with Pydantic",
+      "order": 4,
+      "module": "agent.m01",
+      "checkpoint_id": "agent.m01"
+    },
+    {
+      "id": "agent.m01.c05",
+      "title": "Scope, Success Criteria and a Minimal Agent Baseline",
+      "order": 5,
+      "module": "agent.m01",
+      "checkpoint_id": "agent.m01"
+    },
+    {
+      "id": "agent.m02.c01",
+      "title": "Python Async Foundations: Concurrency, Timeouts and Cancellation",
+      "order": 6,
+      "module": "agent.m02",
+      "checkpoint_id": "agent.m02"
+    },
+    {
+      "id": "agent.m02.c02",
+      "title": "Orchestration Options: Plain Python, LangChain and LangGraph",
+      "order": 7,
+      "module": "agent.m02",
+      "checkpoint_id": "agent.m02"
+    },
+    {
+      "id": "agent.m02.c03",
+      "title": "LangGraph State, Nodes, Edges and Reducers",
+      "order": 8,
+      "module": "agent.m02",
+      "checkpoint_id": "agent.m02"
+    },
+    {
+      "id": "agent.m02.c04",
+      "title": "Sequential, Conditional and Iterative Workflows",
+      "order": 9,
+      "module": "agent.m02",
+      "checkpoint_id": "agent.m02"
+    },
+    {
+      "id": "agent.m02.c05",
+      "title": "Parallel Fan-Out, State Merge and Execution Boundaries",
+      "order": 10,
+      "module": "agent.m02",
+      "checkpoint_id": "agent.m02"
+    },
+    {
+      "id": "agent.m03.c01",
+      "title": "Context, Conversation History and Agent Memory",
+      "order": 11,
+      "module": "agent.m03",
+      "checkpoint_id": "agent.m03"
+    },
+    {
+      "id": "agent.m03.c02",
+      "title": "Checkpointers, Threads and Durable Execution",
+      "order": 12,
+      "module": "agent.m03",
+      "checkpoint_id": "agent.m03"
+    },
+    {
+      "id": "agent.m03.c03",
+      "title": "Long-Term Stores, Retention and Memory Isolation",
+      "order": 13,
+      "module": "agent.m03",
+      "checkpoint_id": "agent.m03"
+    },
+    {
+      "id": "agent.m03.c04",
+      "title": "Databases, State Consistency and Concurrent Runs",
+      "order": 14,
+      "module": "agent.m03",
+      "checkpoint_id": "agent.m03"
+    },
+    {
+      "id": "agent.m03.c05",
+      "title": "RAG as a Tool: External Knowledge and Source Boundaries",
+      "order": 15,
+      "module": "agent.m03",
+      "checkpoint_id": "agent.m03"
+    },
+    {
+      "id": "agent.m04.c01",
+      "title": "Bounded Autonomy: Plans, Iteration and Resource Budgets",
+      "order": 16,
+      "module": "agent.m04",
+      "checkpoint_id": "agent.m04"
+    },
+    {
+      "id": "agent.m04.c02",
+      "title": "Human-in-the-Loop: Interrupt, Review, Approve and Resume",
+      "order": 17,
+      "module": "agent.m04",
+      "checkpoint_id": "agent.m04"
+    },
+    {
+      "id": "agent.m04.c03",
+      "title": "Tool Failures, Retries, Timeouts and Fallbacks",
+      "order": 18,
+      "module": "agent.m04",
+      "checkpoint_id": "agent.m04"
+    },
+    {
+      "id": "agent.m04.c04",
+      "title": "Resumability, Idempotency and Safe Side Effects",
+      "order": 19,
+      "module": "agent.m04",
+      "checkpoint_id": "agent.m04"
+    },
+    {
+      "id": "agent.m04.c05",
+      "title": "Multi-Agent Delegation, Handoffs and Complexity Limits",
+      "order": 20,
+      "module": "agent.m04",
+      "checkpoint_id": "agent.m04"
+    },
+    {
+      "id": "agent.m05.c01",
+      "title": "Threat Modeling Agentic Systems and Trust Boundaries",
+      "order": 21,
+      "module": "agent.m05",
+      "checkpoint_id": "agent.m05"
+    },
+    {
+      "id": "agent.m05.c02",
+      "title": "Tool Authorization, Least Privilege and Secret Handling",
+      "order": 22,
+      "module": "agent.m05",
+      "checkpoint_id": "agent.m05"
+    },
+    {
+      "id": "agent.m05.c03",
+      "title": "Prompt Injection in Untrusted Tool Results",
+      "order": 23,
+      "module": "agent.m05",
+      "checkpoint_id": "agent.m05"
+    },
+    {
+      "id": "agent.m05.c04",
+      "title": "Task Success, Tool Selection and Trajectory Evaluation",
+      "order": 24,
+      "module": "agent.m05",
+      "checkpoint_id": "agent.m05"
+    },
+    {
+      "id": "agent.m05.c05",
+      "title": "Tracing, Debugging, Redaction and Run History",
+      "order": 25,
+      "module": "agent.m05",
+      "checkpoint_id": "agent.m05"
+    },
+    {
+      "id": "agent.m06.c01",
+      "title": "Service Architecture: API Contracts, Sessions and Async Runs",
+      "order": 26,
+      "module": "agent.m06",
+      "checkpoint_id": "agent.m06"
+    },
+    {
+      "id": "agent.m06.c02",
+      "title": "Packaging, Configuration and Reproducible Deployment",
+      "order": 27,
+      "module": "agent.m06",
+      "checkpoint_id": "agent.m06"
+    },
+    {
+      "id": "agent.m06.c03",
+      "title": "CI/CD, Agent Regression Tests and Rollback",
+      "order": 28,
+      "module": "agent.m06",
+      "checkpoint_id": "agent.m06"
+    },
+    {
+      "id": "agent.m06.c04",
+      "title": "Operational Limits: Latency, Tokens, Spend and Runaway Loops",
+      "order": 29,
+      "module": "agent.m06",
+      "checkpoint_id": "agent.m06"
+    },
+    {
+      "id": "agent.m06.c05",
+      "title": "Production Readiness Review: Agent versus Simpler Workflow",
+      "order": 30,
+      "module": "agent.m06",
+      "checkpoint_id": "agent.m06"
+    }
+  ]
+}

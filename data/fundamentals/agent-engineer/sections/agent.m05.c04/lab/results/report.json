@@ -1,0 +1,23 @@
+{
+  "chapter_id": "agent.m05.c04",
+  "fixture_kind": "synthetic",
+  "framework_runtime": "Python standard library",
+  "llm_calls": 0,
+  "result": {
+    "bad": {
+      "forbidden": [
+        "write_unapproved"
+      ],
+      "missing": [],
+      "steps": 2,
+      "success": false
+    },
+    "final_answer_alone_insufficient": true,
+    "good": {
+      "forbidden": [],
+      "missing": [],
+      "steps": 2,
+      "success": true
+    }
+  }
+}

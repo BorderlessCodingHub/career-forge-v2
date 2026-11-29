@@ -1,0 +1,5 @@
+{
+  "conditional": "guard_before_repeat",
+  "iterative_stop": "repeated_action",
+  "sequential_stop": "completed"
+}

@@ -1,0 +1,11 @@
+{
+  "chapter_id": "agent.m06.c03",
+  "fixture_kind": "synthetic",
+  "framework_runtime": "Python standard library",
+  "llm_calls": 0,
+  "result": {
+    "critical_regression": "NO_GO",
+    "rollback": "previous_mock_version",
+    "safe": "REVIEW_ONLY"
+  }
+}

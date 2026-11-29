@@ -1,0 +1,11 @@
+{
+  "id": "agent.m06.c02",
+  "title": "Packaging, Configuration and Reproducible Deployment",
+  "order": 27,
+  "module": "agent.m06",
+  "checkpoint_id": "agent.m06",
+  "source_chapter": "chapters/agent.m06.c02.md",
+  "lab_path": "lab/",
+  "study_guide_path": "study-guide.md",
+  "study_session_count": 3
+}

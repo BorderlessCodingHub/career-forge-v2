@@ -1,0 +1,11 @@
+{
+  "acceptance": "choose simple version unless a reliable benefit is measured",
+  "comparison": {
+    "cases": 5,
+    "fixed_success": 4,
+    "preferred": "fixed",
+    "scripted_agent_cost_units": 14,
+    "scripted_agent_success": 4
+  },
+  "preferred": "fixed"
+}

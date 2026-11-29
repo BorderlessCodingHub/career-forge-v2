@@ -1,0 +1,13 @@
+{
+  "chapter_id": "agent.m03.c02",
+  "fixture_kind": "synthetic",
+  "framework_runtime": "Python standard library",
+  "llm_calls": 0,
+  "result": {
+    "other_thread": {},
+    "recovered_state": {
+      "step": "review"
+    },
+    "recovered_version": 1
+  }
+}

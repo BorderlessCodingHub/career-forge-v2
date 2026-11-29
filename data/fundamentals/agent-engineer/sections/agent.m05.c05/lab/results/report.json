@@ -1,0 +1,23 @@
+{
+  "chapter_id": "agent.m05.c05",
+  "fixture_kind": "synthetic",
+  "framework_runtime": "Python standard library",
+  "llm_calls": 0,
+  "result": {
+    "diagnosis": "policy_denial",
+    "trace": {
+      "spans": [
+        {
+          "content": "[REDACTED]",
+          "tool": "read_document"
+        },
+        {
+          "status": "denied",
+          "tool": "submit_change"
+        }
+      ],
+      "token": "[REDACTED]",
+      "trace_id": "T123"
+    }
+  }
+}
