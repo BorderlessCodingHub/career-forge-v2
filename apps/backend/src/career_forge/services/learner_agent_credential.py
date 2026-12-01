@@ -220,3 +220,12 @@ def authenticate_secret(session: Session, secret: str) -> LearnerAgentCredential
     if row is None:
         raise LearnerAgentCredentialRejected()
     return row
+
+
+def learner_external_id(session: Session, secret: str) -> str:
+    """The Email identity that owns this live Learner agent credential."""
+    row = authenticate_secret(session, secret)
+    user = session.get(User, row.user_id)
+    if user is None or not user.external_id:
+        raise LearnerAgentCredentialRejected()
+    return user.external_id

@@ -1,4 +1,4 @@
-"""Authenticate a Learner agent credential. The browser access JWT is not one."""
+"""Learner agent credential routes. The browser access JWT is not one."""
 
 from __future__ import annotations
 
@@ -6,10 +6,14 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 
 from career_forge.db.session import get_db
+from career_forge.schemas.agent_roadmap import AgentRoadmapList
 from career_forge.schemas.learner_agent_credential import AgentCredentialIdentity
+from career_forge.schemas.roadmap import RoadmapResponse
+from career_forge.services import agent_roadmap as agent_roadmap_service
 from career_forge.services.learner_agent_credential import (
     LearnerAgentCredentialRejected,
     authenticate_secret,
+    learner_external_id,
 )
 
 router = APIRouter()
@@ -32,3 +36,23 @@ def read_agent_credential(
 ) -> AgentCredentialIdentity:
     row = authenticate_secret(db, _presented_secret(request))
     return AgentCredentialIdentity(id=row.id, name=row.name)
+
+
+@router.get("/roadmaps", response_model=AgentRoadmapList)
+def list_agent_roadmaps(
+    request: Request,
+    db: Session = Depends(get_db),
+) -> AgentRoadmapList:
+    external_id = learner_external_id(db, _presented_secret(request))
+    return AgentRoadmapList(
+        roadmaps=agent_roadmap_service.list_saved_roadmaps(db, external_id),
+    )
+
+
+@router.get("/roadmap", response_model=RoadmapResponse)
+def read_active_agent_roadmap(
+    request: Request,
+    db: Session = Depends(get_db),
+) -> RoadmapResponse:
+    external_id = learner_external_id(db, _presented_secret(request))
+    return agent_roadmap_service.read_active_roadmap(db, external_id)
