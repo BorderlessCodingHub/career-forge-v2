@@ -6,7 +6,8 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 
 from career_forge.db.session import get_db
-from career_forge.schemas.agent_roadmap import AgentRoadmapList
+from career_forge.errors import DomainError
+from career_forge.schemas.agent_roadmap import AgentChecklistUpdate, AgentRoadmapList
 from career_forge.schemas.learner_agent_credential import AgentCredentialIdentity
 from career_forge.schemas.roadmap import RoadmapResponse
 from career_forge.services import agent_roadmap as agent_roadmap_service
@@ -56,3 +57,25 @@ def read_active_agent_roadmap(
 ) -> RoadmapResponse:
     external_id = learner_external_id(db, _presented_secret(request))
     return agent_roadmap_service.read_active_roadmap(db, external_id)
+
+
+@router.patch("/roadmap/nodes/{node_id}/checklist", response_model=RoadmapResponse)
+def update_agent_checklist(
+    node_id: str,
+    body: AgentChecklistUpdate,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> RoadmapResponse:
+    external_id = learner_external_id(db, _presented_secret(request))
+    try:
+        return agent_roadmap_service.update_checklist_item(
+            db,
+            external_id,
+            node_id,
+            body.item_type,
+            body.item_id,
+            body.done,
+        )
+    except DomainError:
+        db.rollback()
+        raise

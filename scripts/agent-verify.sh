@@ -211,6 +211,7 @@ check grep -q '"/agent-credentials"' apps/backend/src/career_forge/api/agent_cre
 check grep -q '"/credential"' apps/backend/src/career_forge/api/agent.py
 check grep -q '"/roadmaps"' apps/backend/src/career_forge/api/agent.py
 check grep -q '"/roadmap"' apps/backend/src/career_forge/api/agent.py
+check grep -q '"/roadmap/nodes/{node_id}/checklist"' apps/backend/src/career_forge/api/agent.py
 check grep -q 'codingAgent' apps/frontend/src/components/layout/LearnerTopbarActions.tsx
 check grep -q 'coding-agent' apps/frontend/src/app/\(setup\)/coding-agent/page.tsx
 

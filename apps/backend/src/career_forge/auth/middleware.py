@@ -49,6 +49,8 @@ _PUBLIC_PREFIXES = ("/docs", "/redoc")
 _FORGE_STREAM_RE = re.compile(r"^/forge/[^/]+/stream$")
 _PUBLIC_SHARE_RE = re.compile(r"^/public/share/[^/]+$")
 _PUBLIC_RESUME_RE = re.compile(r"^/public/resume/[^/]+$")
+# The checklist secret is a Learner agent credential, not a browser JWT.
+_AGENT_CHECKLIST_RE = re.compile(r"^/agent/roadmap/nodes/[^/]+/checklist$")
 _OPERATOR_PREFIX = "/operator"
 
 
@@ -62,6 +64,8 @@ def is_public_path(path: str) -> bool:
     if _PUBLIC_SHARE_RE.match(path):
         return True
     if _PUBLIC_RESUME_RE.match(path):
+        return True
+    if _AGENT_CHECKLIST_RE.match(path):
         return True
     return False
 

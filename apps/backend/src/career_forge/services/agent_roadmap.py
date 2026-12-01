@@ -1,10 +1,13 @@
-"""List saved Roadmaps and read the active one for a Coding agent (ADR-011).
+"""List saved Roadmaps, read the active one, and tick one checklist item (ADR-011).
 
 The list does not open a Roadmap. Without an active forge the list is empty
-and the read fails. The static catalog is not this surface.
+and the read and the checklist fail. The static catalog is not this surface.
+A locked Node is refused here. The product checklist is a different command.
 """
 
 from __future__ import annotations
+
+from typing import Literal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -12,11 +15,12 @@ from sqlalchemy.orm import Session
 from career_forge.db.models.forge_artifact import ForgeArtifact
 from career_forge.db.models.user_skill_node import UserSkillNode
 from career_forge.db.repositories.user import get_by_external_id
-from career_forge.errors import NotFoundError
+from career_forge.errors import ForbiddenError, NodeNotFoundError, NotFoundError
 from career_forge.schemas.agent_roadmap import AgentRoadmapSummary
+from career_forge.schemas.common import SkillStatus
 from career_forge.schemas.roadmap import RoadmapResponse
 from career_forge.services.forge_artifacts import list_forges
-from career_forge.services.roadmap import get_user_roadmap
+from career_forge.services.roadmap import get_user_roadmap, toggle_checklist_item
 
 
 def _active_artifact(session: Session, external_id: str) -> ForgeArtifact | None:
@@ -74,3 +78,21 @@ def read_active_roadmap(session: Session, external_id: str) -> RoadmapResponse:
     if snapshot_ids.isdisjoint(returned):
         raise NotFoundError("No active Roadmap")
     return roadmap
+
+
+def update_checklist_item(
+    session: Session,
+    external_id: str,
+    node_id: str,
+    item_type: Literal["task", "reference"],
+    item_id: str,
+    done: bool,
+) -> RoadmapResponse:
+    """Mark or unmark one item on the active Roadmap. A locked Node stays as it is."""
+    roadmap = read_active_roadmap(session, external_id)
+    node = next((item for item in roadmap.nodes if item.node_id == node_id), None)
+    if node is None:
+        raise NodeNotFoundError(f"Node {node_id} not found")
+    if node.status == SkillStatus.BLOQUEADO:
+        raise ForbiddenError("A locked Node is refused", code="locked_node")
+    return toggle_checklist_item(session, external_id, node_id, item_type, item_id, done)
