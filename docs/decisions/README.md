@@ -14,6 +14,7 @@ Immutable **business + architecture decisions** for Career Forge. Agents must re
 | [ADR-008](./ADR-008-borderless-password-credential-check.md) | **Accepted** | Borderless password = credential check; Career Forge stays IdP |
 | [ADR-009](./ADR-009-provider-switch-openrouter.md) | **Accepted** | Provider switch — OpenRouter behind one Access desk control |
 | [ADR-010](./ADR-010-fundamentals.md) | **Accepted** | Fundamentals — one reading per Goal, off the Roadmap |
+| [ADR-011](./ADR-011-learner-agent-credential.md) | **Accepted** | Learner agent credential — Coding agent reads the active Roadmap and ticks checklist |
 
 v2 execution decisions (cost pool, auth platform, goals): [V2-PLAN.md](../V2-PLAN.md) decision log.
 

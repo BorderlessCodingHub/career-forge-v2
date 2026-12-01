@@ -52,6 +52,7 @@ Career Forge v2 — Borderless Labs (`labs.borderlesscoding.com/career-forge`). 
 | [ADR-003 forge recovery](./decisions/ADR-003-forge-recovery-auth-scaffold.md) | Auth scaffold + forge artifacts (timing → ADR-005) |
 | [ADR-004 canonical skill content](./decisions/ADR-004-canonical-skill-content.md) | N:1 still stands; unit and node attach superseded by ADR-010 |
 | [ADR-010 Fundamentals](./decisions/ADR-010-fundamentals.md) | One reading per Goal, off the Roadmap |
+| [ADR-011 learner agent credential](./decisions/ADR-011-learner-agent-credential.md) | Coding agent lists Roadmaps, reads the active one, ticks checklist |
 | [ADR-005 identity gate](./decisions/ADR-005-identity-gate-product-entry.md) | Email identity at product entry · paywall before diagnosis |
 | [product/DIAGNOSIS-INTERVIEW.md](./product/DIAGNOSIS-INTERVIEW.md) | Engineering spec · API · sequence |
 | [product/learner-mail-absolute-links.md](./product/learner-mail-absolute-links.md) | Learner letters carry an absolute URL · grill lock 2026-10-18 |

@@ -206,7 +206,7 @@ After the animation → navigates to steady state (`/roadmap`).
 
 **Artifact topbar (`/roadmap`):**
 - Roadmap name is the title on the left of the topbar (`Sua trilha`), beside the logo — page without a duplicate `<h1>`
-- **`mentor-report-link`** is the only filled topbar button (`FileText` + label). Fundamentals and Feedback are text. Locale and sign out sit after a divider. No progress ring in the topbar
+- **`mentor-report-link`** is the only filled topbar button (`FileText` + label). Fundamentals, Coding agent, and Feedback are text. Locale and sign out sit after a divider. No progress ring in the topbar. **Coding agent** (`/coding-agent`) is available with Email identity before the first forge. Creating a Learner agent credential asks for a name and a fresh Career Forge password or email code. The secret is shown once. The list shows names. Revoking one leaves the others.
 
 **Roadmap intro (canvas, below the subtitle):**
 - Compact **`trail-progress-ring`** centered — % of checklist items completed (not mastery %); hidden when there are no items

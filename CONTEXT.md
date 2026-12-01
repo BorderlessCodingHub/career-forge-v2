@@ -97,8 +97,16 @@ A password Career Forge stores. The first access proves the email with OTP and s
 _Avoid_: Borderless password, Operator OTP, Membership, Entitlement
 
 **Sign out** (UI: *Sair*):
-Ends Email identity on this browser. Clears all client state and revokes the access JWT server-side. Returns the learner to the Identity gate — not “logged out of Borderless.”
-_Avoid_: logged out, logout (generic), deauthenticate, Borderless sign-out
+Ends Email identity on this browser. Clears all client state and revokes the access JWT server-side. Returns the learner to the Identity gate — not “logged out of Borderless.” A Learner agent credential stays until the learner revokes that credential.
+_Avoid_: logged out, logout (generic), deauthenticate, Borderless sign-out, revoking a Learner agent credential
+
+**Coding agent** (UI: *Coding agent* / *Agente de código*):
+An agent the learner runs on her own machine and connects to Career Forge with a Learner agent credential.
+_Avoid_: mentor, tutor, Live Roadmap Forge, mock interview, the agent-engineer goal
+
+**Learner agent credential**:
+A named, revocable secret the learner creates under a fresh Email identity proof so her Coding agent can list her Roadmaps, read the active one, and mark Tasks and References on Nodes that are not locked. She may hold more than one; revoking one leaves the others, and Sign out does not revoke it.
+_Avoid_: session, access JWT, Sign out, share link, resume link, the agent-engineer goal
 
 **Identity gate**:
 The rule that the product loop requires Email identity before any step in it. Welcome, share, and resume stay outside. Not billing.
@@ -119,8 +127,8 @@ _Avoid_: OTP, login, calling the identity gate “the paywall”; blocking an ex
 ### Continuity & operations (V3)
 
 **Roadmap presence**:
-The learner on an existing Roadmap: opening it, ticking a checklist item, validating, forging, or opening a Reference.
-_Avoid_: token refresh, Welcome, opening the email, a click that stops at the Identity gate
+The learner on an existing Roadmap: opening it, ticking a checklist item, validating, forging, or opening a Reference. A Coding agent marking a Task or Reference done is the learner ticking that item.
+_Avoid_: token refresh, Welcome, opening the email, a click that stops at the Identity gate, a Coding agent reading the Roadmap, a Coding agent clearing a tick
 
 **Quiet stretch**:
 168 hours in UTC since the learner's last Roadmap presence.

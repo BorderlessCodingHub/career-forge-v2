@@ -25,6 +25,8 @@ import type {
   ForgeShareRevokeResponse,
   MeEmailUpdateResponse,
   MeProfileResponse,
+  LearnerAgentCredentialCreated,
+  LearnerAgentCredentialSummary,
   IdentityModeResponse,
   OtpEmailOwnedConflict,
   OtpRequestResponse,
@@ -577,6 +579,40 @@ export async function updateForgeTitle(
 
 export async function getMyProfile(): Promise<MeProfileResponse> {
   return apiFetch<MeProfileResponse>("/me/profile");
+}
+
+export async function listLearnerAgentCredentials(): Promise<LearnerAgentCredentialSummary[]> {
+  const body = await apiFetch<{ credentials: LearnerAgentCredentialSummary[] }>(
+    "/me/agent-credentials",
+  );
+  return body.credentials;
+}
+
+export async function requestLearnerAgentCode(): Promise<void> {
+  await apiFetch("/me/agent-credentials/otp", { method: "POST" });
+}
+
+export async function createLearnerAgentCredential(input: {
+  name: string;
+  password?: string;
+  code?: string;
+}): Promise<LearnerAgentCredentialCreated> {
+  return apiFetch<LearnerAgentCredentialCreated>("/me/agent-credentials", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function revokeLearnerAgentCredential(id: string): Promise<void> {
+  const token = await ensureAccessToken();
+  const res = await fetch(
+    `${backendUrl}/me/agent-credentials/${encodeURIComponent(id)}`,
+    {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+  if (!res.ok) throw await readApiError(res);
 }
 
 export class FeedbackLimitError extends Error {

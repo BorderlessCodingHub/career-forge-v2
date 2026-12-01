@@ -37,7 +37,7 @@ export function ArtifactShell({
           </div>
         </div>
 
-        <LearnerTopbarActions fundamentals feedback mentorReport signOut />
+        <LearnerTopbarActions fundamentals codingAgent feedback mentorReport signOut />
       </header>
       <div className="min-w-0 flex-1">{children}</div>
     </div>

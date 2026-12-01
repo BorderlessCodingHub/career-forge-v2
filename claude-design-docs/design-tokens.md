@@ -60,7 +60,7 @@ Aligns with [BORDERLESS-THEMING](./BORDERLESS-THEMING.md) logo-derived ribbon; r
 | Role | Classes | Use |
 |------|---------|-----|
 | Primary action | `h-9`, `bg-accent`, white text | `mentor-report-link` — the only filled control |
-| Quiet links | text `text-sm`, no border | Fundamentals, Feedback, sign out |
+| Quiet links | text `text-sm`, no border | Fundamentals, Coding agent, Feedback, sign out |
 | Trail title | `text-lg` `font-semibold`, truncates | Left of the bar, beside the logo |
 | Brand mark | `BrandMark` size 28 | Artifact topbar lockup |
 

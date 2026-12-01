@@ -6,6 +6,7 @@ import { FileText } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { SignOutButton } from "@/components/auth/SignOutButton";
+import { CodingAgentLink } from "@/components/coding-agent/CodingAgentLink";
 import { FeedbackLink } from "@/components/feedback/FeedbackLink";
 import { LocaleSwitch } from "@/components/i18n/LocaleSwitch";
 import { FundamentalsLink } from "@/components/layout/FundamentalsLink";
@@ -16,6 +17,7 @@ export const learnerTopbarClass =
 type LearnerTopbarActionsProps = {
   fundamentals?: boolean;
   feedback?: boolean;
+  codingAgent?: boolean;
   mentorReport?: boolean;
   signOut?: boolean;
   children?: ReactNode;
@@ -24,6 +26,7 @@ type LearnerTopbarActionsProps = {
 export function LearnerTopbarActions({
   fundamentals = false,
   feedback = false,
+  codingAgent = false,
   mentorReport = false,
   signOut = false,
   children,
@@ -32,9 +35,10 @@ export function LearnerTopbarActions({
 
   return (
     <div className="flex shrink-0 items-center gap-5">
-      {fundamentals || feedback ? (
+      {fundamentals || feedback || codingAgent ? (
         <div className="flex items-center gap-4">
           {fundamentals ? <FundamentalsLink appearance="quiet" /> : null}
+          {codingAgent ? <CodingAgentLink /> : null}
           {feedback ? <FeedbackLink appearance="quiet" /> : null}
         </div>
       ) : null}

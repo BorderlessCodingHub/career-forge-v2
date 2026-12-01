@@ -205,6 +205,12 @@ check grep -q 'learner_feedback_notes' apps/backend/src/career_forge/db/models/l
 check grep -q '"/feedback"' apps/backend/src/career_forge/api/feedback.py
 check grep -q 'feedback-notes' apps/backend/src/career_forge/api/operator.py
 check grep -q 'FEEDBACK_NOTIFY_EMAIL' docker-compose.yml
+check test -f apps/backend/alembic/versions/034_learner_agent_credentials.py
+check grep -q 'learner_agent_credentials' apps/backend/src/career_forge/db/models/learner_agent_credential.py
+check grep -q '"/agent-credentials"' apps/backend/src/career_forge/api/agent_credentials.py
+check grep -q '"/credential"' apps/backend/src/career_forge/api/agent.py
+check grep -q 'codingAgent' apps/frontend/src/components/layout/LearnerTopbarActions.tsx
+check grep -q 'coding-agent' apps/frontend/src/app/\(setup\)/coding-agent/page.tsx
 
 # No legacy app paths (exclude harness docs that mention the ban)
 LEGACY_EXCLUDE='(REPO-STRUCTURE|end-task-workflow|AGENT-LIFECYCLE|AGENT-DELIVERY|agent-verify\.sh)'
