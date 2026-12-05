@@ -4,10 +4,14 @@
 
 **Blocked by:** 01 First Allow connects one Coding agent
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] A visit opened with no Email identity continues after she signs in
 - [ ] Sign out during the visit does not abandon the Coding agent connect
 - [ ] After she signs in, Allow shows the email now on the screen
 - [ ] Allow grants the Learner agent credential to that email
 - [ ] The pending connect survives Sign out, so it is not the access JWT
+
+## Comments
+
+Closed on `coding-agent-connect` at `1c681be`.

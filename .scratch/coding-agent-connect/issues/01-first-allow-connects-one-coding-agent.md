@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] A Coding agent can open a visit under a name it claims
 - [ ] A learner with Email identity sees her email and the three acts on that visit
@@ -15,3 +15,7 @@
 - [ ] The Coding agent page lists the credential by name and the time she allowed it
 - [ ] She can revoke that credential from the Coding agent page
 - [ ] The Coding agent page does not ask for a password, an email code, or a name
+
+## Comments
+
+Closed on `coding-agent-connect` at `1c681be`.
