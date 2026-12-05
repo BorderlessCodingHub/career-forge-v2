@@ -50,7 +50,7 @@ def _create(raw_client: TestClient, token: str, **body: str) -> dict[str, str]:
     visit = opened.json()
     allowed = raw_client.post(
         f"/me/agent-connects/{visit['id']}/allow",
-        headers=_auth(token),
+        headers={**_auth(token), "X-Career-Forge-Browser": "this-page"},
     )
     assert allowed.status_code == 200, allowed.text
     assert "cfag_" not in allowed.text

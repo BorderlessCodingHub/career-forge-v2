@@ -117,7 +117,7 @@ describe("coding agent connect visit", () => {
     );
 
     vi.mocked(getCodingAgentConnect).mockRejectedValueOnce(
-      new Error("API request failed: Invalid or expired Bearer token"),
+      Object.assign(new Error("session ended"), { status: 401 }),
     );
     window.dispatchEvent(new Event("focus"));
 
@@ -184,9 +184,37 @@ describe("coding agent connect visit", () => {
     expect(allowCodingAgentConnect).not.toHaveBeenCalled();
   });
 
+  it("shows the ended visit when Allow is no longer possible", async () => {
+    renderWithLocale(<CodingAgentConnectPage visitId="visit-1" />);
+    const allow = await screen.findByTestId("coding-agent-connect-allow");
+    vi.mocked(allowCodingAgentConnect).mockRejectedValueOnce(
+      Object.assign(new Error("This Coding agent was not allowed. Try again."), { status: 410 }),
+    );
+    fireEvent.click(allow);
+
+    const ended = await screen.findByTestId("coding-agent-connect-ended");
+    expect(ended.textContent).toContain("Nothing was granted.");
+    expect(ended.textContent).toContain("The Coding agent has to start the connect again.");
+    expect(screen.queryByText("This Coding agent was not allowed. Try again.")).toBeNull();
+    expect(screen.queryByTestId("coding-agent-connect-allow")).toBeNull();
+  });
+
+  it("keeps Allow when the failure is not a gone visit", async () => {
+    renderWithLocale(<CodingAgentConnectPage visitId="visit-1" />);
+    const allow = await screen.findByTestId("coding-agent-connect-allow");
+    vi.mocked(allowCodingAgentConnect).mockRejectedValueOnce(
+      Object.assign(new Error("Start the Coding agent connect again."), { status: 400 }),
+    );
+    fireEvent.click(allow);
+
+    expect(await screen.findByText("This Coding agent was not allowed. Try again.")).toBeTruthy();
+    expect(screen.queryByTestId("coding-agent-connect-ended")).toBeNull();
+    expect(screen.getByTestId("coding-agent-connect-allow")).toBeTruthy();
+  });
+
   it("shows nothing granted when the link was opened on another device", async () => {
     vi.mocked(getCodingAgentConnect).mockRejectedValueOnce(
-      new Error("API request failed: Start the Coding agent connect again. cfag_should_not_appear"),
+      Object.assign(new Error("cfag_should_not_appear"), { status: 410 }),
     );
     renderWithLocale(<CodingAgentConnectPage visitId="visit-1" />);
 

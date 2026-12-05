@@ -9,7 +9,7 @@ import {
   leaveCodingAgentConnect,
   refuseCodingAgentConnect,
 } from "@/lib/api-client";
-import type { CodingAgentConnectAllowed, CodingAgentConnectVisit } from "@/types/contracts";
+import type { CodingAgentConnectReply, CodingAgentConnectVisit } from "@/types/contracts";
 import { hasEmailIdentity } from "@/lib/user-session";
 
 type Phase =
@@ -23,26 +23,26 @@ type Phase =
   | "confirmed"
   | "ended";
 
+function httpStatus(error: unknown): number | null {
+  if (typeof error !== "object" || error === null || !("status" in error)) return null;
+  const status = (error as { status: unknown }).status;
+  return typeof status === "number" ? status : null;
+}
+
 function browserSessionEnded(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : "";
-  return (
-    message.includes("Invalid or expired Bearer token") ||
-    message.includes("Missing or invalid Authorization") ||
-    message.includes("Email identity required") ||
-    message.includes("Not authenticated")
-  );
+  const status = httpStatus(error);
+  return status === 401 || status === 403;
 }
 
 function connectMustRestart(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : "";
-  return message.includes("Start the Coding agent connect again.");
+  return httpStatus(error) === 410;
 }
 
 export function CodingAgentConnectPage({ visitId }: { visitId: string }) {
   const t = useTranslations("codingAgent.connect");
   const [phase, setPhase] = useState<Phase>("loading");
   const [visit, setVisit] = useState<CodingAgentConnectVisit | null>(null);
-  const [confirmation, setConfirmation] = useState<CodingAgentConnectAllowed | null>(null);
+  const [confirmation, setConfirmation] = useState<CodingAgentConnectReply | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -100,7 +100,11 @@ export function CodingAgentConnectPage({ visitId }: { visitId: string }) {
       const allowed = await allowCodingAgentConnect(visitId);
       setConfirmation({ name: allowed.name, email: allowed.email });
       setPhase("confirmed");
-    } catch {
+    } catch (error) {
+      if (connectMustRestart(error)) {
+        setPhase("ended");
+        return;
+      }
       setPhase("ready");
       setError(t("failed"));
     }
@@ -112,7 +116,11 @@ export function CodingAgentConnectPage({ visitId }: { visitId: string }) {
     try {
       await refuseCodingAgentConnect(visitId);
       setPhase("ended");
-    } catch {
+    } catch (error) {
+      if (connectMustRestart(error)) {
+        setPhase("ended");
+        return;
+      }
       setPhase("ready");
       setError(t("failed"));
     }
@@ -124,7 +132,11 @@ export function CodingAgentConnectPage({ visitId }: { visitId: string }) {
     try {
       await leaveCodingAgentConnect(visitId);
       setPhase("ended");
-    } catch {
+    } catch (error) {
+      if (connectMustRestart(error)) {
+        setPhase("ended");
+        return;
+      }
       setPhase("ready");
       setError(t("failed"));
     }

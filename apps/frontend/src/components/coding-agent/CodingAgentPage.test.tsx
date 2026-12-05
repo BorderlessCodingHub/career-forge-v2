@@ -104,7 +104,7 @@ describe("coding agent page", () => {
 
     const listed = await screen.findByTestId("coding-agent-list");
     expect(listed.textContent).toContain("Cursor");
-    expect(listed.textContent).toContain("2026-12-04 15:30 UTC");
+    expect(listed.textContent).toContain("2026-12-04 15:30:00 UTC");
     expect(screen.queryByTestId("coding-agent-name")).toBeNull();
     expect(screen.queryByTestId("coding-agent-password")).toBeNull();
     expect(screen.queryByTestId("coding-agent-code")).toBeNull();
@@ -113,6 +113,22 @@ describe("coding agent page", () => {
     expect(screen.queryByTestId("coding-agent-secret")).toBeNull();
     expect(listed.textContent).not.toContain("cfag_");
     expect(listLearnerAgentCredentials).toHaveBeenCalled();
+  });
+
+  it("distinguishes two credentials allowed in the same minute by the second", async () => {
+    store.rows = [
+      { id: "cursor-early", name: "Cursor", created_at: "2026-12-04T15:30:01Z" },
+      { id: "cursor-later", name: "Cursor", created_at: "2026-12-04T15:30:59Z" },
+    ];
+    renderWithLocale(<CodingAgentPage />);
+
+    const rows = await screen.findAllByTestId("coding-agent-credential");
+    expect(rows).toHaveLength(2);
+    expect(rows[0].textContent).toContain("2026-12-04 15:30:01 UTC");
+    expect(rows[0].textContent).not.toContain("15:30:59");
+    expect(rows[1].textContent).toContain("2026-12-04 15:30:59 UTC");
+    expect(rows[1].textContent).not.toContain("15:30:01");
+    expect(screen.getByTestId("coding-agent-list").textContent).not.toContain("cfag_");
   });
 
   it("distinguishes two credentials with the same name by the time she allowed each", async () => {
@@ -125,10 +141,10 @@ describe("coding agent page", () => {
     const rows = await screen.findAllByTestId("coding-agent-credential");
     expect(rows).toHaveLength(2);
     expect(rows[0].textContent).toContain("Cursor");
-    expect(rows[0].textContent).toContain("2026-12-04 15:30 UTC");
+    expect(rows[0].textContent).toContain("2026-12-04 15:30:00 UTC");
     expect(rows[0].textContent).not.toContain("16:45");
     expect(rows[1].textContent).toContain("Cursor");
-    expect(rows[1].textContent).toContain("2026-12-04 16:45 UTC");
+    expect(rows[1].textContent).toContain("2026-12-04 16:45:00 UTC");
     expect(rows[1].textContent).not.toContain("15:30");
     expect(screen.getByTestId("coding-agent-list").textContent).not.toContain("cfag_");
   });
@@ -141,9 +157,9 @@ describe("coding agent page", () => {
     renderWithLocale(<CodingAgentPage />);
     const listed = await screen.findByTestId("coding-agent-list");
     expect(listed.textContent).toContain("Laptop");
-    expect(listed.textContent).toContain("2026-12-04 15:30 UTC");
+    expect(listed.textContent).toContain("2026-12-04 15:30:00 UTC");
     expect(listed.textContent).toContain("Desktop");
-    expect(listed.textContent).toContain("2026-12-04 16:45 UTC");
+    expect(listed.textContent).toContain("2026-12-04 16:45:00 UTC");
 
     fireEvent.click(screen.getByTestId("coding-agent-revoke-laptop"));
     await waitFor(() => {

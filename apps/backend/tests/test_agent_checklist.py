@@ -51,7 +51,7 @@ def _secret(raw_client: TestClient, external_id: str, email: str) -> str:
     visit = opened.json()
     allowed = raw_client.post(
         f"/me/agent-connects/{visit['id']}/allow",
-        headers=_auth(token),
+        headers={**_auth(token), "X-Career-Forge-Browser": "this-page"},
     )
     assert allowed.status_code == 200, allowed.text
     collected = raw_client.get(

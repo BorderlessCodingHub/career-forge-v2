@@ -58,7 +58,7 @@ class CodingAgentConnectVisit(BaseModel):
     adding_another: bool
 
 
-class CodingAgentConnectAllowed(BaseModel):
+class CodingAgentConnectReply(BaseModel):
     name: str
     email: str
 
@@ -110,47 +110,47 @@ def get_coding_agent_connect(
 
 @learner_router.post(
     "/agent-connects/{visit_id}/allow",
-    response_model=CodingAgentConnectAllowed,
+    response_model=CodingAgentConnectReply,
 )
 def post_coding_agent_connect_allow(
     visit_id: uuid.UUID,
     request: Request,
     external_id: EmailExternalId,
     db: Session = Depends(get_db),
-) -> CodingAgentConnectAllowed:
+) -> CodingAgentConnectReply:
     name, email = allow_visit(
         db,
         external_id=external_id,
         visit_id=visit_id,
         browser=_presented_browser(request),
     )
-    return CodingAgentConnectAllowed(name=name, email=email)
+    return CodingAgentConnectReply(name=name, email=email)
 
 
 @learner_router.post(
     "/agent-connects/{visit_id}/refuse",
-    response_model=CodingAgentConnectAllowed,
+    response_model=CodingAgentConnectReply,
 )
 def post_coding_agent_connect_refuse(
     visit_id: uuid.UUID,
     external_id: EmailExternalId,
     db: Session = Depends(get_db),
-) -> CodingAgentConnectAllowed:
+) -> CodingAgentConnectReply:
     name, email = refuse_visit(db, external_id=external_id, visit_id=visit_id)
-    return CodingAgentConnectAllowed(name=name, email=email)
+    return CodingAgentConnectReply(name=name, email=email)
 
 
 @learner_router.post(
     "/agent-connects/{visit_id}/leave",
-    response_model=CodingAgentConnectAllowed,
+    response_model=CodingAgentConnectReply,
 )
 def post_coding_agent_connect_leave(
     visit_id: uuid.UUID,
     external_id: EmailExternalId,
     db: Session = Depends(get_db),
-) -> CodingAgentConnectAllowed:
+) -> CodingAgentConnectReply:
     name, email = leave_visit(db, external_id=external_id, visit_id=visit_id)
-    return CodingAgentConnectAllowed(name=name, email=email)
+    return CodingAgentConnectReply(name=name, email=email)
 
 
 @router.get("/connect/{visit_id}", response_model=CodingAgentConnectSecret)
