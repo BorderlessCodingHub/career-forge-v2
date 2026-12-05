@@ -94,7 +94,7 @@ async function readApiError(res: Response): Promise<Error> {
     // ignore JSON parse errors
   }
   const paywall = paywallErrorFromResponse(res.status, body);
-  if (paywall) return paywall;
+  if (paywall) return Object.assign(paywall, { status: res.status });
   const detail = body.detail;
   if (
     detail &&
@@ -117,7 +117,9 @@ async function readApiError(res: Response): Promise<Error> {
   ) {
     message = detail.message;
   }
-  return new Error(toUserFacingApiError(res.status, message));
+  return Object.assign(new Error(toUserFacingApiError(res.status, message)), {
+    status: res.status,
+  });
 }
 
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
