@@ -1,0 +1,23 @@
+"""Learner agent credential HTTP shapes (LABS01-234)."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+
+from pydantic import BaseModel
+
+
+class AgentCredentialSummary(BaseModel):
+    id: uuid.UUID
+    name: str
+    created_at: datetime
+
+
+class AgentCredentialList(BaseModel):
+    credentials: list[AgentCredentialSummary]
+
+
+class AgentCredentialIdentity(BaseModel):
+    id: uuid.UUID
+    name: str

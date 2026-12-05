@@ -97,8 +97,20 @@ A password Career Forge stores. The first access proves the email with OTP and s
 _Avoid_: Borderless password, Operator OTP, Membership, Entitlement
 
 **Sign out** (UI: *Sair*):
-Ends Email identity on this browser. Clears all client state and revokes the access JWT server-side. Returns the learner to the Identity gate — not “logged out of Borderless.”
-_Avoid_: logged out, logout (generic), deauthenticate, Borderless sign-out
+Ends Email identity on this browser. Clears all client state and revokes the access JWT server-side. Returns the learner to the Identity gate — not “logged out of Borderless.” A Learner agent credential stays until the learner revokes that credential.
+_Avoid_: logged out, logout (generic), deauthenticate, Borderless sign-out, revoking a Learner agent credential
+
+**Coding agent** (UI: *Coding agent* / *Agente de código*):
+An agent the learner runs on her own machine and connects to Career Forge with a Learner agent credential.
+_Avoid_: mentor, tutor, Live Roadmap Forge, mock interview, the agent-engineer goal
+
+**Coding agent connect**:
+The request a Coding agent opens in her browser, under a name the agent claims, so she can grant a Learner agent credential by allowing it in that same visit. The visit shows the Email identity and what the agent will be able to do; Sign out and a later sign-in continue it, leaving the visit grants nothing, and Allow ends on a confirmation she can close.
+_Avoid_: a fresh email proof, an email code, a password on the Coding agent page, another device, a verified client identity
+
+**Learner agent credential**:
+A secret the learner grants by allowing a Coding agent connect, which the agent holds under a name it claims until she revokes that credential in Career Forge. A second allow is another credential, the agent dropping its copy and Sign out both leave it alive, and with it the agent lists her Roadmaps, reads the active one, and marks Tasks and References on Nodes that are not locked.
+_Avoid_: session, access JWT, Sign out, share link, resume link, the agent-engineer goal, a fresh email proof, showing her the secret
 
 **Identity gate**:
 The rule that the product loop requires Email identity before any step in it. Welcome, share, and resume stay outside. Not billing.
@@ -119,8 +131,8 @@ _Avoid_: OTP, login, calling the identity gate “the paywall”; blocking an ex
 ### Continuity & operations (V3)
 
 **Roadmap presence**:
-The learner on an existing Roadmap: opening it, ticking a checklist item, validating, forging, or opening a Reference.
-_Avoid_: token refresh, Welcome, opening the email, a click that stops at the Identity gate
+The learner on an existing Roadmap: opening it, ticking a checklist item, validating, forging, or opening a Reference. A Coding agent marking a Task or Reference done is the learner ticking that item.
+_Avoid_: token refresh, Welcome, opening the email, a click that stops at the Identity gate, a Coding agent reading the Roadmap, a Coding agent clearing a tick
 
 **Quiet stretch**:
 168 hours in UTC since the learner's last Roadmap presence.

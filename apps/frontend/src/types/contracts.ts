@@ -262,6 +262,24 @@ export type MeProfileResponse = {
   } | null;
 };
 
+export type LearnerAgentCredentialSummary = {
+  id: string;
+  name: string;
+  created_at: string;
+};
+
+export type CodingAgentConnectVisit = {
+  id: string;
+  name: string;
+  email: string;
+  adding_another: boolean;
+};
+
+export type CodingAgentConnectReply = {
+  name: string;
+  email: string;
+};
+
 export type ValidationStatus = "aprovado" | "revisar";
 
 export type ValidationQuestion = {

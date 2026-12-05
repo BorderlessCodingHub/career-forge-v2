@@ -3,6 +3,9 @@
 from fastapi import APIRouter
 
 from career_forge.api import (
+    agent,
+    agent_credentials,
+    coding_agent_connect,
     auth,
     billing,
     demo,
@@ -43,6 +46,10 @@ api_router.include_router(forge.router, prefix="/forge", tags=["forge"])
 api_router.include_router(me_forges.router, prefix="/me", tags=["me"])
 api_router.include_router(me_profile.router, prefix="/me", tags=["me"])
 api_router.include_router(feedback.router, prefix="/me", tags=["me"])
+api_router.include_router(agent_credentials.router, prefix="/me", tags=["me"])
+api_router.include_router(agent.router, prefix="/agent", tags=["agent"])
+api_router.include_router(coding_agent_connect.router, prefix="/agent", tags=["agent"])
+api_router.include_router(coding_agent_connect.learner_router, prefix="/me", tags=["me"])
 api_router.include_router(forge_links.router, tags=["forge-links"])
 api_router.include_router(reference.router, prefix="/reference", tags=["reference"])
 api_router.include_router(learn.router, prefix="/learn", tags=["learn"])

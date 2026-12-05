@@ -25,6 +25,9 @@ import type {
   ForgeShareRevokeResponse,
   MeEmailUpdateResponse,
   MeProfileResponse,
+  CodingAgentConnectReply,
+  CodingAgentConnectVisit,
+  LearnerAgentCredentialSummary,
   IdentityModeResponse,
   OtpEmailOwnedConflict,
   OtpRequestResponse,
@@ -91,7 +94,7 @@ async function readApiError(res: Response): Promise<Error> {
     // ignore JSON parse errors
   }
   const paywall = paywallErrorFromResponse(res.status, body);
-  if (paywall) return paywall;
+  if (paywall) return Object.assign(paywall, { status: res.status });
   const detail = body.detail;
   if (
     detail &&
@@ -114,7 +117,9 @@ async function readApiError(res: Response): Promise<Error> {
   ) {
     message = detail.message;
   }
-  return new Error(toUserFacingApiError(res.status, message));
+  return Object.assign(new Error(toUserFacingApiError(res.status, message)), {
+    status: res.status,
+  });
 }
 
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
@@ -577,6 +582,73 @@ export async function updateForgeTitle(
 
 export async function getMyProfile(): Promise<MeProfileResponse> {
   return apiFetch<MeProfileResponse>("/me/profile");
+}
+
+const CODING_AGENT_BROWSER_KEY = "cf-connect-browser";
+
+function codingAgentBrowserHeader(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  let id = window.localStorage.getItem(CODING_AGENT_BROWSER_KEY);
+  if (!id) {
+    id = crypto.randomUUID();
+    window.localStorage.setItem(CODING_AGENT_BROWSER_KEY, id);
+  }
+  return { "X-Career-Forge-Browser": id };
+}
+
+export async function getCodingAgentConnect(visitId: string): Promise<CodingAgentConnectVisit> {
+  return apiFetch<CodingAgentConnectVisit>(
+    `/me/agent-connects/${encodeURIComponent(visitId)}`,
+    { headers: codingAgentBrowserHeader() },
+  );
+}
+
+async function postCodingAgentConnect(
+  visitId: string,
+  act: "allow" | "refuse" | "leave",
+): Promise<CodingAgentConnectReply> {
+  const body = await apiFetch<CodingAgentConnectReply>(
+    `/me/agent-connects/${encodeURIComponent(visitId)}/${act}`,
+    { method: "POST", headers: codingAgentBrowserHeader() },
+  );
+  return { name: body.name, email: body.email };
+}
+
+export function allowCodingAgentConnect(
+  visitId: string,
+): Promise<CodingAgentConnectReply> {
+  return postCodingAgentConnect(visitId, "allow");
+}
+
+export function refuseCodingAgentConnect(
+  visitId: string,
+): Promise<CodingAgentConnectReply> {
+  return postCodingAgentConnect(visitId, "refuse");
+}
+
+export function leaveCodingAgentConnect(
+  visitId: string,
+): Promise<CodingAgentConnectReply> {
+  return postCodingAgentConnect(visitId, "leave");
+}
+
+export async function listLearnerAgentCredentials(): Promise<LearnerAgentCredentialSummary[]> {
+  const body = await apiFetch<{ credentials: LearnerAgentCredentialSummary[] }>(
+    "/me/agent-credentials",
+  );
+  return body.credentials;
+}
+
+export async function revokeLearnerAgentCredential(id: string): Promise<void> {
+  const token = await ensureAccessToken();
+  const res = await fetch(
+    `${backendUrl}/me/agent-credentials/${encodeURIComponent(id)}`,
+    {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+  if (!res.ok) throw await readApiError(res);
 }
 
 export class FeedbackLimitError extends Error {

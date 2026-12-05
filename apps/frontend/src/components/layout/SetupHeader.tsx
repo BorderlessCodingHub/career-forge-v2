@@ -22,7 +22,7 @@ export function SetupHeader() {
   return (
     <header className={learnerTopbarClass} data-testid="setup-topbar">
       <BrandLockup markSize={28} className="shrink-0" />
-      <LearnerTopbarActions fundamentals feedback signOut />
+      <LearnerTopbarActions fundamentals codingAgent feedback signOut />
     </header>
   );
 }

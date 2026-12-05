@@ -12,6 +12,7 @@ from career_forge.db.base import Base
 
 EMAIL_OTP_PROVIDER = "email"
 OPERATOR_OTP_PROVIDER = "operator"
+AGENT_OTP_PROVIDER = "agent"
 
 
 class EmailOtp(Base):
