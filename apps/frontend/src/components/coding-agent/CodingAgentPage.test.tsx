@@ -176,6 +176,48 @@ describe("coding agent page", () => {
       "textContent",
       "Sign in to see the Coding agents you have allowed.",
     );
+    expect(screen.getByTestId("coding-agent-manual")).toBeTruthy();
     expect(screen.queryByTestId("coding-agent-create")).toBeNull();
+  });
+
+  it("shows the steps and a prompt that opens the connect, and never the secret", async () => {
+    renderWithLocale(<CodingAgentPage />);
+    const manual = screen.getByTestId("coding-agent-manual");
+    expect(manual.textContent).toContain("Connect your agent");
+    expect(manual.textContent).toContain("click Allow");
+    expect(manual.textContent).toContain("Signing out does not revoke it");
+    const prompt = screen.getByTestId("coding-agent-manual-prompt");
+    expect(prompt.textContent).toContain("/agent/connect");
+    expect(prompt.textContent).toContain("/agent/roadmaps");
+    expect(prompt.textContent).toContain("/coding-agent/connect/<id>");
+    expect(prompt.textContent).not.toContain("cfag_");
+    await waitFor(() => {
+      expect(prompt.textContent).toContain(`${window.location.origin}/career-forge`);
+    });
+    expect(screen.queryByTestId("coding-agent-name")).toBeNull();
+    expect(screen.queryByTestId("coding-agent-password")).toBeNull();
+    expect(screen.queryByTestId("coding-agent-secret")).toBeNull();
+  });
+
+  it("copies the prompt for the agent", async () => {
+    const writeText = vi.fn(async () => undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    renderWithLocale(<CodingAgentPage />);
+    const prompt = screen.getByTestId("coding-agent-manual-prompt");
+    await waitFor(() => {
+      expect(prompt.textContent).toContain(`${window.location.origin}/career-forge`);
+    });
+    fireEvent.click(screen.getByTestId("coding-agent-manual-copy"));
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith(prompt.textContent);
+    });
+    expect(screen.getByTestId("coding-agent-manual-copy").textContent).toBe("Copied");
+  });
+
+  it("uses the Portuguese manual and prompt", () => {
+    renderWithLocale(<CodingAgentPage />, "pt-BR");
+    expect(screen.getByTestId("coding-agent-manual").textContent).toContain("Conectar seu agente");
+    expect(screen.getByTestId("coding-agent-manual-prompt").textContent).toContain("Permitir");
+    expect(screen.getByTestId("coding-agent-manual-copy").textContent).toBe("Copiar texto");
   });
 });
