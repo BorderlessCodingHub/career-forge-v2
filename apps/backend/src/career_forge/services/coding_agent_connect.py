@@ -100,6 +100,14 @@ def read_visit(
     return row, user.email, name_already_granted(session, user=user, name=row.name)
 
 
+def _end_unowned_allow(session: Session, row: CodingAgentConnect) -> None:
+    """Allow with no browser is not the browser that opened the visit."""
+    if row.ended_at is None:
+        row.ended_at = datetime.now(UTC)
+        session.commit()
+    raise GoneError(_START_AGAIN)
+
+
 def allow_visit(
     session: Session,
     *,
@@ -108,12 +116,12 @@ def allow_visit(
     browser: str | None = None,
 ) -> tuple[str, str]:
     """Grant the credential to this Email identity. The secret stays off this response."""
-    user = get_by_external_id(session, external_id)
-    if user is None or not user.email:
-        raise BadRequestError("Email identity required")
+    user = _email_user(session, external_id)
     row = session.get(CodingAgentConnect, visit_id)
     if row is None:
         raise NotFoundError("Coding agent connect not found")
+    if row.credential_id is None and not browser:
+        _end_unowned_allow(session, row)
     _note_browser(session, row, browser)
     if row.credential_id is None:
         credential, secret = grant_credential(session, user=user, name=row.name)
