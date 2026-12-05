@@ -8,11 +8,7 @@ import type { ReactNode } from "react";
 import { CodingAgentPage } from "./CodingAgentPage";
 import { ArtifactShell } from "@/components/layout/ArtifactShell";
 import { SetupHeader } from "@/components/layout/SetupHeader";
-import {
-  createLearnerAgentCredential,
-  listLearnerAgentCredentials,
-  revokeLearnerAgentCredential,
-} from "@/lib/api-client";
+import { listLearnerAgentCredentials, revokeLearnerAgentCredential } from "@/lib/api-client";
 
 const session = vi.hoisted(() => ({
   signedIn: true,
@@ -50,17 +46,6 @@ vi.mock("@/lib/api-client", () => ({
   listForges: vi.fn(async () => ({ items: [] })),
   listFundamentals: vi.fn(async () => ({ goals: [{ goal_id: "rag-engineer" }] })),
   listLearnerAgentCredentials: vi.fn(async () => store.rows.map((row) => ({ ...row }))),
-  requestLearnerAgentCode: vi.fn(async () => undefined),
-  createLearnerAgentCredential: vi.fn(async (input: { name: string }) => {
-    const created = {
-      id: `cred-${store.rows.length + 1}`,
-      name: input.name,
-      created_at: "2026-12-01T00:00:00Z",
-      secret: `cfag_secret_${input.name}`,
-    };
-    store.rows = [...store.rows, { id: created.id, name: created.name, created_at: created.created_at }];
-    return created;
-  }),
   revokeLearnerAgentCredential: vi.fn(async (id: string) => {
     store.rows = store.rows.filter((row) => row.id !== id);
   }),
@@ -111,55 +96,36 @@ describe("coding agent top bar", () => {
 });
 
 describe("coding agent page", () => {
-  it("asks for a fresh proof, shows the secret once, and lists names", async () => {
+  it("lists the credential by name and the time she allowed it, and does not ask for a password, an email code, or a name", async () => {
+    store.rows = [
+      { id: "cursor", name: "Cursor", created_at: "2026-12-04T15:30:00Z" },
+    ];
     renderWithLocale(<CodingAgentPage />);
-    expect(await screen.findByTestId("coding-agent-empty")).toBeTruthy();
 
-    fireEvent.change(screen.getByTestId("coding-agent-name"), {
-      target: { value: "Cursor" },
-    });
-    fireEvent.click(screen.getByTestId("coding-agent-create"));
-    expect(await screen.findByTestId("coding-agent-error")).toHaveProperty(
-      "textContent",
-      "Enter your Career Forge password or an email code.",
-    );
-    expect(createLearnerAgentCredential).not.toHaveBeenCalled();
-
-    fireEvent.change(screen.getByTestId("coding-agent-password"), {
-      target: { value: "correct-horse" },
-    });
-    fireEvent.click(screen.getByTestId("coding-agent-create"));
-
-    expect(await screen.findByTestId("coding-agent-secret")).toHaveProperty(
-      "textContent",
-      "cfag_secret_Cursor",
-    );
-    expect(screen.getByTestId("coding-agent-secret-once").textContent).toContain(
-      "will not show it again",
-    );
-    await waitFor(() => {
-      expect(createLearnerAgentCredential).toHaveBeenCalledWith({
-        name: "Cursor",
-        password: "correct-horse",
-      });
-    });
-    const listed = screen.getByTestId("coding-agent-list");
+    const listed = await screen.findByTestId("coding-agent-list");
     expect(listed.textContent).toContain("Cursor");
-    expect(listed.textContent).not.toContain("cfag_secret_Cursor");
+    expect(listed.textContent).toContain("2026-12-04 15:30 UTC");
+    expect(screen.queryByTestId("coding-agent-name")).toBeNull();
+    expect(screen.queryByTestId("coding-agent-password")).toBeNull();
+    expect(screen.queryByTestId("coding-agent-code")).toBeNull();
+    expect(screen.queryByTestId("coding-agent-request-code")).toBeNull();
+    expect(screen.queryByTestId("coding-agent-create")).toBeNull();
+    expect(screen.queryByTestId("coding-agent-secret")).toBeNull();
+    expect(listed.textContent).not.toContain("cfag_");
     expect(listLearnerAgentCredentials).toHaveBeenCalled();
   });
 
   it("revokes one credential and leaves the other", async () => {
     store.rows = [
-      { id: "laptop", name: "Laptop", created_at: "2026-12-01T00:00:00Z" },
-      { id: "desktop", name: "Desktop", created_at: "2026-12-01T00:00:01Z" },
+      { id: "laptop", name: "Laptop", created_at: "2026-12-04T15:30:00Z" },
+      { id: "desktop", name: "Desktop", created_at: "2026-12-04T16:45:00Z" },
     ];
     renderWithLocale(<CodingAgentPage />);
-    expect(await screen.findByTestId("coding-agent-list")).toHaveProperty(
-      "textContent",
-      expect.stringContaining("Laptop"),
-    );
-    expect(screen.getByTestId("coding-agent-list").textContent).toContain("Desktop");
+    const listed = await screen.findByTestId("coding-agent-list");
+    expect(listed.textContent).toContain("Laptop");
+    expect(listed.textContent).toContain("2026-12-04 15:30 UTC");
+    expect(listed.textContent).toContain("Desktop");
+    expect(listed.textContent).toContain("2026-12-04 16:45 UTC");
 
     fireEvent.click(screen.getByTestId("coding-agent-revoke-laptop"));
     await waitFor(() => {
@@ -174,7 +140,7 @@ describe("coding agent page", () => {
     renderWithLocale(<CodingAgentPage />);
     expect(await screen.findByTestId("coding-agent-blocked")).toHaveProperty(
       "textContent",
-      "Sign in to create a Learner agent credential.",
+      "Sign in to see the Coding agents you have allowed.",
     );
     expect(screen.queryByTestId("coding-agent-create")).toBeNull();
   });

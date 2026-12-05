@@ -268,8 +268,15 @@ export type LearnerAgentCredentialSummary = {
   created_at: string;
 };
 
-export type LearnerAgentCredentialCreated = LearnerAgentCredentialSummary & {
-  secret: string;
+export type CodingAgentConnectVisit = {
+  id: string;
+  name: string;
+  email: string;
+};
+
+export type CodingAgentConnectAllowed = {
+  name: string;
+  email: string;
 };
 
 export type ValidationStatus = "aprovado" | "revisar";

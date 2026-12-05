@@ -1,38 +1,30 @@
-"""Learner routes for creating, listing, and revoking a Learner agent credential."""
+"""Learner routes for listing and revoking a Learner agent credential.
+
+The access JWT cannot collect a secret. A Coding agent connect does that.
+"""
 
 from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
 from career_forge.api.deps import EmailExternalId
 from career_forge.db.session import get_db
+from career_forge.errors import BadRequestError
 from career_forge.schemas.learner_agent_credential import (
-    AgentCredentialCreate,
-    AgentCredentialCreated,
     AgentCredentialList,
-    AgentCredentialProofSent,
     AgentCredentialSummary,
 )
 from career_forge.services.learner_agent_credential import (
-    create_credential,
     list_credentials,
-    request_proof_code,
     revoke_credential,
 )
 
 router = APIRouter()
 
-
-def _client_ip(request: Request) -> str:
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip() or "unknown"
-    if request.client and request.client.host:
-        return request.client.host
-    return "unknown"
+_CANNOT_COLLECT = "A browser access JWT cannot collect a Learner agent credential"
 
 
 @router.get("/agent-credentials", response_model=AgentCredentialList)
@@ -49,34 +41,18 @@ def get_agent_credentials(
     )
 
 
-@router.post("/agent-credentials/otp", response_model=AgentCredentialProofSent)
-def post_agent_credential_otp(
-    request: Request,
-    external_id: EmailExternalId,
-    db: Session = Depends(get_db),
-) -> AgentCredentialProofSent:
-    expires_in = request_proof_code(
-        db,
-        external_id=external_id,
-        client_ip=_client_ip(request),
-    )
-    return AgentCredentialProofSent(expires_in=expires_in)
+@router.post("/agent-credentials/otp")
+def post_agent_credential_otp(external_id: EmailExternalId) -> None:
+    """An email code is not a way to collect a secret."""
+    del external_id
+    raise BadRequestError(_CANNOT_COLLECT)
 
 
-@router.post("/agent-credentials", response_model=AgentCredentialCreated)
-def post_agent_credential(
-    body: AgentCredentialCreate,
-    external_id: EmailExternalId,
-    db: Session = Depends(get_db),
-) -> AgentCredentialCreated:
-    row, secret = create_credential(
-        db,
-        external_id=external_id,
-        name=body.name,
-        password=body.password,
-        code=body.code,
-    )
-    return AgentCredentialCreated(id=row.id, name=row.name, secret=secret)
+@router.post("/agent-credentials")
+def post_agent_credential(external_id: EmailExternalId) -> None:
+    """A password on this route is not a way to collect a secret."""
+    del external_id
+    raise BadRequestError(_CANNOT_COLLECT)
 
 
 @router.delete("/agent-credentials/{credential_id}", status_code=204)

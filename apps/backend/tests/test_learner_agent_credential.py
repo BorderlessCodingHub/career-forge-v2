@@ -1,7 +1,8 @@
-"""Learner agent credentials — create, list, revoke (LABS01-234).
+"""Learner agent credentials — list and revoke.
 
 Seams: the email-session routes and the credential bearer on GET /agent/credential.
-The browser access JWT is not that credential. Sign out does not revoke it.
+The browser access JWT is not that credential and cannot collect the secret.
+Sign out does not revoke it. A Coding agent connect is how the secret is granted.
 """
 
 from __future__ import annotations
@@ -13,12 +14,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import delete
 
 from career_forge.auth.providers import get_auth_provider
-from career_forge.config import settings
 from career_forge.db.models.email_otp import AGENT_OTP_PROVIDER, EmailOtp
 from career_forge.db.models.learner_agent_credential import LearnerAgentCredential
 from career_forge.db.repositories.user import ensure_user
 from career_forge.db.session import SessionLocal
-from career_forge.services import learner_agent_credential as credential_service
 from career_forge.services.career_forge_password import hash_password
 
 
@@ -46,28 +45,47 @@ def _auth(token: str) -> dict[str, str]:
 
 
 def _create(raw_client: TestClient, token: str, **body: str) -> dict[str, str]:
-    res = raw_client.post("/me/agent-credentials", headers=_auth(token), json=body)
-    assert res.status_code == 200, res.text
-    return res.json()
+    opened = raw_client.post("/agent/connect", json={"name": body["name"]})
+    assert opened.status_code == 200, opened.text
+    visit = opened.json()
+    allowed = raw_client.post(
+        f"/me/agent-connects/{visit['id']}/allow",
+        headers=_auth(token),
+    )
+    assert allowed.status_code == 200, allowed.text
+    assert "cfag_" not in allowed.text
+    collected = raw_client.get(
+        f"/agent/connect/{visit['id']}",
+        headers=_auth(visit["claim"]),
+    )
+    assert collected.status_code == 200, collected.text
+    return collected.json()
 
 
-def test_open_session_is_not_enough_to_create_a_credential(raw_client: TestClient) -> None:
+def test_the_access_jwt_cannot_mint_a_credential(raw_client: TestClient) -> None:
     token = _learner("user-agent-session", email="ana-session@example.com", password="correct-horse")
-    res = raw_client.post(
+    refused = raw_client.post(
         "/me/agent-credentials",
         headers=_auth(token),
-        json={"name": "Cursor"},
+        json={"name": "Cursor", "password": "correct-horse"},
     )
-    assert res.status_code == 400
-    assert res.json()["detail"] == "Send a Career Forge password or an email code"
+    assert refused.status_code != 200
+    assert "cfag_" not in refused.text
+    coded = raw_client.post(
+        "/me/agent-credentials",
+        headers=_auth(token),
+        json={"name": "Cursor", "code": "445566"},
+    )
+    assert coded.status_code != 200
+    assert "cfag_" not in coded.text
     listed = raw_client.get("/me/agent-credentials", headers=_auth(token))
     assert listed.status_code == 200
     assert listed.json()["credentials"] == []
 
 
-def test_password_proof_shows_the_secret_once(raw_client: TestClient) -> None:
+def test_the_credential_list_names_it_and_hides_the_secret(raw_client: TestClient) -> None:
     token = _learner("user-agent-password", email="ana-password@example.com", password="correct-horse")
-    created = _create(raw_client, token, name="Cursor", password="correct-horse")
+    created = _create(raw_client, token, name="Cursor")
     secret = created["secret"]
     assert secret.startswith("cfag_")
     assert created["name"] == "Cursor"
@@ -81,39 +99,6 @@ def test_password_proof_shows_the_secret_once(raw_client: TestClient) -> None:
 
     again = raw_client.get("/me/agent-credentials", headers=_auth(token))
     assert secret not in again.text
-
-
-def test_wrong_password_does_not_create_a_credential(raw_client: TestClient) -> None:
-    token = _learner("user-agent-wrong", email="ana-wrong@example.com", password="correct-horse")
-    res = raw_client.post(
-        "/me/agent-credentials",
-        headers=_auth(token),
-        json={"name": "Cursor", "password": "nope"},
-    )
-    assert res.status_code == 401
-    listed = raw_client.get("/me/agent-credentials", headers=_auth(token))
-    assert listed.json()["credentials"] == []
-
-
-def test_otp_proof_works_when_sign_in_otp_is_gone(
-    raw_client: TestClient,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(settings, "identity_method", "borderless_password")
-    monkeypatch.setattr(credential_service, "_generate_code", lambda: "445566")
-    token = _learner("user-agent-otp", email="ana-otp@example.com", password=None)
-    sent = raw_client.post("/me/agent-credentials/otp", headers=_auth(token))
-    assert sent.status_code == 200
-    created = _create(raw_client, token, name="Claude Code", code="445566")
-    assert created["secret"].startswith("cfag_")
-    reused = raw_client.post(
-        "/me/agent-credentials",
-        headers=_auth(token),
-        json={"name": "Again", "code": "445566"},
-    )
-    assert reused.status_code == 400
-    listed = raw_client.get("/me/agent-credentials", headers=_auth(token))
-    assert [item["name"] for item in listed.json()["credentials"]] == ["Claude Code"]
 
 
 def test_revoke_one_leaves_the_other_and_stops_authentication(

@@ -4,6 +4,7 @@ from career_forge.db.models.billing_pilot_email import (
     BillingPilotEmail,
     BillingPilotEmailAudit,
 )
+from career_forge.db.models.coding_agent_connect import CodingAgentConnect
 from career_forge.db.models.diagnosis_session import DiagnosisSessionRecord
 from career_forge.db.models.email_otp import EmailOtp
 from career_forge.db.models.embed_allowlist import EmbedHost, EmbedHostAudit
@@ -29,6 +30,7 @@ __all__ = [
     "Base",
     "BillingPilotEmail",
     "BillingPilotEmailAudit",
+    "CodingAgentConnect",
     "DiagnosisSessionRecord",
     "EmailOtp",
     "EmbedHost",

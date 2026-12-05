@@ -5,21 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
-
-
-class AgentCredentialCreate(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-
-    name: str = Field(min_length=1, max_length=80)
-    password: str | None = None
-    code: str | None = None
-
-
-class AgentCredentialCreated(BaseModel):
-    id: uuid.UUID
-    name: str
-    secret: str
+from pydantic import BaseModel
 
 
 class AgentCredentialSummary(BaseModel):
@@ -30,10 +16,6 @@ class AgentCredentialSummary(BaseModel):
 
 class AgentCredentialList(BaseModel):
     credentials: list[AgentCredentialSummary]
-
-
-class AgentCredentialProofSent(BaseModel):
-    expires_in: int
 
 
 class AgentCredentialIdentity(BaseModel):

@@ -25,7 +25,8 @@ import type {
   ForgeShareRevokeResponse,
   MeEmailUpdateResponse,
   MeProfileResponse,
-  LearnerAgentCredentialCreated,
+  CodingAgentConnectAllowed,
+  CodingAgentConnectVisit,
   LearnerAgentCredentialSummary,
   IdentityModeResponse,
   OtpEmailOwnedConflict,
@@ -581,26 +582,27 @@ export async function getMyProfile(): Promise<MeProfileResponse> {
   return apiFetch<MeProfileResponse>("/me/profile");
 }
 
+export async function getCodingAgentConnect(visitId: string): Promise<CodingAgentConnectVisit> {
+  return apiFetch<CodingAgentConnectVisit>(
+    `/me/agent-connects/${encodeURIComponent(visitId)}`,
+  );
+}
+
+export async function allowCodingAgentConnect(
+  visitId: string,
+): Promise<CodingAgentConnectAllowed> {
+  const body = await apiFetch<CodingAgentConnectAllowed>(
+    `/me/agent-connects/${encodeURIComponent(visitId)}/allow`,
+    { method: "POST" },
+  );
+  return { name: body.name, email: body.email };
+}
+
 export async function listLearnerAgentCredentials(): Promise<LearnerAgentCredentialSummary[]> {
   const body = await apiFetch<{ credentials: LearnerAgentCredentialSummary[] }>(
     "/me/agent-credentials",
   );
   return body.credentials;
-}
-
-export async function requestLearnerAgentCode(): Promise<void> {
-  await apiFetch("/me/agent-credentials/otp", { method: "POST" });
-}
-
-export async function createLearnerAgentCredential(input: {
-  name: string;
-  password?: string;
-  code?: string;
-}): Promise<LearnerAgentCredentialCreated> {
-  return apiFetch<LearnerAgentCredentialCreated>("/me/agent-credentials", {
-    method: "POST",
-    body: JSON.stringify(input),
-  });
 }
 
 export async function revokeLearnerAgentCredential(id: string): Promise<void> {

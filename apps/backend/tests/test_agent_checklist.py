@@ -46,13 +46,20 @@ def _auth(token: str) -> dict[str, str]:
 
 def _secret(raw_client: TestClient, external_id: str, email: str) -> str:
     token = _learner(external_id, email=email)
-    created = raw_client.post(
-        "/me/agent-credentials",
+    opened = raw_client.post("/agent/connect", json={"name": "Cursor"})
+    assert opened.status_code == 200, opened.text
+    visit = opened.json()
+    allowed = raw_client.post(
+        f"/me/agent-connects/{visit['id']}/allow",
         headers=_auth(token),
-        json={"name": "Cursor", "password": "correct-horse"},
     )
-    assert created.status_code == 200, created.text
-    return created.json()["secret"]
+    assert allowed.status_code == 200, allowed.text
+    collected = raw_client.get(
+        f"/agent/connect/{visit['id']}",
+        headers=_auth(visit["claim"]),
+    )
+    assert collected.status_code == 200, collected.text
+    return collected.json()["secret"]
 
 
 def _clear_credentials() -> None:

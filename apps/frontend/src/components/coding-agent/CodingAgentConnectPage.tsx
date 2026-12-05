@@ -1,0 +1,102 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
+
+import { allowCodingAgentConnect, getCodingAgentConnect } from "@/lib/api-client";
+import type { CodingAgentConnectAllowed, CodingAgentConnectVisit } from "@/types/contracts";
+import { hasEmailIdentity } from "@/lib/user-session";
+
+type Phase = "loading" | "signed-out" | "unavailable" | "ready" | "allowing" | "confirmed";
+
+export function CodingAgentConnectPage({ visitId }: { visitId: string }) {
+  const t = useTranslations("codingAgent.connect");
+  const [phase, setPhase] = useState<Phase>("loading");
+  const [visit, setVisit] = useState<CodingAgentConnectVisit | null>(null);
+  const [confirmation, setConfirmation] = useState<CodingAgentConnectAllowed | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!hasEmailIdentity()) {
+      setPhase("signed-out");
+      return;
+    }
+    let cancelled = false;
+    void getCodingAgentConnect(visitId)
+      .then((row) => {
+        if (cancelled) return;
+        setVisit(row);
+        setPhase("ready");
+      })
+      .catch(() => {
+        if (!cancelled) setPhase("unavailable");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [visitId]);
+
+  async function allow() {
+    setPhase("allowing");
+    setError(null);
+    try {
+      const allowed = await allowCodingAgentConnect(visitId);
+      setConfirmation({ name: allowed.name, email: allowed.email });
+      setPhase("confirmed");
+    } catch {
+      setPhase("ready");
+      setError(t("failed"));
+    }
+  }
+
+  return (
+    <main className="mx-auto w-full max-w-xl px-6 py-10" data-testid="coding-agent-connect">
+      <h1 className="text-2xl font-semibold text-text-primary">{visit?.name ?? t("title")}</h1>
+      {phase === "signed-out" ? (
+        <p className="mt-6 text-sm text-text-secondary" data-testid="coding-agent-connect-signed-out">
+          {t("signedOut")}
+        </p>
+      ) : null}
+      {phase === "unavailable" ? (
+        <p className="mt-6 text-sm text-text-secondary">{t("unavailable")}</p>
+      ) : null}
+      {phase === "confirmed" && confirmation ? (
+        <div className="mt-6" data-testid="coding-agent-connect-confirmation">
+          <p className="text-sm text-text-primary">
+            {t("confirmed", { name: confirmation.name, email: confirmation.email })}
+          </p>
+          <p className="mt-2 text-sm text-text-secondary">{t("close")}</p>
+        </div>
+      ) : null}
+      {(phase === "ready" || phase === "allowing") && visit ? (
+        <>
+          <p className="mt-3 text-sm text-text-primary" data-testid="coding-agent-connect-email">
+            {visit.email}
+          </p>
+          <section className="mt-8" aria-label={t("actsLabel")}>
+            <h2 className="text-sm font-medium text-text-primary">{t("actsLabel")}</h2>
+            <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-text-secondary" data-testid="coding-agent-connect-acts">
+              <li>{t("actList")}</li>
+              <li>{t("actRead")}</li>
+              <li>{t("actMark")}</li>
+            </ul>
+          </section>
+          {error ? (
+            <p className="mt-3 text-sm text-warning" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <button
+            type="button"
+            disabled={phase === "allowing"}
+            data-testid="coding-agent-connect-allow"
+            className="mt-6 inline-flex h-9 items-center rounded-md bg-accent px-4 text-xs font-medium text-white disabled:opacity-50"
+            onClick={() => void allow()}
+          >
+            {phase === "allowing" ? t("allowing") : t("allow")}
+          </button>
+        </>
+      ) : null}
+    </main>
+  );
+}
