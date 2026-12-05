@@ -43,7 +43,7 @@ def _auth(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
-def _secret(raw_client: TestClient, external_id: str, email: str) -> str:
+def _granted(raw_client: TestClient, external_id: str, email: str) -> tuple[str, str]:
     token = _learner(external_id, email=email)
     opened = raw_client.post("/agent/connect", json={"name": "Cursor"})
     assert opened.status_code == 200, opened.text
@@ -58,7 +58,13 @@ def _secret(raw_client: TestClient, external_id: str, email: str) -> str:
         headers=_auth(visit["claim"]),
     )
     assert collected.status_code == 200, collected.text
-    return collected.json()["secret"]
+    body = collected.json()
+    return body["secret"], body["id"]
+
+
+def _secret(raw_client: TestClient, external_id: str, email: str) -> str:
+    secret, _credential_id = _granted(raw_client, external_id, email)
+    return secret
 
 
 def _clear_credentials() -> None:
@@ -187,15 +193,8 @@ def test_browser_jwt_and_a_revoked_credential_cannot_list_or_read(
     raw_client: TestClient,
 ) -> None:
     user = "user-agent-roadmap-revoked"
-    token = _learner(user, email="ana-revoked@example.com")
-    created = raw_client.post(
-        "/me/agent-credentials",
-        headers=_auth(token),
-        json={"name": "Cursor", "password": "correct-horse"},
-    )
-    assert created.status_code == 200, created.text
-    secret = created.json()["secret"]
-    credential_id = created.json()["id"]
+    secret, credential_id = _granted(raw_client, user, "ana-revoked@example.com")
+    token = get_auth_provider().mint_email(user)
     persist_graph_ready(
         user,
         {"type": "graph_ready", "graph": _nodes("kept", mastery=15)},

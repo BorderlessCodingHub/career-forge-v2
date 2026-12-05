@@ -235,10 +235,10 @@ def test_sign_out_during_the_visit_leaves_it_open_for_the_email_she_signs_in_wit
     body = opened.json()
     visit_id = body["id"]
 
-    first = _learner("user-connect-first", email="first@example.com")
+    first = _learner("user-connect-first", email="connect-first@example.com")
     seen = raw_client.get(f"/me/agent-connects/{visit_id}", headers=_auth(first))
     assert seen.status_code == 200, seen.text
-    assert seen.json()["email"] == "first@example.com"
+    assert seen.json()["email"] == "connect-first@example.com"
 
     signed_out = raw_client.post("/auth/sign-out", headers=_auth(first))
     assert signed_out.status_code == 204
@@ -294,7 +294,7 @@ def test_sign_out_during_the_visit_leaves_it_open_for_the_email_she_signs_in_wit
     assert [item["name"] for item in hers.json()["credentials"]] == ["Cursor"]
     assert "cfag_" not in hers.text
 
-    first_again = _learner("user-connect-first", email="first@example.com")
+    first_again = _learner("user-connect-first", email="connect-first@example.com")
     theirs = raw_client.get("/me/agent-credentials", headers=_auth(first_again))
     assert theirs.status_code == 200, theirs.text
     assert theirs.json()["credentials"] == []

@@ -167,7 +167,8 @@ export function CodingAgentConnectPage({ visitId }: { visitId: string }) {
           <p className="mt-2 text-sm text-text-secondary">{t("close")}</p>
         </div>
       ) : null}
-      {(phase === "ready" || phase === "allowing") && visit ? (
+      {(phase === "ready" || phase === "allowing" || phase === "refusing" || phase === "leaving") &&
+      visit ? (
         <>
           <p className="mt-3 text-sm text-text-primary" data-testid="coding-agent-connect-email">
             {visit.email}
@@ -193,7 +194,7 @@ export function CodingAgentConnectPage({ visitId }: { visitId: string }) {
           <div className="mt-6 flex items-center gap-4">
             <button
               type="button"
-              disabled={phase === "allowing" || phase === "refusing" || phase === "leaving"}
+              disabled={phase !== "ready"}
               data-testid="coding-agent-connect-allow"
               className="inline-flex h-9 items-center rounded-md bg-accent px-4 text-xs font-medium text-white disabled:opacity-50"
               onClick={() => void allow()}
@@ -202,7 +203,7 @@ export function CodingAgentConnectPage({ visitId }: { visitId: string }) {
             </button>
             <button
               type="button"
-              disabled={phase === "allowing" || phase === "refusing" || phase === "leaving"}
+              disabled={phase !== "ready"}
               data-testid="coding-agent-connect-refuse"
               className="inline-flex h-9 items-center rounded-md border border-border px-4 text-xs font-medium text-text-primary disabled:opacity-50"
               onClick={() => void refuse()}
@@ -211,7 +212,7 @@ export function CodingAgentConnectPage({ visitId }: { visitId: string }) {
             </button>
             <button
               type="button"
-              disabled={phase === "allowing" || phase === "refusing" || phase === "leaving"}
+              disabled={phase !== "ready"}
               data-testid="coding-agent-connect-leave"
               className="inline-flex h-9 items-center text-xs font-medium text-text-secondary disabled:opacity-50"
               onClick={() => void leave()}
