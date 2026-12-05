@@ -11,7 +11,10 @@ from sqlalchemy.orm import Session
 from career_forge.db.models.coding_agent_connect import CodingAgentConnect
 from career_forge.db.repositories.user import get_by_external_id
 from career_forge.errors import BadRequestError, NotFoundError
-from career_forge.services.learner_agent_credential import grant_credential
+from career_forge.services.learner_agent_credential import (
+    LearnerAgentCredentialRejected,
+    grant_credential,
+)
 
 _NAME_REQUIRED = "Name the credential"
 _CLAIM_PREFIX = "cfvisit_"
@@ -73,3 +76,28 @@ def allow_visit(
         row.pending_secret = secret
         session.commit()
     return row.name, user.email
+
+
+def collect_secret(
+    session: Session,
+    *,
+    visit_id: uuid.UUID,
+    claim: str,
+) -> tuple[uuid.UUID, str, str]:
+    """Hand the secret to the claim that opened the visit, then forget the copy."""
+    row = session.get(CodingAgentConnect, visit_id)
+    presented = claim.strip()
+    if (
+        row is None
+        or not presented
+        or row.claim_hash != _hash(presented)
+        or row.credential_id is None
+        or not row.pending_secret
+    ):
+        raise LearnerAgentCredentialRejected()
+    secret = row.pending_secret
+    credential_id = row.credential_id
+    name = row.name
+    row.pending_secret = None
+    session.commit()
+    return credential_id, name, secret

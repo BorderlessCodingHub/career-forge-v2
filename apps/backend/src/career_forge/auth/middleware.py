@@ -52,6 +52,8 @@ _PUBLIC_SHARE_RE = re.compile(r"^/public/share/[^/]+$")
 _PUBLIC_RESUME_RE = re.compile(r"^/public/resume/[^/]+$")
 # The checklist secret is a Learner agent credential, not a browser JWT.
 _AGENT_CHECKLIST_RE = re.compile(r"^/agent/roadmap/nodes/[^/]+/checklist$")
+# The opener's claim is not a browser JWT. The visit id is not the claim.
+_AGENT_CONNECT_RE = re.compile(r"^/agent/connect/[^/]+$")
 _OPERATOR_PREFIX = "/operator"
 
 
@@ -67,6 +69,8 @@ def is_public_path(path: str) -> bool:
     if _PUBLIC_RESUME_RE.match(path):
         return True
     if _AGENT_CHECKLIST_RE.match(path):
+        return True
+    if _AGENT_CONNECT_RE.match(path):
         return True
     return False
 

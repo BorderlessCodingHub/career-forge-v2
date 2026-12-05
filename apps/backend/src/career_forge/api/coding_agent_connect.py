@@ -4,13 +4,19 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from career_forge.api.deps import EmailExternalId
 from career_forge.db.session import get_db
-from career_forge.services.coding_agent_connect import allow_visit, open_visit, read_visit
+from career_forge.services.coding_agent_connect import (
+    allow_visit,
+    collect_secret,
+    open_visit,
+    read_visit,
+)
+from career_forge.services.learner_agent_credential import LearnerAgentCredentialRejected
 
 router = APIRouter()
 learner_router = APIRouter()
@@ -54,6 +60,22 @@ class CodingAgentConnectAllowed(BaseModel):
     email: str
 
 
+class CodingAgentConnectSecret(BaseModel):
+    id: uuid.UUID
+    name: str
+    secret: str
+
+
+def _presented_claim(request: Request) -> str:
+    header = request.headers.get("authorization") or request.headers.get("Authorization")
+    if not header or not header.lower().startswith("bearer "):
+        raise LearnerAgentCredentialRejected()
+    token = header[7:].strip()
+    if not token:
+        raise LearnerAgentCredentialRejected()
+    return token
+
+
 @learner_router.get("/agent-connects/{visit_id}", response_model=CodingAgentConnectVisit)
 def get_coding_agent_connect(
     visit_id: uuid.UUID,
@@ -75,3 +97,17 @@ def post_coding_agent_connect_allow(
 ) -> CodingAgentConnectAllowed:
     name, email = allow_visit(db, external_id=external_id, visit_id=visit_id)
     return CodingAgentConnectAllowed(name=name, email=email)
+
+
+@router.get("/connect/{visit_id}", response_model=CodingAgentConnectSecret)
+def get_coding_agent_connect_secret(
+    visit_id: uuid.UUID,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> CodingAgentConnectSecret:
+    credential_id, name, secret = collect_secret(
+        db,
+        visit_id=visit_id,
+        claim=_presented_claim(request),
+    )
+    return CodingAgentConnectSecret(id=credential_id, name=name, secret=secret)
