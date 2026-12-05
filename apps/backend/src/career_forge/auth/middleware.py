@@ -39,6 +39,7 @@ _PUBLIC_EXACT = frozenset(
         "/auth/account/signin",
         "/billing/stripe/webhook",
         "/agent/credential",
+        "/agent/connect",
         "/agent/roadmap",
         "/agent/roadmaps",
         "/operator/auth/otp/request",
