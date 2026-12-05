@@ -29,7 +29,16 @@
     "signedOut": "Sign in to create a Learner agent credential.",
     "failed": "The credential was not created. Try again.",
     "codeFailed": "The code was not sent. Try again.",
-    "listFailed": "The credentials could not be read."
+    "listFailed": "The credentials could not be read.",
+    "connect": {
+      "title": "Allow this Coding agent",
+      "actsLabel": "This Coding agent will be able to",
+      "actList": "List your saved Roadmaps.",
+      "actRead": "Read the active Roadmap.",
+      "actMark": "Mark or unmark one Task or one Reference on a Node that is not locked.",
+      "signedOut": "Sign in to allow this Coding agent.",
+      "unavailable": "This visit could not be read."
+    }
   },
   "fundamentals": {
     "goals": "Goals",

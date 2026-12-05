@@ -29,7 +29,16 @@
     "signedOut": "Entre para criar uma credencial do agente.",
     "failed": "A credencial não foi criada. Tente de novo.",
     "codeFailed": "O código não foi enviado. Tente de novo.",
-    "listFailed": "Não foi possível ler as credenciais."
+    "listFailed": "Não foi possível ler as credenciais.",
+    "connect": {
+      "title": "Permitir este agente de código",
+      "actsLabel": "Este agente de código vai poder",
+      "actList": "Listar seus Roadmaps salvos.",
+      "actRead": "Ler o Roadmap ativo.",
+      "actMark": "Marcar ou desmarcar uma Task ou uma Reference em um Node que não está bloqueado.",
+      "signedOut": "Entre para permitir este agente de código.",
+      "unavailable": "Não foi possível ler esta visita."
+    }
   },
   "fundamentals": {
     "goals": "Objetivos",

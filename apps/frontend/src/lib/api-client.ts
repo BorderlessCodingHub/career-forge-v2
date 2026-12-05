@@ -25,6 +25,7 @@ import type {
   ForgeShareRevokeResponse,
   MeEmailUpdateResponse,
   MeProfileResponse,
+  CodingAgentConnectVisit,
   LearnerAgentCredentialCreated,
   LearnerAgentCredentialSummary,
   IdentityModeResponse,
@@ -579,6 +580,12 @@ export async function updateForgeTitle(
 
 export async function getMyProfile(): Promise<MeProfileResponse> {
   return apiFetch<MeProfileResponse>("/me/profile");
+}
+
+export async function getCodingAgentConnect(visitId: string): Promise<CodingAgentConnectVisit> {
+  return apiFetch<CodingAgentConnectVisit>(
+    `/me/agent-connects/${encodeURIComponent(visitId)}`,
+  );
 }
 
 export async function listLearnerAgentCredentials(): Promise<LearnerAgentCredentialSummary[]> {
