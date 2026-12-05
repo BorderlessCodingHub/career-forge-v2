@@ -9,7 +9,7 @@ import {
   leaveCodingAgentConnect,
   refuseCodingAgentConnect,
 } from "@/lib/api-client";
-import type { CodingAgentConnectAllowed, CodingAgentConnectVisit } from "@/types/contracts";
+import type { CodingAgentConnectReply, CodingAgentConnectVisit } from "@/types/contracts";
 import { hasEmailIdentity } from "@/lib/user-session";
 
 type Phase =
@@ -42,7 +42,7 @@ export function CodingAgentConnectPage({ visitId }: { visitId: string }) {
   const t = useTranslations("codingAgent.connect");
   const [phase, setPhase] = useState<Phase>("loading");
   const [visit, setVisit] = useState<CodingAgentConnectVisit | null>(null);
-  const [confirmation, setConfirmation] = useState<CodingAgentConnectAllowed | null>(null);
+  const [confirmation, setConfirmation] = useState<CodingAgentConnectReply | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {

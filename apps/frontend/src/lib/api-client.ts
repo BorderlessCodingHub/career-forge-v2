@@ -25,7 +25,7 @@ import type {
   ForgeShareRevokeResponse,
   MeEmailUpdateResponse,
   MeProfileResponse,
-  CodingAgentConnectAllowed,
+  CodingAgentConnectReply,
   CodingAgentConnectVisit,
   LearnerAgentCredentialSummary,
   IdentityModeResponse,
@@ -603,34 +603,33 @@ export async function getCodingAgentConnect(visitId: string): Promise<CodingAgen
   );
 }
 
-export async function allowCodingAgentConnect(
+async function postCodingAgentConnect(
   visitId: string,
-): Promise<CodingAgentConnectAllowed> {
-  const body = await apiFetch<CodingAgentConnectAllowed>(
-    `/me/agent-connects/${encodeURIComponent(visitId)}/allow`,
+  act: "allow" | "refuse" | "leave",
+): Promise<CodingAgentConnectReply> {
+  const body = await apiFetch<CodingAgentConnectReply>(
+    `/me/agent-connects/${encodeURIComponent(visitId)}/${act}`,
     { method: "POST", headers: codingAgentBrowserHeader() },
   );
   return { name: body.name, email: body.email };
 }
 
-export async function refuseCodingAgentConnect(
+export function allowCodingAgentConnect(
   visitId: string,
-): Promise<CodingAgentConnectAllowed> {
-  const body = await apiFetch<CodingAgentConnectAllowed>(
-    `/me/agent-connects/${encodeURIComponent(visitId)}/refuse`,
-    { method: "POST", headers: codingAgentBrowserHeader() },
-  );
-  return { name: body.name, email: body.email };
+): Promise<CodingAgentConnectReply> {
+  return postCodingAgentConnect(visitId, "allow");
 }
 
-export async function leaveCodingAgentConnect(
+export function refuseCodingAgentConnect(
   visitId: string,
-): Promise<CodingAgentConnectAllowed> {
-  const body = await apiFetch<CodingAgentConnectAllowed>(
-    `/me/agent-connects/${encodeURIComponent(visitId)}/leave`,
-    { method: "POST", headers: codingAgentBrowserHeader() },
-  );
-  return { name: body.name, email: body.email };
+): Promise<CodingAgentConnectReply> {
+  return postCodingAgentConnect(visitId, "refuse");
+}
+
+export function leaveCodingAgentConnect(
+  visitId: string,
+): Promise<CodingAgentConnectReply> {
+  return postCodingAgentConnect(visitId, "leave");
 }
 
 export async function listLearnerAgentCredentials(): Promise<LearnerAgentCredentialSummary[]> {

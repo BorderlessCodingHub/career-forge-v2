@@ -275,7 +275,7 @@ export type CodingAgentConnectVisit = {
   adding_another: boolean;
 };
 
-export type CodingAgentConnectAllowed = {
+export type CodingAgentConnectReply = {
   name: string;
   email: string;
 };
