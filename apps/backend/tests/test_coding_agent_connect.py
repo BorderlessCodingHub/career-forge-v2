@@ -184,3 +184,109 @@ def test_a_copied_access_jwt_cannot_collect_the_secret(raw_client: TestClient) -
     assert collected.json()["secret"] not in polled.text
     assert collected.json()["secret"] not in created.text
     assert collected.json()["secret"] not in coded.text
+
+
+def test_a_visit_opened_with_no_email_identity_continues_after_she_signs_in(
+    raw_client: TestClient,
+) -> None:
+    opened = raw_client.post("/agent/connect", json={"name": "Cursor"})
+    assert opened.status_code == 200, opened.text
+    visit_id = opened.json()["id"]
+
+    missing = raw_client.get(f"/me/agent-connects/{visit_id}")
+    assert missing.status_code == 401
+    assert "cfag_" not in missing.text
+
+    with SessionLocal() as session:
+        ensure_user(session, "user-connect-anon")
+        session.commit()
+    anonymous = get_auth_provider().mint_anonymous("user-connect-anon")
+    still_out = raw_client.get(
+        f"/me/agent-connects/{visit_id}",
+        headers=_auth(anonymous),
+    )
+    assert still_out.status_code == 403
+    assert "cfag_" not in still_out.text
+
+    token = _learner("user-connect-later", email="ana-later@example.com")
+    seen = raw_client.get(f"/me/agent-connects/{visit_id}", headers=_auth(token))
+    assert seen.status_code == 200, seen.text
+    assert seen.json() == {
+        "id": visit_id,
+        "name": "Cursor",
+        "email": "ana-later@example.com",
+    }
+    assert opened.json()["claim"] not in seen.text
+    assert "cfag_" not in seen.text
+
+
+def test_sign_out_during_the_visit_leaves_it_open_for_the_email_she_signs_in_with(
+    raw_client: TestClient,
+) -> None:
+    opened = raw_client.post("/agent/connect", json={"name": "Cursor"})
+    assert opened.status_code == 200, opened.text
+    body = opened.json()
+    visit_id = body["id"]
+
+    first = _learner("user-connect-first", email="first@example.com")
+    seen = raw_client.get(f"/me/agent-connects/{visit_id}", headers=_auth(first))
+    assert seen.status_code == 200, seen.text
+    assert seen.json()["email"] == "first@example.com"
+
+    signed_out = raw_client.post("/auth/sign-out", headers=_auth(first))
+    assert signed_out.status_code == 204
+    revoked = raw_client.get(f"/me/agent-connects/{visit_id}", headers=_auth(first))
+    assert revoked.status_code == 401
+    assert "cfag_" not in revoked.text
+
+    second = _learner("user-connect-second", email="bia-now@example.com")
+    still = raw_client.get(f"/me/agent-connects/{visit_id}", headers=_auth(second))
+    assert still.status_code == 200, still.text
+    assert still.json() == {
+        "id": visit_id,
+        "name": "Cursor",
+        "email": "bia-now@example.com",
+    }
+
+    allowed = raw_client.post(
+        f"/me/agent-connects/{visit_id}/allow",
+        headers=_auth(second),
+    )
+    assert allowed.status_code == 200, allowed.text
+    assert allowed.json() == {"name": "Cursor", "email": "bia-now@example.com"}
+    assert "secret" not in allowed.json()
+    assert "cfag_" not in allowed.text
+    assert body["claim"] not in allowed.text
+
+    signed_out_again = raw_client.post("/auth/sign-out", headers=_auth(second))
+    assert signed_out_again.status_code == 204
+    copied = raw_client.get(f"/agent/connect/{visit_id}", headers=_auth(second))
+    assert copied.status_code == 401
+    assert "cfag_" not in copied.text
+
+    collected = raw_client.get(
+        f"/agent/connect/{visit_id}",
+        headers=_auth(body["claim"]),
+    )
+    assert collected.status_code == 200, collected.text
+    secret = collected.json()["secret"]
+    assert secret.startswith("cfag_")
+    assert collected.json()["name"] == "Cursor"
+    assert secret not in allowed.text
+    assert secret not in still.text
+    assert secret not in copied.text
+
+    identity = raw_client.get("/agent/credential", headers=_auth(secret))
+    assert identity.status_code == 200, identity.text
+    assert identity.json()["name"] == "Cursor"
+
+    fresh = _learner("user-connect-second", email="bia-now@example.com")
+    hers = raw_client.get("/me/agent-credentials", headers=_auth(fresh))
+    assert hers.status_code == 200, hers.text
+    assert [item["name"] for item in hers.json()["credentials"]] == ["Cursor"]
+    assert "cfag_" not in hers.text
+
+    first_again = _learner("user-connect-first", email="first@example.com")
+    theirs = raw_client.get("/me/agent-credentials", headers=_auth(first_again))
+    assert theirs.status_code == 200, theirs.text
+    assert theirs.json()["credentials"] == []
