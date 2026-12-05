@@ -9,6 +9,16 @@ import { hasEmailIdentity } from "@/lib/user-session";
 
 type Phase = "loading" | "signed-out" | "unavailable" | "ready" | "allowing" | "confirmed";
 
+function browserSessionEnded(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : "";
+  return (
+    message.includes("Invalid or expired Bearer token") ||
+    message.includes("Missing or invalid Authorization") ||
+    message.includes("Email identity required") ||
+    message.includes("Not authenticated")
+  );
+}
+
 export function CodingAgentConnectPage({ visitId }: { visitId: string }) {
   const t = useTranslations("codingAgent.connect");
   const [phase, setPhase] = useState<Phase>("loading");
@@ -33,8 +43,14 @@ export function CodingAgentConnectPage({ visitId }: { visitId: string }) {
         setPhase((current) =>
           current === "confirmed" || current === "allowing" ? current : "ready",
         );
-      } catch {
-        if (!cancelled) setPhase("unavailable");
+      } catch (error) {
+        if (cancelled) return;
+        if (browserSessionEnded(error)) {
+          setVisit(null);
+          setPhase("signed-out");
+          return;
+        }
+        setPhase("unavailable");
       }
     }
 

@@ -92,4 +92,37 @@ describe("coding agent connect visit", () => {
     expect(getCodingAgentConnect).toHaveBeenCalledWith("visit-1");
     expect(document.body.textContent).not.toContain("cfag_");
   });
+
+  it("stays open when Sign out revokes the browser session, then Allow names the email she signs in with", async () => {
+    renderWithLocale(<CodingAgentConnectPage visitId="visit-1" />);
+    expect(await screen.findByTestId("coding-agent-connect-email")).toHaveProperty(
+      "textContent",
+      "ana@example.com",
+    );
+
+    vi.mocked(getCodingAgentConnect).mockRejectedValueOnce(
+      new Error("API request failed: Invalid or expired Bearer token"),
+    );
+    window.dispatchEvent(new Event("focus"));
+
+    expect(await screen.findByTestId("coding-agent-connect-signed-out")).toBeTruthy();
+    expect(screen.queryByText("This visit could not be read.")).toBeNull();
+    expect(screen.queryByTestId("coding-agent-connect-allow")).toBeNull();
+
+    session.email = "bia@example.com";
+    window.dispatchEvent(new Event("focus"));
+
+    expect(await screen.findByTestId("coding-agent-connect-email")).toHaveProperty(
+      "textContent",
+      "bia@example.com",
+    );
+    fireEvent.click(screen.getByTestId("coding-agent-connect-allow"));
+
+    const confirmation = await screen.findByTestId("coding-agent-connect-confirmation");
+    expect(confirmation.textContent).toContain("Cursor");
+    expect(confirmation.textContent).toContain("bia@example.com");
+    expect(confirmation.textContent).toContain("You allowed");
+    expect(document.body.textContent).not.toContain("cfag_should_not_appear");
+    expect(allowCodingAgentConnect).toHaveBeenCalledWith("visit-1");
+  });
 });
