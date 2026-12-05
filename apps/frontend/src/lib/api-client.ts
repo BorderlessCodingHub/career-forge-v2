@@ -582,9 +582,22 @@ export async function getMyProfile(): Promise<MeProfileResponse> {
   return apiFetch<MeProfileResponse>("/me/profile");
 }
 
+const CODING_AGENT_BROWSER_KEY = "cf-connect-browser";
+
+function codingAgentBrowserHeader(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  let id = window.localStorage.getItem(CODING_AGENT_BROWSER_KEY);
+  if (!id) {
+    id = crypto.randomUUID();
+    window.localStorage.setItem(CODING_AGENT_BROWSER_KEY, id);
+  }
+  return { "X-Career-Forge-Browser": id };
+}
+
 export async function getCodingAgentConnect(visitId: string): Promise<CodingAgentConnectVisit> {
   return apiFetch<CodingAgentConnectVisit>(
     `/me/agent-connects/${encodeURIComponent(visitId)}`,
+    { headers: codingAgentBrowserHeader() },
   );
 }
 
@@ -593,7 +606,27 @@ export async function allowCodingAgentConnect(
 ): Promise<CodingAgentConnectAllowed> {
   const body = await apiFetch<CodingAgentConnectAllowed>(
     `/me/agent-connects/${encodeURIComponent(visitId)}/allow`,
-    { method: "POST" },
+    { method: "POST", headers: codingAgentBrowserHeader() },
+  );
+  return { name: body.name, email: body.email };
+}
+
+export async function refuseCodingAgentConnect(
+  visitId: string,
+): Promise<CodingAgentConnectAllowed> {
+  const body = await apiFetch<CodingAgentConnectAllowed>(
+    `/me/agent-connects/${encodeURIComponent(visitId)}/refuse`,
+    { method: "POST", headers: codingAgentBrowserHeader() },
+  );
+  return { name: body.name, email: body.email };
+}
+
+export async function leaveCodingAgentConnect(
+  visitId: string,
+): Promise<CodingAgentConnectAllowed> {
+  const body = await apiFetch<CodingAgentConnectAllowed>(
+    `/me/agent-connects/${encodeURIComponent(visitId)}/leave`,
+    { method: "POST", headers: codingAgentBrowserHeader() },
   );
   return { name: body.name, email: body.email };
 }

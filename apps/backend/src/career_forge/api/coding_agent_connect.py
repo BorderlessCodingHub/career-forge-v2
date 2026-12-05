@@ -14,7 +14,9 @@ from career_forge.services.coding_agent_connect import (
     allow_visit,
     collect_secret,
     open_visit,
+    leave_visit,
     read_visit,
+    refuse_visit,
 )
 from career_forge.services.learner_agent_credential import LearnerAgentCredentialRejected
 
@@ -53,6 +55,7 @@ class CodingAgentConnectVisit(BaseModel):
     id: uuid.UUID
     name: str
     email: str
+    adding_another: bool
 
 
 class CodingAgentConnectAllowed(BaseModel):
@@ -64,6 +67,14 @@ class CodingAgentConnectSecret(BaseModel):
     id: uuid.UUID
     name: str
     secret: str
+
+
+def _presented_browser(request: Request) -> str | None:
+    raw = request.headers.get("x-career-forge-browser")
+    if raw is None:
+        return None
+    cleaned = raw.strip()
+    return cleaned or None
 
 
 def _presented_claim(request: Request) -> str:
@@ -79,11 +90,22 @@ def _presented_claim(request: Request) -> str:
 @learner_router.get("/agent-connects/{visit_id}", response_model=CodingAgentConnectVisit)
 def get_coding_agent_connect(
     visit_id: uuid.UUID,
+    request: Request,
     external_id: EmailExternalId,
     db: Session = Depends(get_db),
 ) -> CodingAgentConnectVisit:
-    row, email = read_visit(db, external_id=external_id, visit_id=visit_id)
-    return CodingAgentConnectVisit(id=row.id, name=row.name, email=email)
+    row, email, adding_another = read_visit(
+        db,
+        external_id=external_id,
+        visit_id=visit_id,
+        browser=_presented_browser(request),
+    )
+    return CodingAgentConnectVisit(
+        id=row.id,
+        name=row.name,
+        email=email,
+        adding_another=adding_another,
+    )
 
 
 @learner_router.post(
@@ -92,10 +114,42 @@ def get_coding_agent_connect(
 )
 def post_coding_agent_connect_allow(
     visit_id: uuid.UUID,
+    request: Request,
     external_id: EmailExternalId,
     db: Session = Depends(get_db),
 ) -> CodingAgentConnectAllowed:
-    name, email = allow_visit(db, external_id=external_id, visit_id=visit_id)
+    name, email = allow_visit(
+        db,
+        external_id=external_id,
+        visit_id=visit_id,
+        browser=_presented_browser(request),
+    )
+    return CodingAgentConnectAllowed(name=name, email=email)
+
+
+@learner_router.post(
+    "/agent-connects/{visit_id}/refuse",
+    response_model=CodingAgentConnectAllowed,
+)
+def post_coding_agent_connect_refuse(
+    visit_id: uuid.UUID,
+    external_id: EmailExternalId,
+    db: Session = Depends(get_db),
+) -> CodingAgentConnectAllowed:
+    name, email = refuse_visit(db, external_id=external_id, visit_id=visit_id)
+    return CodingAgentConnectAllowed(name=name, email=email)
+
+
+@learner_router.post(
+    "/agent-connects/{visit_id}/leave",
+    response_model=CodingAgentConnectAllowed,
+)
+def post_coding_agent_connect_leave(
+    visit_id: uuid.UUID,
+    external_id: EmailExternalId,
+    db: Session = Depends(get_db),
+) -> CodingAgentConnectAllowed:
+    name, email = leave_visit(db, external_id=external_id, visit_id=visit_id)
     return CodingAgentConnectAllowed(name=name, email=email)
 
 
