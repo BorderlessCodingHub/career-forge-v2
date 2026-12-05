@@ -21,7 +21,7 @@
     "manualTitle": "Connect your agent",
     "manualIntro": "Your Coding agent opens the connect. You allow it in this browser. The credential stays with that agent. It never appears on this page.",
     "manualStepOpen": "Open the Coding agent on this machine. Cursor, Claude Code, or another client.",
-    "manualStepPaste": "Paste the prompt below and send it. The agent opens a page in this browser.",
+    "manualStepPaste": "Paste the prompt below and send it. The agent uses this site for the call and for the page it opens.",
     "manualStepSignIn": "Sign in on that page if it asks. The same visit continues.",
     "manualStepAllow": "Check that the email is yours, then click Allow. Leaving the page, refusing, or opening the link on another device grants nothing.",
     "manualStepClose": "Close the confirmation. This page then lists the name the agent claimed and the time you allowed it.",

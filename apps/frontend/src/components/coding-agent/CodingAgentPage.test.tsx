@@ -181,6 +181,10 @@ describe("coding agent page", () => {
   });
 
   it("shows the steps and a prompt that opens the connect, and never the secret", async () => {
+    const previousBackend = process.env.NEXT_PUBLIC_BACKEND_URL;
+    const previousApi = process.env.NEXT_PUBLIC_API_URL;
+    delete process.env.NEXT_PUBLIC_BACKEND_URL;
+    delete process.env.NEXT_PUBLIC_API_URL;
     renderWithLocale(<CodingAgentPage />);
     const manual = screen.getByTestId("coding-agent-manual");
     expect(manual.textContent).toContain("Connect your agent");
@@ -191,12 +195,41 @@ describe("coding agent page", () => {
     expect(prompt.textContent).toContain("/agent/roadmaps");
     expect(prompt.textContent).toContain("/coding-agent/connect/<id>");
     expect(prompt.textContent).not.toContain("cfag_");
+    const base = `${window.location.origin}/career-forge`;
     await waitFor(() => {
-      expect(prompt.textContent).toContain(`${window.location.origin}/career-forge`);
+      expect(prompt.textContent).toContain(`This site: ${base}`);
+      expect(prompt.textContent).toContain("Use only this site.");
+      expect(prompt.textContent).toContain(`POST ${base}/agent/connect`);
     });
+    expect(prompt.textContent).not.toContain("API:");
+    if (previousBackend === undefined) delete process.env.NEXT_PUBLIC_BACKEND_URL;
+    else process.env.NEXT_PUBLIC_BACKEND_URL = previousBackend;
+    if (previousApi === undefined) delete process.env.NEXT_PUBLIC_API_URL;
+    else process.env.NEXT_PUBLIC_API_URL = previousApi;
     expect(screen.queryByTestId("coding-agent-name")).toBeNull();
     expect(screen.queryByTestId("coding-agent-password")).toBeNull();
     expect(screen.queryByTestId("coding-agent-secret")).toBeNull();
+  });
+
+  it("uses this site even when a separate API URL is configured", async () => {
+    const previousBackend = process.env.NEXT_PUBLIC_BACKEND_URL;
+    const previousApi = process.env.NEXT_PUBLIC_API_URL;
+    process.env.NEXT_PUBLIC_BACKEND_URL = "http://localhost:8000";
+    delete process.env.NEXT_PUBLIC_API_URL;
+    renderWithLocale(<CodingAgentPage />);
+    const prompt = screen.getByTestId("coding-agent-manual-prompt");
+    const app = `${window.location.origin}/career-forge`;
+    await waitFor(() => {
+      expect(prompt.textContent).toContain(`This site: ${app}`);
+      expect(prompt.textContent).toContain(`POST ${app}/agent/connect`);
+      expect(prompt.textContent).toContain(`Open the browser at ${app} immediately followed by visit_path.`);
+    });
+    expect(prompt.textContent).not.toContain("http://localhost:8000");
+    expect(prompt.textContent).not.toContain("API:");
+    if (previousBackend === undefined) delete process.env.NEXT_PUBLIC_BACKEND_URL;
+    else process.env.NEXT_PUBLIC_BACKEND_URL = previousBackend;
+    if (previousApi === undefined) delete process.env.NEXT_PUBLIC_API_URL;
+    else process.env.NEXT_PUBLIC_API_URL = previousApi;
   });
 
   it("copies the prompt for the agent", async () => {

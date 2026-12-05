@@ -10,6 +10,7 @@ const API_PREFIXES = [
   "auth",
   "operator",
   "me",
+  "agent",
   "public",
   "diagnosis",
   "forge",

@@ -20,6 +20,23 @@ describe("apiPrefixRewrites", () => {
     );
   });
 
+  it("sends Coding agent calls to the backend", () => {
+    const rewrites = apiPrefixRewrites("http://backend:8000");
+
+    expect(rewrites).toEqual(
+      expect.arrayContaining([
+        {
+          source: "/agent",
+          destination: "http://backend:8000/agent",
+        },
+        {
+          source: "/agent/:path*",
+          destination: "http://backend:8000/agent/:path*",
+        },
+      ]),
+    );
+  });
+
   it("does not send the Fundamentals page path to the API", () => {
     const sources = apiPrefixRewrites("http://backend:8000").map((rewrite) => rewrite.source);
 
