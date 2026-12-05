@@ -17,22 +17,34 @@ export function CodingAgentConnectPage({ visitId }: { visitId: string }) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!hasEmailIdentity()) {
-      setPhase("signed-out");
-      return;
-    }
     let cancelled = false;
-    void getCodingAgentConnect(visitId)
-      .then((row) => {
+
+    async function load() {
+      if (!hasEmailIdentity()) {
+        if (cancelled) return;
+        setVisit(null);
+        setPhase("signed-out");
+        return;
+      }
+      try {
+        const row = await getCodingAgentConnect(visitId);
         if (cancelled) return;
         setVisit(row);
-        setPhase("ready");
-      })
-      .catch(() => {
+        setPhase((current) =>
+          current === "confirmed" || current === "allowing" ? current : "ready",
+        );
+      } catch {
         if (!cancelled) setPhase("unavailable");
-      });
+      }
+    }
+
+    void load();
+    window.addEventListener("focus", load);
+    window.addEventListener("storage", load);
     return () => {
       cancelled = true;
+      window.removeEventListener("focus", load);
+      window.removeEventListener("storage", load);
     };
   }, [visitId]);
 

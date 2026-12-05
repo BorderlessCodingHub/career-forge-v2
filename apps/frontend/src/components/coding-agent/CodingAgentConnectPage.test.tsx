@@ -8,19 +8,24 @@ import type { ReactNode } from "react";
 import { CodingAgentConnectPage } from "./CodingAgentConnectPage";
 import { allowCodingAgentConnect, getCodingAgentConnect } from "@/lib/api-client";
 
+const session = vi.hoisted(() => ({
+  signedIn: true,
+  email: "ana@example.com",
+}));
+
 vi.mock("@/lib/user-session", () => ({
-  hasEmailIdentity: () => true,
+  hasEmailIdentity: () => session.signedIn,
 }));
 
 vi.mock("@/lib/api-client", () => ({
   getCodingAgentConnect: vi.fn(async () => ({
     id: "visit-1",
     name: "Cursor",
-    email: "ana@example.com",
+    email: session.email,
   })),
   allowCodingAgentConnect: vi.fn(async () => ({
     name: "Cursor",
-    email: "ana@example.com",
+    email: session.email,
     secret: "cfag_should_not_appear",
   })),
 }));
@@ -31,6 +36,8 @@ function renderWithLocale(node: ReactNode) {
 
 afterEach(() => {
   cleanup();
+  session.signedIn = true;
+  session.email = "ana@example.com";
   vi.clearAllMocks();
 });
 
@@ -62,5 +69,27 @@ describe("coding agent connect visit", () => {
     expect(confirmation.textContent).toContain("You allowed");
     expect(document.body.textContent).not.toContain("cfag_should_not_appear");
     expect(allowCodingAgentConnect).toHaveBeenCalledWith("visit-1");
+  });
+
+  it("shows Allow for the email on the screen after she signs in on the same visit", async () => {
+    session.signedIn = false;
+    renderWithLocale(<CodingAgentConnectPage visitId="visit-1" />);
+
+    expect(await screen.findByTestId("coding-agent-connect-signed-out")).toBeTruthy();
+    expect(screen.queryByTestId("coding-agent-connect-allow")).toBeNull();
+    expect(screen.queryByText("This visit could not be read.")).toBeNull();
+    expect(getCodingAgentConnect).not.toHaveBeenCalled();
+
+    session.signedIn = true;
+    session.email = "ana-now@example.com";
+    window.dispatchEvent(new Event("focus"));
+
+    expect(await screen.findByTestId("coding-agent-connect-email")).toHaveProperty(
+      "textContent",
+      "ana-now@example.com",
+    );
+    expect(screen.getByTestId("coding-agent-connect-allow")).toBeTruthy();
+    expect(getCodingAgentConnect).toHaveBeenCalledWith("visit-1");
+    expect(document.body.textContent).not.toContain("cfag_");
   });
 });
