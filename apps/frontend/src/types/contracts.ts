@@ -274,6 +274,11 @@ export type CodingAgentConnectVisit = {
   email: string;
 };
 
+export type CodingAgentConnectAllowed = {
+  name: string;
+  email: string;
+};
+
 export type LearnerAgentCredentialCreated = LearnerAgentCredentialSummary & {
   secret: string;
 };

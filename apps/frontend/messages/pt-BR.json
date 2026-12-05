@@ -36,6 +36,11 @@
       "actList": "Listar seus Roadmaps salvos.",
       "actRead": "Ler o Roadmap ativo.",
       "actMark": "Marcar ou desmarcar uma Task ou uma Reference em um Node que não está bloqueado.",
+      "allow": "Permitir",
+      "allowing": "Permitindo…",
+      "confirmed": "Você permitiu {name} para {email}.",
+      "close": "Você pode fechar esta página.",
+      "failed": "Este agente de código não foi permitido. Tente de novo.",
       "signedOut": "Entre para permitir este agente de código.",
       "unavailable": "Não foi possível ler esta visita."
     }

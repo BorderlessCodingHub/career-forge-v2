@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 
 import { CodingAgentConnectPage } from "./CodingAgentConnectPage";
-import { getCodingAgentConnect } from "@/lib/api-client";
+import { allowCodingAgentConnect, getCodingAgentConnect } from "@/lib/api-client";
 
 vi.mock("@/lib/user-session", () => ({
   hasEmailIdentity: () => true,
@@ -17,6 +17,11 @@ vi.mock("@/lib/api-client", () => ({
     id: "visit-1",
     name: "Cursor",
     email: "ana@example.com",
+  })),
+  allowCodingAgentConnect: vi.fn(async () => ({
+    name: "Cursor",
+    email: "ana@example.com",
+    secret: "cfag_should_not_appear",
   })),
 }));
 
@@ -45,5 +50,17 @@ describe("coding agent connect visit", () => {
     );
     expect(getCodingAgentConnect).toHaveBeenCalledWith("visit-1");
     expect(document.body.textContent).not.toContain("cfag_");
+  });
+
+  it("confirms the agent and the email after Allow, and never shows the secret", async () => {
+    renderWithLocale(<CodingAgentConnectPage visitId="visit-1" />);
+    fireEvent.click(await screen.findByTestId("coding-agent-connect-allow"));
+
+    const confirmation = await screen.findByTestId("coding-agent-connect-confirmation");
+    expect(confirmation.textContent).toContain("Cursor");
+    expect(confirmation.textContent).toContain("ana@example.com");
+    expect(confirmation.textContent).toContain("You allowed");
+    expect(document.body.textContent).not.toContain("cfag_should_not_appear");
+    expect(allowCodingAgentConnect).toHaveBeenCalledWith("visit-1");
   });
 });

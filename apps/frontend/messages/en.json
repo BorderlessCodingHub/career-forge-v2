@@ -36,6 +36,11 @@
       "actList": "List your saved Roadmaps.",
       "actRead": "Read the active Roadmap.",
       "actMark": "Mark or unmark one Task or one Reference on a Node that is not locked.",
+      "allow": "Allow",
+      "allowing": "Allowing…",
+      "confirmed": "You allowed {name} for {email}.",
+      "close": "You can close this page.",
+      "failed": "This Coding agent was not allowed. Try again.",
       "signedOut": "Sign in to allow this Coding agent.",
       "unavailable": "This visit could not be read."
     }

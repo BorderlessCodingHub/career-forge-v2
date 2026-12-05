@@ -25,6 +25,7 @@ import type {
   ForgeShareRevokeResponse,
   MeEmailUpdateResponse,
   MeProfileResponse,
+  CodingAgentConnectAllowed,
   CodingAgentConnectVisit,
   LearnerAgentCredentialCreated,
   LearnerAgentCredentialSummary,
@@ -586,6 +587,16 @@ export async function getCodingAgentConnect(visitId: string): Promise<CodingAgen
   return apiFetch<CodingAgentConnectVisit>(
     `/me/agent-connects/${encodeURIComponent(visitId)}`,
   );
+}
+
+export async function allowCodingAgentConnect(
+  visitId: string,
+): Promise<CodingAgentConnectAllowed> {
+  const body = await apiFetch<CodingAgentConnectAllowed>(
+    `/me/agent-connects/${encodeURIComponent(visitId)}/allow`,
+    { method: "POST" },
+  );
+  return { name: body.name, email: body.email };
 }
 
 export async function listLearnerAgentCredentials(): Promise<LearnerAgentCredentialSummary[]> {
