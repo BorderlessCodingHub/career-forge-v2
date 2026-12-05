@@ -9,6 +9,16 @@ import { hasEmailIdentity } from "@/lib/user-session";
 
 type Phase = "loading" | "signed-out" | "unavailable" | "ready" | "allowing" | "confirmed";
 
+function browserSessionEnded(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : "";
+  return (
+    message.includes("Invalid or expired Bearer token") ||
+    message.includes("Missing or invalid Authorization") ||
+    message.includes("Email identity required") ||
+    message.includes("Not authenticated")
+  );
+}
+
 export function CodingAgentConnectPage({ visitId }: { visitId: string }) {
   const t = useTranslations("codingAgent.connect");
   const [phase, setPhase] = useState<Phase>("loading");
@@ -17,22 +27,40 @@ export function CodingAgentConnectPage({ visitId }: { visitId: string }) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!hasEmailIdentity()) {
-      setPhase("signed-out");
-      return;
-    }
     let cancelled = false;
-    void getCodingAgentConnect(visitId)
-      .then((row) => {
+
+    async function load() {
+      if (!hasEmailIdentity()) {
+        if (cancelled) return;
+        setVisit(null);
+        setPhase("signed-out");
+        return;
+      }
+      try {
+        const row = await getCodingAgentConnect(visitId);
         if (cancelled) return;
         setVisit(row);
-        setPhase("ready");
-      })
-      .catch(() => {
-        if (!cancelled) setPhase("unavailable");
-      });
+        setPhase((current) =>
+          current === "confirmed" || current === "allowing" ? current : "ready",
+        );
+      } catch (error) {
+        if (cancelled) return;
+        if (browserSessionEnded(error)) {
+          setVisit(null);
+          setPhase("signed-out");
+          return;
+        }
+        setPhase("unavailable");
+      }
+    }
+
+    void load();
+    window.addEventListener("focus", load);
+    window.addEventListener("storage", load);
     return () => {
       cancelled = true;
+      window.removeEventListener("focus", load);
+      window.removeEventListener("storage", load);
     };
   }, [visitId]);
 
