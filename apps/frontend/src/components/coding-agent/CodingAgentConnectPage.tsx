@@ -3,11 +3,23 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
-import { allowCodingAgentConnect, getCodingAgentConnect } from "@/lib/api-client";
+import {
+  allowCodingAgentConnect,
+  getCodingAgentConnect,
+  refuseCodingAgentConnect,
+} from "@/lib/api-client";
 import type { CodingAgentConnectAllowed, CodingAgentConnectVisit } from "@/types/contracts";
 import { hasEmailIdentity } from "@/lib/user-session";
 
-type Phase = "loading" | "signed-out" | "unavailable" | "ready" | "allowing" | "confirmed";
+type Phase =
+  | "loading"
+  | "signed-out"
+  | "unavailable"
+  | "ready"
+  | "allowing"
+  | "refusing"
+  | "confirmed"
+  | "ended";
 
 function browserSessionEnded(error: unknown): boolean {
   const message = error instanceof Error ? error.message : "";
@@ -17,6 +29,11 @@ function browserSessionEnded(error: unknown): boolean {
     message.includes("Email identity required") ||
     message.includes("Not authenticated")
   );
+}
+
+function connectMustRestart(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : "";
+  return message.includes("Start the Coding agent connect again.");
 }
 
 export function CodingAgentConnectPage({ visitId }: { visitId: string }) {
@@ -41,10 +58,19 @@ export function CodingAgentConnectPage({ visitId }: { visitId: string }) {
         if (cancelled) return;
         setVisit(row);
         setPhase((current) =>
-          current === "confirmed" || current === "allowing" ? current : "ready",
+          current === "confirmed" ||
+          current === "allowing" ||
+          current === "refusing" ||
+          current === "ended"
+            ? current
+            : "ready",
         );
       } catch (error) {
         if (cancelled) return;
+        if (connectMustRestart(error)) {
+          setPhase("ended");
+          return;
+        }
         if (browserSessionEnded(error)) {
           setVisit(null);
           setPhase("signed-out");
@@ -77,6 +103,18 @@ export function CodingAgentConnectPage({ visitId }: { visitId: string }) {
     }
   }
 
+  async function refuse() {
+    setPhase("refusing");
+    setError(null);
+    try {
+      await refuseCodingAgentConnect(visitId);
+      setPhase("ended");
+    } catch {
+      setPhase("ready");
+      setError(t("failed"));
+    }
+  }
+
   return (
     <main className="mx-auto w-full max-w-xl px-6 py-10" data-testid="coding-agent-connect">
       <h1 className="text-2xl font-semibold text-text-primary">{visit?.name ?? t("title")}</h1>
@@ -87,6 +125,12 @@ export function CodingAgentConnectPage({ visitId }: { visitId: string }) {
       ) : null}
       {phase === "unavailable" ? (
         <p className="mt-6 text-sm text-text-secondary">{t("unavailable")}</p>
+      ) : null}
+      {phase === "ended" ? (
+        <div className="mt-6" data-testid="coding-agent-connect-ended">
+          <p className="text-sm text-text-primary">{t("nothingGranted")}</p>
+          <p className="mt-2 text-sm text-text-secondary">{t("startAgain")}</p>
+        </div>
       ) : null}
       {phase === "confirmed" && confirmation ? (
         <div className="mt-6" data-testid="coding-agent-connect-confirmation">
@@ -119,15 +163,26 @@ export function CodingAgentConnectPage({ visitId }: { visitId: string }) {
               {error}
             </p>
           ) : null}
-          <button
-            type="button"
-            disabled={phase === "allowing"}
-            data-testid="coding-agent-connect-allow"
-            className="mt-6 inline-flex h-9 items-center rounded-md bg-accent px-4 text-xs font-medium text-white disabled:opacity-50"
-            onClick={() => void allow()}
-          >
-            {phase === "allowing" ? t("allowing") : t("allow")}
-          </button>
+          <div className="mt-6 flex items-center gap-4">
+            <button
+              type="button"
+              disabled={phase === "allowing" || phase === "refusing"}
+              data-testid="coding-agent-connect-allow"
+              className="inline-flex h-9 items-center rounded-md bg-accent px-4 text-xs font-medium text-white disabled:opacity-50"
+              onClick={() => void allow()}
+            >
+              {phase === "allowing" ? t("allowing") : t("allow")}
+            </button>
+            <button
+              type="button"
+              disabled={phase === "allowing" || phase === "refusing"}
+              data-testid="coding-agent-connect-refuse"
+              className="inline-flex h-9 items-center rounded-md border border-border px-4 text-xs font-medium text-text-primary disabled:opacity-50"
+              onClick={() => void refuse()}
+            >
+              {t("refuse")}
+            </button>
+          </div>
         </>
       ) : null}
     </main>

@@ -6,7 +6,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 
 import { CodingAgentConnectPage } from "./CodingAgentConnectPage";
-import { allowCodingAgentConnect, getCodingAgentConnect } from "@/lib/api-client";
+import {
+  allowCodingAgentConnect,
+  getCodingAgentConnect,
+  refuseCodingAgentConnect,
+} from "@/lib/api-client";
 
 const session = vi.hoisted(() => ({
   signedIn: true,
@@ -25,6 +29,11 @@ vi.mock("@/lib/api-client", () => ({
     adding_another: false,
   })),
   allowCodingAgentConnect: vi.fn(async () => ({
+    name: "Cursor",
+    email: session.email,
+    secret: "cfag_should_not_appear",
+  })),
+  refuseCodingAgentConnect: vi.fn(async () => ({
     name: "Cursor",
     email: session.email,
     secret: "cfag_should_not_appear",
@@ -142,5 +151,17 @@ describe("coding agent connect visit", () => {
     );
     expect(screen.getByTestId("coding-agent-connect-allow")).toBeTruthy();
     expect(document.body.textContent).not.toContain("cfag_");
+  });
+
+  it("refusing the visit grants nothing and the Coding agent has to start again", async () => {
+    renderWithLocale(<CodingAgentConnectPage visitId="visit-1" />);
+    fireEvent.click(await screen.findByTestId("coding-agent-connect-refuse"));
+
+    const ended = await screen.findByTestId("coding-agent-connect-ended");
+    expect(ended.textContent).toContain("Nothing was granted.");
+    expect(ended.textContent).toContain("The Coding agent has to start the connect again.");
+    expect(screen.queryByTestId("coding-agent-connect-allow")).toBeNull();
+    expect(document.body.textContent).not.toContain("cfag_should_not_appear");
+    expect(refuseCodingAgentConnect).toHaveBeenCalledWith("visit-1");
   });
 });

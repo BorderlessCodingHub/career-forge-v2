@@ -31,7 +31,10 @@
       "failed": "This Coding agent was not allowed. Try again.",
       "signedOut": "Sign in to allow this Coding agent.",
       "unavailable": "This visit could not be read.",
-      "addingAnother": "You are adding another {name}."
+      "addingAnother": "You are adding another {name}.",
+      "refuse": "Refuse",
+      "nothingGranted": "Nothing was granted.",
+      "startAgain": "The Coding agent has to start the connect again."
     }
   },
   "fundamentals": {

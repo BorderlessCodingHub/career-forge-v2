@@ -15,6 +15,7 @@ from career_forge.services.coding_agent_connect import (
     collect_secret,
     open_visit,
     read_visit,
+    refuse_visit,
 )
 from career_forge.services.learner_agent_credential import LearnerAgentCredentialRejected
 
@@ -102,6 +103,19 @@ def post_coding_agent_connect_allow(
     db: Session = Depends(get_db),
 ) -> CodingAgentConnectAllowed:
     name, email = allow_visit(db, external_id=external_id, visit_id=visit_id)
+    return CodingAgentConnectAllowed(name=name, email=email)
+
+
+@learner_router.post(
+    "/agent-connects/{visit_id}/refuse",
+    response_model=CodingAgentConnectAllowed,
+)
+def post_coding_agent_connect_refuse(
+    visit_id: uuid.UUID,
+    external_id: EmailExternalId,
+    db: Session = Depends(get_db),
+) -> CodingAgentConnectAllowed:
+    name, email = refuse_visit(db, external_id=external_id, visit_id=visit_id)
     return CodingAgentConnectAllowed(name=name, email=email)
 
 

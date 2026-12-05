@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import secrets
 import uuid
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -13,7 +14,7 @@ from career_forge.db.models.coding_agent_connect import CodingAgentConnect
 from career_forge.db.models.learner_agent_credential import LearnerAgentCredential
 from career_forge.db.models.user import User
 from career_forge.db.repositories.user import get_by_external_id
-from career_forge.errors import BadRequestError, NotFoundError
+from career_forge.errors import BadRequestError, GoneError, NotFoundError
 from career_forge.services.learner_agent_credential import (
     LearnerAgentCredentialRejected,
     grant_credential,
@@ -21,6 +22,7 @@ from career_forge.services.learner_agent_credential import (
 
 _NAME_REQUIRED = "Name the credential"
 _CLAIM_PREFIX = "cfvisit_"
+_START_AGAIN = "Start the Coding agent connect again."
 
 
 def _hash(value: str) -> str:
@@ -76,6 +78,8 @@ def read_visit(
     row = session.get(CodingAgentConnect, visit_id)
     if row is None:
         raise NotFoundError("Coding agent connect not found")
+    if row.ended_at is not None and row.credential_id is None:
+        raise GoneError(_START_AGAIN)
     return row, user.email, name_already_granted(session, user=user, name=row.name)
 
 
@@ -92,10 +96,31 @@ def allow_visit(
     row = session.get(CodingAgentConnect, visit_id)
     if row is None:
         raise NotFoundError("Coding agent connect not found")
+    if row.ended_at is not None and row.credential_id is None:
+        raise GoneError(_START_AGAIN)
     if row.credential_id is None:
         credential, secret = grant_credential(session, user=user, name=row.name)
         row.credential_id = credential.id
         row.pending_secret = secret
+        session.commit()
+    return row.name, user.email
+
+
+def refuse_visit(
+    session: Session,
+    *,
+    external_id: str,
+    visit_id: uuid.UUID,
+) -> tuple[str, str]:
+    """End the visit without granting. The Coding agent has to start again."""
+    user = _email_user(session, external_id)
+    row = session.get(CodingAgentConnect, visit_id)
+    if row is None:
+        raise NotFoundError("Coding agent connect not found")
+    if row.ended_at is not None and row.credential_id is None:
+        raise GoneError(_START_AGAIN)
+    if row.credential_id is None:
+        row.ended_at = datetime.now(UTC)
         session.commit()
     return row.name, user.email
 
@@ -109,13 +134,11 @@ def collect_secret(
     """Hand the secret to the claim that opened the visit, then forget the copy."""
     row = session.get(CodingAgentConnect, visit_id)
     presented = claim.strip()
-    if (
-        row is None
-        or not presented
-        or row.claim_hash != _hash(presented)
-        or row.credential_id is None
-        or not row.pending_secret
-    ):
+    if row is None or not presented or row.claim_hash != _hash(presented):
+        raise LearnerAgentCredentialRejected()
+    if row.ended_at is not None and row.credential_id is None:
+        raise GoneError(_START_AGAIN)
+    if row.credential_id is None or not row.pending_secret:
         raise LearnerAgentCredentialRejected()
     secret = row.pending_secret
     credential_id = row.credential_id
