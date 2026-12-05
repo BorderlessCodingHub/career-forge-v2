@@ -183,4 +183,17 @@ describe("coding agent connect visit", () => {
     expect(leaveCodingAgentConnect).toHaveBeenCalledWith("visit-1");
     expect(allowCodingAgentConnect).not.toHaveBeenCalled();
   });
+
+  it("shows nothing granted when the link was opened on another device", async () => {
+    vi.mocked(getCodingAgentConnect).mockRejectedValueOnce(
+      new Error("API request failed: Start the Coding agent connect again. cfag_should_not_appear"),
+    );
+    renderWithLocale(<CodingAgentConnectPage visitId="visit-1" />);
+
+    const ended = await screen.findByTestId("coding-agent-connect-ended");
+    expect(ended.textContent).toContain("Nothing was granted.");
+    expect(ended.textContent).toContain("The Coding agent has to start the connect again.");
+    expect(screen.queryByTestId("coding-agent-connect-allow")).toBeNull();
+    expect(document.body.textContent).not.toContain("cfag_should_not_appear");
+  });
 });

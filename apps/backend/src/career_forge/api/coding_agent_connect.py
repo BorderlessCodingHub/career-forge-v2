@@ -69,6 +69,14 @@ class CodingAgentConnectSecret(BaseModel):
     secret: str
 
 
+def _presented_browser(request: Request) -> str | None:
+    raw = request.headers.get("x-career-forge-browser")
+    if raw is None:
+        return None
+    cleaned = raw.strip()
+    return cleaned or None
+
+
 def _presented_claim(request: Request) -> str:
     header = request.headers.get("authorization") or request.headers.get("Authorization")
     if not header or not header.lower().startswith("bearer "):
@@ -82,10 +90,16 @@ def _presented_claim(request: Request) -> str:
 @learner_router.get("/agent-connects/{visit_id}", response_model=CodingAgentConnectVisit)
 def get_coding_agent_connect(
     visit_id: uuid.UUID,
+    request: Request,
     external_id: EmailExternalId,
     db: Session = Depends(get_db),
 ) -> CodingAgentConnectVisit:
-    row, email, adding_another = read_visit(db, external_id=external_id, visit_id=visit_id)
+    row, email, adding_another = read_visit(
+        db,
+        external_id=external_id,
+        visit_id=visit_id,
+        browser=_presented_browser(request),
+    )
     return CodingAgentConnectVisit(
         id=row.id,
         name=row.name,
@@ -100,10 +114,16 @@ def get_coding_agent_connect(
 )
 def post_coding_agent_connect_allow(
     visit_id: uuid.UUID,
+    request: Request,
     external_id: EmailExternalId,
     db: Session = Depends(get_db),
 ) -> CodingAgentConnectAllowed:
-    name, email = allow_visit(db, external_id=external_id, visit_id=visit_id)
+    name, email = allow_visit(
+        db,
+        external_id=external_id,
+        visit_id=visit_id,
+        browser=_presented_browser(request),
+    )
     return CodingAgentConnectAllowed(name=name, email=email)
 
 

@@ -67,19 +67,36 @@ def name_already_granted(session: Session, *, user: User, name: str) -> bool:
     return existing is not None
 
 
+def _note_browser(session: Session, row: CodingAgentConnect, browser: str | None) -> None:
+    """The first browser to open the visit owns it. Another device grants nothing."""
+    if row.ended_at is not None and row.credential_id is None:
+        raise GoneError(_START_AGAIN)
+    if not browser or row.credential_id is not None:
+        return
+    digest = _hash(browser)
+    if row.browser_hash is None:
+        row.browser_hash = digest
+        session.commit()
+        return
+    if row.browser_hash != digest:
+        row.ended_at = datetime.now(UTC)
+        session.commit()
+        raise GoneError(_START_AGAIN)
+
+
 def read_visit(
     session: Session,
     *,
     external_id: str,
     visit_id: uuid.UUID,
+    browser: str | None = None,
 ) -> tuple[CodingAgentConnect, str, bool]:
     """The visit as the signed-in Email identity sees it: claimed name and her email."""
     user = _email_user(session, external_id)
     row = session.get(CodingAgentConnect, visit_id)
     if row is None:
         raise NotFoundError("Coding agent connect not found")
-    if row.ended_at is not None and row.credential_id is None:
-        raise GoneError(_START_AGAIN)
+    _note_browser(session, row, browser)
     return row, user.email, name_already_granted(session, user=user, name=row.name)
 
 
@@ -88,6 +105,7 @@ def allow_visit(
     *,
     external_id: str,
     visit_id: uuid.UUID,
+    browser: str | None = None,
 ) -> tuple[str, str]:
     """Grant the credential to this Email identity. The secret stays off this response."""
     user = get_by_external_id(session, external_id)
@@ -96,8 +114,7 @@ def allow_visit(
     row = session.get(CodingAgentConnect, visit_id)
     if row is None:
         raise NotFoundError("Coding agent connect not found")
-    if row.ended_at is not None and row.credential_id is None:
-        raise GoneError(_START_AGAIN)
+    _note_browser(session, row, browser)
     if row.credential_id is None:
         credential, secret = grant_credential(session, user=user, name=row.name)
         row.credential_id = credential.id
