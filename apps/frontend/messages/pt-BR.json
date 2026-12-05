@@ -30,7 +30,8 @@
       "close": "Você pode fechar esta página.",
       "failed": "Este agente de código não foi permitido. Tente de novo.",
       "signedOut": "Entre para permitir este agente de código.",
-      "unavailable": "Não foi possível ler esta visita."
+      "unavailable": "Não foi possível ler esta visita.",
+      "addingAnother": "Você está adicionando outro {name}."
     }
   },
   "fundamentals": {

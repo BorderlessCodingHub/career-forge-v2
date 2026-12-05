@@ -101,6 +101,11 @@ export function CodingAgentConnectPage({ visitId }: { visitId: string }) {
           <p className="mt-3 text-sm text-text-primary" data-testid="coding-agent-connect-email">
             {visit.email}
           </p>
+          {visit.adding_another ? (
+            <p className="mt-3 text-sm text-text-primary" data-testid="coding-agent-connect-adding-another">
+              {t("addingAnother", { name: visit.name })}
+            </p>
+          ) : null}
           <section className="mt-8" aria-label={t("actsLabel")}>
             <h2 className="text-sm font-medium text-text-primary">{t("actsLabel")}</h2>
             <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-text-secondary" data-testid="coding-agent-connect-acts">

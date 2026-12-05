@@ -30,7 +30,8 @@
       "close": "You can close this page.",
       "failed": "This Coding agent was not allowed. Try again.",
       "signedOut": "Sign in to allow this Coding agent.",
-      "unavailable": "This visit could not be read."
+      "unavailable": "This visit could not be read.",
+      "addingAnother": "You are adding another {name}."
     }
   },
   "fundamentals": {

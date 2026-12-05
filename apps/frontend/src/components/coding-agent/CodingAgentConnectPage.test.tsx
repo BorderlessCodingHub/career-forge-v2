@@ -22,6 +22,7 @@ vi.mock("@/lib/api-client", () => ({
     id: "visit-1",
     name: "Cursor",
     email: session.email,
+    adding_another: false,
   })),
   allowCodingAgentConnect: vi.fn(async () => ({
     name: "Cursor",
@@ -124,5 +125,22 @@ describe("coding agent connect visit", () => {
     expect(confirmation.textContent).toContain("You allowed");
     expect(document.body.textContent).not.toContain("cfag_should_not_appear");
     expect(allowCodingAgentConnect).toHaveBeenCalledWith("visit-1");
+  });
+
+  it("says she is adding another when the claimed name is already granted", async () => {
+    vi.mocked(getCodingAgentConnect).mockResolvedValueOnce({
+      id: "visit-2",
+      name: "Cursor",
+      email: "ana@example.com",
+      adding_another: true,
+    });
+    renderWithLocale(<CodingAgentConnectPage visitId="visit-2" />);
+
+    expect(await screen.findByTestId("coding-agent-connect-adding-another")).toHaveProperty(
+      "textContent",
+      "You are adding another Cursor.",
+    );
+    expect(screen.getByTestId("coding-agent-connect-allow")).toBeTruthy();
+    expect(document.body.textContent).not.toContain("cfag_");
   });
 });

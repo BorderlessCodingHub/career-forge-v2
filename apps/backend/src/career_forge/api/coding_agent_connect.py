@@ -53,6 +53,7 @@ class CodingAgentConnectVisit(BaseModel):
     id: uuid.UUID
     name: str
     email: str
+    adding_another: bool
 
 
 class CodingAgentConnectAllowed(BaseModel):
@@ -82,8 +83,13 @@ def get_coding_agent_connect(
     external_id: EmailExternalId,
     db: Session = Depends(get_db),
 ) -> CodingAgentConnectVisit:
-    row, email = read_visit(db, external_id=external_id, visit_id=visit_id)
-    return CodingAgentConnectVisit(id=row.id, name=row.name, email=email)
+    row, email, adding_another = read_visit(db, external_id=external_id, visit_id=visit_id)
+    return CodingAgentConnectVisit(
+        id=row.id,
+        name=row.name,
+        email=email,
+        adding_another=adding_another,
+    )
 
 
 @learner_router.post(

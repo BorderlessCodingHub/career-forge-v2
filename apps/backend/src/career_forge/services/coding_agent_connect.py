@@ -6,9 +6,12 @@ import hashlib
 import secrets
 import uuid
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from career_forge.db.models.coding_agent_connect import CodingAgentConnect
+from career_forge.db.models.learner_agent_credential import LearnerAgentCredential
+from career_forge.db.models.user import User
 from career_forge.db.repositories.user import get_by_external_id
 from career_forge.errors import BadRequestError, NotFoundError
 from career_forge.services.learner_agent_credential import (
@@ -41,20 +44,39 @@ def open_visit(session: Session, *, name: str) -> tuple[CodingAgentConnect, str]
     return row, claim
 
 
+def _email_user(session: Session, external_id: str) -> User:
+    user = get_by_external_id(session, external_id)
+    if user is None or not user.email:
+        raise BadRequestError("Email identity required")
+    return user
+
+
+def name_already_granted(session: Session, *, user: User, name: str) -> bool:
+    """A live Learner agent credential already uses this claimed name."""
+    existing = session.scalar(
+        select(LearnerAgentCredential.id)
+        .where(
+            LearnerAgentCredential.user_id == user.id,
+            LearnerAgentCredential.name == name,
+            LearnerAgentCredential.revoked_at.is_(None),
+        )
+        .limit(1),
+    )
+    return existing is not None
+
+
 def read_visit(
     session: Session,
     *,
     external_id: str,
     visit_id: uuid.UUID,
-) -> tuple[CodingAgentConnect, str]:
+) -> tuple[CodingAgentConnect, str, bool]:
     """The visit as the signed-in Email identity sees it: claimed name and her email."""
-    user = get_by_external_id(session, external_id)
-    if user is None or not user.email:
-        raise BadRequestError("Email identity required")
+    user = _email_user(session, external_id)
     row = session.get(CodingAgentConnect, visit_id)
     if row is None:
         raise NotFoundError("Coding agent connect not found")
-    return row, user.email
+    return row, user.email, name_already_granted(session, user=user, name=row.name)
 
 
 def allow_visit(

@@ -272,6 +272,7 @@ export type CodingAgentConnectVisit = {
   id: string;
   name: string;
   email: string;
+  adding_another: boolean;
 };
 
 export type CodingAgentConnectAllowed = {
