@@ -348,3 +348,51 @@ def test_when_the_claimed_name_is_already_granted_the_visit_says_she_is_adding_a
     assert after_revoke.status_code == 200, after_revoke.text
     assert after_revoke.json()["adding_another"] is False
     assert "cfag_" not in after_revoke.text
+
+
+def test_a_second_allow_creates_another_learner_agent_credential(
+    raw_client: TestClient,
+) -> None:
+    token = _learner("user-connect-second-allow", email="ana-second@example.com")
+
+    def allow_named(name: str) -> str:
+        opened = raw_client.post("/agent/connect", json={"name": name})
+        assert opened.status_code == 200, opened.text
+        body = opened.json()
+        allowed = raw_client.post(
+            f"/me/agent-connects/{body['id']}/allow",
+            headers=_auth(token),
+        )
+        assert allowed.status_code == 200, allowed.text
+        assert allowed.json() == {"name": name, "email": "ana-second@example.com"}
+        assert "secret" not in allowed.json()
+        assert "cfag_" not in allowed.text
+        assert body["claim"] not in allowed.text
+        collected = raw_client.get(
+            f"/agent/connect/{body['id']}",
+            headers=_auth(body["claim"]),
+        )
+        assert collected.status_code == 200, collected.text
+        secret = collected.json()["secret"]
+        assert secret.startswith("cfag_")
+        assert collected.json()["name"] == name
+        assert secret not in allowed.text
+        return secret
+
+    first_secret = allow_named("Cursor")
+    second_secret = allow_named("Cursor")
+    assert first_secret != second_secret
+
+    listed = raw_client.get("/me/agent-credentials", headers=_auth(token))
+    assert listed.status_code == 200, listed.text
+    rows = listed.json()["credentials"]
+    assert [row["name"] for row in rows] == ["Cursor", "Cursor"]
+    assert rows[0]["id"] != rows[1]["id"]
+    assert rows[0]["created_at"] != rows[1]["created_at"]
+    assert "secret" not in listed.text
+    assert "cfag_" not in listed.text
+
+    for secret in (first_secret, second_secret):
+        identity = raw_client.get("/agent/credential", headers=_auth(secret))
+        assert identity.status_code == 200, identity.text
+        assert identity.json()["name"] == "Cursor"

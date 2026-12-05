@@ -115,6 +115,24 @@ describe("coding agent page", () => {
     expect(listLearnerAgentCredentials).toHaveBeenCalled();
   });
 
+  it("distinguishes two credentials with the same name by the time she allowed each", async () => {
+    store.rows = [
+      { id: "cursor-early", name: "Cursor", created_at: "2026-12-04T15:30:00Z" },
+      { id: "cursor-later", name: "Cursor", created_at: "2026-12-04T16:45:00Z" },
+    ];
+    renderWithLocale(<CodingAgentPage />);
+
+    const rows = await screen.findAllByTestId("coding-agent-credential");
+    expect(rows).toHaveLength(2);
+    expect(rows[0].textContent).toContain("Cursor");
+    expect(rows[0].textContent).toContain("2026-12-04 15:30 UTC");
+    expect(rows[0].textContent).not.toContain("16:45");
+    expect(rows[1].textContent).toContain("Cursor");
+    expect(rows[1].textContent).toContain("2026-12-04 16:45 UTC");
+    expect(rows[1].textContent).not.toContain("15:30");
+    expect(screen.getByTestId("coding-agent-list").textContent).not.toContain("cfag_");
+  });
+
   it("revokes one credential and leaves the other", async () => {
     store.rows = [
       { id: "laptop", name: "Laptop", created_at: "2026-12-04T15:30:00Z" },
