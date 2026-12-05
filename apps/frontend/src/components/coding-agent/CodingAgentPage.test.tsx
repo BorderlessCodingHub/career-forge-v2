@@ -199,7 +199,14 @@ describe("coding agent page", () => {
     await waitFor(() => {
       expect(prompt.textContent).toContain(`This site: ${base}`);
       expect(prompt.textContent).toContain("Use only this site.");
+      expect(prompt.textContent).toContain("Do not search this machine for a credential first.");
       expect(prompt.textContent).toContain(`POST ${base}/agent/connect`);
+      expect(prompt.textContent).toContain("xdg-open, open, or start");
+      expect(prompt.textContent).toContain("browser User-Agent");
+      expect(prompt.textContent).toContain("A 401 before any secret means Allow has not happened.");
+      expect(prompt.textContent).toContain("mode 0600 on Unix");
+      expect(prompt.textContent).toContain("A 410 means I refused or left.");
+      expect(prompt.textContent).toContain(`GET ${base}/agent/roadmaps`);
     });
     expect(prompt.textContent).not.toContain("API:");
     if (previousBackend === undefined) delete process.env.NEXT_PUBLIC_BACKEND_URL;
@@ -222,7 +229,9 @@ describe("coding agent page", () => {
     await waitFor(() => {
       expect(prompt.textContent).toContain(`This site: ${app}`);
       expect(prompt.textContent).toContain(`POST ${app}/agent/connect`);
-      expect(prompt.textContent).toContain(`Open the browser at ${app} immediately followed by visit_path.`);
+      expect(prompt.textContent).toContain(
+        `Open the user's own browser with the system opener (xdg-open, open, or start) at ${app} immediately followed by visit_path.`,
+      );
     });
     expect(prompt.textContent).not.toContain("http://localhost:8000");
     expect(prompt.textContent).not.toContain("API:");
@@ -250,7 +259,13 @@ describe("coding agent page", () => {
   it("uses the Portuguese manual and prompt", () => {
     renderWithLocale(<CodingAgentPage />, "pt-BR");
     expect(screen.getByTestId("coding-agent-manual").textContent).toContain("Conectar seu agente");
-    expect(screen.getByTestId("coding-agent-manual-prompt").textContent).toContain("Permitir");
+    const prompt = screen.getByTestId("coding-agent-manual-prompt").textContent ?? "";
+    expect(prompt).toContain("Permitir");
+    expect(prompt).toContain("xdg-open, open ou start");
+    expect(prompt).toContain("User-Agent de navegador");
+    expect(prompt).toContain("modo 0600 no Unix");
+    expect(prompt).toContain("Um 401 antes de qualquer segredo");
+    expect(prompt).toContain("Um 410 significa que eu recusei ou saí.");
     expect(screen.getByTestId("coding-agent-manual-copy").textContent).toBe("Copiar texto");
   });
 });
