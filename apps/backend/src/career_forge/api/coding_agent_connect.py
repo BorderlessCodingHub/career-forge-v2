@@ -14,6 +14,7 @@ from career_forge.services.coding_agent_connect import (
     allow_visit,
     collect_secret,
     open_visit,
+    leave_visit,
     read_visit,
     refuse_visit,
 )
@@ -116,6 +117,19 @@ def post_coding_agent_connect_refuse(
     db: Session = Depends(get_db),
 ) -> CodingAgentConnectAllowed:
     name, email = refuse_visit(db, external_id=external_id, visit_id=visit_id)
+    return CodingAgentConnectAllowed(name=name, email=email)
+
+
+@learner_router.post(
+    "/agent-connects/{visit_id}/leave",
+    response_model=CodingAgentConnectAllowed,
+)
+def post_coding_agent_connect_leave(
+    visit_id: uuid.UUID,
+    external_id: EmailExternalId,
+    db: Session = Depends(get_db),
+) -> CodingAgentConnectAllowed:
+    name, email = leave_visit(db, external_id=external_id, visit_id=visit_id)
     return CodingAgentConnectAllowed(name=name, email=email)
 
 

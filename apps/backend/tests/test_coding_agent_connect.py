@@ -469,3 +469,74 @@ def test_refusing_the_visit_grants_nothing_and_the_coding_agent_starts_again(
     dead = raw_client.get(f"/agent/connect/{visit_id}", headers=_auth(body["claim"]))
     assert dead.status_code == 410
     assert secret not in dead.text
+
+
+def test_leaving_the_visit_grants_nothing_and_the_coding_agent_starts_again(
+    raw_client: TestClient,
+) -> None:
+    token = _learner("user-connect-leave", email="ana-leave@example.com")
+    opened = raw_client.post("/agent/connect", json={"name": "Cursor"})
+    assert opened.status_code == 200, opened.text
+    body = opened.json()
+    visit_id = body["id"]
+
+    left = raw_client.post(
+        f"/me/agent-connects/{visit_id}/leave",
+        headers=_auth(token),
+    )
+    assert left.status_code == 200, left.text
+    assert left.json() == {"name": "Cursor", "email": "ana-leave@example.com"}
+    assert "secret" not in left.json()
+    assert "cfag_" not in left.text
+    assert body["claim"] not in left.text
+
+    listed = raw_client.get("/me/agent-credentials", headers=_auth(token))
+    assert listed.status_code == 200, listed.text
+    assert listed.json()["credentials"] == []
+    assert "cfag_" not in listed.text
+
+    collected = raw_client.get(
+        f"/agent/connect/{visit_id}",
+        headers=_auth(body["claim"]),
+    )
+    assert collected.status_code == 410, collected.text
+    assert collected.json()["detail"] == "Start the Coding agent connect again."
+    assert "cfag_" not in collected.text
+
+    later = raw_client.post(
+        f"/me/agent-connects/{visit_id}/allow",
+        headers=_auth(token),
+    )
+    assert later.status_code == 410, later.text
+    assert "cfag_" not in later.text
+    still_empty = raw_client.get("/me/agent-credentials", headers=_auth(token))
+    assert still_empty.status_code == 200, still_empty.text
+    assert still_empty.json()["credentials"] == []
+
+    again = raw_client.post("/agent/connect", json={"name": "Cursor"})
+    assert again.status_code == 200, again.text
+    fresh = again.json()
+    allowed = raw_client.post(
+        f"/me/agent-connects/{fresh['id']}/allow",
+        headers=_auth(token),
+    )
+    assert allowed.status_code == 200, allowed.text
+    assert "cfag_" not in allowed.text
+    delivered = raw_client.get(
+        f"/agent/connect/{fresh['id']}",
+        headers=_auth(fresh["claim"]),
+    )
+    assert delivered.status_code == 200, delivered.text
+    secret = delivered.json()["secret"]
+    assert secret.startswith("cfag_")
+    assert secret not in allowed.text
+    assert secret not in left.text
+    old_claim = raw_client.get(
+        f"/agent/connect/{fresh['id']}",
+        headers=_auth(body["claim"]),
+    )
+    assert old_claim.status_code == 401
+    assert secret not in old_claim.text
+    dead = raw_client.get(f"/agent/connect/{visit_id}", headers=_auth(body["claim"]))
+    assert dead.status_code == 410
+    assert secret not in dead.text

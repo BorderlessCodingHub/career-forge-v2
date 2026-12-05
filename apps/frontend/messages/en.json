@@ -33,6 +33,7 @@
       "unavailable": "This visit could not be read.",
       "addingAnother": "You are adding another {name}.",
       "refuse": "Refuse",
+      "leave": "Leave",
       "nothingGranted": "Nothing was granted.",
       "startAgain": "The Coding agent has to start the connect again."
     }

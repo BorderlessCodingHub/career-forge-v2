@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import {
   allowCodingAgentConnect,
   getCodingAgentConnect,
+  leaveCodingAgentConnect,
   refuseCodingAgentConnect,
 } from "@/lib/api-client";
 import type { CodingAgentConnectAllowed, CodingAgentConnectVisit } from "@/types/contracts";
@@ -18,6 +19,7 @@ type Phase =
   | "ready"
   | "allowing"
   | "refusing"
+  | "leaving"
   | "confirmed"
   | "ended";
 
@@ -61,6 +63,7 @@ export function CodingAgentConnectPage({ visitId }: { visitId: string }) {
           current === "confirmed" ||
           current === "allowing" ||
           current === "refusing" ||
+          current === "leaving" ||
           current === "ended"
             ? current
             : "ready",
@@ -108,6 +111,18 @@ export function CodingAgentConnectPage({ visitId }: { visitId: string }) {
     setError(null);
     try {
       await refuseCodingAgentConnect(visitId);
+      setPhase("ended");
+    } catch {
+      setPhase("ready");
+      setError(t("failed"));
+    }
+  }
+
+  async function leave() {
+    setPhase("leaving");
+    setError(null);
+    try {
+      await leaveCodingAgentConnect(visitId);
       setPhase("ended");
     } catch {
       setPhase("ready");
@@ -166,7 +181,7 @@ export function CodingAgentConnectPage({ visitId }: { visitId: string }) {
           <div className="mt-6 flex items-center gap-4">
             <button
               type="button"
-              disabled={phase === "allowing" || phase === "refusing"}
+              disabled={phase === "allowing" || phase === "refusing" || phase === "leaving"}
               data-testid="coding-agent-connect-allow"
               className="inline-flex h-9 items-center rounded-md bg-accent px-4 text-xs font-medium text-white disabled:opacity-50"
               onClick={() => void allow()}
@@ -175,12 +190,21 @@ export function CodingAgentConnectPage({ visitId }: { visitId: string }) {
             </button>
             <button
               type="button"
-              disabled={phase === "allowing" || phase === "refusing"}
+              disabled={phase === "allowing" || phase === "refusing" || phase === "leaving"}
               data-testid="coding-agent-connect-refuse"
               className="inline-flex h-9 items-center rounded-md border border-border px-4 text-xs font-medium text-text-primary disabled:opacity-50"
               onClick={() => void refuse()}
             >
               {t("refuse")}
+            </button>
+            <button
+              type="button"
+              disabled={phase === "allowing" || phase === "refusing" || phase === "leaving"}
+              data-testid="coding-agent-connect-leave"
+              className="inline-flex h-9 items-center text-xs font-medium text-text-secondary disabled:opacity-50"
+              onClick={() => void leave()}
+            >
+              {t("leave")}
             </button>
           </div>
         </>

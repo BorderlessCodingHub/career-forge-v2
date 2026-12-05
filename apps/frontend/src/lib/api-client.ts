@@ -608,6 +608,16 @@ export async function refuseCodingAgentConnect(
   return { name: body.name, email: body.email };
 }
 
+export async function leaveCodingAgentConnect(
+  visitId: string,
+): Promise<CodingAgentConnectAllowed> {
+  const body = await apiFetch<CodingAgentConnectAllowed>(
+    `/me/agent-connects/${encodeURIComponent(visitId)}/leave`,
+    { method: "POST" },
+  );
+  return { name: body.name, email: body.email };
+}
+
 export async function listLearnerAgentCredentials(): Promise<LearnerAgentCredentialSummary[]> {
   const body = await apiFetch<{ credentials: LearnerAgentCredentialSummary[] }>(
     "/me/agent-credentials",

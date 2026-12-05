@@ -33,6 +33,7 @@
       "unavailable": "Não foi possível ler esta visita.",
       "addingAnother": "Você está adicionando outro {name}.",
       "refuse": "Recusar",
+      "leave": "Deixar esta visita",
       "nothingGranted": "Nada foi concedido.",
       "startAgain": "O agente de código precisa começar a conexão de novo."
     }

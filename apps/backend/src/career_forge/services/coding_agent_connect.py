@@ -106,13 +106,13 @@ def allow_visit(
     return row.name, user.email
 
 
-def refuse_visit(
+def _end_open_visit(
     session: Session,
     *,
     external_id: str,
     visit_id: uuid.UUID,
 ) -> tuple[str, str]:
-    """End the visit without granting. The Coding agent has to start again."""
+    """Close a visit that has not granted. The Coding agent has to start again."""
     user = _email_user(session, external_id)
     row = session.get(CodingAgentConnect, visit_id)
     if row is None:
@@ -123,6 +123,26 @@ def refuse_visit(
         row.ended_at = datetime.now(UTC)
         session.commit()
     return row.name, user.email
+
+
+def refuse_visit(
+    session: Session,
+    *,
+    external_id: str,
+    visit_id: uuid.UUID,
+) -> tuple[str, str]:
+    """She refused. Nothing is granted."""
+    return _end_open_visit(session, external_id=external_id, visit_id=visit_id)
+
+
+def leave_visit(
+    session: Session,
+    *,
+    external_id: str,
+    visit_id: uuid.UUID,
+) -> tuple[str, str]:
+    """She left the visit. Nothing is granted."""
+    return _end_open_visit(session, external_id=external_id, visit_id=visit_id)
 
 
 def collect_secret(
