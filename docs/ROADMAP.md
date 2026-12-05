@@ -54,6 +54,8 @@ Classify work as **[P]** parallel · **[S]** sequential · **[B]** blocker. Para
 
 **Done:** [LABS01-233](https://linear.app/borderless-coding/issue/LABS01-233) — PR #142 (`8e7e6c0`), recorded 2026-11-29. Authenticated lab zip download per section; chapter UI shows Download lab when available. No migration. Recreate the backend and the frontend together.
 
+**Done:** [LABS01-234](https://linear.app/borderless-coding/issue/LABS01-234), [LABS01-235](https://linear.app/borderless-coding/issue/LABS01-235), and [LABS01-236](https://linear.app/borderless-coding/issue/LABS01-236) — PR #144 (`5e88a2c`), recorded 2026-12-05. [ADR-011](./decisions/ADR-011-learner-agent-credential.md). A Coding agent opens a connect visit under a name it claims. Allow grants the Learner agent credential to that agent. She never sees the secret. The agent lists her Roadmaps, reads the active one, and marks or unmarks one Task or one Reference on a Node that is not locked. Sign out does not revoke the credential. `/coding-agent` lists, revokes, and shows the connect steps. Run Alembic `034` through `038`. Recreate the backend and the frontend together.
+
 ---
 
 ## Phase 3a (Rebrand + landing + pilots) — ✅ Completed
