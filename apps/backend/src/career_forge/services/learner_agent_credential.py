@@ -140,6 +140,24 @@ def _accept_code(session: Session, user: User, code: str) -> None:
     session.flush()
 
 
+def grant_credential(
+    session: Session,
+    *,
+    user: User,
+    name: str,
+) -> tuple[LearnerAgentCredential, str]:
+    """Mint a credential for an Email identity. The caller hands the secret to the opener."""
+    secret = _new_secret()
+    row = LearnerAgentCredential(
+        user_id=user.id,
+        name=name,
+        secret_hash=_hash(secret),
+    )
+    session.add(row)
+    session.flush()
+    return row, secret
+
+
 def create_credential(
     session: Session,
     *,

@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from career_forge.api.deps import EmailExternalId
 from career_forge.db.session import get_db
-from career_forge.services.coding_agent_connect import open_visit, read_visit
+from career_forge.services.coding_agent_connect import allow_visit, open_visit, read_visit
 
 router = APIRouter()
 learner_router = APIRouter()
@@ -49,6 +49,11 @@ class CodingAgentConnectVisit(BaseModel):
     email: str
 
 
+class CodingAgentConnectAllowed(BaseModel):
+    name: str
+    email: str
+
+
 @learner_router.get("/agent-connects/{visit_id}", response_model=CodingAgentConnectVisit)
 def get_coding_agent_connect(
     visit_id: uuid.UUID,
@@ -57,3 +62,16 @@ def get_coding_agent_connect(
 ) -> CodingAgentConnectVisit:
     row, email = read_visit(db, external_id=external_id, visit_id=visit_id)
     return CodingAgentConnectVisit(id=row.id, name=row.name, email=email)
+
+
+@learner_router.post(
+    "/agent-connects/{visit_id}/allow",
+    response_model=CodingAgentConnectAllowed,
+)
+def post_coding_agent_connect_allow(
+    visit_id: uuid.UUID,
+    external_id: EmailExternalId,
+    db: Session = Depends(get_db),
+) -> CodingAgentConnectAllowed:
+    name, email = allow_visit(db, external_id=external_id, visit_id=visit_id)
+    return CodingAgentConnectAllowed(name=name, email=email)

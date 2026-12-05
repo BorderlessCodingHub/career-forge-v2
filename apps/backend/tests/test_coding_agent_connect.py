@@ -14,6 +14,7 @@ from sqlalchemy import delete
 
 from career_forge.auth.providers import get_auth_provider
 from career_forge.db.models.coding_agent_connect import CodingAgentConnect
+from career_forge.db.models.learner_agent_credential import LearnerAgentCredential
 from career_forge.db.repositories.user import ensure_user
 from career_forge.db.session import SessionLocal
 
@@ -23,6 +24,7 @@ def _clear_connects() -> None:
     yield
     with SessionLocal() as session:
         session.execute(delete(CodingAgentConnect))
+        session.execute(delete(LearnerAgentCredential))
         session.commit()
 
 
@@ -68,3 +70,22 @@ def test_a_learner_with_email_identity_sees_her_email_on_the_visit(
     }
     assert opened.json()["claim"] not in seen.text
     assert "cfag_" not in seen.text
+
+
+def test_allow_ends_on_a_confirmation_that_names_the_agent_and_the_email(
+    raw_client: TestClient,
+) -> None:
+    token = _learner("user-connect-allow", email="ana-allow@example.com")
+    opened = raw_client.post("/agent/connect", json={"name": "Cursor"})
+    assert opened.status_code == 200, opened.text
+    body = opened.json()
+
+    allowed = raw_client.post(
+        f"/me/agent-connects/{body['id']}/allow",
+        headers=_auth(token),
+    )
+    assert allowed.status_code == 200, allowed.text
+    assert allowed.json() == {"name": "Cursor", "email": "ana-allow@example.com"}
+    assert "secret" not in allowed.json()
+    assert "cfag_" not in allowed.text
+    assert body["claim"] not in allowed.text
