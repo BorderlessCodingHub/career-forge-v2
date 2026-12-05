@@ -104,9 +104,13 @@ _Avoid_: logged out, logout (generic), deauthenticate, Borderless sign-out, revo
 An agent the learner runs on her own machine and connects to Career Forge with a Learner agent credential.
 _Avoid_: mentor, tutor, Live Roadmap Forge, mock interview, the agent-engineer goal
 
+**Coding agent connect**:
+The request a Coding agent opens in her browser, under a name the agent claims, so she can grant a Learner agent credential by allowing it in that same visit. The visit shows the Email identity and what the agent will be able to do; Sign out and a later sign-in continue it, leaving the visit grants nothing, and Allow ends on a confirmation she can close.
+_Avoid_: a fresh email proof, an email code, a password on the Coding agent page, another device, a verified client identity
+
 **Learner agent credential**:
-A named, revocable secret the learner creates under a fresh Email identity proof so her Coding agent can list her Roadmaps, read the active one, and mark Tasks and References on Nodes that are not locked. She may hold more than one; revoking one leaves the others, and Sign out does not revoke it.
-_Avoid_: session, access JWT, Sign out, share link, resume link, the agent-engineer goal
+A secret the learner grants by allowing a Coding agent connect, which the agent holds under a name it claims until she revokes that credential in Career Forge. A second allow is another credential, the agent dropping its copy and Sign out both leave it alive, and with it the agent lists her Roadmaps, reads the active one, and marks Tasks and References on Nodes that are not locked.
+_Avoid_: session, access JWT, Sign out, share link, resume link, the agent-engineer goal, a fresh email proof, showing her the secret
 
 **Identity gate**:
 The rule that the product loop requires Email identity before any step in it. Welcome, share, and resume stay outside. Not billing.
