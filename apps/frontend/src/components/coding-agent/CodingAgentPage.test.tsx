@@ -197,9 +197,11 @@ describe("coding agent page", () => {
     expect(prompt.textContent).not.toContain("cfag_");
     const base = `${window.location.origin}/career-forge`;
     await waitFor(() => {
-      expect(prompt.textContent).toContain(`API: ${base}`);
+      expect(prompt.textContent).toContain(`This site: ${base}`);
+      expect(prompt.textContent).toContain("Use only this site.");
       expect(prompt.textContent).toContain(`POST ${base}/agent/connect`);
     });
+    expect(prompt.textContent).not.toContain("API:");
     if (previousBackend === undefined) delete process.env.NEXT_PUBLIC_BACKEND_URL;
     else process.env.NEXT_PUBLIC_BACKEND_URL = previousBackend;
     if (previousApi === undefined) delete process.env.NEXT_PUBLIC_API_URL;
@@ -209,7 +211,7 @@ describe("coding agent page", () => {
     expect(screen.queryByTestId("coding-agent-secret")).toBeNull();
   });
 
-  it("keeps a configured API URL in the prompt", async () => {
+  it("uses this site even when a separate API URL is configured", async () => {
     const previousBackend = process.env.NEXT_PUBLIC_BACKEND_URL;
     const previousApi = process.env.NEXT_PUBLIC_API_URL;
     process.env.NEXT_PUBLIC_BACKEND_URL = "http://localhost:8000";
@@ -218,11 +220,12 @@ describe("coding agent page", () => {
     const prompt = screen.getByTestId("coding-agent-manual-prompt");
     const app = `${window.location.origin}/career-forge`;
     await waitFor(() => {
-      expect(prompt.textContent).toContain("API: http://localhost:8000");
-      expect(prompt.textContent).toContain("POST http://localhost:8000/agent/connect");
-      expect(prompt.textContent).toContain(`App: ${app}`);
+      expect(prompt.textContent).toContain(`This site: ${app}`);
+      expect(prompt.textContent).toContain(`POST ${app}/agent/connect`);
+      expect(prompt.textContent).toContain(`Open the browser at ${app} immediately followed by visit_path.`);
     });
-    expect(prompt.textContent).not.toContain(`API: ${app}`);
+    expect(prompt.textContent).not.toContain("http://localhost:8000");
+    expect(prompt.textContent).not.toContain("API:");
     if (previousBackend === undefined) delete process.env.NEXT_PUBLIC_BACKEND_URL;
     else process.env.NEXT_PUBLIC_BACKEND_URL = previousBackend;
     if (previousApi === undefined) delete process.env.NEXT_PUBLIC_API_URL;

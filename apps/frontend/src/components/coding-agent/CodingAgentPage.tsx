@@ -11,35 +11,29 @@ type Phase = "loading" | "signed-out" | "ready";
 
 const APP_BASE_PATH = (process.env.NEXT_PUBLIC_BASE_PATH ?? "/career-forge").replace(/\/$/, "");
 
-function configuredAgentApiBase(): string {
-  const fromEnv =
-    process.env.NEXT_PUBLIC_BACKEND_URL?.trim() ||
-    process.env.NEXT_PUBLIC_API_URL?.trim() ||
-    "";
-  return fromEnv.replace(/\/$/, "");
-}
-
-function connectPrompt(locale: string, api: string, app: string): string {
+function connectPrompt(locale: string, app: string): string {
   if (locale === "pt-BR") {
     return [
       "Conecte este cliente ao Career Forge. Não me mostre o claim nem o segredo.",
       "",
-      `API: ${api}`,
-      `App: ${app}`,
+      `Este site: ${app}`,
       "",
-      `1. POST ${api}/agent/connect`,
+      "Use só este site. Chame /agent aqui. Abra a página do navegador aqui também.",
+      "",
+      `1. POST ${app}/agent/connect`,
       'Body: {"name":"<o nome deste cliente>"}',
       "Sem header Authorization.",
-      "2. Guarde id e claim da resposta. O claim não é a credencial.",
-      `3. Abra ${app} seguido de visit_path no meu navegador. visit_path tem a forma /coding-agent/connect/<id>.`,
-      "4. Espere até eu clicar em Permitir nessa página. Se eu estiver fora, eu entro nessa mesma página antes.",
-      `5. GET ${api}/agent/connect/<id>`,
+      "2. Guarde id, claim e visit_path. O claim não é a credencial.",
+      `3. Abra no navegador ${app} seguido imediatamente de visit_path.`,
+      `A forma é ${app}/coding-agent/connect/<id>.`,
+      "4. Espere até eu clicar em Permitir nessa página. Se eu estiver fora, eu entro nessa mesma página antes. Não busque o segredo antes de Permitir.",
+      `5. GET ${app}/agent/connect/<id>`,
       "Header: Authorization: Bearer <claim>",
       "6. Guarde secret da resposta. Envie depois como Authorization: Bearer <secret>. Nunca imprima.",
       "7. Com esse header você lista meus Roadmaps, lê o ativo e marca uma Task ou uma Reference:",
-      `GET ${api}/agent/roadmaps`,
-      `GET ${api}/agent/roadmap`,
-      `PATCH ${api}/agent/roadmap/nodes/<node_id>/checklist`,
+      `GET ${app}/agent/roadmaps`,
+      `GET ${app}/agent/roadmap`,
+      `PATCH ${app}/agent/roadmap/nodes/<node_id>/checklist`,
       'Body: {"item_type":"task","item_id":"<id>","done":true}',
       "item_type é task ou reference. Um item por chamada. Um Node bloqueado é recusado.",
     ].join("\n");
@@ -47,22 +41,24 @@ function connectPrompt(locale: string, api: string, app: string): string {
   return [
     "Connect this client to Career Forge. Do not show me the claim or the secret.",
     "",
-    `API: ${api}`,
-    `App: ${app}`,
+    `This site: ${app}`,
     "",
-    `1. POST ${api}/agent/connect`,
+    "Use only this site. Call /agent here. Open the browser page here too.",
+    "",
+    `1. POST ${app}/agent/connect`,
     'Body: {"name":"<the name of this client>"}',
     "No Authorization header.",
-    "2. Keep id and claim from the response. The claim is not the credential.",
-    `3. Open ${app} followed by visit_path in my browser. visit_path looks like /coding-agent/connect/<id>.`,
-    "4. Wait until I click Allow on that page. If I am signed out, I sign in on that same page first.",
-    `5. GET ${api}/agent/connect/<id>`,
+    "2. Keep id, claim, and visit_path. The claim is not the credential.",
+    `3. Open the browser at ${app} immediately followed by visit_path.`,
+    `The shape is ${app}/coding-agent/connect/<id>.`,
+    "4. Wait until I click Allow on that page. If I am signed out, I sign in on that same page first. Do not collect the secret before Allow.",
+    `5. GET ${app}/agent/connect/<id>`,
     "Header: Authorization: Bearer <claim>",
     "6. Store secret from the response. Send it later as Authorization: Bearer <secret>. Never print it.",
     "7. With that header you can list my Roadmaps, read the active one, and mark one Task or one Reference:",
-    `GET ${api}/agent/roadmaps`,
-    `GET ${api}/agent/roadmap`,
-    `PATCH ${api}/agent/roadmap/nodes/<node_id>/checklist`,
+    `GET ${app}/agent/roadmaps`,
+    `GET ${app}/agent/roadmap`,
+    `PATCH ${app}/agent/roadmap/nodes/<node_id>/checklist`,
     'Body: {"item_type":"task","item_id":"<id>","done":true}',
     "item_type is task or reference. One item per call. A locked Node is refused.",
   ].join("\n");
@@ -83,7 +79,7 @@ export function CodingAgentPage() {
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [appBase, setAppBase] = useState(APP_BASE_PATH);
   const [copied, setCopied] = useState(false);
-  const prompt = connectPrompt(locale, configuredAgentApiBase() || appBase, appBase);
+  const prompt = connectPrompt(locale, appBase);
 
   useEffect(() => {
     setAppBase(`${window.location.origin}${APP_BASE_PATH}`);
