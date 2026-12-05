@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import hashlib
 import secrets
+import uuid
 
 from sqlalchemy.orm import Session
 
 from career_forge.db.models.coding_agent_connect import CodingAgentConnect
-from career_forge.errors import BadRequestError
+from career_forge.db.repositories.user import get_by_external_id
+from career_forge.errors import BadRequestError, NotFoundError
 
 _NAME_REQUIRED = "Name the credential"
 _CLAIM_PREFIX = "cfvisit_"
@@ -33,3 +35,19 @@ def open_visit(session: Session, *, name: str) -> tuple[CodingAgentConnect, str]
     session.commit()
     session.refresh(row)
     return row, claim
+
+
+def read_visit(
+    session: Session,
+    *,
+    external_id: str,
+    visit_id: uuid.UUID,
+) -> tuple[CodingAgentConnect, str]:
+    """The visit as the signed-in Email identity sees it: claimed name and her email."""
+    user = get_by_external_id(session, external_id)
+    if user is None or not user.email:
+        raise BadRequestError("Email identity required")
+    row = session.get(CodingAgentConnect, visit_id)
+    if row is None:
+        raise NotFoundError("Coding agent connect not found")
+    return row, user.email
