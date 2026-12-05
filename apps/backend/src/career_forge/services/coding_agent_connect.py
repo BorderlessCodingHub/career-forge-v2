@@ -2,11 +2,20 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import secrets
 import uuid
 from datetime import UTC, datetime
 
+from cryptography.exceptions import InvalidTag
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric.x25519 import (
+    X25519PrivateKey,
+    X25519PublicKey,
+)
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -23,10 +32,67 @@ from career_forge.services.learner_agent_credential import (
 _NAME_REQUIRED = "Name the credential"
 _CLAIM_PREFIX = "cfvisit_"
 _START_AGAIN = "Start the Coding agent connect again."
+_PUB = "pub."
+_BOX = "box."
+_SEAL_INFO = b"career-forge-connect-secret"
 
 
 def _hash(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+def _claim_private(claim: str) -> X25519PrivateKey:
+    seed = hashlib.sha256(b"career-forge-connect-claim\n" + claim.encode("utf-8")).digest()
+    return X25519PrivateKey.from_private_bytes(seed)
+
+
+def _public_envelope(claim: str) -> str:
+    """A public key only the opener's claim can match. Not the credential secret."""
+    raw = _claim_private(claim).public_key().public_bytes_raw()
+    return _PUB + base64.urlsafe_b64encode(raw).decode("ascii")
+
+
+def _seal_key(shared: bytes) -> bytes:
+    return HKDF(
+        algorithm=hashes.SHA256(),
+        length=32,
+        salt=None,
+        info=_SEAL_INFO,
+    ).derive(shared)
+
+
+def _seal(secret: str, envelope: str | None) -> str:
+    """Encrypt the secret to the opener. The column keeps the box, not the secret."""
+    if not envelope or not envelope.startswith(_PUB):
+        raise GoneError(_START_AGAIN)
+    public = X25519PublicKey.from_public_bytes(
+        base64.urlsafe_b64decode(envelope[len(_PUB) :]),
+    )
+    ephemeral = X25519PrivateKey.generate()
+    nonce = secrets.token_bytes(12)
+    ciphertext = AESGCM(_seal_key(ephemeral.exchange(public))).encrypt(
+        nonce,
+        secret.encode("utf-8"),
+        None,
+    )
+    blob = ephemeral.public_key().public_bytes_raw() + nonce + ciphertext
+    return _BOX + base64.urlsafe_b64encode(blob).decode("ascii")
+
+
+def _open_box(stored: str, claim: str) -> str:
+    if not stored.startswith(_BOX):
+        raise LearnerAgentCredentialRejected()
+    try:
+        blob = base64.urlsafe_b64decode(stored[len(_BOX) :])
+        public = X25519PublicKey.from_public_bytes(blob[:32])
+        nonce, ciphertext = blob[32:44], blob[44:]
+        return (
+            AESGCM(_seal_key(_claim_private(claim).exchange(public)))
+            .decrypt(nonce, ciphertext, None)
+            .decode("utf-8")
+        )
+    except (InvalidTag, ValueError):
+        raise LearnerAgentCredentialRejected() from None
 
 
 def _clean_name(name: str) -> str:
@@ -39,7 +105,11 @@ def _clean_name(name: str) -> str:
 def open_visit(session: Session, *, name: str) -> tuple[CodingAgentConnect, str]:
     """Record a visit under the name the Coding agent claims. Return the claim once."""
     claim = _CLAIM_PREFIX + secrets.token_urlsafe(32)
-    row = CodingAgentConnect(name=_clean_name(name), claim_hash=_hash(claim))
+    row = CodingAgentConnect(
+        name=_clean_name(name),
+        claim_hash=_hash(claim),
+        pending_secret=_public_envelope(claim),
+    )
     session.add(row)
     session.commit()
     session.refresh(row)
@@ -124,9 +194,10 @@ def allow_visit(
         _end_unowned_allow(session, row)
     _note_browser(session, row, browser)
     if row.credential_id is None:
+        envelope = row.pending_secret
         credential, secret = grant_credential(session, user=user, name=row.name)
         row.credential_id = credential.id
-        row.pending_secret = secret
+        row.pending_secret = _seal(secret, envelope)
         session.commit()
     return row.name, user.email
 
@@ -185,7 +256,7 @@ def collect_secret(
         raise GoneError(_START_AGAIN)
     if row.credential_id is None or not row.pending_secret:
         raise LearnerAgentCredentialRejected()
-    secret = row.pending_secret
+    secret = _open_box(row.pending_secret, presented)
     credential_id = row.credential_id
     name = row.name
     row.pending_secret = None

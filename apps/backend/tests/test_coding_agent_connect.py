@@ -6,6 +6,7 @@ does not carry the claim it keeps.
 
 from __future__ import annotations
 
+import uuid
 from datetime import UTC, datetime
 
 import pytest
@@ -732,3 +733,61 @@ def test_allow_without_the_owning_browser_grants_nothing_and_the_coding_agent_st
     assert secret not in omitted.text
     assert secret not in no_browser.text
     assert secret not in ready.text
+
+
+def test_the_connect_does_not_store_the_raw_learner_agent_secret(
+    raw_client: TestClient,
+) -> None:
+    token = _learner("user-connect-sealed", email="ana-sealed@example.com")
+    opened = raw_client.post("/agent/connect", json={"name": "Cursor"})
+    assert opened.status_code == 200, opened.text
+    body = opened.json()
+    allowed = raw_client.post(
+        f"/me/agent-connects/{body['id']}/allow",
+        headers=_browser(token, "this-page"),
+    )
+    assert allowed.status_code == 200, allowed.text
+    assert "secret" not in allowed.json()
+    assert "cfag_" not in allowed.text
+    assert body["claim"] not in allowed.text
+
+    with SessionLocal() as session:
+        row = session.get(CodingAgentConnect, uuid.UUID(body["id"]))
+        assert row is not None and row.pending_secret and row.credential_id is not None
+        stored = row.pending_secret
+        credential = session.get(LearnerAgentCredential, row.credential_id)
+        assert credential is not None
+        stored_hash = credential.secret_hash
+
+    assert not stored.startswith("cfag_")
+    collected = raw_client.get(
+        f"/agent/connect/{body['id']}",
+        headers=_auth(body["claim"]),
+    )
+    assert collected.status_code == 200, collected.text
+    secret = collected.json()["secret"]
+    assert secret.startswith("cfag_")
+    assert secret not in stored
+    assert secret not in stored_hash
+    assert stored_hash != secret
+    assert secret not in allowed.text
+
+    sealed_as_credential = raw_client.get("/agent/credential", headers=_auth(stored))
+    assert sealed_as_credential.status_code == 401
+    assert secret not in sealed_as_credential.text
+
+    identity = raw_client.get("/agent/credential", headers=_auth(secret))
+    assert identity.status_code == 200, identity.text
+    assert identity.json()["name"] == "Cursor"
+
+    again = raw_client.get(
+        f"/agent/connect/{body['id']}",
+        headers=_auth(body["claim"]),
+    )
+    assert again.status_code == 401
+    assert secret not in again.text
+
+    with SessionLocal() as session:
+        row = session.get(CodingAgentConnect, uuid.UUID(body["id"]))
+        assert row is not None
+        assert row.pending_secret is None
