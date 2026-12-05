@@ -279,10 +279,6 @@ export type CodingAgentConnectAllowed = {
   email: string;
 };
 
-export type LearnerAgentCredentialCreated = LearnerAgentCredentialSummary & {
-  secret: string;
-};
-
 export type ValidationStatus = "aprovado" | "revisar";
 
 export type ValidationQuestion = {

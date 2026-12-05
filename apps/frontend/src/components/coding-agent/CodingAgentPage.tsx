@@ -1,31 +1,25 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 
-import {
-  createLearnerAgentCredential,
-  listLearnerAgentCredentials,
-  requestLearnerAgentCode,
-  revokeLearnerAgentCredential,
-} from "@/lib/api-client";
+import { listLearnerAgentCredentials, revokeLearnerAgentCredential } from "@/lib/api-client";
 import type { LearnerAgentCredentialSummary } from "@/types/contracts";
 import { hasEmailIdentity } from "@/lib/user-session";
 
 type Phase = "loading" | "signed-out" | "ready";
 
+function formatAllowedAt(iso: string): string {
+  const date = new Date(iso);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())} UTC`;
+}
+
 export function CodingAgentPage() {
   const t = useTranslations("codingAgent");
   const [phase, setPhase] = useState<Phase>("loading");
   const [credentials, setCredentials] = useState<LearnerAgentCredentialSummary[]>([]);
-  const [name, setName] = useState("");
-  const [password, setPassword] = useState("");
-  const [code, setCode] = useState("");
-  const [secret, setSecret] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [codeSent, setCodeSent] = useState(false);
-  const [sendingCode, setSendingCode] = useState(false);
-  const [creating, setCreating] = useState(false);
   const [revokingId, setRevokingId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -49,61 +43,6 @@ export function CodingAgentPage() {
       cancelled = true;
     };
   }, []);
-
-  async function sendCode() {
-    setSendingCode(true);
-    setError(null);
-    try {
-      await requestLearnerAgentCode();
-      setCodeSent(true);
-    } catch {
-      setCodeSent(false);
-      setError(t("codeFailed"));
-    } finally {
-      setSendingCode(false);
-    }
-  }
-
-  async function create(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const trimmedName = name.trim();
-    const hasPassword = password !== "";
-    const hasCode = code.trim() !== "";
-    if (!trimmedName) return;
-    if (hasPassword && hasCode) {
-      setError(t("bothProofs"));
-      return;
-    }
-    if (!hasPassword && !hasCode) {
-      setError(t("proofRequired"));
-      return;
-    }
-    setCreating(true);
-    setError(null);
-    try {
-      const created = await createLearnerAgentCredential(
-        hasPassword
-          ? { name: trimmedName, password }
-          : { name: trimmedName, code: code.trim() },
-      );
-      setSecret(created.secret);
-      setPassword("");
-      setCode("");
-      setName("");
-      setCredentials((rows) => [
-        ...rows,
-        {
-          id: created.id,
-          name: created.name,
-          created_at: new Date().toISOString(),
-        },
-      ]);
-    } catch {
-      setError(t("failed"));
-    } finally {
-      setCreating(false);
-    }
-  }
 
   async function revoke(id: string) {
     setRevokingId(id);
@@ -130,118 +69,48 @@ export function CodingAgentPage() {
       ) : null}
 
       {phase === "ready" ? (
-        <>
-          <form className="mt-6" onSubmit={(event) => void create(event)}>
-            <label className="block text-xs uppercase tracking-widest text-text-muted" htmlFor="coding-agent-name">
-              {t("nameLabel")}
-            </label>
-            <input
-              id="coding-agent-name"
-              value={name}
-              maxLength={80}
-              disabled={creating}
-              data-testid="coding-agent-name"
-              className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-text-primary outline-none focus:border-accent-mint"
-              onChange={(event) => setName(event.target.value)}
-            />
-            <label className="mt-5 block text-xs uppercase tracking-widest text-text-muted" htmlFor="coding-agent-password">
-              {t("passwordLabel")}
-            </label>
-            <input
-              id="coding-agent-password"
-              type="password"
-              value={password}
-              autoComplete="current-password"
-              disabled={creating}
-              data-testid="coding-agent-password"
-              className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-text-primary outline-none focus:border-accent-mint"
-              onChange={(event) => setPassword(event.target.value)}
-            />
-            <div className="mt-5 flex items-end gap-3">
-              <div className="min-w-0 flex-1">
-                <label className="block text-xs uppercase tracking-widest text-text-muted" htmlFor="coding-agent-code">
-                  {t("codeLabel")}
-                </label>
-                <input
-                  id="coding-agent-code"
-                  value={code}
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  disabled={creating}
-                  data-testid="coding-agent-code"
-                  className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-text-primary outline-none focus:border-accent-mint"
-                  onChange={(event) => setCode(event.target.value)}
-                />
-              </div>
-              <button
-                type="button"
-                disabled={sendingCode}
-                data-testid="coding-agent-request-code"
-                className="inline-flex h-9 items-center text-sm font-medium text-text-secondary hover:text-text-primary disabled:opacity-50"
-                onClick={() => void sendCode()}
-              >
-                {sendingCode ? t("sendingCode") : t("requestCode")}
-              </button>
-            </div>
-            {codeSent ? (
-              <p className="mt-3 text-sm text-text-secondary" data-testid="coding-agent-code-sent">
-                {t("codeSent")}
-              </p>
-            ) : null}
-            {secret ? (
-              <div className="mt-5">
-                <p className="text-sm text-text-primary" data-testid="coding-agent-secret-once">
-                  {t("secretOnce")}
-                </p>
-                <p
-                  className="mt-2 break-all rounded-md border border-border bg-surface px-3 py-2 font-mono text-sm text-text-primary"
-                  data-testid="coding-agent-secret"
+        <section className="mt-8" aria-label={t("live")}>
+          <h2 className="text-sm font-medium text-text-primary">{t("live")}</h2>
+          {error ? (
+            <p className="mt-3 text-sm text-warning" role="alert" data-testid="coding-agent-error">
+              {error}
+            </p>
+          ) : null}
+          {credentials.length === 0 ? (
+            <p className="mt-3 text-sm text-text-secondary" data-testid="coding-agent-empty">
+              {t("empty")}
+            </p>
+          ) : (
+            <ul className="mt-3 divide-y divide-border border-y border-border" data-testid="coding-agent-list">
+              {credentials.map((row) => (
+                <li
+                  key={row.id}
+                  className="flex items-center justify-between gap-4 py-3"
+                  data-testid="coding-agent-credential"
                 >
-                  {secret}
-                </p>
-              </div>
-            ) : null}
-            {error ? (
-              <p className="mt-3 text-sm text-warning" role="alert" data-testid="coding-agent-error">
-                {error}
-              </p>
-            ) : null}
-            <button
-              type="submit"
-              disabled={creating}
-              data-testid="coding-agent-create"
-              className="mt-4 inline-flex h-9 items-center rounded-md bg-accent px-4 text-xs font-medium text-white disabled:opacity-50"
-            >
-              {creating ? t("creating") : t("create")}
-            </button>
-          </form>
-
-          <section className="mt-10" aria-label={t("live")}>
-            <h2 className="text-sm font-medium text-text-primary">{t("live")}</h2>
-            {credentials.length === 0 ? (
-              <p className="mt-3 text-sm text-text-secondary" data-testid="coding-agent-empty">
-                {t("empty")}
-              </p>
-            ) : (
-              <ul className="mt-3 divide-y divide-border border-y border-border" data-testid="coding-agent-list">
-                {credentials.map((row) => (
-                  <li key={row.id} className="flex items-center justify-between gap-4 py-3" data-testid="coding-agent-credential">
-                    <span className="text-sm text-text-primary">{row.name}</span>
-                    <button
-                      type="button"
-                      disabled={revokingId === row.id}
-                      data-testid={`coding-agent-revoke-${row.id}`}
-                      className="text-sm font-medium text-text-secondary hover:text-text-primary disabled:opacity-50"
-                      onClick={() => void revoke(row.id)}
+                  <span className="min-w-0">
+                    <span className="block text-sm text-text-primary">{row.name}</span>
+                    <time
+                      dateTime={row.created_at}
+                      className="mt-1 block text-xs text-text-secondary"
                     >
-                      {t("revoke")}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </>
+                      {formatAllowedAt(row.created_at)}
+                    </time>
+                  </span>
+                  <button
+                    type="button"
+                    disabled={revokingId === row.id}
+                    data-testid={`coding-agent-revoke-${row.id}`}
+                    className="text-sm font-medium text-text-secondary hover:text-text-primary disabled:opacity-50"
+                    onClick={() => void revoke(row.id)}
+                  >
+                    {t("revoke")}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       ) : null}
     </main>
   );

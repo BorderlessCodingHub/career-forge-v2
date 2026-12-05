@@ -27,7 +27,6 @@ import type {
   MeProfileResponse,
   CodingAgentConnectAllowed,
   CodingAgentConnectVisit,
-  LearnerAgentCredentialCreated,
   LearnerAgentCredentialSummary,
   IdentityModeResponse,
   OtpEmailOwnedConflict,
@@ -604,21 +603,6 @@ export async function listLearnerAgentCredentials(): Promise<LearnerAgentCredent
     "/me/agent-credentials",
   );
   return body.credentials;
-}
-
-export async function requestLearnerAgentCode(): Promise<void> {
-  await apiFetch("/me/agent-credentials/otp", { method: "POST" });
-}
-
-export async function createLearnerAgentCredential(input: {
-  name: string;
-  password?: string;
-  code?: string;
-}): Promise<LearnerAgentCredentialCreated> {
-  return apiFetch<LearnerAgentCredentialCreated>("/me/agent-credentials", {
-    method: "POST",
-    body: JSON.stringify(input),
-  });
 }
 
 export async function revokeLearnerAgentCredential(id: string): Promise<void> {
