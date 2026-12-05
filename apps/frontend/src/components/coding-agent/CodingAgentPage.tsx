@@ -11,7 +11,7 @@ type Phase = "loading" | "signed-out" | "ready";
 
 const APP_BASE_PATH = (process.env.NEXT_PUBLIC_BASE_PATH ?? "/career-forge").replace(/\/$/, "");
 
-function agentApiBase(): string {
+function configuredAgentApiBase(): string {
   const fromEnv =
     process.env.NEXT_PUBLIC_BACKEND_URL?.trim() ||
     process.env.NEXT_PUBLIC_API_URL?.trim() ||
@@ -83,7 +83,7 @@ export function CodingAgentPage() {
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [appBase, setAppBase] = useState(APP_BASE_PATH);
   const [copied, setCopied] = useState(false);
-  const prompt = connectPrompt(locale, agentApiBase(), appBase);
+  const prompt = connectPrompt(locale, configuredAgentApiBase() || appBase, appBase);
 
   useEffect(() => {
     setAppBase(`${window.location.origin}${APP_BASE_PATH}`);
