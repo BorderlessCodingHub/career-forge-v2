@@ -12,7 +12,7 @@ import { LocaleSwitch } from "@/components/i18n/LocaleSwitch";
 import { FundamentalsLink } from "@/components/layout/FundamentalsLink";
 
 export const learnerTopbarClass =
-  "relative z-10 flex flex-nowrap items-center justify-between gap-6 overflow-visible border-b border-border bg-bg-sidebar px-5 py-3";
+  "relative z-30 flex flex-nowrap items-center justify-between gap-6 overflow-visible border-b border-border bg-bg-sidebar px-5 py-3";
 
 type LearnerTopbarActionsProps = {
   fundamentals?: boolean;

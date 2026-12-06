@@ -125,16 +125,26 @@ describe("learner top bar", () => {
     expect(screen.getByText("RAG engineer")).toBeTruthy();
   });
 
-  it("puts Back to Welcome in the sign-in gate menu", async () => {
+  it("puts the sign-in bar above the card so the menu receives the press", async () => {
     render(
       <NextIntlClientProvider locale="en">
         <IdentityGateShell>card</IdentityGateShell>
       </NextIntlClientProvider>,
     );
+    const header = screen.getByTestId("identity-gate-topbar");
+    const card = header.nextElementSibling as HTMLElement;
+    expect(header.className).toContain("z-30");
+    expect(card.className).toContain("z-10");
+
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
     const menu = await screen.findByTestId("learner-topbar-menu");
-    expect(within(menu).getByRole("link", { name: "Back to Welcome" }).getAttribute("href")).toBe(
-      "/welcome",
-    );
+    fireEvent.click(within(menu).getByRole("link", { name: "Back to Welcome" }));
+    expect(screen.queryByTestId("learner-topbar-menu")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
+    const reopened = await screen.findByTestId("learner-topbar-menu");
+    fireEvent.click(within(reopened).getByRole("button", { name: "PT" }));
+    expect(updateMyLocale).toHaveBeenCalledWith("pt-BR");
+    expect(screen.getByTestId("learner-topbar-menu")).toBeTruthy();
   });
 });
