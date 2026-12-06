@@ -1,8 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { FileText } from "lucide-react";
+import { FileText, Menu } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { SignOutButton } from "@/components/auth/SignOutButton";
@@ -12,7 +12,7 @@ import { LocaleSwitch } from "@/components/i18n/LocaleSwitch";
 import { FundamentalsLink } from "@/components/layout/FundamentalsLink";
 
 export const learnerTopbarClass =
-  "relative z-10 flex flex-nowrap items-center justify-between gap-6 overflow-hidden border-b border-border bg-bg-sidebar px-5 py-3";
+  "relative z-30 flex flex-nowrap items-center justify-between gap-6 overflow-visible border-b border-border bg-bg-sidebar px-5 py-3";
 
 type LearnerTopbarActionsProps = {
   fundamentals?: boolean;
@@ -23,20 +23,22 @@ type LearnerTopbarActionsProps = {
   children?: ReactNode;
 };
 
-export function LearnerTopbarActions({
+function AccountCluster({
   fundamentals = false,
   feedback = false,
   codingAgent = false,
   mentorReport = false,
   signOut = false,
   children,
-}: LearnerTopbarActionsProps) {
+  stacked = false,
+}: LearnerTopbarActionsProps & { stacked?: boolean }) {
   const t = useTranslations("chrome");
+  const links = fundamentals || feedback || codingAgent;
 
   return (
-    <div className="flex shrink-0 items-center gap-5">
-      {fundamentals || feedback || codingAgent ? (
-        <div className="flex items-center gap-4">
+    <div className={stacked ? "flex flex-col items-start gap-3" : "flex shrink-0 items-center gap-5"}>
+      {links ? (
+        <div className={stacked ? "flex flex-col items-start gap-3" : "flex items-center gap-4"}>
           {fundamentals ? <FundamentalsLink appearance="quiet" /> : null}
           {codingAgent ? <CodingAgentLink /> : null}
           {feedback ? <FeedbackLink appearance="quiet" /> : null}
@@ -52,11 +54,74 @@ export function LearnerTopbarActions({
           <span>{t("mentorReport")}</span>
         </Link>
       ) : null}
-      <div className="flex items-center gap-3 border-l border-border pl-4">
+      <div
+        className={
+          stacked
+            ? "flex flex-col items-start gap-3 border-t border-border pt-3"
+            : "flex items-center gap-3 border-l border-border pl-4"
+        }
+      >
         <LocaleSwitch />
         {signOut ? <SignOutButton appearance="quiet" /> : null}
         {children}
       </div>
     </div>
+  );
+}
+
+export function LearnerTopbarActions(props: LearnerTopbarActionsProps) {
+  const t = useTranslations("chrome");
+  const menuId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointerDown(event: PointerEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <>
+      <div className="relative lg:hidden" ref={rootRef}>
+        <button
+          type="button"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-md text-text-secondary transition hover:text-text-primary"
+          aria-expanded={open}
+          aria-controls={menuId}
+          aria-label={t("accountMenu")}
+          onClick={() => setOpen((current) => !current)}
+        >
+          <Menu className="h-5 w-5" aria-hidden />
+        </button>
+        {open ? (
+          <div
+            id={menuId}
+            role="group"
+            aria-label={t("accountMenu")}
+            data-testid="learner-topbar-menu"
+            className="absolute right-0 top-full z-20 mt-2 min-w-56 rounded-md border border-border bg-bg-sidebar p-4"
+            onClick={(event) => {
+              if ((event.target as HTMLElement).closest("a")) setOpen(false);
+            }}
+          >
+            <AccountCluster {...props} stacked />
+          </div>
+        ) : null}
+      </div>
+      <div className="hidden lg:flex" data-testid="learner-topbar-row">
+        <AccountCluster {...props} />
+      </div>
+    </>
   );
 }
