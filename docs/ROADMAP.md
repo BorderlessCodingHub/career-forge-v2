@@ -54,6 +54,8 @@ Classify work as **[P]** parallel · **[S]** sequential · **[B]** blocker. Para
 
 **Done:** [LABS01-233](https://linear.app/borderless-coding/issue/LABS01-233) — PR #142 (`8e7e6c0`), recorded 2026-11-29. Authenticated lab zip download per section; chapter UI shows Download lab when available. No migration. Recreate the backend and the frontend together.
 
+**Done:** PR #148 (`51df3b1`), recorded 2026-12-06. No Linear issue. A Coding agent connects by OAuth and MCP. The page shows four commands: Cursor, Claude Code, Codex CLI, and OpenCode. Allow returns the browser to the client, and the token exchange creates that client's credential. She never sees the secret. Access lasts about an hour and refreshes until she revokes it. Sign out leaves it alive. Refuse or leave grants nothing. MCP lists Roadmaps, reads the active one, and marks one Task or one Reference on a Node that is not locked. HTTP `/agent` is no longer a door. Run Alembic `039`. Recreate the backend and the frontend together.
+
 **Done:** PR #147 (`5a36236`), recorded 2026-12-06. No Linear issue. Below 1024px the signed-in bar keeps the brand, the trail title stays and truncates, and one quiet Account menu opens Fundamentals, Coding agent, Feedback, Mentor report, locale, and Sign out. At 1024px and above that cluster stays in the row. Mentor report stays the only filled action. The bar sits above the page and under the drawers. Welcome is unchanged. No migration. Recreate the frontend.
 
 **Done:** PR #146 (`8a43926`), recorded 2026-12-05. No Linear issue. The connect prompt tells the Coding agent to open the system browser, send a browser User-Agent, keep polling the same visit on 401, store the secret once, and stop on 410. No migration. Recreate the frontend.
