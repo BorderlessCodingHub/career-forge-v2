@@ -11,6 +11,8 @@ const API_PREFIXES = [
   "operator",
   "me",
   "agent",
+  "oauth",
+  "mcp",
   "public",
   "diagnosis",
   "forge",
@@ -27,16 +29,26 @@ const API_PREFIXES = [
 
 export function apiPrefixRewrites(internal) {
   const base = String(internal).replace(/\/$/, "");
-  return API_PREFIXES.flatMap((prefix) => [
+  return [
+    ...API_PREFIXES.flatMap((prefix) => [
+      {
+        source: `/${prefix}`,
+        destination: `${base}/${prefix}`,
+      },
+      {
+        source: `/${prefix}/:path*`,
+        destination: `${base}/${prefix}/:path*`,
+      },
+    ]),
     {
-      source: `/${prefix}`,
-      destination: `${base}/${prefix}`,
+      source: "/.well-known/oauth-authorization-server",
+      destination: `${base}/.well-known/oauth-authorization-server`,
     },
     {
-      source: `/${prefix}/:path*`,
-      destination: `${base}/${prefix}/:path*`,
+      source: "/.well-known/oauth-protected-resource",
+      destination: `${base}/.well-known/oauth-protected-resource`,
     },
-  ]);
+  ];
 }
 
 /** JSON only. `/fundamentals/:goalId` is the App Router page, so it stays out of this list. */

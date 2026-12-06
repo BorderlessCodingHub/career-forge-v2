@@ -33,6 +33,22 @@ describe("apiPrefixRewrites", () => {
           source: "/agent/:path*",
           destination: "http://backend:8000/agent/:path*",
         },
+        {
+          source: "/oauth/:path*",
+          destination: "http://backend:8000/oauth/:path*",
+        },
+        {
+          source: "/mcp",
+          destination: "http://backend:8000/mcp",
+        },
+        {
+          source: "/.well-known/oauth-authorization-server",
+          destination: "http://backend:8000/.well-known/oauth-authorization-server",
+        },
+        {
+          source: "/.well-known/oauth-protected-resource",
+          destination: "http://backend:8000/.well-known/oauth-protected-resource",
+        },
       ]),
     );
   });

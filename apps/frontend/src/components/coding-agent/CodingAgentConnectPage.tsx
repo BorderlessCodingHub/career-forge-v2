@@ -4,24 +4,15 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import {
-  allowCodingAgentConnect,
-  getCodingAgentConnect,
-  leaveCodingAgentConnect,
-  refuseCodingAgentConnect,
+  allowCodingAgentAuthorization,
+  leaveCodingAgentAuthorization,
+  loadCodingAgentAuthorization,
+  refuseCodingAgentAuthorization,
 } from "@/lib/api-client";
-import type { CodingAgentConnectReply, CodingAgentConnectVisit } from "@/types/contracts";
+import type { CodingAgentConnectVisit } from "@/types/contracts";
 import { hasEmailIdentity } from "@/lib/user-session";
 
-type Phase =
-  | "loading"
-  | "signed-out"
-  | "unavailable"
-  | "ready"
-  | "allowing"
-  | "refusing"
-  | "leaving"
-  | "confirmed"
-  | "ended";
+type Phase = "loading" | "signed-out" | "unavailable" | "ready" | "allowing" | "refusing" | "leaving" | "ended";
 
 function httpStatus(error: unknown): number | null {
   if (typeof error !== "object" || error === null || !("status" in error)) return null;
@@ -35,36 +26,38 @@ function browserSessionEnded(error: unknown): boolean {
 }
 
 function connectMustRestart(error: unknown): boolean {
-  return httpStatus(error) === 410;
+  const status = httpStatus(error);
+  return status === 400 || status === 404 || status === 410;
 }
 
-export function CodingAgentConnectPage({ visitId }: { visitId: string }) {
+export function CodingAgentConnectPage() {
   const t = useTranslations("codingAgent.connect");
   const [phase, setPhase] = useState<Phase>("loading");
   const [visit, setVisit] = useState<CodingAgentConnectVisit | null>(null);
-  const [confirmation, setConfirmation] = useState<CodingAgentConnectReply | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
 
     async function load() {
+      const search = window.location.search;
       if (!hasEmailIdentity()) {
         if (cancelled) return;
         setVisit(null);
         setPhase("signed-out");
         return;
       }
+      if (!search) {
+        if (cancelled) return;
+        setPhase("unavailable");
+        return;
+      }
       try {
-        const row = await getCodingAgentConnect(visitId);
+        const row = await loadCodingAgentAuthorization(search);
         if (cancelled) return;
         setVisit(row);
         setPhase((current) =>
-          current === "confirmed" ||
-          current === "allowing" ||
-          current === "refusing" ||
-          current === "leaving" ||
-          current === "ended"
+          current === "allowing" || current === "refusing" || current === "leaving" || current === "ended"
             ? current
             : "ready",
         );
@@ -91,15 +84,15 @@ export function CodingAgentConnectPage({ visitId }: { visitId: string }) {
       window.removeEventListener("focus", load);
       window.removeEventListener("storage", load);
     };
-  }, [visitId]);
+  }, []);
 
   async function allow() {
+    if (!visit) return;
     setPhase("allowing");
     setError(null);
     try {
-      const allowed = await allowCodingAgentConnect(visitId);
-      setConfirmation({ name: allowed.name, email: allowed.email });
-      setPhase("confirmed");
+      const allowed = await allowCodingAgentAuthorization(visit.id);
+      window.location.assign(allowed.redirect_to);
     } catch (error) {
       if (connectMustRestart(error)) {
         setPhase("ended");
@@ -111,10 +104,11 @@ export function CodingAgentConnectPage({ visitId }: { visitId: string }) {
   }
 
   async function refuse() {
+    if (!visit) return;
     setPhase("refusing");
     setError(null);
     try {
-      await refuseCodingAgentConnect(visitId);
+      await refuseCodingAgentAuthorization(visit.id);
       setPhase("ended");
     } catch (error) {
       if (connectMustRestart(error)) {
@@ -127,10 +121,11 @@ export function CodingAgentConnectPage({ visitId }: { visitId: string }) {
   }
 
   async function leave() {
+    if (!visit) return;
     setPhase("leaving");
     setError(null);
     try {
-      await leaveCodingAgentConnect(visitId);
+      await leaveCodingAgentAuthorization(visit.id);
       setPhase("ended");
     } catch (error) {
       if (connectMustRestart(error)) {
@@ -157,14 +152,6 @@ export function CodingAgentConnectPage({ visitId }: { visitId: string }) {
         <div className="mt-6" data-testid="coding-agent-connect-ended">
           <p className="text-sm text-text-primary">{t("nothingGranted")}</p>
           <p className="mt-2 text-sm text-text-secondary">{t("startAgain")}</p>
-        </div>
-      ) : null}
-      {phase === "confirmed" && confirmation ? (
-        <div className="mt-6" data-testid="coding-agent-connect-confirmation">
-          <p className="text-sm text-text-primary">
-            {t("confirmed", { name: confirmation.name, email: confirmation.email })}
-          </p>
-          <p className="mt-2 text-sm text-text-secondary">{t("close")}</p>
         </div>
       ) : null}
       {(phase === "ready" || phase === "allowing" || phase === "refusing" || phase === "leaving") &&

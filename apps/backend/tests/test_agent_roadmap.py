@@ -1,7 +1,7 @@
-"""Coding agent Roadmap list and read (LABS01-235).
+"""Coding agent Roadmap list and read.
 
-Seams: GET /agent/roadmaps and GET /agent/roadmap with a Learner agent credential.
-The browser access JWT is not that credential. Listing and reading do not
+Seam: MCP tools list_roadmaps and read_roadmap with a Learner agent access token.
+The browser access JWT is not that token. Listing and reading do not
 switch the active Roadmap, and the static catalog is not this surface.
 """
 
@@ -14,7 +14,9 @@ from sqlalchemy import delete
 
 from career_forge.auth.providers import get_auth_provider
 from career_forge.ai.graphs.diagnosis import build_diagnosis_response
+from career_forge.db.models.learner_agent_access import LearnerAgentAccess
 from career_forge.db.models.learner_agent_credential import LearnerAgentCredential
+from tests.coding_agent_access import grant_coding_agent, mcp_tool
 from career_forge.db.models.user_skill_node import UserSkillNode as UserSkillNodeRow
 from career_forge.db.repositories.user import ensure_user, get_by_external_id
 from career_forge.db.session import SessionLocal
@@ -45,21 +47,8 @@ def _auth(token: str) -> dict[str, str]:
 
 def _granted(raw_client: TestClient, external_id: str, email: str) -> tuple[str, str]:
     token = _learner(external_id, email=email)
-    opened = raw_client.post("/agent/connect", json={"name": "Cursor"})
-    assert opened.status_code == 200, opened.text
-    visit = opened.json()
-    allowed = raw_client.post(
-        f"/me/agent-connects/{visit['id']}/allow",
-        headers={**_auth(token), "X-Career-Forge-Browser": "this-page"},
-    )
-    assert allowed.status_code == 200, allowed.text
-    collected = raw_client.get(
-        f"/agent/connect/{visit['id']}",
-        headers=_auth(visit["claim"]),
-    )
-    assert collected.status_code == 200, collected.text
-    body = collected.json()
-    return body["secret"], body["id"]
+    access, _refresh, credential_id = grant_coding_agent(raw_client, token)
+    return access, credential_id
 
 
 def _secret(raw_client: TestClient, external_id: str, email: str) -> str:
@@ -69,6 +58,7 @@ def _secret(raw_client: TestClient, external_id: str, email: str) -> str:
 
 def _clear_credentials() -> None:
     with SessionLocal() as session:
+        session.execute(delete(LearnerAgentAccess))
         session.execute(delete(LearnerAgentCredential))
         session.commit()
 
@@ -76,13 +66,13 @@ def _clear_credentials() -> None:
 def test_no_active_forge_lists_nothing_and_the_read_fails(raw_client: TestClient) -> None:
     secret = _secret(raw_client, "user-agent-roadmap-empty", "ana-empty@example.com")
     try:
-        listed = raw_client.get("/agent/roadmaps", headers=_auth(secret))
+        listed = mcp_tool(raw_client, secret, "list_roadmaps")
         assert listed.status_code == 200, listed.text
         assert listed.json() == {"roadmaps": []}
         assert _CATALOG_NODE not in listed.text
         assert _CATALOG_TITLE not in listed.text
 
-        read = raw_client.get("/agent/roadmap", headers=_auth(secret))
+        read = mcp_tool(raw_client, secret, "read_roadmap")
         assert read.status_code == 404, read.text
         assert _CATALOG_NODE not in read.text
         assert _CATALOG_TITLE not in read.text
@@ -148,7 +138,7 @@ def test_list_shows_saved_roadmaps_and_read_matches_the_active_one(
         assert before.status_code == 200, before.text
         active_before = next(item["public_id"] for item in before.json()["items"] if item["is_active"])
 
-        listed = raw_client.get("/agent/roadmaps", headers=_auth(secret))
+        listed = mcp_tool(raw_client, secret, "list_roadmaps")
         assert listed.status_code == 200, listed.text
         roadmaps = listed.json()["roadmaps"]
         by_goal = {item["goal"]: item for item in roadmaps}
@@ -163,7 +153,7 @@ def test_list_shows_saved_roadmaps_and_read_matches_the_active_one(
 
         product = raw_client.get("/roadmap/current", headers=_auth(token))
         assert product.status_code == 200, product.text
-        read = raw_client.get("/agent/roadmap", headers=_auth(secret))
+        read = mcp_tool(raw_client, secret, "read_roadmap")
         assert read.status_code == 200, read.text
         assert read.json() == product.json()
         active_node = next(node for node in read.json()["nodes"] if node["node_id"] == "second-a")
@@ -202,8 +192,8 @@ def test_browser_jwt_and_a_revoked_credential_cannot_list_or_read(
         goal_id="rag-engineer",
     )
     try:
-        for path in ("/agent/roadmaps", "/agent/roadmap"):
-            browser = raw_client.get(path, headers=_auth(token))
+        for name in ("list_roadmaps", "read_roadmap"):
+            browser = mcp_tool(raw_client, token, name)
             assert browser.status_code == 401, browser.text
 
         revoked = raw_client.delete(
@@ -211,8 +201,8 @@ def test_browser_jwt_and_a_revoked_credential_cannot_list_or_read(
             headers=_auth(token),
         )
         assert revoked.status_code == 204, revoked.text
-        for path in ("/agent/roadmaps", "/agent/roadmap"):
-            denied = raw_client.get(path, headers=_auth(secret))
+        for name in ("list_roadmaps", "read_roadmap"):
+            denied = mcp_tool(raw_client, secret, name)
             assert denied.status_code == 401, denied.text
     finally:
         _clear_credentials()
@@ -253,12 +243,12 @@ def test_paywall_blocks_a_new_forge_and_the_existing_roadmap_stays_readable(
         assert blocked.status_code == 402, blocked.text
         assert blocked.json()["detail"]["code"] == "paywall"
 
-        listed = raw_client.get("/agent/roadmaps", headers=_auth(secret))
+        listed = mcp_tool(raw_client, secret, "list_roadmaps")
         assert listed.status_code == 200, listed.text
         assert listed.json()["roadmaps"][0]["goal"] == "llm-evals"
         assert listed.json()["roadmaps"][0]["active"] is True
 
-        read = raw_client.get("/agent/roadmap", headers=_auth(secret))
+        read = mcp_tool(raw_client, secret, "read_roadmap")
         assert read.status_code == 200, read.text
         assert {node["node_id"] for node in read.json()["nodes"]} == {"paid-a", "paid-b"}
         assert _CATALOG_NODE not in read.text
@@ -286,10 +276,10 @@ def test_another_learners_roadmap_stays_out_of_the_list_and_the_read(
         goal_id="fine-tuning",
     )
     try:
-        listed = raw_client.get("/agent/roadmaps", headers=_auth(secret))
+        listed = mcp_tool(raw_client, secret, "list_roadmaps")
         assert listed.status_code == 200, listed.text
         assert [item["goal"] for item in listed.json()["roadmaps"]] == ["rag-engineer"]
-        read = raw_client.get("/agent/roadmap", headers=_auth(secret))
+        read = mcp_tool(raw_client, secret, "read_roadmap")
         assert read.status_code == 200, read.text
         assert {node["node_id"] for node in read.json()["nodes"]} == {"mine-a", "mine-b"}
     finally:
@@ -313,11 +303,11 @@ def test_read_fails_when_the_product_would_fall_back_to_the_catalog(
         session.execute(delete(UserSkillNodeRow).where(UserSkillNodeRow.user_id == account.id))
         session.commit()
     try:
-        listed = raw_client.get("/agent/roadmaps", headers=_auth(secret))
+        listed = mcp_tool(raw_client, secret, "list_roadmaps")
         assert listed.status_code == 200, listed.text
         assert [item["goal"] for item in listed.json()["roadmaps"]] == ["rag-engineer"]
 
-        read = raw_client.get("/agent/roadmap", headers=_auth(secret))
+        read = mcp_tool(raw_client, secret, "read_roadmap")
         assert read.status_code == 404, read.text
         assert _CATALOG_NODE not in read.text
         assert _CATALOG_TITLE not in read.text

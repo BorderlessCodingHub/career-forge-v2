@@ -12,7 +12,10 @@ from career_forge.db.models.forge_access_token import ForgeAccessToken
 from career_forge.db.models.forge_artifact import ForgeArtifact
 from career_forge.db.models.graph_run import GraphRunRecord
 from career_forge.db.models.knowledge_gap import KnowledgeGap
+from career_forge.db.models.learner_agent_access import LearnerAgentAccess
 from career_forge.db.models.learner_agent_credential import LearnerAgentCredential
+from career_forge.db.models.oauth_authorization import OAuthAuthorization
+from career_forge.db.models.oauth_client import OAuthClient
 from career_forge.db.models.learner_feedback import LearnerFeedbackNote
 from career_forge.db.models.operator import Operator
 from career_forge.db.models.operator_access_audit import OperatorAccessAudit
@@ -40,7 +43,10 @@ __all__ = [
     "GLOBAL_USAGE_USER_ID",
     "GraphRunRecord",
     "KnowledgeGap",
+    "LearnerAgentAccess",
     "LearnerAgentCredential",
+    "OAuthAuthorization",
+    "OAuthClient",
     "LearnerFeedbackNote",
     "Operator",
     "OperatorAccessAudit",

@@ -7,10 +7,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function CodingAgentConnectRoute({
-  params,
-}: {
-  params: { visitId: string };
-}) {
-  return <CodingAgentConnectPage visitId={params.visitId} />;
+export default function CodingAgentConnectRoute() {
+  return <CodingAgentConnectPage />;
 }

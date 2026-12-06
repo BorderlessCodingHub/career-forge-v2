@@ -1,8 +1,8 @@
 """Learner agent credentials — list and revoke.
 
-Seams: the email-session routes and the credential bearer on GET /agent/credential.
-The browser access JWT is not that credential and cannot collect the secret.
-Sign out does not revoke it. A Coding agent connect is how the secret is granted.
+Seams: the email-session routes and the access token on MCP.
+The browser access JWT is not that token and cannot collect the secret.
+Sign out does not revoke it. A Coding agent connect is how it is granted.
 """
 
 from __future__ import annotations
@@ -15,7 +15,9 @@ from sqlalchemy import delete
 
 from career_forge.auth.providers import get_auth_provider
 from career_forge.db.models.email_otp import AGENT_OTP_PROVIDER, EmailOtp
+from career_forge.db.models.learner_agent_access import LearnerAgentAccess
 from career_forge.db.models.learner_agent_credential import LearnerAgentCredential
+from tests.coding_agent_access import grant_coding_agent, mcp_tool
 from career_forge.db.repositories.user import ensure_user
 from career_forge.db.session import SessionLocal
 from career_forge.services.career_forge_password import hash_password
@@ -25,6 +27,7 @@ from career_forge.services.career_forge_password import hash_password
 def _clear_credentials() -> None:
     yield
     with SessionLocal() as session:
+        session.execute(delete(LearnerAgentAccess))
         session.execute(delete(LearnerAgentCredential))
         session.execute(delete(EmailOtp).where(EmailOtp.provider == AGENT_OTP_PROVIDER))
         session.commit()
@@ -45,21 +48,8 @@ def _auth(token: str) -> dict[str, str]:
 
 
 def _create(raw_client: TestClient, token: str, **body: str) -> dict[str, str]:
-    opened = raw_client.post("/agent/connect", json={"name": body["name"]})
-    assert opened.status_code == 200, opened.text
-    visit = opened.json()
-    allowed = raw_client.post(
-        f"/me/agent-connects/{visit['id']}/allow",
-        headers={**_auth(token), "X-Career-Forge-Browser": "this-page"},
-    )
-    assert allowed.status_code == 200, allowed.text
-    assert "cfag_" not in allowed.text
-    collected = raw_client.get(
-        f"/agent/connect/{visit['id']}",
-        headers=_auth(visit["claim"]),
-    )
-    assert collected.status_code == 200, collected.text
-    return collected.json()
+    access, _refresh, credential_id = grant_coding_agent(raw_client, token, name=body["name"])
+    return {"id": credential_id, "name": body["name"], "secret": access}
 
 
 def test_the_access_jwt_cannot_mint_a_credential(raw_client: TestClient) -> None:
@@ -87,7 +77,7 @@ def test_the_credential_list_names_it_and_hides_the_secret(raw_client: TestClien
     token = _learner("user-agent-password", email="ana-password@example.com", password="correct-horse")
     created = _create(raw_client, token, name="Cursor")
     secret = created["secret"]
-    assert secret.startswith("cfag_")
+    assert not secret.startswith("cfag_")
     assert created["name"] == "Cursor"
 
     listed = raw_client.get("/me/agent-credentials", headers=_auth(token))
@@ -119,11 +109,11 @@ def test_revoke_one_leaves_the_other_and_stops_authentication(
     assert first["secret"] not in listed.text
     assert second["secret"] not in listed.text
 
-    revoked = raw_client.get("/agent/credential", headers=_auth(first["secret"]))
+    revoked = mcp_tool(raw_client, first["secret"], "list_roadmaps")
     assert revoked.status_code == 401
-    live = raw_client.get("/agent/credential", headers=_auth(second["secret"]))
+    live = mcp_tool(raw_client, second["secret"], "list_roadmaps")
     assert live.status_code == 200
-    assert live.json() == {"id": second["id"], "name": "Desktop"}
+    assert live.json() == {"roadmaps": []}
 
     session = raw_client.get("/me/profile", headers=_auth(second["secret"]))
     assert session.status_code == 401
@@ -131,7 +121,7 @@ def test_revoke_one_leaves_the_other_and_stops_authentication(
 
 def test_browser_jwt_is_not_a_learner_agent_credential(raw_client: TestClient) -> None:
     token = _learner("user-agent-jwt", email="ana-jwt@example.com", password="correct-horse")
-    res = raw_client.get("/agent/credential", headers=_auth(token))
+    res = mcp_tool(raw_client, token, "list_roadmaps")
     assert res.status_code == 401
 
 
@@ -144,9 +134,9 @@ def test_sign_out_leaves_the_credential_in_place(raw_client: TestClient) -> None
     reuse = raw_client.get("/me/agent-credentials", headers=_auth(token))
     assert reuse.status_code == 401
 
-    still = raw_client.get("/agent/credential", headers=_auth(created["secret"]))
+    still = mcp_tool(raw_client, created["secret"], "list_roadmaps")
     assert still.status_code == 200
-    assert still.json()["name"] == "Cursor"
+    assert still.json() == {"roadmaps": []}
 
     fresh = _learner("user-agent-signout", email="ana-signout@example.com", password="correct-horse")
     listed = raw_client.get("/me/agent-credentials", headers=_auth(fresh))

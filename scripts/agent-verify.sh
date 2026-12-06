@@ -208,10 +208,20 @@ check grep -q 'FEEDBACK_NOTIFY_EMAIL' docker-compose.yml
 check test -f apps/backend/alembic/versions/034_learner_agent_credentials.py
 check grep -q 'learner_agent_credentials' apps/backend/src/career_forge/db/models/learner_agent_credential.py
 check grep -q '"/agent-credentials"' apps/backend/src/career_forge/api/agent_credentials.py
-check grep -q '"/credential"' apps/backend/src/career_forge/api/agent.py
-check grep -q '"/roadmaps"' apps/backend/src/career_forge/api/agent.py
-check grep -q '"/roadmap"' apps/backend/src/career_forge/api/agent.py
-check grep -q '"/roadmap/nodes/{node_id}/checklist"' apps/backend/src/career_forge/api/agent.py
+check test ! -f apps/backend/src/career_forge/api/agent.py
+check test ! -f apps/backend/src/career_forge/api/coding_agent_connect.py
+check test -f apps/backend/src/career_forge/api/mcp.py
+check test -f apps/backend/src/career_forge/api/oauth.py
+check test -f apps/backend/alembic/versions/039_coding_agent_oauth.py
+check grep -q '"list_roadmaps"' apps/backend/src/career_forge/api/mcp.py
+check grep -q '"read_roadmap"' apps/backend/src/career_forge/api/mcp.py
+check grep -q '"set_checklist_item"' apps/backend/src/career_forge/api/mcp.py
+check grep -q '"/mcp"' apps/backend/src/career_forge/api/mcp.py
+check grep -q '"/mcp"' apps/backend/src/career_forge/auth/middleware.py
+check grep -q '"oauth"' apps/frontend/api-proxy-rewrites.mjs
+check grep -q '"mcp"' apps/frontend/api-proxy-rewrites.mjs
+check test -f apps/frontend/src/app/\(setup\)/coding-agent/connect/page.tsx
+check test ! -d apps/frontend/src/app/\(setup\)/coding-agent/connect/\[visitId\]
 check grep -q 'codingAgent' apps/frontend/src/components/layout/LearnerTopbarActions.tsx
 check grep -q 'coding-agent' apps/frontend/src/app/\(setup\)/coding-agent/page.tsx
 

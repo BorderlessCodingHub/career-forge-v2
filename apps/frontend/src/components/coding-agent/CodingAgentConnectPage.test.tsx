@@ -7,59 +7,71 @@ import type { ReactNode } from "react";
 
 import { CodingAgentConnectPage } from "./CodingAgentConnectPage";
 import {
-  allowCodingAgentConnect,
-  getCodingAgentConnect,
-  leaveCodingAgentConnect,
-  refuseCodingAgentConnect,
+  allowCodingAgentAuthorization,
+  leaveCodingAgentAuthorization,
+  loadCodingAgentAuthorization,
+  refuseCodingAgentAuthorization,
 } from "@/lib/api-client";
+
+const CONNECT_SEARCH =
+  "?client_id=client-1&response_type=code&redirect_uri=http%3A%2F%2F127.0.0.1%3A33418%2Fcallback&code_challenge=abc&code_challenge_method=S256&state=xyz";
+const REDIRECT_TO = "http://127.0.0.1:33418/callback?code=one&state=xyz";
 
 const session = vi.hoisted(() => ({
   signedIn: true,
   email: "ana@example.com",
 }));
 
+const navigation = vi.hoisted(() => ({
+  assign: vi.fn(),
+  search: "",
+  href: "http://localhost/career-forge/coding-agent/connect",
+}));
+
+Object.defineProperty(window, "location", {
+  configurable: true,
+  value: navigation,
+});
+
 vi.mock("@/lib/user-session", () => ({
   hasEmailIdentity: () => session.signedIn,
 }));
 
 vi.mock("@/lib/api-client", () => ({
-  getCodingAgentConnect: vi.fn(async () => ({
+  loadCodingAgentAuthorization: vi.fn(async () => ({
     id: "visit-1",
     name: "Cursor",
     email: session.email,
     adding_another: false,
   })),
-  allowCodingAgentConnect: vi.fn(async () => ({
-    name: "Cursor",
-    email: session.email,
-    secret: "cfag_should_not_appear",
+  allowCodingAgentAuthorization: vi.fn(async () => ({
+    redirect_to: REDIRECT_TO,
   })),
-  refuseCodingAgentConnect: vi.fn(async () => ({
-    name: "Cursor",
-    email: session.email,
-    secret: "cfag_should_not_appear",
-  })),
-  leaveCodingAgentConnect: vi.fn(async () => ({
-    name: "Cursor",
-    email: session.email,
-    secret: "cfag_should_not_appear",
-  })),
+  refuseCodingAgentAuthorization: vi.fn(async () => undefined),
+  leaveCodingAgentAuthorization: vi.fn(async () => undefined),
 }));
 
 function renderWithLocale(node: ReactNode) {
   return render(<NextIntlClientProvider locale="en">{node}</NextIntlClientProvider>);
 }
 
+function openVisit() {
+  navigation.search = CONNECT_SEARCH;
+}
+
 afterEach(() => {
   cleanup();
   session.signedIn = true;
   session.email = "ana@example.com";
+  navigation.search = "";
+  navigation.assign.mockReset();
   vi.clearAllMocks();
 });
 
 describe("coding agent connect visit", () => {
   it("shows her email and the three acts", async () => {
-    renderWithLocale(<CodingAgentConnectPage visitId="visit-1" />);
+    openVisit();
+    renderWithLocale(<CodingAgentConnectPage />);
 
     expect(await screen.findByTestId("coding-agent-connect-email")).toHaveProperty(
       "textContent",
@@ -71,30 +83,34 @@ describe("coding agent connect visit", () => {
     expect(acts.textContent).toContain(
       "Mark or unmark one Task or one Reference on a Node that is not locked.",
     );
-    expect(getCodingAgentConnect).toHaveBeenCalledWith("visit-1");
+    expect(loadCodingAgentAuthorization).toHaveBeenCalledWith(CONNECT_SEARCH);
     expect(document.body.textContent).not.toContain("cfag_");
+    expect(screen.queryByTestId("coding-agent-connect-confirmation")).toBeNull();
   });
 
-  it("confirms the agent and the email after Allow, and never shows the secret", async () => {
-    renderWithLocale(<CodingAgentConnectPage visitId="visit-1" />);
+  it("returns the browser to the client after Allow, and never shows a secret", async () => {
+    openVisit();
+    renderWithLocale(<CodingAgentConnectPage />);
     fireEvent.click(await screen.findByTestId("coding-agent-connect-allow"));
 
-    const confirmation = await screen.findByTestId("coding-agent-connect-confirmation");
-    expect(confirmation.textContent).toContain("Cursor");
-    expect(confirmation.textContent).toContain("ana@example.com");
-    expect(confirmation.textContent).toContain("You allowed");
-    expect(document.body.textContent).not.toContain("cfag_should_not_appear");
-    expect(allowCodingAgentConnect).toHaveBeenCalledWith("visit-1");
+    await vi.waitFor(() => {
+      expect(navigation.assign).toHaveBeenCalledWith(REDIRECT_TO);
+    });
+    expect(document.body.textContent).not.toContain("cfag_");
+    expect(document.body.textContent).not.toContain(REDIRECT_TO);
+    expect(screen.queryByTestId("coding-agent-connect-confirmation")).toBeNull();
+    expect(allowCodingAgentAuthorization).toHaveBeenCalledWith("visit-1");
   });
 
   it("shows Allow for the email on the screen after she signs in on the same visit", async () => {
+    openVisit();
     session.signedIn = false;
-    renderWithLocale(<CodingAgentConnectPage visitId="visit-1" />);
+    renderWithLocale(<CodingAgentConnectPage />);
 
     expect(await screen.findByTestId("coding-agent-connect-signed-out")).toBeTruthy();
     expect(screen.queryByTestId("coding-agent-connect-allow")).toBeNull();
     expect(screen.queryByText("This visit could not be read.")).toBeNull();
-    expect(getCodingAgentConnect).not.toHaveBeenCalled();
+    expect(loadCodingAgentAuthorization).not.toHaveBeenCalled();
 
     session.signedIn = true;
     session.email = "ana-now@example.com";
@@ -105,18 +121,19 @@ describe("coding agent connect visit", () => {
       "ana-now@example.com",
     );
     expect(screen.getByTestId("coding-agent-connect-allow")).toBeTruthy();
-    expect(getCodingAgentConnect).toHaveBeenCalledWith("visit-1");
+    expect(loadCodingAgentAuthorization).toHaveBeenCalledWith(CONNECT_SEARCH);
     expect(document.body.textContent).not.toContain("cfag_");
   });
 
-  it("stays open when Sign out revokes the browser session, then Allow names the email she signs in with", async () => {
-    renderWithLocale(<CodingAgentConnectPage visitId="visit-1" />);
+  it("stays open when Sign out revokes the browser session, then Allow returns to the client", async () => {
+    openVisit();
+    renderWithLocale(<CodingAgentConnectPage />);
     expect(await screen.findByTestId("coding-agent-connect-email")).toHaveProperty(
       "textContent",
       "ana@example.com",
     );
 
-    vi.mocked(getCodingAgentConnect).mockRejectedValueOnce(
+    vi.mocked(loadCodingAgentAuthorization).mockRejectedValueOnce(
       Object.assign(new Error("session ended"), { status: 401 }),
     );
     window.dispatchEvent(new Event("focus"));
@@ -134,22 +151,22 @@ describe("coding agent connect visit", () => {
     );
     fireEvent.click(screen.getByTestId("coding-agent-connect-allow"));
 
-    const confirmation = await screen.findByTestId("coding-agent-connect-confirmation");
-    expect(confirmation.textContent).toContain("Cursor");
-    expect(confirmation.textContent).toContain("bia@example.com");
-    expect(confirmation.textContent).toContain("You allowed");
-    expect(document.body.textContent).not.toContain("cfag_should_not_appear");
-    expect(allowCodingAgentConnect).toHaveBeenCalledWith("visit-1");
+    await vi.waitFor(() => {
+      expect(navigation.assign).toHaveBeenCalledWith(REDIRECT_TO);
+    });
+    expect(document.body.textContent).not.toContain("cfag_");
+    expect(allowCodingAgentAuthorization).toHaveBeenCalledWith("visit-1");
   });
 
-  it("says she is adding another when the claimed name is already granted", async () => {
-    vi.mocked(getCodingAgentConnect).mockResolvedValueOnce({
+  it("says she is adding another when that name is already granted", async () => {
+    openVisit();
+    vi.mocked(loadCodingAgentAuthorization).mockResolvedValueOnce({
       id: "visit-2",
       name: "Cursor",
       email: "ana@example.com",
       adding_another: true,
     });
-    renderWithLocale(<CodingAgentConnectPage visitId="visit-2" />);
+    renderWithLocale(<CodingAgentConnectPage />);
 
     expect(await screen.findByTestId("coding-agent-connect-adding-another")).toHaveProperty(
       "textContent",
@@ -160,35 +177,38 @@ describe("coding agent connect visit", () => {
   });
 
   it("refusing the visit grants nothing and the Coding agent has to start again", async () => {
-    renderWithLocale(<CodingAgentConnectPage visitId="visit-1" />);
+    openVisit();
+    renderWithLocale(<CodingAgentConnectPage />);
     fireEvent.click(await screen.findByTestId("coding-agent-connect-refuse"));
 
     const ended = await screen.findByTestId("coding-agent-connect-ended");
     expect(ended.textContent).toContain("Nothing was granted.");
     expect(ended.textContent).toContain("The Coding agent has to start the connect again.");
     expect(screen.queryByTestId("coding-agent-connect-allow")).toBeNull();
-    expect(document.body.textContent).not.toContain("cfag_should_not_appear");
-    expect(refuseCodingAgentConnect).toHaveBeenCalledWith("visit-1");
+    expect(document.body.textContent).not.toContain("cfag_");
+    expect(refuseCodingAgentAuthorization).toHaveBeenCalledWith("visit-1");
   });
 
   it("leaving the visit grants nothing and the Coding agent has to start again", async () => {
-    renderWithLocale(<CodingAgentConnectPage visitId="visit-1" />);
+    openVisit();
+    renderWithLocale(<CodingAgentConnectPage />);
     fireEvent.click(await screen.findByTestId("coding-agent-connect-leave"));
 
     const ended = await screen.findByTestId("coding-agent-connect-ended");
     expect(ended.textContent).toContain("Nothing was granted.");
     expect(ended.textContent).toContain("The Coding agent has to start the connect again.");
     expect(screen.queryByTestId("coding-agent-connect-allow")).toBeNull();
-    expect(document.body.textContent).not.toContain("cfag_should_not_appear");
-    expect(leaveCodingAgentConnect).toHaveBeenCalledWith("visit-1");
-    expect(allowCodingAgentConnect).not.toHaveBeenCalled();
+    expect(document.body.textContent).not.toContain("cfag_");
+    expect(leaveCodingAgentAuthorization).toHaveBeenCalledWith("visit-1");
+    expect(allowCodingAgentAuthorization).not.toHaveBeenCalled();
   });
 
   it("shows the ended visit when Allow is no longer possible", async () => {
-    renderWithLocale(<CodingAgentConnectPage visitId="visit-1" />);
+    openVisit();
+    renderWithLocale(<CodingAgentConnectPage />);
     const allow = await screen.findByTestId("coding-agent-connect-allow");
-    vi.mocked(allowCodingAgentConnect).mockRejectedValueOnce(
-      Object.assign(new Error("This Coding agent was not allowed. Try again."), { status: 410 }),
+    vi.mocked(allowCodingAgentAuthorization).mockRejectedValueOnce(
+      Object.assign(new Error("Start the Coding agent connect again."), { status: 400 }),
     );
     fireEvent.click(allow);
 
@@ -200,10 +220,11 @@ describe("coding agent connect visit", () => {
   });
 
   it("keeps Allow when the failure is not a gone visit", async () => {
-    renderWithLocale(<CodingAgentConnectPage visitId="visit-1" />);
+    openVisit();
+    renderWithLocale(<CodingAgentConnectPage />);
     const allow = await screen.findByTestId("coding-agent-connect-allow");
-    vi.mocked(allowCodingAgentConnect).mockRejectedValueOnce(
-      Object.assign(new Error("Start the Coding agent connect again."), { status: 400 }),
+    vi.mocked(allowCodingAgentAuthorization).mockRejectedValueOnce(
+      Object.assign(new Error("This Coding agent was not allowed. Try again."), { status: 500 }),
     );
     fireEvent.click(allow);
 
@@ -212,11 +233,12 @@ describe("coding agent connect visit", () => {
     expect(screen.getByTestId("coding-agent-connect-allow")).toBeTruthy();
   });
 
-  it("shows nothing granted when the link was opened on another device", async () => {
-    vi.mocked(getCodingAgentConnect).mockRejectedValueOnce(
-      Object.assign(new Error("cfag_should_not_appear"), { status: 410 }),
+  it("shows nothing granted when the server will not open the visit", async () => {
+    openVisit();
+    vi.mocked(loadCodingAgentAuthorization).mockRejectedValueOnce(
+      Object.assign(new Error("cfag_should_not_appear"), { status: 400 }),
     );
-    renderWithLocale(<CodingAgentConnectPage visitId="visit-1" />);
+    renderWithLocale(<CodingAgentConnectPage />);
 
     const ended = await screen.findByTestId("coding-agent-connect-ended");
     expect(ended.textContent).toContain("Nothing was granted.");
