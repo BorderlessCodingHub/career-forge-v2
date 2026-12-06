@@ -25,7 +25,6 @@ import type {
   ForgeShareRevokeResponse,
   MeEmailUpdateResponse,
   MeProfileResponse,
-  CodingAgentConnectReply,
   CodingAgentConnectVisit,
   LearnerAgentCredentialSummary,
   IdentityModeResponse,
@@ -584,52 +583,32 @@ export async function getMyProfile(): Promise<MeProfileResponse> {
   return apiFetch<MeProfileResponse>("/me/profile");
 }
 
-const CODING_AGENT_BROWSER_KEY = "cf-connect-browser";
-
-function codingAgentBrowserHeader(): Record<string, string> {
-  if (typeof window === "undefined") return {};
-  let id = window.localStorage.getItem(CODING_AGENT_BROWSER_KEY);
-  if (!id) {
-    id = crypto.randomUUID();
-    window.localStorage.setItem(CODING_AGENT_BROWSER_KEY, id);
-  }
-  return { "X-Career-Forge-Browser": id };
+export async function loadCodingAgentAuthorization(
+  search: string,
+): Promise<CodingAgentConnectVisit> {
+  const query = search.startsWith("?") ? search : `?${search}`;
+  return apiFetch<CodingAgentConnectVisit>(`/oauth/authorize${query}`);
 }
 
-export async function getCodingAgentConnect(visitId: string): Promise<CodingAgentConnectVisit> {
-  return apiFetch<CodingAgentConnectVisit>(
-    `/me/agent-connects/${encodeURIComponent(visitId)}`,
-    { headers: codingAgentBrowserHeader() },
+export async function allowCodingAgentAuthorization(
+  id: string,
+): Promise<{ redirect_to: string }> {
+  return apiFetch<{ redirect_to: string }>(
+    `/oauth/authorize/${encodeURIComponent(id)}/allow`,
+    { method: "POST" },
   );
 }
 
-async function postCodingAgentConnect(
-  visitId: string,
-  act: "allow" | "refuse" | "leave",
-): Promise<CodingAgentConnectReply> {
-  const body = await apiFetch<CodingAgentConnectReply>(
-    `/me/agent-connects/${encodeURIComponent(visitId)}/${act}`,
-    { method: "POST", headers: codingAgentBrowserHeader() },
-  );
-  return { name: body.name, email: body.email };
+export async function refuseCodingAgentAuthorization(id: string): Promise<void> {
+  await apiFetch<unknown>(`/oauth/authorize/${encodeURIComponent(id)}/refuse`, {
+    method: "POST",
+  });
 }
 
-export function allowCodingAgentConnect(
-  visitId: string,
-): Promise<CodingAgentConnectReply> {
-  return postCodingAgentConnect(visitId, "allow");
-}
-
-export function refuseCodingAgentConnect(
-  visitId: string,
-): Promise<CodingAgentConnectReply> {
-  return postCodingAgentConnect(visitId, "refuse");
-}
-
-export function leaveCodingAgentConnect(
-  visitId: string,
-): Promise<CodingAgentConnectReply> {
-  return postCodingAgentConnect(visitId, "leave");
+export async function leaveCodingAgentAuthorization(id: string): Promise<void> {
+  await apiFetch<unknown>(`/oauth/authorize/${encodeURIComponent(id)}/leave`, {
+    method: "POST",
+  });
 }
 
 export async function listLearnerAgentCredentials(): Promise<LearnerAgentCredentialSummary[]> {

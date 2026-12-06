@@ -275,11 +275,6 @@ export type CodingAgentConnectVisit = {
   adding_another: boolean;
 };
 
-export type CodingAgentConnectReply = {
-  name: string;
-  email: string;
-};
-
 export type ValidationStatus = "aprovado" | "revisar";
 
 export type ValidationQuestion = {

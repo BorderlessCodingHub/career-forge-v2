@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | **Accepted** — grill 2026-11-30 · **Amend 2026-12-04:** Coding agent connect replaces the fresh email proof |
+| **Status** | **Accepted** — grill 2026-11-30 · **Amend 2026-12-04:** Coding agent connect replaces the fresh email proof · **Amend 2026-12-06:** the client connects by MCP and holds the credential |
 | **Date** | 2026-11-30 |
 | **Deciders** | Pedro Alano |
 | **Glossary** | [CONTEXT.md](../../CONTEXT.md) — **Learner agent credential**, **Coding agent**, **Coding agent connect**, **Roadmap presence** |
@@ -18,7 +18,7 @@ A learner wants her Coding agent (Cursor, Claude Code, or another client on her 
 
 Career Forge exposes a remote MCP endpoint on the same deploy as the API. The Coding agent connects to that URL with a **Learner agent credential**.
 
-She grants the credential through a **Coding agent connect** (amendment 2026-12-04). The Coding agent opens a browser visit under a name it claims. That visit shows her Email identity and the three acts below. She allows it in that same visit, and the credential is handed only to the Coding agent that opened the visit. She never sees the secret. Career Forge stores only a hash. The agent holds it until she revokes that one. A second allow is another credential. Sign out does not revoke it. The **Coding agent** page lists and revokes. It is available with Email identity before the first forge.
+She grants the credential through a **Coding agent connect** (amendment 2026-12-06). The Coding agent page shows four commands, for Cursor, Claude Code, Codex, and OpenCode. Each command adds this site's MCP URL to that client's user-level config and does not replace the servers she already has. The client opens the browser. The visit shows her Email identity and the three acts below. She allows it, and the browser returns to that client. The credential exists once that client has it. She never sees the secret. Career Forge stores only a hash. The client holds the credential until she revokes that one. A second allow is another credential. Sign out does not revoke it. The page lists and revokes. It is available with Email identity before the first forge. MCP is the only door for the three acts.
 
 The credential allows three acts, and no others:
 
@@ -65,3 +65,30 @@ Considered and rejected in this amendment:
 - A verified registry of Coding agent software. Rejected: the Allow click is the check.
 - Revoking by deleting the local client entry. Rejected: only Career Forge kills the credential.
 - Starting the connect from the Coding agent page. Rejected: that page lists and revokes.
+
+### Amendment — the client connects by MCP (2026-12-06)
+
+Grill with Pedro Alano. This replaces the 2026-12-04 handshake: a prompt the model follows, a name the model claims, a secret the model polls, and a confirmation Career Forge keeps open after Allow.
+
+The Coding agent page shows four commands and no prompt. Cursor, Claude Code, Codex, and OpenCode. Each command adds this site's MCP URL to that client's user-level config. It does not replace the servers she already has. The config carries the URL only. She can copy a command while signed out. The list and revoke still require Email identity.
+
+The client opens the browser visit. The visit shows the Email identity and the three acts. She clicks Allow. The browser returns to that client, and that return is the handoff. The Learner agent credential exists once the client has finished it. She never sees it. If she leaves, refuses, opens the visit on another device, or the browser never returns, nothing is granted and there is no row to revoke. Career Forge does not keep a confirmation open after Allow. The client tells her the tab can close.
+
+The row is named for the client: Cursor, Claude Code, Codex, or OpenCode, plus the time she allowed it. Another client that finishes Allow is also granted one, under the name it registered. A second Allow of the same name is another credential, told apart by the time. When that name is already granted, the visit says she is adding another. She does not type a name. The page has no password and no email code.
+
+The credential does not expire. The client refreshes a short-lived access, about one hour, for that same credential, without a new Allow. She never sees the access or the refresh. Revoke kills the credential on the next call, including an access already issued. Sign out does not revoke it. Removing the local server entry does not revoke it. A stolen 90-day access JWT cannot read the credential off the page. It can only complete an Allow that a Coding agent has already opened.
+
+MCP is the only door for the three acts. The prompt, the polled secret, and the HTTP `/agent` routes are not a second path. The page still lists and revokes.
+
+The three acts are unchanged. So are the locked-Node refusal, the empty list when she has no active forge, Roadmap presence when a tick is marked done, the rule that the credential is available before the first forge, and the rule that Sign out does not revoke a credential.
+
+Considered and rejected in this amendment:
+
+- Show the secret in the browser for her to paste into a config file, or into the chat so her AI writes the file. Rejected, as on 2026-11-30 and 2026-12-04: a stolen 90-day access JWT could collect a secret that survives Sign out, and the chat would hold it.
+- One shared secret copied from one Coding agent to another. Rejected: each Allow is the credential that client holds.
+- One `mcp.json` for every client. Rejected: each client has its own user-level config.
+- Document Cursor only. Rejected: the page documents Cursor, Claude Code, Codex, and OpenCode.
+- An allowlist of those four. Rejected: the page documents four. Any client that finishes Allow receives a credential.
+- Keep a Career Forge confirmation after Allow. Rejected: the client receives the credential by the browser returning to it.
+- Keep the HTTP `/agent` door beside MCP. Rejected: that door is the handshake the prompt was performing.
+- A credential that does not refresh, held in a file the model writes. Rejected: these clients stay connected by refreshing until she revokes. The credential itself still does not expire, and she still never sees it.

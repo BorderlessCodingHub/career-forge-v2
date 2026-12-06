@@ -180,7 +180,7 @@ describe("coding agent page", () => {
     expect(screen.queryByTestId("coding-agent-create")).toBeNull();
   });
 
-  it("shows the steps and a prompt that opens the connect, and never the secret", async () => {
+  it("shows four user-level commands for this site, and never a secret", async () => {
     const previousBackend = process.env.NEXT_PUBLIC_BACKEND_URL;
     const previousApi = process.env.NEXT_PUBLIC_API_URL;
     delete process.env.NEXT_PUBLIC_BACKEND_URL;
@@ -190,25 +190,22 @@ describe("coding agent page", () => {
     expect(manual.textContent).toContain("Connect your agent");
     expect(manual.textContent).toContain("click Allow");
     expect(manual.textContent).toContain("Signing out does not revoke it");
-    const prompt = screen.getByTestId("coding-agent-manual-prompt");
-    expect(prompt.textContent).toContain("/agent/connect");
-    expect(prompt.textContent).toContain("/agent/roadmaps");
-    expect(prompt.textContent).toContain("/coding-agent/connect/<id>");
-    expect(prompt.textContent).not.toContain("cfag_");
-    const base = `${window.location.origin}/career-forge`;
+    expect(manual.textContent).toContain("Do not replace the file");
+    const url = `${window.location.origin}/career-forge/mcp`;
     await waitFor(() => {
-      expect(prompt.textContent).toContain(`This site: ${base}`);
-      expect(prompt.textContent).toContain("Use only this site.");
-      expect(prompt.textContent).toContain("Do not search this machine for a credential first.");
-      expect(prompt.textContent).toContain(`POST ${base}/agent/connect`);
-      expect(prompt.textContent).toContain("xdg-open, open, or start");
-      expect(prompt.textContent).toContain("browser User-Agent");
-      expect(prompt.textContent).toContain("A 401 before any secret means Allow has not happened.");
-      expect(prompt.textContent).toContain("mode 0600 on Unix");
-      expect(prompt.textContent).toContain("A 410 means I refused or left.");
-      expect(prompt.textContent).toContain(`GET ${base}/agent/roadmaps`);
+      expect(screen.getByTestId("coding-agent-command-cursor").textContent).toContain(
+        `"url": "${url}"`,
+      );
     });
-    expect(prompt.textContent).not.toContain("API:");
+    const commands = screen.getByTestId("coding-agent-commands").textContent ?? "";
+    expect(commands).toContain("mcpServers");
+    expect(commands).toContain("Leave every other server as it is.");
+    expect(commands).toContain("claude mcp add --transport http --scope user");
+    expect(commands).toContain("codex mcp login career-forge");
+    expect(commands).toContain("opencode mcp add career-forge --global");
+    expect(commands).not.toContain("/agent/connect");
+    expect(commands).not.toContain("cfag_");
+    expect(commands).not.toContain("http://localhost:8000");
     if (previousBackend === undefined) delete process.env.NEXT_PUBLIC_BACKEND_URL;
     else process.env.NEXT_PUBLIC_BACKEND_URL = previousBackend;
     if (previousApi === undefined) delete process.env.NEXT_PUBLIC_API_URL;
@@ -224,48 +221,43 @@ describe("coding agent page", () => {
     process.env.NEXT_PUBLIC_BACKEND_URL = "http://localhost:8000";
     delete process.env.NEXT_PUBLIC_API_URL;
     renderWithLocale(<CodingAgentPage />);
-    const prompt = screen.getByTestId("coding-agent-manual-prompt");
-    const app = `${window.location.origin}/career-forge`;
+    const url = `${window.location.origin}/career-forge/mcp`;
     await waitFor(() => {
-      expect(prompt.textContent).toContain(`This site: ${app}`);
-      expect(prompt.textContent).toContain(`POST ${app}/agent/connect`);
-      expect(prompt.textContent).toContain(
-        `Open the user's own browser with the system opener (xdg-open, open, or start) at ${app} immediately followed by visit_path.`,
-      );
+      expect(screen.getByTestId("coding-agent-command-claude").textContent).toContain(url);
     });
-    expect(prompt.textContent).not.toContain("http://localhost:8000");
-    expect(prompt.textContent).not.toContain("API:");
+    const commands = screen.getByTestId("coding-agent-commands").textContent ?? "";
+    expect(commands).not.toContain("http://localhost:8000");
     if (previousBackend === undefined) delete process.env.NEXT_PUBLIC_BACKEND_URL;
     else process.env.NEXT_PUBLIC_BACKEND_URL = previousBackend;
     if (previousApi === undefined) delete process.env.NEXT_PUBLIC_API_URL;
     else process.env.NEXT_PUBLIC_API_URL = previousApi;
   });
 
-  it("copies the prompt for the agent", async () => {
+  it("copies one command and leaves the others", async () => {
     const writeText = vi.fn(async () => undefined);
     Object.assign(navigator, { clipboard: { writeText } });
     renderWithLocale(<CodingAgentPage />);
-    const prompt = screen.getByTestId("coding-agent-manual-prompt");
+    const command = screen.getByTestId("coding-agent-command-cursor");
     await waitFor(() => {
-      expect(prompt.textContent).toContain(`${window.location.origin}/career-forge`);
+      expect(command.textContent).toContain(`${window.location.origin}/career-forge/mcp`);
     });
-    fireEvent.click(screen.getByTestId("coding-agent-manual-copy"));
+    fireEvent.click(screen.getByTestId("coding-agent-command-copy-cursor"));
     await waitFor(() => {
-      expect(writeText).toHaveBeenCalledWith(prompt.textContent);
+      expect(writeText).toHaveBeenCalledWith(command.textContent);
     });
-    expect(screen.getByTestId("coding-agent-manual-copy").textContent).toBe("Copied");
+    expect(screen.getByTestId("coding-agent-command-copy-cursor").textContent).toBe("Copied");
+    expect(screen.getByTestId("coding-agent-command-copy-claude").textContent).toBe("Copy");
   });
 
-  it("uses the Portuguese manual and prompt", () => {
+  it("uses the Portuguese manual and the same commands", () => {
     renderWithLocale(<CodingAgentPage />, "pt-BR");
-    expect(screen.getByTestId("coding-agent-manual").textContent).toContain("Conectar seu agente");
-    const prompt = screen.getByTestId("coding-agent-manual-prompt").textContent ?? "";
-    expect(prompt).toContain("Permitir");
-    expect(prompt).toContain("xdg-open, open ou start");
-    expect(prompt).toContain("User-Agent de navegador");
-    expect(prompt).toContain("modo 0600 no Unix");
-    expect(prompt).toContain("Um 401 antes de qualquer segredo");
-    expect(prompt).toContain("Um 410 significa que eu recusei ou saí.");
-    expect(screen.getByTestId("coding-agent-manual-copy").textContent).toBe("Copiar texto");
+    const manual = screen.getByTestId("coding-agent-manual");
+    expect(manual.textContent).toContain("Conectar seu agente");
+    expect(manual.textContent).toContain("Permitir");
+    expect(manual.textContent).toContain("Não substitua o arquivo");
+    const commands = screen.getByTestId("coding-agent-commands").textContent ?? "";
+    expect(commands).toContain("claude mcp add --transport http --scope user");
+    expect(commands).not.toContain("/agent/connect");
+    expect(screen.getByTestId("coding-agent-command-copy-cursor").textContent).toBe("Copiar");
   });
 });

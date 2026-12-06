@@ -3,9 +3,7 @@
 from fastapi import APIRouter
 
 from career_forge.api import (
-    agent,
     agent_credentials,
-    coding_agent_connect,
     auth,
     billing,
     demo,
@@ -22,7 +20,10 @@ from career_forge.api import (
     me_profile,
     mentor,
     mentor_report,
+    mcp,
     mock_interview,
+    oauth,
+    oauth_metadata,
     operator,
     reference,
     roadmap,
@@ -33,6 +34,9 @@ from career_forge.api import (
 api_router = APIRouter()
 api_router.include_router(health.router)
 api_router.include_router(auth.router, prefix="/auth", tags=["auth"])
+api_router.include_router(oauth.router, prefix="/oauth", tags=["oauth"])
+api_router.include_router(oauth_metadata.router)
+api_router.include_router(mcp.router)
 api_router.include_router(operator.router, prefix="/operator", tags=["operator"])
 api_router.include_router(billing.router, prefix="/billing", tags=["billing"])
 api_router.include_router(demo.router, prefix="/demo", tags=["demo"])
@@ -47,9 +51,6 @@ api_router.include_router(me_forges.router, prefix="/me", tags=["me"])
 api_router.include_router(me_profile.router, prefix="/me", tags=["me"])
 api_router.include_router(feedback.router, prefix="/me", tags=["me"])
 api_router.include_router(agent_credentials.router, prefix="/me", tags=["me"])
-api_router.include_router(agent.router, prefix="/agent", tags=["agent"])
-api_router.include_router(coding_agent_connect.router, prefix="/agent", tags=["agent"])
-api_router.include_router(coding_agent_connect.learner_router, prefix="/me", tags=["me"])
 api_router.include_router(forge_links.router, tags=["forge-links"])
 api_router.include_router(reference.router, prefix="/reference", tags=["reference"])
 api_router.include_router(learn.router, prefix="/learn", tags=["learn"])

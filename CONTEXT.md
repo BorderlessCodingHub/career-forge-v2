@@ -105,12 +105,12 @@ An agent the learner runs on her own machine and connects to Career Forge with a
 _Avoid_: mentor, tutor, Live Roadmap Forge, mock interview, the agent-engineer goal
 
 **Coding agent connect**:
-The request a Coding agent opens in her browser, under a name the agent claims, so she can grant a Learner agent credential by allowing it in that same visit. The visit shows the Email identity and what the agent will be able to do; Sign out and a later sign-in continue it, leaving the visit grants nothing, and Allow ends on a confirmation she can close.
-_Avoid_: a fresh email proof, an email code, a password on the Coding agent page, another device, a verified client identity
+The visit she allows so one Coding agent can hold a Learner agent credential. It shows her Email identity and what that agent will be able to do. The credential exists once that agent has it, and it is named for that agent. A second allow of the same agent is another credential, told apart by the time. Sign out and a later sign-in continue the visit. Leaving the visit, refusing, opening it on another device, or the visit never reaching the agent grants nothing.
+_Avoid_: a fresh email proof, an email code, a password on the Coding agent page, another device, a verified client identity, a name she types, a name the model claims, a pasted prompt, a confirmation Career Forge keeps open after Allow
 
 **Learner agent credential**:
-A secret the learner grants by allowing a Coding agent connect, which the agent holds under a name it claims until she revokes that credential in Career Forge. A second allow is another credential, the agent dropping its copy and Sign out both leave it alive, and with it the agent lists her Roadmaps, reads the active one, and marks Tasks and References on Nodes that are not locked.
-_Avoid_: session, access JWT, Sign out, share link, resume link, the agent-engineer goal, a fresh email proof, showing her the secret
+A secret one Coding agent holds after she allows a Coding agent connect, until she revokes that credential in Career Forge. She never sees it. A second allow is another credential. The agent dropping its copy and Sign out both leave it alive. With it the agent lists her Roadmaps, reads the active one, and marks Tasks and References on Nodes that are not locked.
+_Avoid_: session, access JWT, Sign out, share link, resume link, the agent-engineer goal, a fresh email proof, showing her the secret, one secret shared across Coding agents
 
 **Identity gate**:
 The rule that the product loop requires Email identity before any step in it. Welcome, share, and resume stay outside. Not billing.

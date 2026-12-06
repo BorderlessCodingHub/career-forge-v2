@@ -1,9 +1,8 @@
-"""Coding agent marks or unmarks one Task or Reference (LABS01-236).
+"""Coding agent marks or unmarks one Task or Reference.
 
-Seam: PATCH /agent/roadmap/nodes/{node_id}/checklist with a Learner agent
-credential. The browser access JWT is not that credential. The call does not
-switch the active Roadmap. A locked Node is refused here. The product
-checklist is a different route and keeps today's rule.
+Seam: MCP tool set_checklist_item with a Learner agent access token.
+The browser access JWT is not that token. The call does not switch the active
+Roadmap. A locked Node is refused here. The product checklist keeps today's rule.
 """
 
 from __future__ import annotations
@@ -14,7 +13,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import delete, update
 
 from career_forge.auth.providers import get_auth_provider
+from career_forge.db.models.learner_agent_access import LearnerAgentAccess
 from career_forge.db.models.learner_agent_credential import LearnerAgentCredential
+from tests.coding_agent_access import grant_coding_agent, mcp_tool
 from career_forge.db.models.user_skill_node import UserSkillNode as UserSkillNodeRow
 from career_forge.db.repositories.user import ensure_user, get_by_external_id
 from career_forge.db.session import SessionLocal
@@ -46,21 +47,8 @@ def _auth(token: str) -> dict[str, str]:
 
 def _granted(raw_client: TestClient, external_id: str, email: str) -> tuple[str, str]:
     token = _learner(external_id, email=email)
-    opened = raw_client.post("/agent/connect", json={"name": "Cursor"})
-    assert opened.status_code == 200, opened.text
-    visit = opened.json()
-    allowed = raw_client.post(
-        f"/me/agent-connects/{visit['id']}/allow",
-        headers={**_auth(token), "X-Career-Forge-Browser": "this-page"},
-    )
-    assert allowed.status_code == 200, allowed.text
-    collected = raw_client.get(
-        f"/agent/connect/{visit['id']}",
-        headers=_auth(visit["claim"]),
-    )
-    assert collected.status_code == 200, collected.text
-    body = collected.json()
-    return body["secret"], body["id"]
+    access, _refresh, credential_id = grant_coding_agent(raw_client, token)
+    return access, credential_id
 
 
 def _secret(raw_client: TestClient, external_id: str, email: str) -> str:
@@ -70,6 +58,7 @@ def _secret(raw_client: TestClient, external_id: str, email: str) -> str:
 
 def _clear_credentials() -> None:
     with SessionLocal() as session:
+        session.execute(delete(LearnerAgentAccess))
         session.execute(delete(LearnerAgentCredential))
         session.commit()
 
@@ -144,10 +133,11 @@ def test_one_call_marks_one_task_on_the_active_roadmap(raw_client: TestClient) -
         assert before.status_code == 200, before.text
         active_before = next(item["public_id"] for item in before.json()["items"] if item["is_active"])
 
-        marked = raw_client.patch(
-            "/agent/roadmap/nodes/open-a/checklist",
-            headers=_auth(secret),
-            json={"item_type": "task", "item_id": "open-task", "done": True},
+        marked = mcp_tool(
+            raw_client,
+            secret,
+            "set_checklist_item",
+            {"node_id": "open-a", "item_type": "task", "item_id": "open-task", "done": True},
         )
         assert marked.status_code == 200, marked.text
         node = next(item for item in marked.json()["nodes"] if item["node_id"] == "open-a")
@@ -159,7 +149,7 @@ def test_one_call_marks_one_task_on_the_active_roadmap(raw_client: TestClient) -
         assert node["checklist_completed"] == 1
         assert {item["node_id"] for item in marked.json()["nodes"]} == {"open-a", "locked-a"}
 
-        shown = raw_client.get("/agent/roadmap", headers=_auth(secret))
+        shown = mcp_tool(raw_client, secret, "read_roadmap")
         assert shown.status_code == 200, shown.text
         shown_node = next(item for item in shown.json()["nodes"] if item["node_id"] == "open-a")
         assert shown_node["tasks"][0]["done"] is True
@@ -202,14 +192,15 @@ def test_a_locked_node_is_refused_and_stays_unticked(raw_client: TestClient) -> 
     )
     _fresh_progress(user)
     try:
-        refused = raw_client.patch(
-            "/agent/roadmap/nodes/locked-a/checklist",
-            headers=_auth(secret),
-            json={"item_type": "task", "item_id": "locked-task", "done": True},
+        refused = mcp_tool(
+            raw_client,
+            secret,
+            "set_checklist_item",
+            {"node_id": "locked-a", "item_type": "task", "item_id": "locked-task", "done": True},
         )
         assert refused.status_code == 403, refused.text
 
-        shown = raw_client.get("/agent/roadmap", headers=_auth(secret))
+        shown = mcp_tool(raw_client, secret, "read_roadmap")
         assert shown.status_code == 200, shown.text
         locked = next(item for item in shown.json()["nodes"] if item["node_id"] == "locked-a")
         assert locked["tasks"][0]["done"] is False
@@ -233,10 +224,11 @@ def test_one_call_marks_one_reference_and_leaves_the_task(raw_client: TestClient
     )
     _fresh_progress(user)
     try:
-        marked = raw_client.patch(
-            "/agent/roadmap/nodes/open-a/checklist",
-            headers=_auth(secret),
-            json={"item_type": "reference", "item_id": "open-ref", "done": True},
+        marked = mcp_tool(
+            raw_client,
+            secret,
+            "set_checklist_item",
+            {"node_id": "open-a", "item_type": "reference", "item_id": "open-ref", "done": True},
         )
         assert marked.status_code == 200, marked.text
         node = next(item for item in marked.json()["nodes"] if item["node_id"] == "open-a")
@@ -263,20 +255,22 @@ def test_clearing_a_tick_does_not_count_as_roadmap_presence(raw_client: TestClie
     )
     _fresh_progress(user)
     try:
-        marked = raw_client.patch(
-            "/agent/roadmap/nodes/open-a/checklist",
-            headers=_auth(secret),
-            json={"item_type": "task", "item_id": "open-task", "done": True},
+        marked = mcp_tool(
+            raw_client,
+            secret,
+            "set_checklist_item",
+            {"node_id": "open-a", "item_type": "task", "item_id": "open-task", "done": True},
         )
         assert marked.status_code == 200, marked.text
         stamped = _presence(user)
         assert stamped is not None
         assert stamped > _PAST_PRESENCE
 
-        cleared = raw_client.patch(
-            "/agent/roadmap/nodes/open-a/checklist",
-            headers=_auth(secret),
-            json={"item_type": "task", "item_id": "open-task", "done": False},
+        cleared = mcp_tool(
+            raw_client,
+            secret,
+            "set_checklist_item",
+            {"node_id": "open-a", "item_type": "task", "item_id": "open-task", "done": False},
         )
         assert cleared.status_code == 200, cleared.text
         node = next(item for item in cleared.json()["nodes"] if item["node_id"] == "open-a")
@@ -317,10 +311,11 @@ def test_the_product_checklist_still_ticks_a_locked_node(raw_client: TestClient)
         assert node["status"] == "bloqueado"
         assert node["mastery_score"] == 0
 
-        refused = raw_client.patch(
-            "/agent/roadmap/nodes/locked-a/checklist",
-            headers=_auth(secret),
-            json={"item_type": "reference", "item_id": "locked-ref", "done": False},
+        refused = mcp_tool(
+            raw_client,
+            secret,
+            "set_checklist_item",
+            {"node_id": "locked-a", "item_type": "reference", "item_id": "locked-ref", "done": False},
         )
         assert refused.status_code == 403, refused.text
         shown = raw_client.get("/roadmap/current", headers=_auth(token))
@@ -337,10 +332,16 @@ def test_checklist_fails_without_an_active_roadmap(raw_client: TestClient) -> No
     user = "user-agent-checklist-empty"
     secret = _secret(raw_client, user, "ana-empty-check@example.com")
     try:
-        marked = raw_client.patch(
-            f"/agent/roadmap/nodes/{_CATALOG_NODE}/checklist",
-            headers=_auth(secret),
-            json={"item_type": "task", "item_id": "task-0", "done": True},
+        marked = mcp_tool(
+            raw_client,
+            secret,
+            "set_checklist_item",
+            {
+                "node_id": _CATALOG_NODE,
+                "item_type": "task",
+                "item_id": "task-0",
+                "done": True,
+            },
         )
         assert marked.status_code == 404, marked.text
         assert _CATALOG_NODE not in marked.text
@@ -368,10 +369,16 @@ def test_checklist_fails_when_the_product_would_fall_back_to_the_catalog(
         account.roadmap_presence_at = _PAST_PRESENCE
         session.commit()
     try:
-        marked = raw_client.patch(
-            f"/agent/roadmap/nodes/{_CATALOG_NODE}/checklist",
-            headers=_auth(secret),
-            json={"item_type": "task", "item_id": "task-0", "done": True},
+        marked = mcp_tool(
+            raw_client,
+            secret,
+            "set_checklist_item",
+            {
+                "node_id": _CATALOG_NODE,
+                "item_type": "task",
+                "item_id": "task-0",
+                "done": True,
+            },
         )
         assert marked.status_code == 404, marked.text
         assert _CATALOG_NODE not in marked.text
@@ -396,10 +403,11 @@ def test_a_revoked_credential_and_a_browser_jwt_cannot_update_the_checklist(
     _fresh_progress(user)
     body = {"item_type": "task", "item_id": "kept-task", "done": True}
     try:
-        browser = raw_client.patch(
-            "/agent/roadmap/nodes/kept-a/checklist",
-            headers=_auth(token),
-            json=body,
+        browser = mcp_tool(
+            raw_client,
+            token,
+            "set_checklist_item",
+            {**body, "node_id": "kept-a"},
         )
         assert browser.status_code == 401, browser.text
 
@@ -408,10 +416,11 @@ def test_a_revoked_credential_and_a_browser_jwt_cannot_update_the_checklist(
             headers=_auth(token),
         )
         assert revoked.status_code == 204, revoked.text
-        denied = raw_client.patch(
-            "/agent/roadmap/nodes/kept-a/checklist",
-            headers=_auth(secret),
-            json=body,
+        denied = mcp_tool(
+            raw_client,
+            secret,
+            "set_checklist_item",
+            {**body, "node_id": "kept-a"},
         )
         assert denied.status_code == 401, denied.text
 
