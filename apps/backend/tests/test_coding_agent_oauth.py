@@ -256,9 +256,8 @@ def test_discovery_names_the_site_and_the_old_door_is_gone(raw_client: TestClien
         json={"jsonrpc": "2.0", "id": 1, "method": "initialize"},
     )
     assert missing.status_code == 401, missing.text
-    assert missing.headers["www-authenticate"] == (
-        f'Bearer resource_metadata="{base}/.well-known/oauth-protected-resource"'
-    )
+    assert "www-authenticate" not in missing.headers
+    assert ".well-known" not in missing.text
 
     token = _learner("user-oauth-gone", email="ana-oauth-gone@example.com")
     gone = raw_client.post("/agent/connect", json={"name": "Cursor"}, headers=_auth(token))

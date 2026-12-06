@@ -8,7 +8,11 @@ import type { ReactNode } from "react";
 import { CodingAgentPage } from "./CodingAgentPage";
 import { ArtifactShell } from "@/components/layout/ArtifactShell";
 import { SetupHeader } from "@/components/layout/SetupHeader";
-import { listLearnerAgentCredentials, revokeLearnerAgentCredential } from "@/lib/api-client";
+import {
+  createLearnerAgentCredential,
+  listLearnerAgentCredentials,
+  revokeLearnerAgentCredential,
+} from "@/lib/api-client";
 
 const session = vi.hoisted(() => ({
   signedIn: true,
@@ -46,6 +50,12 @@ vi.mock("@/lib/api-client", () => ({
   listForges: vi.fn(async () => ({ items: [] })),
   listFundamentals: vi.fn(async () => ({ goals: [{ goal_id: "rag-engineer" }] })),
   listLearnerAgentCredentials: vi.fn(async () => store.rows.map((row) => ({ ...row }))),
+  createLearnerAgentCredential: vi.fn(async (name: string) => ({
+    id: "issued-1",
+    name: name.trim(),
+    secret: "cfag_testsecret",
+    created_at: "2026-12-06T20:00:00Z",
+  })),
   revokeLearnerAgentCredential: vi.fn(async (id: string) => {
     store.rows = store.rows.filter((row) => row.id !== id);
   }),
@@ -96,7 +106,7 @@ describe("coding agent top bar", () => {
 });
 
 describe("coding agent page", () => {
-  it("lists the credential by name and the time she allowed it, and does not ask for a password, an email code, or a name", async () => {
+  it("lists the credential by name and the time, and keeps the name field", async () => {
     store.rows = [
       { id: "cursor", name: "Cursor", created_at: "2026-12-04T15:30:00Z" },
     ];
@@ -105,12 +115,11 @@ describe("coding agent page", () => {
     const listed = await screen.findByTestId("coding-agent-list");
     expect(listed.textContent).toContain("Cursor");
     expect(listed.textContent).toContain("2026-12-04 15:30:00 UTC");
-    expect(screen.queryByTestId("coding-agent-name")).toBeNull();
+    expect(screen.getByTestId("coding-agent-name")).toBeTruthy();
+    expect(screen.getByTestId("coding-agent-create")).toBeTruthy();
     expect(screen.queryByTestId("coding-agent-password")).toBeNull();
     expect(screen.queryByTestId("coding-agent-code")).toBeNull();
-    expect(screen.queryByTestId("coding-agent-request-code")).toBeNull();
-    expect(screen.queryByTestId("coding-agent-create")).toBeNull();
-    expect(screen.queryByTestId("coding-agent-secret")).toBeNull();
+    expect(screen.queryByTestId("coding-agent-commands")).toBeNull();
     expect(listed.textContent).not.toContain("cfag_");
     expect(listLearnerAgentCredentials).toHaveBeenCalled();
   });
@@ -180,7 +189,7 @@ describe("coding agent page", () => {
     expect(screen.queryByTestId("coding-agent-create")).toBeNull();
   });
 
-  it("shows four user-level commands for this site, and never a secret", async () => {
+  it("shows the secret once in the four client blocks for this site", async () => {
     const previousBackend = process.env.NEXT_PUBLIC_BACKEND_URL;
     const previousApi = process.env.NEXT_PUBLIC_API_URL;
     delete process.env.NEXT_PUBLIC_BACKEND_URL;
@@ -188,9 +197,14 @@ describe("coding agent page", () => {
     renderWithLocale(<CodingAgentPage />);
     const manual = screen.getByTestId("coding-agent-manual");
     expect(manual.textContent).toContain("Connect your agent");
-    expect(manual.textContent).toContain("click Allow");
+    expect(manual.textContent).toContain("shows the credential once");
     expect(manual.textContent).toContain("Signing out does not revoke it");
-    expect(manual.textContent).toContain("Do not replace the file");
+    expect(manual.textContent).not.toContain("Authenticate");
+    expect(screen.queryByTestId("coding-agent-commands")).toBeNull();
+    fireEvent.change(await screen.findByTestId("coding-agent-name"), {
+      target: { value: "Cursor" },
+    });
+    fireEvent.click(screen.getByTestId("coding-agent-create"));
     const url = `${window.location.origin}/career-forge/mcp`;
     await waitFor(() => {
       expect(screen.getByTestId("coding-agent-command-cursor").textContent).toContain(
@@ -201,18 +215,22 @@ describe("coding agent page", () => {
     expect(commands).toContain("mcpServers");
     expect(commands).toContain("Leave every other server as it is.");
     expect(commands).toContain("claude mcp add --transport http --scope user");
-    expect(commands).toContain("codex mcp login career-forge");
-    expect(commands).toContain("opencode mcp add career-forge --global");
+    expect(commands).toContain('http_headers = { Authorization = "Bearer cfag_testsecret" }');
+    expect(commands).toContain('"type": "remote"');
+    expect(commands).toContain("cfag_testsecret");
+    expect(commands).not.toContain("Authenticate");
     expect(commands).not.toContain("/agent/connect");
-    expect(commands).not.toContain("cfag_");
     expect(commands).not.toContain("http://localhost:8000");
+    expect(screen.getByTestId("coding-agent-list").textContent).not.toContain("cfag_");
+    expect(createLearnerAgentCredential).toHaveBeenCalledWith("Cursor");
+    fireEvent.click(screen.getByTestId("coding-agent-revoke-issued-1"));
+    await waitFor(() => {
+      expect(screen.queryByTestId("coding-agent-commands")).toBeNull();
+    });
     if (previousBackend === undefined) delete process.env.NEXT_PUBLIC_BACKEND_URL;
     else process.env.NEXT_PUBLIC_BACKEND_URL = previousBackend;
     if (previousApi === undefined) delete process.env.NEXT_PUBLIC_API_URL;
     else process.env.NEXT_PUBLIC_API_URL = previousApi;
-    expect(screen.queryByTestId("coding-agent-name")).toBeNull();
-    expect(screen.queryByTestId("coding-agent-password")).toBeNull();
-    expect(screen.queryByTestId("coding-agent-secret")).toBeNull();
   });
 
   it("uses this site even when a separate API URL is configured", async () => {
@@ -221,6 +239,10 @@ describe("coding agent page", () => {
     process.env.NEXT_PUBLIC_BACKEND_URL = "http://localhost:8000";
     delete process.env.NEXT_PUBLIC_API_URL;
     renderWithLocale(<CodingAgentPage />);
+    fireEvent.change(await screen.findByTestId("coding-agent-name"), {
+      target: { value: "Cursor" },
+    });
+    fireEvent.click(screen.getByTestId("coding-agent-create"));
     const url = `${window.location.origin}/career-forge/mcp`;
     await waitFor(() => {
       expect(screen.getByTestId("coding-agent-command-claude").textContent).toContain(url);
@@ -237,7 +259,11 @@ describe("coding agent page", () => {
     const writeText = vi.fn(async () => undefined);
     Object.assign(navigator, { clipboard: { writeText } });
     renderWithLocale(<CodingAgentPage />);
-    const command = screen.getByTestId("coding-agent-command-cursor");
+    fireEvent.change(await screen.findByTestId("coding-agent-name"), {
+      target: { value: "Cursor" },
+    });
+    fireEvent.click(screen.getByTestId("coding-agent-create"));
+    const command = await screen.findByTestId("coding-agent-command-cursor");
     await waitFor(() => {
       expect(command.textContent).toContain(`${window.location.origin}/career-forge/mcp`);
     });
@@ -249,15 +275,13 @@ describe("coding agent page", () => {
     expect(screen.getByTestId("coding-agent-command-copy-claude").textContent).toBe("Copy");
   });
 
-  it("uses the Portuguese manual and the same commands", () => {
+  it("uses the Portuguese manual and the same commands", async () => {
     renderWithLocale(<CodingAgentPage />, "pt-BR");
     const manual = screen.getByTestId("coding-agent-manual");
     expect(manual.textContent).toContain("Conectar seu agente");
-    expect(manual.textContent).toContain("Permitir");
-    expect(manual.textContent).toContain("Não substitua o arquivo");
-    const commands = screen.getByTestId("coding-agent-commands").textContent ?? "";
-    expect(commands).toContain("claude mcp add --transport http --scope user");
-    expect(commands).not.toContain("/agent/connect");
-    expect(screen.getByTestId("coding-agent-command-copy-cursor").textContent).toBe("Copiar");
+    expect(manual.textContent).toContain("mostra a credencial uma vez");
+    expect(manual.textContent).toContain("Sair não revoga");
+    expect(screen.queryByTestId("coding-agent-commands")).toBeNull();
+    expect((await screen.findByTestId("coding-agent-create")).textContent).toBe("Criar");
   });
 });

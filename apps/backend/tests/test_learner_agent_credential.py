@@ -1,8 +1,8 @@
-"""Learner agent credentials — list and revoke.
+"""Learner agent credentials — create, list, and revoke.
 
-Seams: the email-session routes and the access token on MCP.
-The browser access JWT is not that token and cannot collect the secret.
-Sign out does not revoke it. A Coding agent connect is how it is granted.
+Seams: the email-session routes and the secret on MCP.
+The create response is the only one that returns the secret.
+Sign out does not revoke it.
 """
 
 from __future__ import annotations
@@ -52,25 +52,54 @@ def _create(raw_client: TestClient, token: str, **body: str) -> dict[str, str]:
     return {"id": credential_id, "name": body["name"], "secret": access}
 
 
-def test_the_access_jwt_cannot_mint_a_credential(raw_client: TestClient) -> None:
+def test_the_signed_in_page_receives_the_secret_once(raw_client: TestClient) -> None:
     token = _learner("user-agent-session", email="ana-session@example.com", password="correct-horse")
-    refused = raw_client.post(
+    created = raw_client.post(
         "/me/agent-credentials",
         headers=_auth(token),
-        json={"name": "Cursor", "password": "correct-horse"},
+        json={"name": "  Cursor  "},
     )
-    assert refused.status_code != 200
-    assert "cfag_" not in refused.text
-    coded = raw_client.post(
-        "/me/agent-credentials",
-        headers=_auth(token),
-        json={"name": "Cursor", "code": "445566"},
-    )
-    assert coded.status_code != 200
-    assert "cfag_" not in coded.text
+    assert created.status_code == 200, created.text
+    body = created.json()
+    assert body["name"] == "Cursor"
+    assert body["secret"].startswith("cfag_")
+    assert "password" not in body
+
     listed = raw_client.get("/me/agent-credentials", headers=_auth(token))
     assert listed.status_code == 200
-    assert listed.json()["credentials"] == []
+    assert [item["name"] for item in listed.json()["credentials"]] == ["Cursor"]
+    assert all("secret" not in item for item in listed.json()["credentials"])
+    assert body["secret"] not in listed.text
+
+    again = raw_client.post(
+        "/me/agent-credentials",
+        headers=_auth(token),
+        json={"name": "Cursor"},
+    )
+    assert again.status_code == 200, again.text
+    assert again.json()["secret"] != body["secret"]
+    assert again.json()["id"] != body["id"]
+
+    blank = raw_client.post(
+        "/me/agent-credentials",
+        headers=_auth(token),
+        json={"name": "   "},
+    )
+    assert blank.status_code == 400
+    assert "cfag_" not in blank.text
+    too_long = raw_client.post(
+        "/me/agent-credentials",
+        headers=_auth(token),
+        json={"name": "c" * 81},
+    )
+    assert too_long.status_code == 400
+
+    first = mcp_tool(raw_client, body["secret"], "list_roadmaps")
+    second = mcp_tool(raw_client, body["secret"], "list_roadmaps")
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert first.json() == {"roadmaps": []}
+    assert second.json() == {"roadmaps": []}
 
 
 def test_the_credential_list_names_it_and_hides_the_secret(raw_client: TestClient) -> None:

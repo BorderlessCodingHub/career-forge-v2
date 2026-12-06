@@ -9,12 +9,14 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
-from career_forge.api.oauth_metadata import public_base
 from career_forge.db.session import get_db
 from career_forge.errors import BadRequestError
 from career_forge.services import agent_roadmap as agent_roadmap_service
 from career_forge.services.coding_agent_oauth import authenticate_access
-from career_forge.services.learner_agent_credential import LearnerAgentCredentialRejected
+from career_forge.services.learner_agent_credential import (
+    LearnerAgentCredentialRejected,
+    learner_external_id,
+)
 
 router = APIRouter()
 
@@ -89,21 +91,22 @@ def _tool_payload(session: Session, external_id: str, name: str, arguments: dict
     )
 
 
-def _unauthorized(request: Request) -> JSONResponse:
-    metadata = f"{public_base(request)}/.well-known/oauth-protected-resource"
-    return JSONResponse(
-        {"error": "invalid_token"},
-        status_code=401,
-        headers={"WWW-Authenticate": f'Bearer resource_metadata="{metadata}"'},
-    )
+def _external_id(session: Session, token: str) -> str:
+    if token.startswith("cfag_"):
+        return learner_external_id(session, token)
+    return authenticate_access(session, token)[1]
+
+
+def _unauthorized() -> JSONResponse:
+    return JSONResponse({"error": "invalid_token"}, status_code=401)
 
 
 @router.post("/mcp")
 async def post_mcp(request: Request, db: Session = Depends(get_db)) -> JSONResponse:
     try:
-        external_id = authenticate_access(db, _bearer(request))[1]
+        external_id = _external_id(db, _bearer(request))
     except LearnerAgentCredentialRejected:
-        return _unauthorized(request)
+        return _unauthorized()
     try:
         message = json.loads((await request.body()).decode("utf-8"))
     except json.JSONDecodeError:

@@ -1,9 +1,13 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
-import { listLearnerAgentCredentials, revokeLearnerAgentCredential } from "@/lib/api-client";
+import {
+  createLearnerAgentCredential,
+  listLearnerAgentCredentials,
+  revokeLearnerAgentCredential,
+} from "@/lib/api-client";
 import type { LearnerAgentCredentialSummary } from "@/types/contracts";
 import { hasEmailIdentity } from "@/lib/user-session";
 
@@ -13,8 +17,9 @@ const APP_BASE_PATH = (process.env.NEXT_PUBLIC_BASE_PATH ?? "/career-forge").rep
 
 type ConnectCommand = { id: string; client: string; text: string };
 
-function connectCommands(app: string): ConnectCommand[] {
+function connectCommands(app: string, secret: string): ConnectCommand[] {
   const url = `${app}/mcp`;
+  const header = `Bearer ${secret}`;
   return [
     {
       id: "cursor",
@@ -23,7 +28,10 @@ function connectCommands(app: string): ConnectCommand[] {
         "Add this entry inside mcpServers in ~/.cursor/mcp.json. Leave every other server as it is.",
         "{",
         '  "career-forge": {',
-        `    "url": "${url}"`,
+        `    "url": "${url}",`,
+        '    "headers": {',
+        `      "Authorization": "${header}"`,
+        "    }",
         "  }",
         "}",
       ].join("\n"),
@@ -31,10 +39,7 @@ function connectCommands(app: string): ConnectCommand[] {
     {
       id: "claude",
       client: "Claude Code",
-      text: [
-        `claude mcp add --transport http --scope user career-forge ${url}`,
-        "Then run /mcp and choose Authenticate.",
-      ].join("\n"),
+      text: `claude mcp add --transport http --scope user career-forge ${url} --header "Authorization: ${header}"`,
     },
     {
       id: "codex",
@@ -43,13 +48,23 @@ function connectCommands(app: string): ConnectCommand[] {
         "Add this to ~/.codex/config.toml. Leave every other server as it is.",
         "[mcp_servers.career-forge]",
         `url = "${url}"`,
-        "Then run: codex mcp login career-forge",
+        `http_headers = { Authorization = "${header}" }`,
       ].join("\n"),
     },
     {
       id: "opencode",
       client: "OpenCode",
-      text: `opencode mcp add career-forge --global --url ${url}`,
+      text: [
+        "{",
+        '  "career-forge": {',
+        '    "type": "remote",',
+        `    "url": "${url}",`,
+        '    "headers": {',
+        `      "Authorization": "${header}"`,
+        "    }",
+        "  }",
+        "}",
+      ].join("\n"),
     },
   ];
 }
@@ -68,7 +83,10 @@ export function CodingAgentPage() {
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [appBase, setAppBase] = useState(APP_BASE_PATH);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const commands = connectCommands(appBase);
+  const [agentName, setAgentName] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [issued, setIssued] = useState<{ id: string; secret: string } | null>(null);
+  const commands = issued ? connectCommands(appBase, issued.secret) : [];
 
   useEffect(() => {
     setAppBase(`${window.location.origin}${APP_BASE_PATH}`);
@@ -111,10 +129,30 @@ export function CodingAgentPage() {
     try {
       await revokeLearnerAgentCredential(id);
       setCredentials((current) => current.filter((row) => row.id !== id));
+      setIssued((current) => (current?.id === id ? null : current));
     } catch {
       setError(t("failed"));
     } finally {
       setRevokingId(null);
+    }
+  }
+
+  async function createCredential(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setCreating(true);
+    setError(null);
+    try {
+      const created = await createLearnerAgentCredential(agentName);
+      setCredentials((current) => [
+        ...current,
+        { id: created.id, name: created.name, created_at: created.created_at },
+      ]);
+      setIssued({ id: created.id, secret: created.secret });
+      setAgentName("");
+    } catch {
+      setError(t("createFailed"));
+    } finally {
+      setCreating(false);
     }
   }
 
@@ -134,6 +172,7 @@ export function CodingAgentPage() {
           <li>{t("manualStepClose")}</li>
           <li>{t("manualStepRevoke")}</li>
         </ol>
+        {commands.length > 0 ? (
         <div className="mt-4 space-y-4" data-testid="coding-agent-commands">
           <h3 className="text-sm font-medium text-text-primary">{t("manualPromptLabel")}</h3>
           {commands.map((command) => (
@@ -156,7 +195,31 @@ export function CodingAgentPage() {
             </div>
           ))}
         </div>
+        ) : null}
       </section>
+
+      {phase === "ready" ? (
+        <form className="mt-8" onSubmit={(event) => void createCredential(event)}>
+          <label className="block text-sm font-medium text-text-primary" htmlFor="coding-agent-name">
+            {t("nameLabel")}
+          </label>
+          <input
+            id="coding-agent-name"
+            data-testid="coding-agent-name"
+            value={agentName}
+            onChange={(event) => setAgentName(event.target.value)}
+            className="mt-2 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-text-primary"
+          />
+          <button
+            type="submit"
+            data-testid="coding-agent-create"
+            disabled={creating}
+            className="mt-3 text-sm font-medium text-text-primary disabled:opacity-50"
+          >
+            {t("create")}
+          </button>
+        </form>
+      ) : null}
 
       {phase === "signed-out" ? (
         <p className="mt-6 text-sm text-text-secondary" data-testid="coding-agent-blocked">

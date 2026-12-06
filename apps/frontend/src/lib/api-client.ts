@@ -611,6 +611,18 @@ export async function leaveCodingAgentAuthorization(id: string): Promise<void> {
   });
 }
 
+export async function createLearnerAgentCredential(name: string): Promise<{
+  id: string;
+  name: string;
+  secret: string;
+  created_at: string;
+}> {
+  return apiFetch("/me/agent-credentials", {
+    method: "POST",
+    body: JSON.stringify({ name }),
+  });
+}
+
 export async function listLearnerAgentCredentials(): Promise<LearnerAgentCredentialSummary[]> {
   const body = await apiFetch<{ credentials: LearnerAgentCredentialSummary[] }>(
     "/me/agent-credentials",
