@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 
 import {
   createLearnerAgentCredential,
@@ -16,6 +16,15 @@ type Phase = "loading" | "signed-out" | "ready";
 const APP_BASE_PATH = (process.env.NEXT_PUBLIC_BASE_PATH ?? "/career-forge").replace(/\/$/, "");
 
 type ConnectCommand = { id: string; client: string; text: string };
+
+const CLIENTS = [
+  { id: "cursor", label: "Cursor" },
+  { id: "claude", label: "Claude Code" },
+  { id: "codex", label: "Codex" },
+  { id: "opencode", label: "OpenCode" },
+] as const;
+
+type ClientId = (typeof CLIENTS)[number]["id"];
 
 function connectCommands(app: string, secret: string): ConnectCommand[] {
   const url = `${app}/mcp`;
@@ -43,7 +52,7 @@ function connectCommands(app: string, secret: string): ConnectCommand[] {
     },
     {
       id: "codex",
-      client: "Codex CLI",
+      client: "Codex",
       text: [
         "Add this to ~/.codex/config.toml. Leave every other server as it is.",
         "[mcp_servers.career-forge]",
@@ -83,10 +92,13 @@ export function CodingAgentPage() {
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [appBase, setAppBase] = useState(APP_BASE_PATH);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [agentName, setAgentName] = useState("");
-  const [creating, setCreating] = useState(false);
-  const [issued, setIssued] = useState<{ id: string; secret: string } | null>(null);
-  const commands = issued ? connectCommands(appBase, issued.secret) : [];
+  const [creatingId, setCreatingId] = useState<ClientId | null>(null);
+  const [issued, setIssued] = useState<{ id: string; secret: string; clientId: ClientId } | null>(
+    null,
+  );
+  const command = issued
+    ? connectCommands(appBase, issued.secret).find((entry) => entry.id === issued.clientId)
+    : undefined;
 
   useEffect(() => {
     setAppBase(`${window.location.origin}${APP_BASE_PATH}`);
@@ -137,22 +149,20 @@ export function CodingAgentPage() {
     }
   }
 
-  async function createCredential(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setCreating(true);
+  async function chooseClient(clientId: ClientId, name: string) {
+    setCreatingId(clientId);
     setError(null);
     try {
-      const created = await createLearnerAgentCredential(agentName);
+      const created = await createLearnerAgentCredential(name);
       setCredentials((current) => [
         ...current,
         { id: created.id, name: created.name, created_at: created.created_at },
       ]);
-      setIssued({ id: created.id, secret: created.secret });
-      setAgentName("");
+      setIssued({ id: created.id, secret: created.secret, clientId });
     } catch {
       setError(t("createFailed"));
     } finally {
-      setCreating(false);
+      setCreatingId(null);
     }
   }
 
@@ -172,13 +182,36 @@ export function CodingAgentPage() {
           <li>{t("manualStepClose")}</li>
           <li>{t("manualStepRevoke")}</li>
         </ol>
-        {commands.length > 0 ? (
-        <div className="mt-4 space-y-4" data-testid="coding-agent-commands">
-          <h3 className="text-sm font-medium text-text-primary">{t("manualPromptLabel")}</h3>
-          {commands.map((command) => (
-            <div key={command.id}>
+      </section>
+
+      {phase === "ready" ? (
+        <div className="mt-8" role="group" aria-label={t("chooseClient")}>
+          <div className="flex flex-wrap gap-2">
+            {CLIENTS.map((client) => {
+              const selected = issued?.clientId === client.id;
+              return (
+                <button
+                  key={client.id}
+                  type="button"
+                  data-testid={`coding-agent-choose-${client.id}`}
+                  aria-pressed={selected}
+                  disabled={creatingId !== null}
+                  className={`inline-flex h-9 items-center rounded-md border px-4 text-xs font-medium disabled:opacity-50 ${
+                    selected
+                      ? "border-accent bg-surface text-text-primary"
+                      : "border-border text-text-secondary hover:border-accent/40 hover:bg-surface hover:text-text-primary"
+                  }`}
+                  onClick={() => void chooseClient(client.id, client.label)}
+                >
+                  {client.label}
+                </button>
+              );
+            })}
+          </div>
+          {command ? (
+            <div className="mt-4" data-testid="coding-agent-commands">
               <div className="flex items-center justify-between gap-3">
-                <h4 className="text-sm text-text-primary">{command.client}</h4>
+                <h3 className="text-sm font-medium text-text-primary">{command.client}</h3>
                 <button
                   type="button"
                   data-testid={`coding-agent-command-copy-${command.id}`}
@@ -191,34 +224,12 @@ export function CodingAgentPage() {
               <pre
                 className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-md border border-border bg-surface px-3 py-3 font-mono text-xs leading-5 text-text-primary"
                 data-testid={`coding-agent-command-${command.id}`}
-              >{command.text}</pre>
+              >
+                {command.text}
+              </pre>
             </div>
-          ))}
+          ) : null}
         </div>
-        ) : null}
-      </section>
-
-      {phase === "ready" ? (
-        <form className="mt-8" onSubmit={(event) => void createCredential(event)}>
-          <label className="block text-sm font-medium text-text-primary" htmlFor="coding-agent-name">
-            {t("nameLabel")}
-          </label>
-          <input
-            id="coding-agent-name"
-            data-testid="coding-agent-name"
-            value={agentName}
-            onChange={(event) => setAgentName(event.target.value)}
-            className="mt-2 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-text-primary"
-          />
-          <button
-            type="submit"
-            data-testid="coding-agent-create"
-            disabled={creating}
-            className="mt-3 text-sm font-medium text-text-primary disabled:opacity-50"
-          >
-            {t("create")}
-          </button>
-        </form>
       ) : null}
 
       {phase === "signed-out" ? (
