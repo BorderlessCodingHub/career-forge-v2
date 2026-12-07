@@ -3,7 +3,11 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
-import { listLearnerAgentCredentials, revokeLearnerAgentCredential } from "@/lib/api-client";
+import {
+  createLearnerAgentCredential,
+  listLearnerAgentCredentials,
+  revokeLearnerAgentCredential,
+} from "@/lib/api-client";
 import type { LearnerAgentCredentialSummary } from "@/types/contracts";
 import { hasEmailIdentity } from "@/lib/user-session";
 
@@ -13,8 +17,18 @@ const APP_BASE_PATH = (process.env.NEXT_PUBLIC_BASE_PATH ?? "/career-forge").rep
 
 type ConnectCommand = { id: string; client: string; text: string };
 
-function connectCommands(app: string): ConnectCommand[] {
+const CLIENTS = [
+  { id: "cursor", label: "Cursor" },
+  { id: "claude", label: "Claude Code" },
+  { id: "codex", label: "Codex" },
+  { id: "opencode", label: "OpenCode" },
+] as const;
+
+type ClientId = (typeof CLIENTS)[number]["id"];
+
+function connectCommands(app: string, secret: string): ConnectCommand[] {
   const url = `${app}/mcp`;
+  const header = `Bearer ${secret}`;
   return [
     {
       id: "cursor",
@@ -23,7 +37,10 @@ function connectCommands(app: string): ConnectCommand[] {
         "Add this entry inside mcpServers in ~/.cursor/mcp.json. Leave every other server as it is.",
         "{",
         '  "career-forge": {',
-        `    "url": "${url}"`,
+        `    "url": "${url}",`,
+        '    "headers": {',
+        `      "Authorization": "${header}"`,
+        "    }",
         "  }",
         "}",
       ].join("\n"),
@@ -31,25 +48,32 @@ function connectCommands(app: string): ConnectCommand[] {
     {
       id: "claude",
       client: "Claude Code",
-      text: [
-        `claude mcp add --transport http --scope user career-forge ${url}`,
-        "Then run /mcp and choose Authenticate.",
-      ].join("\n"),
+      text: `claude mcp add --transport http --scope user career-forge ${url} --header "Authorization: ${header}"`,
     },
     {
       id: "codex",
-      client: "Codex CLI",
+      client: "Codex",
       text: [
         "Add this to ~/.codex/config.toml. Leave every other server as it is.",
         "[mcp_servers.career-forge]",
         `url = "${url}"`,
-        "Then run: codex mcp login career-forge",
+        `http_headers = { Authorization = "${header}" }`,
       ].join("\n"),
     },
     {
       id: "opencode",
       client: "OpenCode",
-      text: `opencode mcp add career-forge --global --url ${url}`,
+      text: [
+        "{",
+        '  "career-forge": {',
+        '    "type": "remote",',
+        `    "url": "${url}",`,
+        '    "headers": {',
+        `      "Authorization": "${header}"`,
+        "    }",
+        "  }",
+        "}",
+      ].join("\n"),
     },
   ];
 }
@@ -68,7 +92,13 @@ export function CodingAgentPage() {
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [appBase, setAppBase] = useState(APP_BASE_PATH);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const commands = connectCommands(appBase);
+  const [creatingId, setCreatingId] = useState<ClientId | null>(null);
+  const [issued, setIssued] = useState<{ id: string; secret: string; clientId: ClientId } | null>(
+    null,
+  );
+  const command = issued
+    ? connectCommands(appBase, issued.secret).find((entry) => entry.id === issued.clientId)
+    : undefined;
 
   useEffect(() => {
     setAppBase(`${window.location.origin}${APP_BASE_PATH}`);
@@ -111,10 +141,28 @@ export function CodingAgentPage() {
     try {
       await revokeLearnerAgentCredential(id);
       setCredentials((current) => current.filter((row) => row.id !== id));
+      setIssued((current) => (current?.id === id ? null : current));
     } catch {
       setError(t("failed"));
     } finally {
       setRevokingId(null);
+    }
+  }
+
+  async function chooseClient(clientId: ClientId, name: string) {
+    setCreatingId(clientId);
+    setError(null);
+    try {
+      const created = await createLearnerAgentCredential(name);
+      setCredentials((current) => [
+        ...current,
+        { id: created.id, name: created.name, created_at: created.created_at },
+      ]);
+      setIssued({ id: created.id, secret: created.secret, clientId });
+    } catch {
+      setError(t("createFailed"));
+    } finally {
+      setCreatingId(null);
     }
   }
 
@@ -134,12 +182,36 @@ export function CodingAgentPage() {
           <li>{t("manualStepClose")}</li>
           <li>{t("manualStepRevoke")}</li>
         </ol>
-        <div className="mt-4 space-y-4" data-testid="coding-agent-commands">
-          <h3 className="text-sm font-medium text-text-primary">{t("manualPromptLabel")}</h3>
-          {commands.map((command) => (
-            <div key={command.id}>
+      </section>
+
+      {phase === "ready" ? (
+        <div className="mt-8" role="group" aria-label={t("chooseClient")}>
+          <div className="flex flex-wrap gap-2">
+            {CLIENTS.map((client) => {
+              const selected = issued?.clientId === client.id;
+              return (
+                <button
+                  key={client.id}
+                  type="button"
+                  data-testid={`coding-agent-choose-${client.id}`}
+                  aria-pressed={selected}
+                  disabled={creatingId !== null}
+                  className={`inline-flex h-9 items-center rounded-md border px-4 text-xs font-medium disabled:opacity-50 ${
+                    selected
+                      ? "border-accent bg-surface text-text-primary"
+                      : "border-border text-text-secondary hover:border-accent/40 hover:bg-surface hover:text-text-primary"
+                  }`}
+                  onClick={() => void chooseClient(client.id, client.label)}
+                >
+                  {client.label}
+                </button>
+              );
+            })}
+          </div>
+          {command ? (
+            <div className="mt-4" data-testid="coding-agent-commands">
               <div className="flex items-center justify-between gap-3">
-                <h4 className="text-sm text-text-primary">{command.client}</h4>
+                <h3 className="text-sm font-medium text-text-primary">{command.client}</h3>
                 <button
                   type="button"
                   data-testid={`coding-agent-command-copy-${command.id}`}
@@ -152,11 +224,13 @@ export function CodingAgentPage() {
               <pre
                 className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-md border border-border bg-surface px-3 py-3 font-mono text-xs leading-5 text-text-primary"
                 data-testid={`coding-agent-command-${command.id}`}
-              >{command.text}</pre>
+              >
+                {command.text}
+              </pre>
             </div>
-          ))}
+          ) : null}
         </div>
-      </section>
+      ) : null}
 
       {phase === "signed-out" ? (
         <p className="mt-6 text-sm text-text-secondary" data-testid="coding-agent-blocked">

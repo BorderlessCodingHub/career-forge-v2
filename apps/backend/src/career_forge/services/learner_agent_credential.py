@@ -44,6 +44,25 @@ def _user(session: Session, external_id: str) -> User:
     return user
 
 
+def issue_credential(
+    session: Session,
+    *,
+    external_id: str,
+    name: str,
+) -> tuple[LearnerAgentCredential, str]:
+    """Mint a credential for the signed-in Email identity and return the secret once."""
+    user = _user(session, external_id)
+    if not user.email:
+        raise BadRequestError("Email identity required")
+    cleaned = name.strip()
+    if not cleaned or len(cleaned) > 80:
+        raise BadRequestError("Name the Coding agent")
+    row, secret = grant_credential(session, user=user, name=cleaned)
+    session.commit()
+    session.refresh(row)
+    return row, secret
+
+
 def grant_credential(
     session: Session,
     *,

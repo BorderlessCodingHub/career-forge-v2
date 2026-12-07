@@ -21,3 +21,14 @@ class AgentCredentialList(BaseModel):
 class AgentCredentialIdentity(BaseModel):
     id: uuid.UUID
     name: str
+
+
+class AgentCredentialCreate(BaseModel):
+    name: str
+
+
+class AgentCredentialCreated(BaseModel):
+    id: uuid.UUID
+    name: str
+    secret: str
+    created_at: datetime

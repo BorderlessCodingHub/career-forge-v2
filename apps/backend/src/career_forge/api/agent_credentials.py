@@ -1,6 +1,6 @@
-"""Learner routes for listing and revoking a Learner agent credential.
+"""Learner routes for creating, listing, and revoking a Learner agent credential.
 
-The access JWT cannot collect a secret. A Coding agent connect does that.
+The create response is the only one that returns the secret.
 """
 
 from __future__ import annotations
@@ -14,10 +14,13 @@ from career_forge.api.deps import EmailExternalId
 from career_forge.db.session import get_db
 from career_forge.errors import BadRequestError
 from career_forge.schemas.learner_agent_credential import (
+    AgentCredentialCreate,
+    AgentCredentialCreated,
     AgentCredentialList,
     AgentCredentialSummary,
 )
 from career_forge.services.learner_agent_credential import (
+    issue_credential,
     list_credentials,
     revoke_credential,
 )
@@ -48,11 +51,20 @@ def post_agent_credential_otp(external_id: EmailExternalId) -> None:
     raise BadRequestError(_CANNOT_COLLECT)
 
 
-@router.post("/agent-credentials")
-def post_agent_credential(external_id: EmailExternalId) -> None:
-    """A password on this route is not a way to collect a secret."""
-    del external_id
-    raise BadRequestError(_CANNOT_COLLECT)
+@router.post("/agent-credentials", response_model=AgentCredentialCreated)
+def post_agent_credential(
+    body: AgentCredentialCreate,
+    external_id: EmailExternalId,
+    db: Session = Depends(get_db),
+) -> AgentCredentialCreated:
+    """The signed-in page receives the secret once. Later reads do not."""
+    row, secret = issue_credential(db, external_id=external_id, name=body.name)
+    return AgentCredentialCreated(
+        id=row.id,
+        name=row.name,
+        secret=secret,
+        created_at=row.created_at,
+    )
 
 
 @router.delete("/agent-credentials/{credential_id}", status_code=204)
