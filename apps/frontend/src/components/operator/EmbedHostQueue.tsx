@@ -10,8 +10,9 @@ import {
   type OperatorPendingEmbedHost,
 } from "@/lib/operator-console";
 import {
-  REFERENCE_PREVIEW_REFERRER_POLICY,
   REFERENCE_PREVIEW_SANDBOX,
+  referencePreviewReferrerPolicy,
+  referencePreviewSrc,
 } from "@/lib/reference-viewer";
 
 const EMPTY_QUEUE: OperatorEmbedHostQueue = { pending: [], liberated: [] };
@@ -173,11 +174,11 @@ export function EmbedHostQueue() {
           </div>
           <iframe
             key={preview.sample_url}
-            src={preview.sample_url}
+            src={referencePreviewSrc(preview.sample_url)}
             title={`Embed proof for ${preview.host}`}
             className="h-[60vh] min-h-[28rem] w-full bg-white"
             sandbox={REFERENCE_PREVIEW_SANDBOX}
-            referrerPolicy={REFERENCE_PREVIEW_REFERRER_POLICY}
+            referrerPolicy={referencePreviewReferrerPolicy(preview.sample_url)}
             data-testid="operator-embed-preview-frame"
             onLoad={() => setPreviewLoaded(true)}
           />

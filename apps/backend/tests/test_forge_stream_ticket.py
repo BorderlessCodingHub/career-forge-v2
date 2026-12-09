@@ -130,6 +130,11 @@ def test_stream_with_valid_ticket_starts_sse(
         "career_forge.api.forge.persist_graph_ready",
         lambda *args, **kwargs: None,
     )
+    scheduled: list[tuple[object, ...]] = []
+    monkeypatch.setattr(
+        "career_forge.api.forge.schedule_video_reference_pass",
+        lambda *args, **kwargs: scheduled.append(args),
+    )
 
     external_id = "stream-ticket-ok"
     run_id = _enqueue_forge(raw_client, external_id)
@@ -150,3 +155,62 @@ def test_stream_with_valid_ticket_starts_sse(
         chunks = "".join(response.iter_text())
     assert "reasoning_delta" in chunks
     assert "graph_ready" in chunks
+    assert scheduled == []
+    assert "youtube" not in chunks.lower()
+
+
+def test_stream_schedules_the_video_pass_after_save_and_not_on_the_timeline(
+    raw_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class _FakeExecutor:
+        async def execute(
+            self,
+            run: GraphRun,
+            *,
+            stream: bool = False,
+        ) -> GraphRunResult | AsyncIterator[dict[str, Any]]:
+            assert stream is True
+
+            async def _events() -> AsyncIterator[dict[str, Any]]:
+                yield {"type": "reasoning_delta", "text": "ok", "step": "research"}
+                yield {
+                    "type": "graph_ready",
+                    "graph": [{"node_id": "rag-retrieval", "title": "Retrieval"}],
+                }
+
+            return _events()
+
+    monkeypatch.setattr(
+        "career_forge.api.forge.get_graph_executor",
+        lambda: _FakeExecutor(),
+    )
+    monkeypatch.setattr(
+        "career_forge.api.forge.persist_graph_ready",
+        lambda *args, **kwargs: object(),
+    )
+    scheduled: list[tuple[object, ...]] = []
+    monkeypatch.setattr(
+        "career_forge.api.forge.schedule_video_reference_pass",
+        lambda *args, **kwargs: scheduled.append(args),
+    )
+
+    external_id = "stream-video-pass"
+    run_id = _enqueue_forge(raw_client, external_id)
+    headers = _auth_headers(raw_client, external_id)
+    mint = raw_client.post(f"/forge/{run_id}/stream-ticket", headers=headers)
+    assert mint.status_code == 200
+    ticket = mint.json()["ticket"]
+
+    with raw_client.stream(
+        "GET",
+        f"/forge/{run_id}/stream",
+        params={"ticket": ticket},
+    ) as response:
+        assert response.status_code == 200
+        chunks = "".join(response.iter_text())
+
+    assert scheduled == [(external_id, run_id)]
+    assert "graph_ready" in chunks
+    assert "youtube" not in chunks.lower()
+    assert "video_reference" not in chunks

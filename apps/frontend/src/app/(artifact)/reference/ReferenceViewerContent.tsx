@@ -16,8 +16,9 @@ import {
   buildReferenceViewerHref,
   getReferenceHostname,
   isEmbeddableReferenceUrl,
-  REFERENCE_PREVIEW_REFERRER_POLICY,
   REFERENCE_PREVIEW_SANDBOX,
+  referencePreviewReferrerPolicy,
+  referencePreviewSrc,
   resolveReferenceViewer,
 } from "@/lib/reference-viewer";
 import type { RoadmapResponse } from "@/types/contracts";
@@ -134,6 +135,8 @@ export default function ReferenceViewerContent() {
 
   const { node, reference, references } = resolved;
   const canEmbed = isEmbeddableReferenceUrl(reference.url, allowedDomains);
+  const previewSrc = referencePreviewSrc(reference.url);
+  const previewReferrerPolicy = referencePreviewReferrerPolicy(reference.url);
   const sourceHostname = getReferenceHostname(reference.url);
   const cardBody =
     reference.outcome?.trim() || t("previewUnavailable");
@@ -194,11 +197,11 @@ export default function ReferenceViewerContent() {
               </div>
               <iframe
                 key={reference.id}
-                src={reference.url}
+                src={previewSrc}
                 title={reference.title ?? t("previewTitle")}
                 className="h-[70vh] min-h-[32rem] w-full bg-white"
                 sandbox={REFERENCE_PREVIEW_SANDBOX}
-                referrerPolicy={REFERENCE_PREVIEW_REFERRER_POLICY}
+                referrerPolicy={previewReferrerPolicy}
                 data-testid="reference-preview"
               />
             </>

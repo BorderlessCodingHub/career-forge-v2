@@ -30,6 +30,7 @@ from career_forge.services.entitlement import authorize_forge_start
 from career_forge.services.provider_switch import stamp_run_provider
 from career_forge.services.forge_locale import stamp_forge_output_locale
 from career_forge.services.forge_persistence import extract_goal_id, persist_graph_ready
+from career_forge.services.video_references import schedule_video_reference_pass
 from career_forge.services.lean_forge import apply_lean_forge_input
 from career_forge.services.profile_diagnosis import load_forge_motor_input
 
@@ -168,11 +169,13 @@ async def forge_stream(
                 graph_ready_event = event
             yield format_sse(event)
         goal_id = extract_goal_id(run.input if isinstance(run.input, dict) else None)
-        persist_graph_ready(
+        artifact = persist_graph_ready(
             run.user_id,
             graph_ready_event,
             graph_run_id=run.id,
             goal_id=goal_id,
         )
+        if artifact is not None:
+            schedule_video_reference_pass(run.user_id, run.id)
 
     return sse_response(sse_connected_body(sse_body()))

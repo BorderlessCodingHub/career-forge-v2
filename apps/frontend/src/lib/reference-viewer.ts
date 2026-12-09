@@ -10,6 +10,59 @@ import type {
 export const REFERENCE_PREVIEW_SANDBOX =
   "allow-forms allow-popups allow-same-origin allow-scripts";
 export const REFERENCE_PREVIEW_REFERRER_POLICY = "no-referrer";
+export const YOUTUBE_PREVIEW_REFERRER_POLICY = "strict-origin-when-cross-origin";
+
+const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
+
+function youtubeHost(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/\.$/, "");
+  return (
+    host === "youtu.be" ||
+    host.endsWith(".youtu.be") ||
+    host === "youtube.com" ||
+    host.endsWith(".youtube.com") ||
+    host === "youtube-nocookie.com" ||
+    host.endsWith(".youtube-nocookie.com")
+  );
+}
+
+export function youtubeVideoId(value: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return null;
+  }
+  if (!youtubeHost(url.hostname)) return null;
+
+  const host = url.hostname.toLowerCase().replace(/^www\./, "").replace(/\.$/, "");
+  if (host === "youtu.be" || host.endsWith(".youtu.be")) {
+    const id = url.pathname.split("/").filter(Boolean)[0] ?? "";
+    return YOUTUBE_ID.test(id) ? id : null;
+  }
+
+  if (url.pathname === "/watch") {
+    const id = url.searchParams.get("v") ?? "";
+    return YOUTUBE_ID.test(id) ? id : null;
+  }
+
+  const embedded = url.pathname.match(/^\/(?:embed|shorts)\/([A-Za-z0-9_-]{11})(?:\/|$)/);
+  return embedded?.[1] ?? null;
+}
+
+export function referencePreviewSrc(value: string): string {
+  const id = youtubeVideoId(value);
+  if (!id) return value;
+  return `https://www.youtube.com/embed/${id}`;
+}
+
+export function referencePreviewReferrerPolicy(
+  value: string,
+): "no-referrer" | "strict-origin-when-cross-origin" {
+  return youtubeVideoId(value)
+    ? YOUTUBE_PREVIEW_REFERRER_POLICY
+    : REFERENCE_PREVIEW_REFERRER_POLICY;
+}
 
 export type ResolvedReferenceViewer = {
   node: RoadmapNode;

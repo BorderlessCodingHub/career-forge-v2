@@ -69,6 +69,7 @@ def _diagnosis_test_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
 
     settings.jwt_secret = _TEST_JWT_SECRET
     settings.env = "local"
+    settings.youtube_api_key = ""
     settings.stripe_secret_key = ""
     settings.stripe_webhook_secret = ""
     settings.stripe_price_id = ""

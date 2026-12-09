@@ -18,6 +18,7 @@ import {
   setForgeRunId,
   clearForgeSession,
 } from "@/lib/forge-session";
+import { markVideoReferencesPending } from "@/lib/video-reference-watch";
 import { getStoredDiagnosis } from "@/lib/onboarding-session";
 import { isPaywallError, type PaywallError } from "@/lib/paywall";
 import type { RoadmapForgeEvent } from "@/types/contracts";
@@ -64,7 +65,10 @@ function ForgePageContent() {
   const finishForge = useCallback(
     (collected: RoadmapForgeEvent[]) => {
       const graph = extractGraphFromEvents(collected);
-      if (graph) setForgeGraph(graph);
+      if (graph) {
+        setForgeGraph(graph);
+        markVideoReferencesPending();
+      }
       setStatus("done");
       if (timerRef.current) clearInterval(timerRef.current);
     },
