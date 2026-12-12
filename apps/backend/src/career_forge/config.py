@@ -83,6 +83,8 @@ class Settings(BaseSettings):
     operator_session_ttl_hours: int = 8
     operator_cookie_name: str = "cf_operator_session"
     operator_cookie_path: str = "/career-forge/operator"
+    # LABS01-90 — empty skips the post-forge Video Reference pass. No retry.
+    youtube_api_key: str = ""
     # Sentry — empty DSN disables the SDK. DSNs stay in env, not git.
     sentry_dsn: str = ""
     sentry_environment: str = ""

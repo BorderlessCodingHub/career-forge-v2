@@ -23,6 +23,12 @@ import {
   syncRoadmap,
 } from "@/lib/api-client";
 import { clearForgeGraph, getForgeGraph } from "@/lib/forge-session";
+import {
+  clearVideoReferencesPending,
+  roadmapHasVideoReference,
+  VIDEO_REFERENCES_PENDING_KEY,
+  videoReferencesPending,
+} from "@/lib/video-reference-watch";
 import type {
   ForgeGraphNode,
   RoadmapNode,
@@ -103,6 +109,9 @@ export default function RoadmapArtifactPageContent() {
       // the highlighted node. HAC-72.
       const data = await getRoadmap();
       setRoadmap(data);
+      if (roadmapHasVideoReference(data.nodes)) {
+        clearVideoReferencesPending();
+      }
       if (!presenceSent.current) {
         presenceSent.current = true;
         void recordRoadmapPresence();
@@ -140,6 +149,54 @@ export default function RoadmapArtifactPageContent() {
   useEffect(() => {
     void loadRoadmap();
   }, [loadRoadmap]);
+
+  const refreshForVideoReferences = useCallback(async () => {
+    try {
+      const data = await getRoadmap();
+      setRoadmap(data);
+      if (roadmapHasVideoReference(data.nodes)) {
+        clearVideoReferencesPending();
+      }
+    } catch {
+      /* keep the roadmap already on screen */
+    }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    let timers: ReturnType<typeof setTimeout>[] = [];
+
+    const arm = () => {
+      timers.forEach(clearTimeout);
+      timers = [];
+      if (!videoReferencesPending()) return;
+      // The pass searches after the stream closes. Keep looking for a minute.
+      const refreshAt = [4000, 12000, 24000, 40000, 60000];
+      refreshAt.forEach((ms, index) => {
+        timers.push(
+          setTimeout(() => {
+            if (cancelled || !videoReferencesPending()) return;
+            void refreshForVideoReferences().finally(() => {
+              if (index === refreshAt.length - 1) clearVideoReferencesPending();
+            });
+          }, ms),
+        );
+      });
+    };
+
+    arm();
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === VIDEO_REFERENCES_PENDING_KEY && event.newValue === "1") {
+        arm();
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      cancelled = true;
+      timers.forEach(clearTimeout);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [refreshForVideoReferences]);
 
   // Adaptive mode: the gap classifier runs async after the mock submit, so the
   // remediation tasks + focos land server-side a few seconds later. Poll briefly

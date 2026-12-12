@@ -12,6 +12,7 @@ from career_forge.db.repositories.user import ensure_user
 from career_forge.db.session import SessionLocal
 from career_forge.schemas.common import UserSkillNode
 from career_forge.services.roadmap import sync_user_graph
+from career_forge.services.video_references import merge_stored_video_references
 
 
 def extract_goal_id(run_input: dict[str, Any] | None) -> str | None:
@@ -104,6 +105,12 @@ def persist_graph_ready(
 
     nodes = [UserSkillNode.model_validate(node) for node in raw_nodes]
     with SessionLocal() as session:
+        if graph_run_id:
+            existing = session.scalar(
+                select(ForgeArtifact).where(ForgeArtifact.graph_run_id == graph_run_id),
+            )
+            if existing is not None and existing.video_reference_attempted:
+                nodes = merge_stored_video_references(session, user_id, nodes)
         sync_user_graph(session, user_id, nodes, commit=False)
         if not graph_run_id:
             session.commit()

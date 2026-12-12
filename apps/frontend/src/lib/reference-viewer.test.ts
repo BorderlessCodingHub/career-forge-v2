@@ -8,6 +8,8 @@ import {
   buildReferenceViewerHref,
   getReferenceHostname,
   isEmbeddableReferenceUrl,
+  referencePreviewReferrerPolicy,
+  referencePreviewSrc,
   resolveReferenceViewer,
 } from "./reference-viewer";
 
@@ -134,6 +136,31 @@ describe("Reference viewer route", () => {
     expect(grants).toContain("allow-same-origin");
     expect(grants).not.toContain("allow-top-navigation");
     expect(REFERENCE_PREVIEW_REFERRER_POLICY).toBe("no-referrer");
+  });
+
+  it("sends a referrer for a YouTube embed and keeps no-referrer for other hosts", () => {
+    const watch = "https://www.youtube.com/watch?v=abcdefghijk";
+
+    expect(referencePreviewReferrerPolicy(watch)).toBe("strict-origin-when-cross-origin");
+    expect(referencePreviewReferrerPolicy("https://youtu.be/abcdefghijk")).toBe(
+      "strict-origin-when-cross-origin",
+    );
+    expect(
+      referencePreviewReferrerPolicy("https://www.youtube-nocookie.com/embed/abcdefghijk"),
+    ).toBe("strict-origin-when-cross-origin");
+    expect(referencePreviewReferrerPolicy("https://developer.mozilla.org/en-US/docs/Web/HTTP")).toBe(
+      "no-referrer",
+    );
+    expect(referencePreviewReferrerPolicy("https://youtube.com.evil.test/watch?v=abcdefghijk")).toBe(
+      "no-referrer",
+    );
+    expect(referencePreviewSrc(watch)).toBe("https://www.youtube.com/embed/abcdefghijk");
+    expect(referencePreviewSrc("https://youtu.be/abcdefghijk")).toBe(
+      "https://www.youtube.com/embed/abcdefghijk",
+    );
+    expect(referencePreviewSrc("https://developer.mozilla.org/en-US/docs/Web/HTTP")).toBe(
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP",
+    );
   });
 
   it("formats a source hostname for the fallback card", () => {

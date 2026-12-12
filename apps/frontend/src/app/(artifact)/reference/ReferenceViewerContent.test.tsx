@@ -33,6 +33,8 @@ vi.mock("@/lib/api-client", () => ({
   recordRoadmapPresence: vi.fn(),
 }));
 
+const watchUrl = "https://www.youtube.com/watch?v=abcdefghijk";
+
 const roadmap: RoadmapResponse = {
   track: { id: "rag-engineer", title: "RAG Engineer" },
   categories: [{ id: "foundations", label: "Foundations" }],
@@ -68,6 +70,25 @@ const roadmap: RoadmapResponse = {
       ],
       checklist_completed: 0,
       checklist_total: 2,
+    },
+  ],
+};
+
+const videoRoadmap: RoadmapResponse = {
+  ...roadmap,
+  nodes: [
+    {
+      ...roadmap.nodes[0],
+      references: [
+        ...roadmap.nodes[0].references,
+        {
+          id: "video",
+          title: "HTTP in practice",
+          url: watchUrl,
+          done: false,
+        },
+      ],
+      checklist_total: 3,
     },
   ],
 };
@@ -189,5 +210,39 @@ describe("ReferenceViewerContent", () => {
       }),
     );
     await waitFor(() => expect((checkbox as HTMLInputElement).checked).toBe(true));
+  });
+
+  it("opens the YouTube host until the embed is allowed", async () => {
+    navigation.searchParams = new URLSearchParams({
+      node: "http-basics",
+      item: "video",
+    });
+    vi.mocked(getRoadmap).mockResolvedValue(videoRoadmap);
+    vi.mocked(getReferenceEmbedHosts).mockResolvedValue([]);
+
+    render(<ReferenceViewerContent />);
+
+    const hatch = await screen.findByTestId("reference-escape-hatch");
+    expect(hatch.getAttribute("href")).toBe("https://www.youtube.com/watch?v=abcdefghijk");
+    expect(hatch.getAttribute("target")).toBe("_blank");
+    expect(screen.queryByTestId("reference-preview")).toBeNull();
+  });
+
+  it("embeds YouTube with a referrer once the host is allowed", async () => {
+    navigation.searchParams = new URLSearchParams({
+      node: "http-basics",
+      item: "video",
+    });
+    vi.mocked(getRoadmap).mockResolvedValue(videoRoadmap);
+    vi.mocked(getReferenceEmbedHosts).mockResolvedValue(["youtube.com"]);
+
+    render(<ReferenceViewerContent />);
+
+    const preview = await screen.findByTestId("reference-preview");
+    expect(preview.getAttribute("src")).toBe("https://www.youtube.com/embed/abcdefghijk");
+    expect(preview.getAttribute("referrerpolicy")).toBe("strict-origin-when-cross-origin");
+    expect(screen.getByTestId("reference-escape-hatch").getAttribute("href")).toBe(
+      "https://www.youtube.com/watch?v=abcdefghijk",
+    );
   });
 });

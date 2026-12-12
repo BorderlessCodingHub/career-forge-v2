@@ -11,6 +11,7 @@ from career_forge.errors import DomainError
 from career_forge.schemas.roadmap import ChecklistToggleRequest, RoadmapResponse, RoadmapSyncRequest
 from career_forge.services import roadmap as roadmap_service
 from career_forge.services.continuity import record_roadmap_presence
+from career_forge.services.video_references import merge_stored_video_references
 
 router = APIRouter()
 
@@ -40,7 +41,8 @@ def sync_roadmap(
     db: Session = Depends(get_db),
 ) -> RoadmapResponse:
     try:
-        return roadmap_service.sync_user_graph(db, external_id, body.nodes)
+        nodes = merge_stored_video_references(db, external_id, body.nodes)
+        return roadmap_service.sync_user_graph(db, external_id, nodes)
     except Exception:
         db.rollback()
         return roadmap_service.build_roadmap_from_catalog(
