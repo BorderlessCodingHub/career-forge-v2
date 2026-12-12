@@ -37,6 +37,7 @@
       "actList": "List your saved Roadmaps.",
       "actRead": "Read the active Roadmap.",
       "actMark": "Mark or unmark one Task or one Reference on a Node that is not locked.",
+      "actTeach": "Teach the Next Node.",
       "allow": "Allow",
       "allowing": "Allowing…",
       "confirmed": "You allowed {name} for {email}.",

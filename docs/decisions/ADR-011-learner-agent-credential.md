@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | **Accepted** — grill 2026-11-30 · **Amend 2026-12-04:** Coding agent connect replaces the fresh email proof · **Amend 2026-12-06:** the client connects by MCP and holds the credential |
+| **Status** | **Accepted** — grill 2026-11-30 · **Amend 2026-12-04:** Coding agent connect replaces the fresh email proof · **Amend 2026-12-06:** the client connects by MCP and holds the credential · **Amend 2026-12-12:** a fourth act returns a skill for the Next Node |
 | **Date** | 2026-11-30 |
 | **Deciders** | Pedro Alano |
 | **Glossary** | [CONTEXT.md](../../CONTEXT.md) — **Learner agent credential**, **Coding agent**, **Coding agent connect**, **Roadmap presence** |
@@ -18,13 +18,14 @@ A learner wants her Coding agent (Cursor, Claude Code, or another client on her 
 
 Career Forge exposes a remote MCP endpoint on the same deploy as the API. The Coding agent connects to that URL with a **Learner agent credential**.
 
-She grants the credential through a **Coding agent connect** (amendment 2026-12-06). The Coding agent page shows four commands, for Cursor, Claude Code, Codex, and OpenCode. Each command adds this site's MCP URL to that client's user-level config and does not replace the servers she already has. The client opens the browser. The visit shows her Email identity and the three acts below. She allows it, and the browser returns to that client. The credential exists once that client has it. She never sees the secret. Career Forge stores only a hash. The client holds the credential until she revokes that one. A second allow is another credential. Sign out does not revoke it. The page lists and revokes. It is available with Email identity before the first forge. MCP is the only door for the three acts.
+She grants the credential through a **Coding agent connect** (amendment 2026-12-06). The Coding agent page shows four commands, for Cursor, Claude Code, Codex, and OpenCode. Each command adds this site's MCP URL to that client's user-level config and does not replace the servers she already has. The client opens the browser. The visit shows her Email identity and the four acts below. She allows it, and the browser returns to that client. The credential exists once that client has it. She never sees the secret. Career Forge stores only a hash. The client holds the credential until she revokes that one. A second allow is another credential. Sign out does not revoke it. The page lists and revokes. It is available with Email identity before the first forge. MCP is the only door for the four acts.
 
-The credential allows three acts, and no others:
+The credential allows four acts, and no others:
 
 1. List her saved Roadmaps: title, goal, which one is active, and when it was forged. The list does not switch the active Roadmap.
 2. Read the active Roadmap as the product shows it: status, mastery, Tasks, References, prerequisites, and outcomes, including each item's id.
 3. Mark or unmark one Task or one Reference on a Node that is not locked. One item per call.
+4. Receive a skill that teaches the Next Node. The Next Node is the first Node on the active Roadmap that is neither approved nor locked. The tool takes no arguments. Career Forge fills a fixed skill and does not call a model. The Coding agent writes one markdown lesson in a directory she names. The act does not mark a Task or a Reference, change Node status, or run Validate mastery. Without an active Roadmap, without a Next Node, or when that Node has no Tasks, the tool returns no skill. A credential she has already allowed can call this act.
 
 Without an active forge, the list is empty and the read and the checklist fail. The catalog fallback is not part of this surface. A locked Node is refused here only. The checklist in the product UI keeps today's rule. The agent does not change Node status, mastery, or run Validate mastery. An existing Roadmap stays available when the paywall blocks a new forge. Marking an item done counts as Roadmap presence. Clearing a tick does not.
 
@@ -92,3 +93,19 @@ Considered and rejected in this amendment:
 - Keep a Career Forge confirmation after Allow. Rejected: the client receives the credential by the browser returning to it.
 - Keep the HTTP `/agent` door beside MCP. Rejected: that door is the handshake the prompt was performing.
 - A credential that does not refresh, held in a file the model writes. Rejected: these clients stay connected by refreshing until she revokes. The credential itself still does not expire, and she still never sees it.
+
+### Amendment — teach the Next Node (2026-12-12)
+
+Grill with Pedro Alano. This adds a fourth act. The earlier acts stay.
+
+`teach_next_node` returns a skill for the Next Node, the first Node on the active Roadmap that is neither approved nor locked. The tool takes no arguments. Career Forge fills a fixed template with that Node's id, title, Tasks, References, her language, and the client name on the credential. It does not call a model. The Coding agent writes one markdown lesson in a directory she names, one section per Task, and cites only References it could read. Prerequisites stay assumed. The lesson does not mark a Task or a Reference, change Node status, or run Validate mastery.
+
+Without an active Roadmap, without a Next Node, or when that Node has no Tasks, the tool returns no skill. A credential she has already allowed can call this act when it ships. The Allow screen lists four acts.
+
+Considered and rejected in this amendment:
+
+- Career Forge writes the lesson, in HTML or as a canvas. Rejected: her Coding agent writes one markdown file. A canvas is an extra view of that same lesson on Cursor when that client has one.
+- A series of short lessons. Rejected: one lesson covers the Node.
+- The tool marks Tasks done as she studies. Rejected: ticking stays the checklist act.
+- The agent chooses the Node. Rejected: the Next Node is the one the product already names.
+- A new Allow before an existing credential can teach. Rejected: the skill is the Next Node from the Roadmap she already let the agent read.

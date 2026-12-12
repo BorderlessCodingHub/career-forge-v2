@@ -109,7 +109,7 @@ The visit she allows so one Coding agent can hold a Learner agent credential. It
 _Avoid_: a fresh email proof, an email code, a password on the Coding agent page, another device, a verified client identity, a name she types, a name the model claims, a pasted prompt, a confirmation Career Forge keeps open after Allow
 
 **Learner agent credential**:
-A secret one Coding agent holds after she allows a Coding agent connect, until she revokes that credential in Career Forge. She never sees it. A second allow is another credential. The agent dropping its copy and Sign out both leave it alive. With it the agent lists her Roadmaps, reads the active one, and marks Tasks and References on Nodes that are not locked.
+A secret one Coding agent holds after she allows a Coding agent connect, until she revokes that credential in Career Forge. She never sees it. A second allow is another credential. The agent dropping its copy and Sign out both leave it alive. With it the agent lists her Roadmaps, reads the active one, marks Tasks and References on Nodes that are not locked, and receives a skill that teaches the Next Node.
 _Avoid_: session, access JWT, Sign out, share link, resume link, the agent-engineer goal, a fresh email proof, showing her the secret, one secret shared across Coding agents
 
 **Identity gate**:
