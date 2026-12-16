@@ -216,6 +216,7 @@ check test -f apps/backend/alembic/versions/039_coding_agent_oauth.py
 check grep -q '"list_roadmaps"' apps/backend/src/career_forge/api/mcp.py
 check grep -q '"read_roadmap"' apps/backend/src/career_forge/api/mcp.py
 check grep -q '"set_checklist_item"' apps/backend/src/career_forge/api/mcp.py
+check grep -q '"teach_next_node"' apps/backend/src/career_forge/api/mcp.py
 check grep -q '"/mcp"' apps/backend/src/career_forge/api/mcp.py
 check grep -q '"/mcp"' apps/backend/src/career_forge/auth/middleware.py
 check grep -q '"oauth"' apps/frontend/api-proxy-rewrites.mjs

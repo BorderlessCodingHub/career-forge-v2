@@ -171,6 +171,7 @@ export function CodingAgentConnectPage() {
               <li>{t("actList")}</li>
               <li>{t("actRead")}</li>
               <li>{t("actMark")}</li>
+              <li>{t("actTeach")}</li>
             </ul>
           </section>
           {error ? (

@@ -1,4 +1,4 @@
-"""MCP is the only Coding agent door for the three acts."""
+"""MCP is the only Coding agent door for the four acts."""
 
 from __future__ import annotations
 
@@ -9,14 +9,16 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
+from career_forge.db.models.user import User
 from career_forge.db.session import get_db
 from career_forge.errors import BadRequestError
 from career_forge.services import agent_roadmap as agent_roadmap_service
 from career_forge.services.coding_agent_oauth import authenticate_access
 from career_forge.services.learner_agent_credential import (
     LearnerAgentCredentialRejected,
-    learner_external_id,
+    authenticate_secret,
 )
+from career_forge.services.teach_next_node import teach_next_node
 
 router = APIRouter()
 
@@ -46,6 +48,14 @@ _TOOLS = (
             "additionalProperties": False,
         },
     },
+    {
+        "name": "teach_next_node",
+        "description": (
+            "Return the skill for the Next Node. "
+            "Call this only after the learner asks to be taught the Node she is on."
+        ),
+        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
 )
 
 
@@ -63,7 +73,13 @@ def _result(call_id: object, payload: object) -> JSONResponse:
     return JSONResponse(content={"jsonrpc": "2.0", "id": call_id, "result": payload})
 
 
-def _tool_payload(session: Session, external_id: str, name: str, arguments: dict[str, Any]) -> object:
+def _tool_payload(
+    session: Session,
+    external_id: str,
+    name: str,
+    arguments: dict[str, Any],
+    client_name: str,
+) -> object:
     if name == "list_roadmaps":
         return {
             "roadmaps": [
@@ -85,16 +101,24 @@ def _tool_payload(session: Session, external_id: str, name: str, arguments: dict
             str(arguments.get("item_id") or ""),
             bool(arguments.get("done")),
         ).model_dump(mode="json")
+    if name == "teach_next_node":
+        return teach_next_node(session, external_id, client_name)
     return JSONResponse(
         status_code=400,
         content={"jsonrpc": "2.0", "error": {"code": -32601, "message": "Unknown tool"}},
     )
 
 
-def _external_id(session: Session, token: str) -> str:
+def _caller(session: Session, token: str) -> tuple[str, str]:
+    """The Email identity and the client name on this credential."""
     if token.startswith("cfag_"):
-        return learner_external_id(session, token)
-    return authenticate_access(session, token)[1]
+        row = authenticate_secret(session, token)
+        user = session.get(User, row.user_id)
+        if user is None or not user.external_id:
+            raise LearnerAgentCredentialRejected()
+        return user.external_id, row.name
+    credential, external_id = authenticate_access(session, token)
+    return external_id, credential.name
 
 
 def _unauthorized() -> JSONResponse:
@@ -104,7 +128,7 @@ def _unauthorized() -> JSONResponse:
 @router.post("/mcp")
 async def post_mcp(request: Request, db: Session = Depends(get_db)) -> JSONResponse:
     try:
-        external_id = _external_id(db, _bearer(request))
+        external_id, client_name = _caller(db, _bearer(request))
     except LearnerAgentCredentialRejected:
         return _unauthorized()
     try:
@@ -142,7 +166,7 @@ async def post_mcp(request: Request, db: Session = Depends(get_db)) -> JSONRespo
         arguments = params.get("arguments")
         if not isinstance(arguments, dict):
             arguments = {}
-        payload = _tool_payload(db, external_id, name, arguments)
+        payload = _tool_payload(db, external_id, name, arguments, client_name)
         if isinstance(payload, JSONResponse):
             return payload
         return _result(call_id, payload)

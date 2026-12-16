@@ -69,7 +69,7 @@ afterEach(() => {
 });
 
 describe("coding agent connect visit", () => {
-  it("shows her email and the three acts", async () => {
+  it("shows her email and the four acts", async () => {
     openVisit();
     renderWithLocale(<CodingAgentConnectPage />);
 
@@ -83,6 +83,7 @@ describe("coding agent connect visit", () => {
     expect(acts.textContent).toContain(
       "Mark or unmark one Task or one Reference on a Node that is not locked.",
     );
+    expect(acts.textContent).toContain("Teach the Next Node.");
     expect(loadCodingAgentAuthorization).toHaveBeenCalledWith(CONNECT_SEARCH);
     expect(document.body.textContent).not.toContain("cfag_");
     expect(screen.queryByTestId("coding-agent-connect-confirmation")).toBeNull();
