@@ -6,13 +6,18 @@ import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui";
 import { BrandLockup } from "@/components/ui/BrandLockup";
-import { consumeResumeLink, listForges, openForge } from "@/lib/api-client";
-import { adoptSession, getAccessToken, getUserId } from "@/lib/user-session";
-import type { ResumeConsumeResponse } from "@/types/contracts";
+import {
+  ResumeConflictError,
+  consumeResumeLink,
+  discardPendingAdopt,
+  listForges,
+  openForge,
+  switchPendingAdopt,
+} from "@/lib/api-client";
 
 type Phase =
   | { status: "working" }
-  | { status: "conflict"; pending: ResumeConsumeResponse; localCount: number }
+  | { status: "conflict"; localCount: number }
   | { status: "done" }
   | { status: "failed"; message: string };
 
@@ -38,55 +43,26 @@ export default function ResumeForgePage() {
 
     (async () => {
       try {
-        let localHasForges = false;
-        let localExternalId: string | null = null;
-        if (getAccessToken()) {
-          try {
-            localExternalId = getUserId();
-            const { items } = await listForges();
-            localHasForges = items.length > 0;
-          } catch {
-            localHasForges = false;
-          }
-        }
-
-        const session = await consumeResumeLink(token);
+        await consumeResumeLink(token);
         if (cancelled) return;
-
-        const conflict =
-          localHasForges &&
-          localExternalId !== null &&
-          localExternalId !== session.external_id;
-
-        if (conflict) {
-          setPhase({
-            status: "conflict",
-            pending: session,
-            localCount: 1,
-          });
-          // Refresh local count for copy (best-effort).
-          try {
-            const { items } = await listForges();
-            if (!cancelled) {
-              setPhase({
-                status: "conflict",
-                pending: session,
-                localCount: items.length,
-              });
-            }
-          } catch {
-            /* keep count=1 */
-          }
-          return;
-        }
-
-        adoptSession(session.access_token, session.external_id);
         await openActiveOrNewest();
         if (cancelled) return;
         setPhase({ status: "done" });
         router.replace("/roadmap");
       } catch (err) {
         if (cancelled) return;
+        if (err instanceof ResumeConflictError) {
+          setPhase({ status: "conflict", localCount: 1 });
+          try {
+            const { items } = await listForges();
+            if (!cancelled) {
+              setPhase({ status: "conflict", localCount: items.length });
+            }
+          } catch {
+            /* keep count=1 */
+          }
+          return;
+        }
         setPhase({
           status: "failed",
           message:
@@ -100,10 +76,10 @@ export default function ResumeForgePage() {
     };
   }, [token, router]);
 
-  async function handleSwitchToResume(pending: ResumeConsumeResponse) {
+  async function handleSwitchToResume() {
     setPhase({ status: "working" });
     try {
-      adoptSession(pending.access_token, pending.external_id);
+      await switchPendingAdopt();
       await openActiveOrNewest();
       setPhase({ status: "done" });
       router.replace("/roadmap");
@@ -116,7 +92,12 @@ export default function ResumeForgePage() {
     }
   }
 
-  function handleKeepLocal() {
+  async function handleKeepLocal() {
+    try {
+      await discardPendingAdopt();
+    } catch {
+      /* still leave the resume visit */
+    }
     router.replace("/forges");
   }
 
@@ -148,14 +129,14 @@ export default function ResumeForgePage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
               <Button
                 data-testid="resume-keep-local"
-                onClick={handleKeepLocal}
+                onClick={() => void handleKeepLocal()}
               >
                 Keep local session
               </Button>
               <Button
                 variant="ghost"
                 data-testid="resume-switch"
-                onClick={() => void handleSwitchToResume(phase.pending)}
+                onClick={() => void handleSwitchToResume()}
               >
                 Switch to resume
               </Button>

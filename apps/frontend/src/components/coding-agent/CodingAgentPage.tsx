@@ -9,7 +9,7 @@ import {
   revokeLearnerAgentCredential,
 } from "@/lib/api-client";
 import type { LearnerAgentCredentialSummary } from "@/types/contracts";
-import { hasEmailIdentity } from "@/lib/user-session";
+import { loadEmailIdentitySession } from "@/lib/user-session";
 
 type Phase = "loading" | "signed-out" | "ready";
 
@@ -105,14 +105,18 @@ export function CodingAgentPage() {
   }, []);
 
   useEffect(() => {
-    if (!hasEmailIdentity()) {
-      setPhase("signed-out");
-      return;
-    }
     let cancelled = false;
-    void listLearnerAgentCredentials()
-      .then((rows) => {
+    void loadEmailIdentitySession()
+      .then((externalId) => {
         if (cancelled) return;
+        if (!externalId) {
+          setPhase("signed-out");
+          return;
+        }
+        return listLearnerAgentCredentials();
+      })
+      .then((rows) => {
+        if (cancelled || !rows) return;
         setCredentials(rows);
         setPhase("ready");
       })

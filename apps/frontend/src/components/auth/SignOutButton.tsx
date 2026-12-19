@@ -2,9 +2,10 @@
 
 import { LogOut } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
-import { hasEmailIdentity, signOut } from "@/lib/user-session";
+import { signOut } from "@/lib/user-session";
+import { useEmailIdentity } from "@/lib/use-email-identity";
 
 const buttonClass =
   "inline-flex h-9 items-center gap-2 rounded-md border border-border px-3 text-xs font-medium text-text-secondary transition hover:border-accent/40 hover:bg-surface hover:text-text-primary disabled:opacity-50";
@@ -19,12 +20,8 @@ type SignOutButtonProps = {
 
 export function SignOutButton({ className = "", appearance = "button" }: SignOutButtonProps) {
   const t = useTranslations("chrome");
-  const [visible, setVisible] = useState(false);
+  const visible = useEmailIdentity();
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    setVisible(hasEmailIdentity());
-  }, []);
 
   if (!visible) return null;
 

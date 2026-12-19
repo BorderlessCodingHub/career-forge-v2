@@ -30,6 +30,8 @@ vi.mock("next/link", () => ({
 
 vi.mock("@/lib/user-session", () => ({
   hasEmailIdentity: () => true,
+  loadEmailIdentitySession: async () => "user-ana",
+  subscribeEmailIdentity: () => () => undefined,
   signOut: vi.fn(),
 }));
 

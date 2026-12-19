@@ -8,7 +8,7 @@ import {
   getMyProfile,
   submitLearnerFeedback,
 } from "@/lib/api-client";
-import { hasEmailIdentity } from "@/lib/user-session";
+import { loadEmailIdentitySession } from "@/lib/user-session";
 
 type Phase = "loading" | "signed-out" | "no-email" | "unavailable" | "ready";
 
@@ -29,14 +29,18 @@ export function FeedbackPage() {
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
-    if (!hasEmailIdentity()) {
-      setPhase("signed-out");
-      return;
-    }
     let cancelled = false;
-    void getMyProfile()
+    void loadEmailIdentitySession()
+      .then((externalId) => {
+        if (cancelled) return null;
+        if (!externalId) {
+          setPhase("signed-out");
+          return null;
+        }
+        return getMyProfile();
+      })
       .then((profile) => {
-        if (cancelled) return;
+        if (cancelled || !profile) return;
         if (!profile.email) {
           setPhase("no-email");
           return;

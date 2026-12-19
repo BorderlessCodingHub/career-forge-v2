@@ -92,12 +92,16 @@ _Avoid_: unauthenticated, logged out, guest, “no auth”
 Proof that the learner owns an email address, established by Career Forge OTP. This is what “authenticate” means in product talk.
 _Avoid_: authenticate (overloaded), login (generic), Borderless account, membership, Operator OTP
 
+**Email identity session**:
+Email identity held on this browser until Sign out or expiry. It authorizes the product loop. The browser proves it on each product-loop request. Distinct from Operator identity even when the email is the same, and distinct from a Learner agent credential.
+_Avoid_: login cookie, localStorage token, Bearer token, Operator session, Coding agent session, a value the page script can read
+
 **Career Forge password**:
 A password Career Forge stores. The first access proves the email with OTP and sets this password; later access uses the password. It opens a learner who has no Borderless account, and the same user when that email later signs in with the Borderless password. A forgotten password is replaced through that inbox. Distinct from the Borderless password.
 _Avoid_: Borderless password, Operator OTP, Membership, Entitlement
 
 **Sign out** (UI: *Sair*):
-Ends Email identity on this browser. Clears all client state and revokes the access JWT server-side. Returns the learner to the Identity gate — not “logged out of Borderless.” A Learner agent credential stays until the learner revokes that credential.
+Ends the Email identity session on this browser. Clears all client state and revokes that session server-side. Returns the learner to the Identity gate — not “logged out of Borderless.” A Learner agent credential stays until the learner revokes that credential.
 _Avoid_: logged out, logout (generic), deauthenticate, Borderless sign-out, revoking a Learner agent credential
 
 **Coding agent** (UI: *Coding agent* / *Agente de código*):

@@ -42,7 +42,6 @@ describe("account link pages", () => {
     vi.mocked(confirmCareerForgeEmail)
       .mockRejectedValueOnce(new Error("API request failed: Could not send the email"))
       .mockResolvedValueOnce({
-        access_token: "tok",
         token_type: "bearer",
         external_id: "user-1",
         provider: "email",

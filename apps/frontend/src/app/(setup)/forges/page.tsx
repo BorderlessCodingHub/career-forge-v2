@@ -24,8 +24,7 @@ import {
 import { hydrateOnboardingFromProfile } from "@/lib/profile-reuse";
 import { setForgeRunId } from "@/lib/forge-session";
 import { isPaywallError, type PaywallError } from "@/lib/paywall";
-import { getAccessToken } from "@/lib/user-session";
-import { hasEmailProvider } from "@/lib/jwt";
+import { useEmailIdentity } from "@/lib/use-email-identity";
 import type { ForgeArtifactSummary } from "@/types/contracts";
 
 /** Mirrors backend `artifact_title()` — default titles count as untitled. */
@@ -211,7 +210,7 @@ function ForgesListPageContent() {
   const [editTitle, setEditTitle] = useState("");
   const [hasDiagnosis, setHasDiagnosis] = useState(false);
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
-  const emailVerified = hasEmailProvider(getAccessToken());
+  const emailVerified = useEmailIdentity();
 
   useEffect(() => {
     let cancelled = false;

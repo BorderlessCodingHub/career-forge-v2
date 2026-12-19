@@ -11,7 +11,8 @@ from typing import TypedDict
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
-from career_forge.auth.jwt_tokens import EMAIL_PROVIDER, mint_anonymous_token
+from career_forge.auth.jwt_tokens import EMAIL_PROVIDER
+from career_forge.auth.providers import get_auth_provider
 from career_forge.config import settings
 from career_forge.db.models.forge_access_token import (
     ROLE_RESUME,
@@ -19,7 +20,7 @@ from career_forge.db.models.forge_access_token import (
     ForgeAccessToken,
 )
 from career_forge.db.models.forge_artifact import ForgeArtifact
-from career_forge.db.repositories.user import ensure_user
+from career_forge.db.repositories.user import ensure_user, get_by_external_id
 from career_forge.errors import BadRequestError, GoneError, NotFoundError
 from career_forge.schemas.roadmap import RoadmapResponse
 from career_forge.services.forge_artifacts import (
@@ -242,9 +243,27 @@ def consume_resume(session: Session, token: str) -> ResumeConsumeResult:
     row.consumed_at = now
     session.commit()
 
-    access_token = mint_anonymous_token(external_id)
+    access_token = get_auth_provider().mint_email(external_id)
     return {
         "access_token": access_token,
         "external_id": external_id,
         "token_type": "bearer",
     }
+
+
+def resume_conflicts_with_current_session(
+    session: Session,
+    *,
+    current_external_id: str | None,
+    owner_external_id: str,
+) -> bool:
+    """True when this browser already holds a different Email identity that has forges."""
+    if not current_external_id or current_external_id == owner_external_id:
+        return False
+    user = get_by_external_id(session, current_external_id)
+    if user is None:
+        return False
+    row = session.scalar(
+        select(ForgeArtifact.id).where(ForgeArtifact.user_id == user.id).limit(1),
+    )
+    return row is not None

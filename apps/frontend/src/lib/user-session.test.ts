@@ -105,9 +105,11 @@ describe("signOut", () => {
       expect.stringContaining("/auth/sign-out"),
       expect.objectContaining({
         method: "POST",
-        headers: { Authorization: "Bearer jwt-token" },
+        credentials: "same-origin",
       }),
     );
+    const init = vi.mocked(fetch).mock.calls[0]?.[1] as RequestInit;
+    expect(JSON.stringify(init.headers ?? {})).not.toContain("Authorization");
     expect(localStorage.getItem("career-forge.access-token")).toBeNull();
     expect(sessionStorage.getItem("career-forge.goal")).toBeNull();
     expect(window.location.assign).toHaveBeenCalled();
@@ -136,5 +138,43 @@ describe("signOut", () => {
     expect(fetch).not.toHaveBeenCalled();
     expect(localStorage.getItem("career-forge.access-token")).toBe("jwt-token");
     expect(window.location.assign).not.toHaveBeenCalled();
+  });
+});
+
+describe("Email identity session probe", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    installBrowserStorage();
+  });
+
+  it("drops the legacy localStorage JWT and loads identity from the session probe", async () => {
+    localStorage.setItem("career-forge.access-token", "legacy-jwt");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ external_id: "user-cookie" }),
+      }),
+    );
+
+    const { hasEmailIdentity, loadEmailIdentitySession } = await import("./user-session");
+    await expect(loadEmailIdentitySession()).resolves.toBe("user-cookie");
+    expect(localStorage.getItem("career-forge.access-token")).toBeNull();
+    expect(hasEmailIdentity()).toBe(true);
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringContaining("/auth/session"),
+      expect.objectContaining({ method: "GET", credentials: "same-origin" }),
+    );
+  });
+
+  it("treats a 401 probe as signed out", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: false, status: 401 }),
+    );
+    const { hasEmailIdentity, loadEmailIdentitySession } = await import("./user-session");
+    await expect(loadEmailIdentitySession()).resolves.toBeNull();
+    expect(hasEmailIdentity()).toBe(false);
   });
 });

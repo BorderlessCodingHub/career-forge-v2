@@ -11,6 +11,7 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
+from career_forge.auth.providers import get_auth_provider
 from career_forge.config import settings
 from career_forge.services import otp as otp_service
 from career_forge.services.membership import (
@@ -199,7 +200,7 @@ def test_otp_verify_writes_base_label_and_entitled(
 
     profile = raw_client.get(
         "/me/profile",
-        headers={"Authorization": f"Bearer {verify.json()['access_token']}"},
+        headers={"Authorization": f"Bearer {get_auth_provider().mint_email(verify.json()['external_id'])}"},
     )
     assert profile.status_code == 200
     body = profile.json()
@@ -230,7 +231,7 @@ def test_otp_verify_unknown_email_is_external(
 
     profile = raw_client.get(
         "/me/profile",
-        headers={"Authorization": f"Bearer {verify.json()['access_token']}"},
+        headers={"Authorization": f"Bearer {get_auth_provider().mint_email(verify.json()['external_id'])}"},
     )
     body = profile.json()
     assert body["membership_label"] == "external"
@@ -261,7 +262,7 @@ def test_otp_login_reresolves_label_on_existing_owner(
 
     empty = raw_client.get(
         "/me/profile",
-        headers={"Authorization": f"Bearer {first.json()['access_token']}"},
+        headers={"Authorization": f"Bearer {get_auth_provider().mint_email(first.json()['external_id'])}"},
     )
     assert empty.json()["membership_label"] == "external"
 
@@ -279,7 +280,8 @@ def test_otp_login_reresolves_label_on_existing_owner(
         headers=anon,
     )
     assert conflict.status_code == 409
-    token = conflict.json()["detail"]["existing"]["access_token"]
+    owner_id = conflict.json()["detail"]["existing"]["external_id"]
+    token = get_auth_provider().mint_email(owner_id)
 
     profile = raw_client.get("/me/profile", headers={"Authorization": f"Bearer {token}"})
     body = profile.json()

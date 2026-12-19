@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from career_forge.auth.jwt_tokens import EMAIL_PROVIDER
+from career_forge.auth.providers import get_auth_provider
 from career_forge.config import settings
 from career_forge.db.models.forge_access_token import ROLE_RESUME, ForgeAccessToken
 from career_forge.db.models.user import User
@@ -43,7 +44,8 @@ def _promote_email(
     assert verify.status_code == 200, verify.text
     body = verify.json()
     assert body["provider"] == EMAIL_PROVIDER
-    return {"Authorization": f"Bearer {body['access_token']}"}
+    token = get_auth_provider().mint_email(body["external_id"])
+    return {"Authorization": f"Bearer {token}"}
 
 
 def _nodes(prefix: str) -> list[dict]:

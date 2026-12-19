@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
@@ -25,6 +25,8 @@ vi.mock("next/link", () => ({
 
 vi.mock("@/lib/user-session", () => ({
   hasEmailIdentity: () => true,
+  loadEmailIdentitySession: async () => "user-ana",
+  subscribeEmailIdentity: () => () => undefined,
   signOut: vi.fn(),
 }));
 
@@ -96,7 +98,9 @@ describe("learner top bar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
     const menu = await screen.findByTestId("learner-topbar-menu");
     fireEvent.click(within(menu).getByRole("button", { name: "PT" }));
-    expect(updateMyLocale).toHaveBeenCalledWith("pt-BR");
+    await waitFor(() => {
+      expect(updateMyLocale).toHaveBeenCalledWith("pt-BR");
+    });
     expect(screen.getByTestId("learner-topbar-menu")).toBeTruthy();
   });
 
@@ -144,7 +148,9 @@ describe("learner top bar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
     const reopened = await screen.findByTestId("learner-topbar-menu");
     fireEvent.click(within(reopened).getByRole("button", { name: "PT" }));
-    expect(updateMyLocale).toHaveBeenCalledWith("pt-BR");
+    await waitFor(() => {
+      expect(updateMyLocale).toHaveBeenCalledWith("pt-BR");
+    });
     expect(screen.getByTestId("learner-topbar-menu")).toBeTruthy();
   });
 });

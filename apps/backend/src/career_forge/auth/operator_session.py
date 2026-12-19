@@ -110,22 +110,24 @@ def attach_operator_principal(request: Request, db: Session) -> None:
     from career_forge.errors import ForbiddenError
 
     req: StarletteRequest = request
-    header = req.headers.get("authorization") or req.headers.get("Authorization")
-    if header and header.lower().startswith("bearer "):
-        token = header[7:].strip()
-        if token:
-            try:
-                learner = get_auth_provider().verify(token)
-            except ValueError:
-                pass
-            else:
-                if learner.provider in {EMAIL_PROVIDER, ANON_PROVIDER}:
-                    raise ForbiddenError(
-                        "Learner session cannot access Operator APIs",
-                        code="learner_session_forbidden",
-                    )
-
     raw = req.cookies.get(settings.operator_cookie_name)
-    if not raw:
-        raise ValueError("operator session required")
-    req.state.operator_principal = verify_operator_session_token(db, raw)
+    if raw:
+        req.state.operator_principal = verify_operator_session_token(db, raw)
+        return
+
+    from career_forge.auth.email_session import learner_token_from_request
+
+    learner_token, _source = learner_token_from_request(req)
+    if learner_token:
+        try:
+            learner = get_auth_provider().verify(learner_token)
+        except ValueError:
+            pass
+        else:
+            if learner.provider in {EMAIL_PROVIDER, ANON_PROVIDER}:
+                raise ForbiddenError(
+                    "Learner session cannot access Operator APIs",
+                    code="learner_session_forbidden",
+                )
+
+    raise ValueError("operator session required")

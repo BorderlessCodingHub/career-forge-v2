@@ -83,6 +83,11 @@ class Settings(BaseSettings):
     operator_session_ttl_hours: int = 8
     operator_cookie_name: str = "cf_operator_session"
     operator_cookie_path: str = "/career-forge/operator"
+    # LABS01-249 / ADR-012 — Email identity session cookie
+    email_session_cookie_name: str = "cf_email_session"
+    email_session_cookie_path: str = "/career-forge"
+    pending_adopt_cookie_name: str = "cf_pending_adopt"
+    pending_adopt_ttl_seconds: int = 600
     # LABS01-90 — empty skips the post-forge Video Reference pass. No retry.
     youtube_api_key: str = ""
     # Sentry — empty DSN disables the SDK. DSNs stay in env, not git.
@@ -96,6 +101,13 @@ class Settings(BaseSettings):
         if self.env.lower() in {"local", "test"}:
             return "/"
         return self.operator_cookie_path
+
+    @property
+    def email_session_cookie_path_resolved(self) -> str:
+        """Labs cookie is scoped to ``/career-forge``; local/test uses ``/``."""
+        if self.env.lower() in {"local", "test"}:
+            return "/"
+        return self.email_session_cookie_path
 
     @field_validator("identity_method")
     @classmethod

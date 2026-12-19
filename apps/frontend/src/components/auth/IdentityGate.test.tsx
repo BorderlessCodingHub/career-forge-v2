@@ -46,6 +46,8 @@ vi.mock("@/lib/api-client", () => ({
   requestCareerForgePasswordReset: vi.fn(),
   signInWithCareerForgePassword: vi.fn(),
   verifyOtp: vi.fn(),
+  discardPendingAdopt: vi.fn(),
+  switchPendingAdopt: vi.fn(),
   OtpEmailOwnedError: class OtpEmailOwnedError extends Error {},
   AccountExistsError: class AccountExistsError extends Error {
     override name = "AccountExistsError";
@@ -67,7 +69,6 @@ describe("IdentityGate freeze", () => {
     vi.clearAllMocks();
     vi.mocked(enterPilot).mockResolvedValue({
       status: "promoted",
-      access_token: "tok",
       token_type: "bearer",
       external_id: "user-pilot",
       provider: "email",
@@ -160,7 +161,6 @@ describe("IdentityGate password", () => {
   it("signs in with a Career Forge password and creates an account without a code", async () => {
     const onVerified = vi.fn();
     vi.mocked(signInWithCareerForgePassword).mockResolvedValue({
-      access_token: "cf-jwt",
       token_type: "bearer",
       external_id: "user-cf-password",
       provider: "email",

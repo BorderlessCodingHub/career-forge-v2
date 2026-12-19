@@ -1,11 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/user-session", () => ({
-  ensureAccessToken: async () => "tok",
-  getAccessToken: () => "tok",
-  clearAccessToken: () => undefined,
   getUserId: () => "user-1",
   setSessionFromOtp: () => undefined,
+  loadEmailIdentitySession: async () => "user-1",
 }));
 
 import { FeedbackLimitError, submitLearnerFeedback } from "@/lib/api-client";
@@ -27,7 +25,7 @@ describe("submitLearnerFeedback", () => {
       expect.stringContaining("/me/feedback"),
       expect.objectContaining({
         method: "POST",
-        credentials: "include",
+        credentials: "same-origin",
       }),
     );
     const body = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));

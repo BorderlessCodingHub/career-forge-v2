@@ -263,7 +263,7 @@ export const ptLegal: LegalPack = {
           heading: "5. Navegador",
           blocks: [
             para(
-              "O Career Forge guarda o idioma no cookie cf_locale. O token de acesso do aluno fica no localStorage do seu navegador.",
+              "O Career Forge guarda o idioma no cookie cf_locale. A sessão de identidade de e-mail fica em um cookie HttpOnly que o script da página não consegue ler.",
             ),
           ],
         },

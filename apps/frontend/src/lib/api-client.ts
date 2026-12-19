@@ -53,9 +53,6 @@ import {
   type ForgeStreamSideEffects,
 } from "@/lib/forge-stream";
 import {
-  clearAccessToken,
-  ensureAccessToken,
-  getAccessToken,
   getUserId,
   setSessionFromOtp,
 } from "@/lib/user-session";
@@ -73,13 +70,8 @@ function sameOriginApiBase(): string {
   return (process.env.NEXT_PUBLIC_BASE_PATH ?? "").replace(/\/$/, "");
 }
 
-/** Public API base, or basePath for same-origin (Next rewrites → API_INTERNAL_URL). */
+/** Learner browser calls stay same-origin so the HttpOnly session cookie is sent. */
 function resolveBackendUrl(): string {
-  const fromEnv =
-    process.env.NEXT_PUBLIC_BACKEND_URL?.trim() ||
-    process.env.NEXT_PUBLIC_API_URL?.trim();
-  if (fromEnv) return fromEnv.replace(/\/$/, "");
-  // Empty NEXT_PUBLIC_* → browser hits /career-forge/diagnosis/... (rewritten server-side).
   return sameOriginApiBase();
 }
 
@@ -122,14 +114,13 @@ async function readApiError(res: Response): Promise<Error> {
 }
 
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const token = await ensureAccessToken();
   let res: Response;
   try {
     res = await fetch(`${backendUrl}${path}`, {
       ...init,
+      credentials: "same-origin",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
         ...init?.headers,
       },
     });
@@ -184,16 +175,15 @@ async function consumeDiagnosisInterviewStream(
 ): Promise<InterviewTurnResponse> {
   let finalResponse: InterviewTurnResponse | null = null;
   let streamError: Error | null = null;
-  const token = await ensureAccessToken();
 
   try {
     await consumeFetchEventStream<DiagnosisStreamEvent>(
       `${backendUrl}${path}`,
       {
         method: "POST",
+        credentials: "same-origin",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(body),
       },
@@ -369,10 +359,9 @@ export async function downloadFundamentalsLab(
   goalId: string,
   sectionId: string,
 ): Promise<void> {
-  const token = await ensureAccessToken();
   const path = `/fundamentals/${encodeURIComponent(goalId)}/sections/${encodeURIComponent(sectionId)}/lab`;
   const res = await fetch(`${backendUrl}${path}`, {
-    headers: { Authorization: `Bearer ${token}` },
+    credentials: "same-origin",
   });
   if (!res.ok) {
     throw await readApiError(res);
@@ -631,12 +620,11 @@ export async function listLearnerAgentCredentials(): Promise<LearnerAgentCredent
 }
 
 export async function revokeLearnerAgentCredential(id: string): Promise<void> {
-  const token = await ensureAccessToken();
   const res = await fetch(
     `${backendUrl}/me/agent-credentials/${encodeURIComponent(id)}`,
     {
       method: "DELETE",
-      headers: { Authorization: `Bearer ${token}` },
+      credentials: "same-origin",
     },
   );
   if (!res.ok) throw await readApiError(res);
@@ -650,17 +638,13 @@ export async function submitLearnerFeedback(input: {
   message: string;
   path: string | null;
 }): Promise<void> {
-  const token = await ensureAccessToken();
   let res: Response;
   try {
     res = await fetch(`${backendUrl}/me/feedback`, {
       method: "POST",
-      // The note stores cf_locale. Same-origin Labs already sends it; local
-      // calls the API on another port, which needs credentials to include it.
-      credentials: "include",
+      credentials: "same-origin",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({
         message: input.message,
@@ -716,6 +700,7 @@ export async function updateMyEmail(email: string): Promise<MeEmailUpdateRespons
 export async function requestOtp(email: string): Promise<OtpRequestResponse> {
   const res = await fetch(`${backendUrl}/auth/otp/request`, {
     method: "POST",
+    credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email }),
   });
@@ -727,7 +712,9 @@ export async function requestOtp(email: string): Promise<OtpRequestResponse> {
 
 /** Public: OTP vs pilot-list enter (CAR-100). */
 export async function getIdentityMode(): Promise<IdentityModeResponse> {
-  const res = await fetch(`${backendUrl}/auth/identity-mode`);
+  const res = await fetch(`${backendUrl}/auth/identity-mode`, {
+    credentials: "same-origin",
+  });
   if (!res.ok) {
     throw await readApiError(res);
   }
@@ -775,13 +762,14 @@ async function postCareerForgeAccount(
 ): Promise<Response> {
   return fetch(`${backendUrl}${path}`, {
     method: "POST",
+    credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
 }
 
 function storeSignin(data: SigninResponse): SigninResponse {
-  setSessionFromOtp(data.access_token, data.external_id);
+  setSessionFromOtp(data.external_id);
   return data;
 }
 
@@ -795,7 +783,7 @@ export class BorderlessOAuthError extends Error {
   }
 }
 
-/** Exchange a Borderless authorization code. The browser stores only the Career Forge JWT. */
+/** Exchange a Borderless authorization code. The session cookie is Set-Cookie; the page keeps only external_id. */
 export async function completeBorderlessOAuth(
   code: string,
   state: string,
@@ -890,39 +878,52 @@ export async function signInWithCareerForgePassword(
   return storeSignin((await res.json()) as SigninResponse);
 }
 
-/** Product-loop session check — false when freeze list rejects the JWT. */
+/** Product-loop session check — false when freeze list rejects the cookie. */
 export async function checkAuthSession(): Promise<boolean> {
-  const token = getAccessToken();
-  if (!token) return false;
   const res = await fetch(`${backendUrl}/auth/session`, {
     method: "GET",
-    headers: { Authorization: `Bearer ${token}` },
+    credentials: "same-origin",
   });
   if (res.status === 401 || res.status === 403) {
-    clearAccessToken();
     return false;
   }
   return res.ok;
 }
 
+export async function discardPendingAdopt(): Promise<void> {
+  const res = await fetch(`${backendUrl}/auth/pending-adopt/discard`, {
+    method: "POST",
+    credentials: "same-origin",
+  });
+  if (!res.ok && res.status !== 204) {
+    throw await readApiError(res);
+  }
+}
+
+export async function switchPendingAdopt(): Promise<{ external_id: string }> {
+  const res = await fetch(`${backendUrl}/auth/pending-adopt/switch`, {
+    method: "POST",
+    credentials: "same-origin",
+  });
+  if (!res.ok) throw await readApiError(res);
+  const data = (await res.json()) as { external_id: string };
+  setSessionFromOtp(data.external_id);
+  return data;
+}
+
 /** Mint email JWT when the address is on billing_pilot_emails (CAR-100 freeze). */
 export async function enterPilot(email: string): Promise<OtpVerifyResponse> {
-  const token = getAccessToken();
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (token) headers.Authorization = `Bearer ${token}`;
   const res = await fetch(`${backendUrl}/auth/pilot/enter`, {
     method: "POST",
-    headers,
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, external_id: getUserId() }),
   });
-  if (res.status === 401) {
-    clearAccessToken();
-  }
   if (!res.ok) {
     throw await readApiError(res);
   }
   const data = (await res.json()) as OtpVerifyResponse;
-  setSessionFromOtp(data.access_token, data.external_id);
+  setSessionFromOtp(data.external_id);
   return data;
 }
 
@@ -941,9 +942,6 @@ export async function verifyOtp(
   email: string,
   code: string,
 ): Promise<OtpVerifyResponse> {
-  const token = getAccessToken();
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (token) headers.Authorization = `Bearer ${token}`;
   const payload: { email: string; code: string; external_id?: string } = {
     email,
     code,
@@ -952,7 +950,8 @@ export async function verifyOtp(
 
   const res = await fetch(`${backendUrl}/auth/otp/verify`, {
     method: "POST",
-    headers,
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
   if (res.status === 409) {
@@ -973,14 +972,11 @@ export async function verifyOtp(
     }
     throw new Error(toUserFacingApiError(409, "email already linked"));
   }
-  if (res.status === 401) {
-    clearAccessToken();
-  }
   if (!res.ok) {
     throw await readApiError(res);
   }
   const data = (await res.json()) as OtpVerifyResponse;
-  setSessionFromOtp(data.access_token, data.external_id);
+  setSessionFromOtp(data.external_id);
   return data;
 }
 
@@ -995,18 +991,44 @@ export async function fetchSharedForge(token: string): Promise<RoadmapResponse> 
   return res.json() as Promise<RoadmapResponse>;
 }
 
-/** Public resume consume — returns owner JWT for adoptSession. */
+export class ResumeConflictError extends Error {
+  readonly externalId: string;
+
+  constructor(externalId: string) {
+    super("This browser already has a different Email identity session");
+    this.name = "ResumeConflictError";
+    this.externalId = externalId;
+  }
+}
+
+/** Public resume consume — Set-Cookie on success; 409 holds a pending adopt. */
 export async function consumeResumeLink(
   token: string,
 ): Promise<ResumeConsumeResponse> {
   const res = await fetch(
     `${backendUrl}/public/resume/${encodeURIComponent(token)}`,
-    { method: "POST" },
+    { method: "POST", credentials: "same-origin" },
   );
+  if (res.status === 409) {
+    try {
+      const body = (await res.json()) as {
+        detail?: { code?: string; existing?: { external_id?: string } };
+      };
+      const externalId = body.detail?.existing?.external_id;
+      if (body.detail?.code === "resume_conflict" && externalId) {
+        throw new ResumeConflictError(externalId);
+      }
+    } catch (err) {
+      if (err instanceof ResumeConflictError) throw err;
+    }
+    throw new Error("Resume link conflict");
+  }
   if (!res.ok) {
     throw await readApiError(res);
   }
-  return res.json() as Promise<ResumeConsumeResponse>;
+  const data = (await res.json()) as ResumeConsumeResponse;
+  setSessionFromOtp(data.external_id);
+  return data;
 }
 
 /** Absolute app URL for copy-to-clipboard deep-links (respects basePath). */

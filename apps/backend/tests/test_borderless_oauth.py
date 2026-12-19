@@ -45,7 +45,9 @@ def test_code_exchange_stores_sub_and_a_sealed_refresh_token(
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["provider"] == "email"
-    principal = get_auth_provider().verify(body["access_token"])
+    cookie = response.cookies.get("cf_email_session")
+    assert cookie
+    principal = get_auth_provider().verify(cookie)
     assert principal.external_id == body["external_id"]
     assert principal.external_id.startswith("user-")
     assert principal.external_id != "borderless-ada"
@@ -135,7 +137,9 @@ def test_refresh_rotates_the_token_and_updates_the_label(
             "motivation": "I want to build production RAG systems with evals.",
             "years_xp": "0-1",
         },
-        headers={"Authorization": f"Bearer {response.json()['access_token']}"},
+        headers={
+            "Authorization": f"Bearer {get_auth_provider().mint_email(response.json()['external_id'])}"
+        },
     )
     assert started.status_code == 200, started.text
     assert fake.refresh_calls == 1
@@ -153,7 +157,7 @@ def test_invalid_grant_keeps_the_label_and_the_session(
         raw_client, email="oauth-grant@example.com", sub="borderless-grant", membership="BASE"
     )
     fake.invalid_grant = True
-    token = response.json()["access_token"]
+    token = get_auth_provider().mint_email(response.json()["external_id"])
     external_id = response.json()["external_id"]
     started = raw_client.post(
         "/diagnosis/interview/start",

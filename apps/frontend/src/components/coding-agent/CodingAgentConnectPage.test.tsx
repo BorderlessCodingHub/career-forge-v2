@@ -35,6 +35,7 @@ Object.defineProperty(window, "location", {
 
 vi.mock("@/lib/user-session", () => ({
   hasEmailIdentity: () => session.signedIn,
+  loadEmailIdentitySession: async () => (session.signedIn ? "user-ana" : null),
 }));
 
 vi.mock("@/lib/api-client", () => ({

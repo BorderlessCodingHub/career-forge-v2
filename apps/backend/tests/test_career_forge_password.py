@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 from urllib.parse import parse_qs, urlparse
 
 from career_forge.auth.jwt_tokens import EMAIL_PROVIDER
+from career_forge.auth.providers import get_auth_provider
 from career_forge.config import settings
 from career_forge.db.models.forge_artifact import ForgeArtifact
 from career_forge.db.models.user import User
@@ -265,7 +266,9 @@ def test_confirmation_opens_the_session_and_later_access_uses_the_password(
     url = _signup(raw_client, box, email)
     opened = _confirm(raw_client, url)
     assert opened["provider"] == EMAIL_PROVIDER
-    claims = jwt.decode(opened["access_token"], _JWT_SECRET, algorithms=["HS256"])
+    cookie = raw_client.cookies.get("cf_email_session")
+    assert cookie
+    claims = jwt.decode(cookie, _JWT_SECRET, algorithms=["HS256"])
     assert claims["provider"] == EMAIL_PROVIDER
 
     again = raw_client.post(
@@ -562,7 +565,9 @@ def test_borderless_sign_in_claims_a_pending_account_and_keeps_a_confirmed_passw
             "motivation": "I want to build production RAG systems with evals.",
             "years_xp": "0-1",
         },
-        headers={"Authorization": f"Bearer {borderless.json()['access_token']}"},
+        headers={
+            "Authorization": f"Bearer {get_auth_provider().mint_email(borderless.json()['external_id'])}"
+        },
     )
     assert diagnosis.status_code == 200, diagnosis.text
 

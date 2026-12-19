@@ -225,6 +225,17 @@ check test -f apps/frontend/src/app/\(setup\)/coding-agent/connect/page.tsx
 check test ! -d apps/frontend/src/app/\(setup\)/coding-agent/connect/\[visitId\]
 check grep -q 'codingAgent' apps/frontend/src/components/layout/LearnerTopbarActions.tsx
 check grep -q 'coding-agent' apps/frontend/src/app/\(setup\)/coding-agent/page.tsx
+check test -f apps/backend/src/career_forge/auth/email_session.py
+check test -f apps/backend/src/career_forge/auth/csrf.py
+check test -f apps/backend/src/career_forge/db/models/pending_email_adopt.py
+check test -f apps/backend/src/career_forge/services/pending_email_adopt.py
+check test -f apps/backend/alembic/versions/041_pending_email_adopt.py
+check grep -q 'cf_email_session' apps/backend/src/career_forge/config.py
+check grep -q 'pending-adopt/switch' apps/backend/src/career_forge/api/auth.py
+check grep -q 'SessionProbeResponse' apps/backend/src/career_forge/api/auth.py
+check grep -q 'loadEmailIdentitySession' apps/frontend/src/lib/user-session.ts
+check file_lacks 'career-forge.access-token' apps/frontend/src/lib/api-client.ts
+check grep -q 'EmailSessionHydrator' apps/frontend/src/app/layout.tsx
 
 # No legacy app paths (exclude harness docs that mention the ban)
 LEGACY_EXCLUDE='(REPO-STRUCTURE|end-task-workflow|AGENT-LIFECYCLE|AGENT-DELIVERY|agent-verify\.sh)'

@@ -8,7 +8,7 @@ The product loop requires **Email identity** before any step. Unpaid `external` 
 | **Date** | 2026-08-22 |
 | **Deciders** | Pedro Alano |
 | **Linear (v2)** | [CAR-57](https://linear.app/career-forge-v2/issue/CAR-57) · project F3b — Email OTP auth + membership |
-| **Supersedes (partial)** | [ADR-003](./ADR-003-forge-recovery-auth-scaffold.md) identity-gate **timing** (anon until 1st forge → OTP on `/forge/complete`) and CAR-46 **free forge**. Does **not** supersede artifacts, share/resume tokens, Bearer + stream ticket, or Career Forge email OTP as IdP. |
+| **Supersedes (partial)** | [ADR-003](./ADR-003-forge-recovery-auth-scaffold.md) identity-gate **timing** (anon until 1st forge → OTP on `/forge/complete`) and CAR-46 **free forge**. Does **not** supersede artifacts, share/resume tokens, stream ticket, or Career Forge email OTP as IdP. Browser Bearer carriage → [ADR-012](./ADR-012-email-identity-session-cookie.md) (grill 2026-12-19). |
 | **Glossary** | [CONTEXT.md](../../CONTEXT.md) — Email identity, Identity gate, Anonymous session, Membership, Entitlement, Paywall, Product loop |
 
 ---

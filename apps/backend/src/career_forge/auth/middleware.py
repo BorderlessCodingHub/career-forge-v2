@@ -1,4 +1,4 @@
-"""Bearer auth middleware — reject missing/invalid tokens on protected paths."""
+"""Learner auth middleware — cookie or Bearer; Operator stays cookie-only."""
 
 from __future__ import annotations
 
@@ -8,6 +8,11 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
+from career_forge.auth.csrf import (
+    cookie_mutation_origin_allowed,
+    public_session_open_origin_allowed,
+)
+from career_forge.auth.email_session import learner_token_from_request
 from career_forge.auth.operator_session import attach_operator_principal
 from career_forge.auth.providers import get_auth_provider
 from career_forge.db.session import SessionLocal
@@ -37,6 +42,8 @@ _PUBLIC_EXACT = frozenset(
         "/auth/account/forgot",
         "/auth/account/reset",
         "/auth/account/signin",
+        "/auth/pending-adopt/discard",
+        "/auth/pending-adopt/switch",
         "/billing/stripe/webhook",
         "/oauth/register",
         "/oauth/token",
@@ -52,6 +59,21 @@ _FORGE_STREAM_RE = re.compile(r"^/forge/[^/]+/stream$")
 _PUBLIC_SHARE_RE = re.compile(r"^/public/share/[^/]+$")
 _PUBLIC_RESUME_RE = re.compile(r"^/public/resume/[^/]+$")
 _OPERATOR_PREFIX = "/operator"
+_SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+_SESSION_OPEN_EXACT = frozenset(
+    {
+        "/auth/otp/verify",
+        "/auth/pilot/enter",
+        "/auth/signin",
+        "/auth/borderless/callback",
+        "/auth/borderless/exchange",
+        "/auth/account/confirm",
+        "/auth/account/reset",
+        "/auth/account/signin",
+        "/auth/pending-adopt/switch",
+        "/auth/pending-adopt/discard",
+    }
+)
 
 
 def is_public_path(path: str) -> bool:
@@ -72,8 +94,23 @@ def _is_operator_path(path: str) -> bool:
     return path == _OPERATOR_PREFIX or path.startswith(f"{_OPERATOR_PREFIX}/")
 
 
+def _opens_email_session(path: str, method: str) -> bool:
+    if method != "POST":
+        return False
+    if path in _SESSION_OPEN_EXACT:
+        return True
+    return bool(_PUBLIC_RESUME_RE.match(path))
+
+
+def _csrf_forbidden() -> JSONResponse:
+    return JSONResponse(
+        status_code=403,
+        content={"detail": "Origin is not allowed"},
+    )
+
+
 class BearerAuthMiddleware(BaseHTTPMiddleware):
-    """Require valid Bearer JWT; attach ``request.state.principal``."""
+    """Require Email identity cookie or Bearer JWT; attach ``request.state.principal``."""
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         if request.method == "OPTIONS":
@@ -84,15 +121,13 @@ class BearerAuthMiddleware(BaseHTTPMiddleware):
             return await self._dispatch_operator(request, call_next, path)
 
         if is_public_path(path):
+            if _opens_email_session(path, request.method) and not public_session_open_origin_allowed(
+                request
+            ):
+                return _csrf_forbidden()
             return await call_next(request)
 
-        header = request.headers.get("authorization") or request.headers.get("Authorization")
-        if not header or not header.lower().startswith("bearer "):
-            return JSONResponse(
-                status_code=401,
-                content={"detail": "Missing or invalid Authorization Bearer token"},
-            )
-        token = header[7:].strip()
+        token, source = learner_token_from_request(request)
         if not token:
             return JSONResponse(
                 status_code=401,
@@ -105,7 +140,14 @@ class BearerAuthMiddleware(BaseHTTPMiddleware):
                 status_code=401,
                 content={"detail": "Invalid or expired Bearer token"},
             )
+        if (
+            source == "cookie"
+            and request.method not in _SAFE_METHODS
+            and not cookie_mutation_origin_allowed(request)
+        ):
+            return _csrf_forbidden()
         request.state.principal = principal
+        request.state.auth_source = source
         return await call_next(request)
 
     async def _dispatch_operator(

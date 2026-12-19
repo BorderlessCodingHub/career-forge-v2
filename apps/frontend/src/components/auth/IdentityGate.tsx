@@ -8,11 +8,12 @@ import { IdentityGateShell } from "@/components/auth/IdentityGateShell";
 import { PasswordIdentityGate } from "@/components/auth/PasswordIdentityGate";
 import {
   OtpEmailOwnedError,
+  discardPendingAdopt,
   enterPilot,
   requestOtp,
+  switchPendingAdopt,
   verifyOtp,
 } from "@/lib/api-client";
-import { adoptSession } from "@/lib/user-session";
 import type { IdentityMethod, OtpEmailOwnedConflict } from "@/types/contracts";
 
 type OtpPhase =
@@ -133,14 +134,23 @@ export function IdentityGate({
     }
   }
 
-  function handleKeepLocal() {
+  async function handleKeepLocal() {
+    try {
+      await discardPendingAdopt();
+    } catch {
+      // Chooser still returns to the code step if discard fails.
+    }
     setOtpPhase({ status: "code_sent", email: email.trim() });
     setOtpError(null);
   }
 
-  function handleSwitchToExisting(existing: OtpEmailOwnedConflict["existing"]) {
-    adoptSession(existing.access_token, existing.external_id);
-    onVerified();
+  async function handleSwitchToExisting() {
+    try {
+      await switchPendingAdopt();
+      onVerified();
+    } catch (err) {
+      setOtpError(err instanceof Error ? err.message : t("verificationFailed"));
+    }
   }
 
   return (
@@ -156,13 +166,13 @@ export function IdentityGate({
               {t("alreadyHasAccount")}
             </p>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Button data-testid="identity-gate-keep-local" onClick={handleKeepLocal}>
+              <Button data-testid="identity-gate-keep-local" onClick={() => void handleKeepLocal()}>
                 {t("keepSession")}
               </Button>
               <Button
                 variant="ghost"
                 data-testid="identity-gate-switch"
-                onClick={() => handleSwitchToExisting(otpPhase.existing)}
+                onClick={() => void handleSwitchToExisting()}
               >
                 {t("switchAccount")}
               </Button>
