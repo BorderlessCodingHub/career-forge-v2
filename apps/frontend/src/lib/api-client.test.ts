@@ -24,8 +24,7 @@ describe("verifyOtp", () => {
     vi.stubGlobal("sessionStorage", sessionStorage);
   });
 
-  it("sends external_id alongside a stored bearer token", async () => {
-    localStorage.setItem("career-forge.access-token", "stale-token");
+  it("sends external_id and keeps the Email identity JWT off the page", async () => {
     localStorage.setItem("career-forge.user-id", "user-stale-device");
     vi.stubGlobal(
       "fetch",
@@ -34,7 +33,6 @@ describe("verifyOtp", () => {
         status: 200,
         json: async () => ({
           status: "promoted",
-          access_token: "fresh-token",
           token_type: "bearer",
           external_id: "user-stale-device",
           provider: "email",
@@ -49,9 +47,9 @@ describe("verifyOtp", () => {
     expect(fetch).toHaveBeenCalledWith(
       expect.stringContaining("/auth/otp/verify"),
       expect.objectContaining({
+        credentials: "same-origin",
         headers: {
           "Content-Type": "application/json",
-          Authorization: "Bearer stale-token",
         },
         body: JSON.stringify({
           email: "pilot@example.com",
@@ -60,9 +58,11 @@ describe("verifyOtp", () => {
         }),
       }),
     );
+    expect(localStorage.getItem("career-forge.access-token")).toBeNull();
+    expect(localStorage.getItem("career-forge.user-id")).toBe("user-stale-device");
   });
 
-  it("clears a stored bearer token after a 401", async () => {
+  it("does not send a stored bearer token after a 401", async () => {
     localStorage.setItem("career-forge.access-token", "stale-token");
     localStorage.setItem("career-forge.user-id", "user-stale-device");
     vi.stubGlobal(
@@ -78,15 +78,12 @@ describe("verifyOtp", () => {
     const { verifyOtp } = await import("./api-client");
     await expect(verifyOtp("pilot@example.com", "123456")).rejects.toThrow();
 
-    expect(localStorage.getItem("career-forge.access-token")).toBeNull();
+    const init = vi.mocked(fetch).mock.calls[0]?.[1] as RequestInit;
+    expect(init.headers).toEqual({ "Content-Type": "application/json" });
     expect(localStorage.getItem("career-forge.user-id")).toBe("user-stale-device");
   });
 
-  it("loads the authenticated live Reference embed allowlist", async () => {
-    const learnerToken = `header.${Buffer.from(
-      JSON.stringify({ provider: "email", exp: Math.floor(Date.now() / 1000) + 3600 }),
-    ).toString("base64url")}.signature`;
-    localStorage.setItem("career-forge.access-token", learnerToken);
+  it("loads the authenticated live Reference embed allowlist with the session cookie", async () => {
     localStorage.setItem("career-forge.user-id", "learner-id");
     vi.stubGlobal(
       "fetch",
@@ -102,9 +99,11 @@ describe("verifyOtp", () => {
     expect(fetch).toHaveBeenCalledWith(
       expect.stringContaining("/reference/embed-hosts"),
       expect.objectContaining({
-        headers: expect.objectContaining({ Authorization: `Bearer ${learnerToken}` }),
+        credentials: "same-origin",
       }),
     );
+    const init = vi.mocked(fetch).mock.calls[0]?.[1] as RequestInit;
+    expect(JSON.stringify(init.headers ?? {})).not.toContain("Authorization");
   });
 });
 
@@ -118,14 +117,13 @@ describe("completeBorderlessOAuth", () => {
     vi.stubGlobal("sessionStorage", sessionStorage);
   });
 
-  it("stores the Career Forge JWT from the code exchange", async () => {
+  it("records identity from the code exchange without storing a JWT", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
         ok: true,
         status: 200,
         json: async () => ({
-          access_token: "cf-jwt",
           token_type: "bearer",
           external_id: "user-oauth",
           provider: "email",
@@ -147,7 +145,7 @@ describe("completeBorderlessOAuth", () => {
     );
     const calledUrl = String(vi.mocked(fetch).mock.calls[0]?.[0]);
     expect(calledUrl.startsWith("http")).toBe(false);
-    expect(localStorage.getItem("career-forge.access-token")).toBe("cf-jwt");
+    expect(localStorage.getItem("career-forge.access-token")).toBeNull();
     expect(localStorage.getItem("career-forge.user-id")).toBe("user-oauth");
   });
 
@@ -195,13 +193,6 @@ describe("streamDiagnosisInterviewStart", () => {
   });
 
   it("rethrows PaywallError on HTTP 402 instead of wrapping as cannot-reach", async () => {
-    const learnerToken = `header.${Buffer.from(
-      JSON.stringify({
-        provider: "email",
-        exp: Math.floor(Date.now() / 1000) + 3600,
-      }),
-    ).toString("base64url")}.signature`;
-    localStorage.setItem("career-forge.access-token", learnerToken);
     localStorage.setItem("career-forge.user-id", "learner-id");
     vi.stubGlobal(
       "fetch",
@@ -235,13 +226,6 @@ describe("streamDiagnosisInterviewStart", () => {
   });
 
   it("shows the monthly forge ceiling without offering checkout", async () => {
-    const learnerToken = `header.${Buffer.from(
-      JSON.stringify({
-        provider: "email",
-        exp: Math.floor(Date.now() / 1000) + 3600,
-      }),
-    ).toString("base64url")}.signature`;
-    localStorage.setItem("career-forge.access-token", learnerToken);
     localStorage.setItem("career-forge.user-id", "learner-id");
     vi.stubGlobal(
       "fetch",
@@ -286,10 +270,6 @@ describe("getFundamentalsGuide", () => {
     vi.stubGlobal("window", { localStorage, sessionStorage });
     vi.stubGlobal("localStorage", localStorage);
     vi.stubGlobal("sessionStorage", sessionStorage);
-    localStorage.setItem(
-      "career-forge.access-token",
-      `h.${btoa(JSON.stringify({ provider: "email", exp: 4_000_000_000 }))}.s`,
-    );
   });
 
   it("asks for the guide beside the page path", async () => {

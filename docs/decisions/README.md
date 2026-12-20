@@ -15,6 +15,7 @@ Immutable **business + architecture decisions** for Career Forge. Agents must re
 | [ADR-009](./ADR-009-provider-switch-openrouter.md) | **Accepted** | Provider switch — OpenRouter behind one Access desk control |
 | [ADR-010](./ADR-010-fundamentals.md) | **Accepted** | Fundamentals — one reading per Goal, off the Roadmap |
 | [ADR-011](./ADR-011-learner-agent-credential.md) | **Accepted** | Learner agent credential — Coding agent reads the active Roadmap and ticks checklist |
+| [ADR-012](./ADR-012-email-identity-session-cookie.md) | **Accepted** | Email identity session — HttpOnly cookie `cf_email_session`; browser does not hold the JWT |
 
 v2 execution decisions (cost pool, auth platform, goals): [V2-PLAN.md](../V2-PLAN.md) decision log.
 

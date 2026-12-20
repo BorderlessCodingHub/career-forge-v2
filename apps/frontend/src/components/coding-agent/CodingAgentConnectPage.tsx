@@ -10,7 +10,7 @@ import {
   refuseCodingAgentAuthorization,
 } from "@/lib/api-client";
 import type { CodingAgentConnectVisit } from "@/types/contracts";
-import { hasEmailIdentity } from "@/lib/user-session";
+import { loadEmailIdentitySession } from "@/lib/user-session";
 
 type Phase = "loading" | "signed-out" | "unavailable" | "ready" | "allowing" | "refusing" | "leaving" | "ended";
 
@@ -41,7 +41,8 @@ export function CodingAgentConnectPage() {
 
     async function load() {
       const search = window.location.search;
-      if (!hasEmailIdentity()) {
+      const externalId = await loadEmailIdentitySession().catch(() => null);
+      if (!externalId) {
         if (cancelled) return;
         setVisit(null);
         setPhase("signed-out");

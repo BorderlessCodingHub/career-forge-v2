@@ -132,11 +132,14 @@ def test_resume_sets_owner_jwt_single_use(raw_client: TestClient) -> None:
     data = first.json()
     assert data["external_id"] == owner
     assert data["token_type"] == "bearer"
-    claims = decode_token(data["access_token"])
+    assert "access_token" not in data
+    cookie = first.cookies.get("cf_email_session")
+    assert cookie
+    claims = decode_token(cookie)
     assert claims["sub"] == owner
 
     # Owner can list forges with adopted token.
-    adopted = {"Authorization": f"Bearer {data['access_token']}"}
+    adopted = {"Authorization": f"Bearer {cookie}"}
     listed = raw_client.get("/me/forges", headers=adopted)
     assert listed.status_code == 200
     assert len(listed.json()["items"]) == 1

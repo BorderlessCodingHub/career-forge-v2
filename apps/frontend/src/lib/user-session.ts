@@ -1,6 +1,5 @@
-/** User session + JWT access token (ADR-003 / CAR-57). */
+/** Email identity session — HttpOnly cookie, in-memory probe (ADR-012). */
 
-import { hasEmailProvider } from "@/lib/jwt";
 import {
   clearCareerForgeStorage,
   readString,
@@ -17,16 +16,37 @@ const ACCESS_TOKEN_KEY = "career-forge.access-token";
 export const SIGN_OUT_CONFIRM_MESSAGE =
   "You will lose in-progress work on this device. Continue?";
 
+let sessionVersion = 0;
+let logoutFailed = false;
+let pendingLogout: Promise<SignOutResult> | null = null;
+
+export function hasLogoutFailure(): boolean {
+  return logoutFailed;
+}
+
+let memoryExternalId: string | null = null;
+let sessionLoad: Promise<string | null> | null = null;
+const listeners = new Set<() => void>();
+
 function sameOriginApiBase(): string {
   return (process.env.NEXT_PUBLIC_BASE_PATH ?? "").replace(/\/$/, "");
 }
 
-function resolveBackendUrl(): string {
-  const fromEnv =
-    process.env.NEXT_PUBLIC_BACKEND_URL?.trim() ||
-    process.env.NEXT_PUBLIC_API_URL?.trim();
-  if (fromEnv) return fromEnv.replace(/\/$/, "");
-  return sameOriginApiBase();
+function notifySessionListeners(): void {
+  for (const listener of Array.from(listeners)) listener();
+}
+
+export function subscribeEmailIdentity(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/** Cutover: drop the pre-cookie JWT so the next load is a forced sign-in. */
+export function dropLegacyAccessToken(): void {
+  if (typeof window === "undefined") return;
+  removeItem(ACCESS_TOKEN_KEY, "local");
 }
 
 /**
@@ -44,35 +64,80 @@ export function getUserId(): string {
   return generated;
 }
 
-export function getAccessToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return readString(ACCESS_TOKEN_KEY, "local");
-}
-
-export function clearAccessToken(): void {
-  removeItem(ACCESS_TOKEN_KEY, "local");
-}
-
-function setAccessToken(token: string, externalId: string): void {
-  writeString(ACCESS_TOKEN_KEY, token, "local");
-  writeString(USER_ID_KEY, externalId, "local");
-}
-
-/** Adopt an owner session from a resume deep-link (CAR-27). Overwrites local JWT. */
-export function adoptSession(accessToken: string, externalId: string): void {
-  if (typeof window === "undefined") {
-    throw new Error("adoptSession() is client-only");
+export function rememberEmailIdentity(externalId: string): void {
+  memoryExternalId = externalId;
+  if (typeof window !== "undefined") {
+    writeString(USER_ID_KEY, externalId, "local");
   }
-  setAccessToken(accessToken, externalId);
+  notifySessionListeners();
 }
 
-/** Store email JWT after OTP verify (CAR-57). */
-export function setSessionFromOtp(accessToken: string, externalId: string): void {
-  adoptSession(accessToken, externalId);
+export function clearEmailIdentityMemory(): void {
+  sessionVersion++;
+  memoryExternalId = null;
+  sessionLoad = null;
+  notifySessionListeners();
 }
 
 export function hasEmailIdentity(): boolean {
-  return hasEmailProvider(getAccessToken());
+  return Boolean(memoryExternalId);
+}
+
+export function getEmailIdentityExternalId(): string | null {
+  return memoryExternalId;
+}
+
+export async function loadEmailIdentitySession(): Promise<string | null> {
+  if (typeof window === "undefined") {
+    throw new Error("loadEmailIdentitySession() is client-only");
+  }
+  dropLegacyAccessToken();
+  if (logoutFailed) return null;
+  if (sessionLoad) return sessionLoad;
+  const version = sessionVersion;
+  sessionLoad = probeSession().then(
+    identity => {
+      if (version !== sessionVersion) return memoryExternalId;
+      if (identity) rememberEmailIdentity(identity);
+      else {
+        memoryExternalId = null;
+        notifySessionListeners();
+      }
+      return identity;
+    },
+    error => {
+      if (version !== sessionVersion) return memoryExternalId;
+      sessionLoad = null;
+      throw error;
+    },
+  );
+  return sessionLoad;
+}
+
+async function probeSession(): Promise<string | null> {
+  const res = await fetch(`${sameOriginApiBase()}/auth/session`, {
+    method: "GET",
+    credentials: "same-origin",
+  });
+  if (res.status === 401 || res.status === 403) return null;
+  if (!res.ok) throw new Error(`Session probe failed: ${res.status}`);
+  const body = (await res.json()) as { external_id?: string };
+  return body.external_id || null;
+}
+
+/** After a login Set-Cookie, record identity in memory from the JSON body. */
+export function adoptSession(externalId: string): void {
+  if (typeof window === "undefined") {
+    throw new Error("adoptSession() is client-only");
+  }
+  sessionVersion++;
+  sessionLoad = Promise.resolve(externalId);
+  rememberEmailIdentity(externalId);
+}
+
+/** Store email identity after OTP verify / password / OAuth (cookie already set). */
+export function setSessionFromOtp(externalId: string): void {
+  adoptSession(externalId);
 }
 
 export function hasInProgressWork(): boolean {
@@ -87,84 +152,41 @@ function productEntryPath(): string {
   return `${base}/` || "/";
 }
 
-/** End Email identity on this browser — API first, wipe regardless, redirect home. */
-export async function signOut(options?: { skipConfirm?: boolean }): Promise<void> {
-  if (typeof window === "undefined") {
-    throw new Error("signOut() is client-only");
-  }
+export type SignOutResult = "signed-out" | "cancelled" | "failed";
 
-  if (!options?.skipConfirm && hasInProgressWork()) {
-    const confirmed = window.confirm(SIGN_OUT_CONFIRM_MESSAGE);
-    if (!confirmed) return;
+export async function signOut(options?: { skipConfirm?: boolean }): Promise<SignOutResult> {
+  if (typeof window === "undefined") throw new Error("signOut() is client-only");
+  if (pendingLogout) return pendingLogout;
+  if (!options?.skipConfirm && hasInProgressWork() && !window.confirm(SIGN_OUT_CONFIRM_MESSAGE)) {
+    return "cancelled";
   }
-
-  const token = getAccessToken();
-  if (token) {
-    const backendUrl = resolveBackendUrl();
-    try {
-      await fetch(`${backendUrl}/auth/sign-out`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-    } catch {
-      // Wipe client even when API fails (CAR-69).
-    }
-  }
-
-  clearCareerForgeStorage();
-  window.location.assign(productEntryPath());
+  pendingLogout = performLogout().finally(() => {
+    pendingLogout = null;
+  });
+  return pendingLogout;
 }
 
-let migrationMintInFlight: Promise<string> | null = null;
-
-/**
- * Migration-only: mint anon JWT for OTP promote when a legacy session has no token.
- * Happy path uses OTP verify with ``external_id`` — never calls anon mint (CAR-57).
- */
-export async function ensureMigrationAccessToken(): Promise<string> {
-  if (typeof window === "undefined") {
-    throw new Error("ensureMigrationAccessToken() is client-only");
-  }
-  const existing = getAccessToken();
-  if (existing) return existing;
-  if (migrationMintInFlight) return migrationMintInFlight;
-
-  migrationMintInFlight = (async () => {
-    const externalId = getUserId();
-    const backendUrl = resolveBackendUrl();
-    const res = await fetch(`${backendUrl}/auth/anon/mint`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ external_id: externalId }),
-    });
-    if (!res.ok) {
-      const detail = await res.text().catch(() => res.statusText);
-      throw new Error(`Failed to mint migration token: ${res.status} ${detail}`);
-    }
-    const data = (await res.json()) as {
-      access_token: string;
-      external_id: string;
-    };
-    setAccessToken(data.access_token, data.external_id);
-    return data.access_token;
-  })();
-
+async function performLogout(): Promise<SignOutResult> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10_000);
+  let confirmed = false;
   try {
-    return await migrationMintInFlight;
+    const response = await fetch(`${sameOriginApiBase()}/auth/sign-out`, {
+      method: "POST",
+      credentials: "same-origin",
+      signal: controller.signal,
+    });
+    confirmed = response.status === 204 || response.status === 401;
+  } catch {
+    // A network error leaves the HttpOnly cookie state unknown.
   } finally {
-    migrationMintInFlight = null;
+    clearTimeout(timer);
   }
-}
 
-/**
- * Return Bearer JWT for authenticated API calls. Requires email identity on the
- * product loop — complete the identity gate first (CAR-57).
- */
-export async function ensureAccessToken(): Promise<string> {
-  if (typeof window === "undefined") {
-    throw new Error("ensureAccessToken() is client-only");
-  }
-  const existing = getAccessToken();
-  if (existing && hasEmailProvider(existing)) return existing;
-  throw new Error("Email identity required — complete the sign-in gate first.");
+  logoutFailed = !confirmed;
+  clearCareerForgeStorage();
+  clearEmailIdentityMemory();
+  if (!confirmed) return "failed";
+  window.location.assign(productEntryPath());
+  return "signed-out";
 }

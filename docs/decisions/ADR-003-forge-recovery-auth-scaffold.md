@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | **Accepted** — grill 2026-07-30 (Founder Engineer) · **Amend 2026-08-20** (email OTP IdP) · **Partial supersede 2026-08-22:** identity-gate **timing** and free forge → [ADR-005](./ADR-005-identity-gate-product-entry.md) · **Amend 2026-09-12:** learner password via Borderless is **credential check only** — [ADR-008](./ADR-008-borderless-password-credential-check.md); Career Forge remains JWT issuer |
+| **Status** | **Accepted** — grill 2026-07-30 (Founder Engineer) · **Amend 2026-08-20** (email OTP IdP) · **Partial supersede 2026-08-22:** identity-gate **timing** and free forge → [ADR-005](./ADR-005-identity-gate-product-entry.md) · **Amend 2026-09-12:** learner password via Borderless is **credential check only** — [ADR-008](./ADR-008-borderless-password-credential-check.md); Career Forge remains JWT issuer · **Partial supersede 2026-12-19:** browser Bearer wire → [ADR-012](./ADR-012-email-identity-session-cookie.md). Stream ticket stays. |
 | **Date** | 2026-07-30 |
 | **Deciders** | Pedro Alano |
 | **Linear (v2)** | Epic [CAR-22](https://linear.app/career-forge-v2/issue/CAR-22) · project Forge recovery + auth scaffold · parallel to F2 · F3b epic [CAR-28](https://linear.app/career-forge-v2/issue/CAR-28) |

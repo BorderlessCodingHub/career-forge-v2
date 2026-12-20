@@ -154,7 +154,7 @@ describe("Fundamentals guide", () => {
     );
 
     const sections = screen.getByTestId("fundamentals-sections");
-    const links = [...sections.querySelectorAll("a")].map((link) => ({
+    const links = Array.from(sections.querySelectorAll("a")).map((link) => ({
       text: link.textContent,
       href: link.getAttribute("href"),
     }));
@@ -242,7 +242,7 @@ describe("Fundamentals guide", () => {
     expect(screen.getAllByTestId("fundamentals-lab-download")).toHaveLength(1);
 
     const sections = screen.getByTestId("fundamentals-sections");
-    const links = [...sections.querySelectorAll("a")].map((link) => ({
+    const links = Array.from(sections.querySelectorAll("a")).map((link) => ({
       text: link.textContent,
       href: link.getAttribute("href"),
     }));
@@ -279,7 +279,7 @@ describe("Fundamentals guide", () => {
 
     const goals = await screen.findByTestId("fundamentals-goals");
     expect(
-      [...goals.querySelectorAll("a")].map((link) => ({
+      Array.from(goals.querySelectorAll("a")).map((link) => ({
         text: link.textContent,
         href: link.getAttribute("href"),
       })),
@@ -385,7 +385,7 @@ describe("Fundamentals guide", () => {
 
     const goals = await screen.findByTestId("fundamentals-goals");
     expect(
-      [...goals.querySelectorAll("a")].map((link) => ({
+      Array.from(goals.querySelectorAll("a")).map((link) => ({
         text: link.textContent,
         href: link.getAttribute("href"),
       })),
@@ -405,7 +405,7 @@ describe("Fundamentals guide", () => {
     expect(guide.textContent).toContain("The question hits the store first.");
     const sections = screen.getByTestId("fundamentals-sections");
     expect(
-      [...sections.querySelectorAll("a")].map((link) => ({
+      Array.from(sections.querySelectorAll("a")).map((link) => ({
         text: link.textContent,
         href: link.getAttribute("href"),
       })),

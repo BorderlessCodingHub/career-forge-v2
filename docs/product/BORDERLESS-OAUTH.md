@@ -3,7 +3,9 @@
 > **Status:** Spec, grill 2026-11-06. Amends [ADR-008](../decisions/ADR-008-borderless-password-credential-check.md) when the code lands.
 > **Gate:** `IDENTITY_METHOD=borderless_password` keeps its name. In that mode the gate is Career Forge password plus Borderless OAuth.
 
-Career Forge stays the session issuer. The browser stores the Career Forge JWT. The Borderless `sub` is stored on `users.borderless_user_id` and is never the JWT subject.
+Career Forge stays the session issuer. The browser holds the Email identity session in the HttpOnly cookie `cf_email_session`. The Borderless `sub` is stored on `users.borderless_user_id` and is never the JWT subject.
+
+> **Grill 2026-12-19 ([ADR-012](../decisions/ADR-012-email-identity-session-cookie.md)):** exchange Set-Cookie `cf_email_session`. The page does not store a JWT.
 
 ## Provider contract
 
@@ -41,8 +43,8 @@ Verify the `id_token` with the issuer JWKS: signature, `iss`, `aud` equal to the
 2. The backend creates `state`, `nonce`, and a PKCE verifier, stores them in `HttpOnly`, `SameSite=Lax` cookies with a short lifetime, and redirects to the authorize URL with `response_type=code`, the scopes, `state`, `nonce`, and the S256 `code_challenge`. The cookies are `Secure` outside local and test. Local and test use path `/` so the API test client can send them. Elsewhere the path is `/career-forge`.
 3. Borderless sends the browser to `/career-forge/auth/borderless/callback` with `code` and `state`, or with an error.
 4. The page posts `code` and `state` to `POST /auth/borderless/exchange` on the same origin as the start redirect, so the cookies are included. The callback path is a Next.js page, so that POST would not reach the API. `POST /auth/borderless/callback` is the same handler for tests that talk to the API directly.
-5. The backend checks `state`, exchanges the code with the verifier and HTTP Basic auth, verifies the `id_token`, binds the account, seals the refresh token, applies the membership claim, and returns the Career Forge JWT.
-6. The page stores that JWT the same way `POST /auth/account/signin` does, and the gate closes.
+5. The backend checks `state`, exchanges the code with the verifier and HTTP Basic auth, verifies the `id_token`, binds the account, seals the refresh token, applies the membership claim, and Set-Cookie `cf_email_session`. The JSON body omits the JWT.
+6. The page keeps `external_id` in memory the same way `POST /auth/account/signin` does, and the gate closes.
 
 The redirect URI is the Labs URL above. It is a constant, not a request parameter. Tests mock discovery and the token endpoint. They do not call Borderless.
 
@@ -93,7 +95,7 @@ Cancellation, `error` on the callback, a `state` mismatch, or a token endpoint f
 ## Done when
 
 - The OAuth control is absent unless client id, client secret, and the encryption key are set.
-- A mocked code exchange returns a Career Forge JWT and stores `sub` plus a sealed refresh token.
+- A mocked code exchange Set-Cookie `cf_email_session`, omits the JWT from JSON, and stores `sub` plus a sealed refresh token.
 - `BASE` and `PSP` include. `FREE` and `STARTER` are `external`.
 - A second refresh stores the rotated refresh token and updates the label.
 - `invalid_grant` leaves the last label and the Career Forge session in place.

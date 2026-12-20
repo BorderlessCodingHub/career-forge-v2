@@ -57,7 +57,6 @@ class OtpVerifyBody(BaseModel):
 
 class OtpVerifyResponse(BaseModel):
     status: Literal["promoted"] = "promoted"
-    access_token: str
     token_type: str = "bearer"
     external_id: str
     provider: str
@@ -132,11 +131,14 @@ class SigninBody(BaseModel):
 
 
 class SigninResponse(BaseModel):
-    access_token: str
     token_type: str = "bearer"
     external_id: str
     provider: Literal["email"] = "email"
     expires_in: int
+
+
+class SessionProbeResponse(BaseModel):
+    external_id: str
 
 
 class IdentityModeResponse(BaseModel):

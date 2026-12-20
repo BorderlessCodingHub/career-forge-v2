@@ -29,6 +29,7 @@ export async function consumeFetchEventStream<T>(
 ): Promise<void> {
   const response = await fetch(url, {
     ...init,
+    credentials: init.credentials ?? "same-origin",
     headers: {
       Accept: "text/event-stream",
       ...init.headers,

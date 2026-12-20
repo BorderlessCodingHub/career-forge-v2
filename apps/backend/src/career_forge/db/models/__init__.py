@@ -19,6 +19,7 @@ from career_forge.db.models.oauth_client import OAuthClient
 from career_forge.db.models.learner_feedback import LearnerFeedbackNote
 from career_forge.db.models.operator import Operator
 from career_forge.db.models.operator_access_audit import OperatorAccessAudit
+from career_forge.db.models.pending_email_adopt import PendingEmailAdopt
 from career_forge.db.models.profile import Profile
 from career_forge.db.models.provider_switch import ProviderSwitch
 from career_forge.db.models.skill_node import SkillNode
@@ -50,6 +51,7 @@ __all__ = [
     "LearnerFeedbackNote",
     "Operator",
     "OperatorAccessAudit",
+    "PendingEmailAdopt",
     "User",
     "Profile",
     "ProviderSwitch",

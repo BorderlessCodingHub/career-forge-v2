@@ -15,9 +15,9 @@ class ForgeShareRevokeResponse(BaseModel):
 
 
 class ResumeConsumeResponse(BaseModel):
-    access_token: str
     token_type: str = "bearer"
     external_id: str
+    conflict: bool = False
 
 
 class ResumeEmailResponse(BaseModel):

@@ -1,6 +1,8 @@
 {
   "chrome": {
     "signOut": "Sair",
+    "signOutFailed": "Não conseguimos confirmar sua saída. Sua sessão pode continuar ativa neste dispositivo.",
+    "retrySignOut": "Tentar sair novamente",
     "mentorReport": "Relatório do mentor",
     "yourTrail": "Sua trilha",
     "loadingTrail": "Carregando trilha…",

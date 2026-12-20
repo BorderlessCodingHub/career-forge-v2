@@ -9,7 +9,7 @@ import {
   revokeLearnerAgentCredential,
 } from "@/lib/api-client";
 import type { LearnerAgentCredentialSummary } from "@/types/contracts";
-import { hasEmailIdentity } from "@/lib/user-session";
+import { loadEmailIdentitySession } from "@/lib/user-session";
 
 type Phase = "loading" | "signed-out" | "ready";
 
@@ -88,7 +88,7 @@ export function CodingAgentPage() {
   const t = useTranslations("codingAgent");
   const [phase, setPhase] = useState<Phase>("loading");
   const [credentials, setCredentials] = useState<LearnerAgentCredentialSummary[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<"listFailed" | "failed" | "createFailed" | null>(null);
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [appBase, setAppBase] = useState(APP_BASE_PATH);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -105,20 +105,24 @@ export function CodingAgentPage() {
   }, []);
 
   useEffect(() => {
-    if (!hasEmailIdentity()) {
-      setPhase("signed-out");
-      return;
-    }
     let cancelled = false;
-    void listLearnerAgentCredentials()
-      .then((rows) => {
+    void loadEmailIdentitySession()
+      .then((externalId) => {
         if (cancelled) return;
+        if (!externalId) {
+          setPhase("signed-out");
+          return;
+        }
+        return listLearnerAgentCredentials();
+      })
+      .then((rows) => {
+        if (cancelled || !rows) return;
         setCredentials(rows);
         setPhase("ready");
       })
       .catch(() => {
         if (cancelled) return;
-        setError(t("listFailed"));
+        setError("listFailed");
         setPhase("ready");
       });
     return () => {
@@ -143,7 +147,7 @@ export function CodingAgentPage() {
       setCredentials((current) => current.filter((row) => row.id !== id));
       setIssued((current) => (current?.id === id ? null : current));
     } catch {
-      setError(t("failed"));
+      setError("failed");
     } finally {
       setRevokingId(null);
     }
@@ -160,7 +164,7 @@ export function CodingAgentPage() {
       ]);
       setIssued({ id: created.id, secret: created.secret, clientId });
     } catch {
-      setError(t("createFailed"));
+      setError("createFailed");
     } finally {
       setCreatingId(null);
     }
@@ -243,7 +247,7 @@ export function CodingAgentPage() {
           <h2 className="text-sm font-medium text-text-primary">{t("live")}</h2>
           {error ? (
             <p className="mt-3 text-sm text-warning" role="alert" data-testid="coding-agent-error">
-              {error}
+              {t(error)}
             </p>
           ) : null}
           {credentials.length === 0 ? (

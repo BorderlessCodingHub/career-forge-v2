@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | **Accepted** — grill 2026-08-23 |
+| **Status** | **Accepted** — grill 2026-08-23 · **Partial supersede 2026-12-19:** browser Sign out carriage → [ADR-012](./ADR-012-email-identity-session-cookie.md) (cookie). `jti` denylist and 90-day TTL stay. |
 | **Date** | 2026-08-23 |
 | **Deciders** | Pedro Alano |
 | **Linear (v2)** | [CAR-69](https://linear.app/career-forge-v2/issue/CAR-69) · extends [ADR-003](./ADR-003-forge-recovery-auth-scaffold.md) / [ADR-005](./ADR-005-identity-gate-product-entry.md) |
@@ -75,4 +75,5 @@ Share/resume links and forge stream tickets remain short-lived opaque tokens —
 
 - [ADR-003](./ADR-003-forge-recovery-auth-scaffold.md) — Bearer scaffold
 - [ADR-005](./ADR-005-identity-gate-product-entry.md) — Identity gate timing
+- [ADR-012](./ADR-012-email-identity-session-cookie.md) — browser Sign out uses the Email identity session cookie
 - [CAR-69](https://linear.app/career-forge-v2/issue/CAR-69)

@@ -6,8 +6,7 @@ import { useTranslations } from "next-intl";
 import { IdentityGate } from "@/components/auth/IdentityGate";
 import { useSyncStoredLocale } from "@/components/i18n/useSyncStoredLocale";
 import { checkAuthSession, getIdentityMode } from "@/lib/api-client";
-import { getAccessToken } from "@/lib/user-session";
-import { hasEmailProvider } from "@/lib/jwt";
+import { loadEmailIdentitySession } from "@/lib/user-session";
 import type { IdentityMethod } from "@/types/contracts";
 
 type ProductEntryGateProps = {
@@ -37,7 +36,8 @@ export function ProductEntryGate({ children }: ProductEntryGateProps) {
       const mode = await getIdentityMode();
       const signupUrl = mode.signup_url ?? "";
       const forgotPasswordUrl = mode.forgot_password_url ?? "";
-      if (!hasEmailProvider(getAccessToken())) {
+      const externalId = await loadEmailIdentitySession();
+      if (!externalId) {
         setState({
           status: "gate",
           method: mode.method,

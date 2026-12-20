@@ -263,7 +263,7 @@ export const enLegal: LegalPack = {
           heading: "5. Browser",
           blocks: [
             para(
-              "Career Forge stores your locale in the cf_locale cookie. The learner access token is kept in localStorage in your browser.",
+              "Career Forge stores your locale in the cf_locale cookie. The Email identity session is an HttpOnly cookie that page script cannot read.",
             ),
           ],
         },

@@ -34,7 +34,7 @@ Career Forge v2 reposiciona o motor AI-native de aprendizado para **LLM engineer
 | 11 | Must-haves: draft Pedro (1 pág/goal) → 1 rodada sign-off Yuri; silêncio = baseline. |
 | 12 | F1 em Track A (desbloqueado) / Track B (nginx path — aguarda Brunno/domínio). Restante de org/deploy Track B já OK. |
 | 13 | **Forge recovery (ADR-003):** lista histórica via `forge_artifacts`; deep-links `share` (read-only) + `resume` (single-use/~7d); open = promote snapshot; freeze-before-promote. |
-| 14 | **Auth wire:** `Authorization: Bearer`; SSE via **stream ticket**. Paralelo a F2; CAR-21 só bloqueia path Labs do stream. |
+| 14 | **Auth wire:** browser = HttpOnly cookie `cf_email_session` ([ADR-012](./decisions/ADR-012-email-identity-session-cookie.md), grill 2026-12-19). Pytest/curl may still send `Authorization: Bearer`. SSE via **stream ticket**. Paralelo a F2; CAR-21 só bloqueia path Labs do stream. |
 | 15 | Email opcional (Slice 2) — store only. **Amend 2026-08-20:** F3b verifies email via OTP ([CAR-44](https://linear.app/career-forge-v2/issue/CAR-44)); send resume = [CAR-47](https://linear.app/career-forge-v2/issue/CAR-47). Diagnosis mid-flight fora; diagnosis **result** reutilizável = Slice 2. |
 | 16 | **Provider switch (ADR-009):** LangChain stays. One Access desk control sends model chat and Forge search to OpenRouter or keeps OpenAI. Default OpenAI. A diagnosis session and a forge each keep the provider they started with. **Done** — [CAR-134](https://linear.app/one-percent-better/issue/CAR-134) closed 2026-10-12 (CAR-135–CAR-139; learner error redaction [CAR-140](https://linear.app/one-percent-better/issue/CAR-140)). |
 
@@ -61,6 +61,7 @@ Career Forge v2 reposiciona o motor AI-native de aprendizado para **LLM engineer
 ### Autenticação
 
 - **F1/F2 (amend 2026-07-30):** scaffold `AuthProvider` + JWT Bearer ([ADR-003](./decisions/ADR-003-forge-recovery-auth-scaffold.md))
+- **Amend 2026-12-19 ([ADR-012](./decisions/ADR-012-email-identity-session-cookie.md)):** browser Email identity session = HttpOnly cookie `cf_email_session`. Page script does not read the JWT. Bearer remains for pytest/curl.
 - **F3a landing:** funnel = marketing CTA → product; Welcome stays public
 - **F3b IdP (amend 2026-08-20):** Career Forge **owns** login — email OTP (6 dígitos); JWT app-signed `provider=email`. Borderless = membership check (`GET members?email=`) → soft label; stub/allowlist até API existir. Issuer JWT Borderless: **fora**.
 - **Amend 2026-08-22 ([ADR-005](./decisions/ADR-005-identity-gate-product-entry.md)):** Email identity **before** the product loop (not pós 1º forge). No new anon mints. Unpaid `external` = Paywall before diagnosis (no free forge). BASE/PSP entitled skip Stripe. Pilots = OTP + allowlist, not anon scaffold ([CAR-57](https://linear.app/career-forge-v2/issue/CAR-57)).

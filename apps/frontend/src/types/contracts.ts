@@ -182,9 +182,9 @@ export type ForgeShareRevokeResponse = {
 };
 
 export type ResumeConsumeResponse = {
-  access_token: string;
   token_type: string;
   external_id: string;
+  conflict?: boolean;
 };
 
 export type ResumeEmailResponse = {
@@ -204,7 +204,6 @@ export type IdentityModeResponse = {
 };
 
 export type SigninResponse = {
-  access_token: string;
   token_type: string;
   external_id: string;
   provider: string;
@@ -219,7 +218,6 @@ export type OtpRequestResponse = {
 
 export type OtpVerifyResponse = {
   status: "promoted";
-  access_token: string;
   token_type: string;
   external_id: string;
   provider: string;
@@ -230,7 +228,6 @@ export type OtpEmailOwnedConflict = {
   code: "email_owned";
   message: string;
   existing: {
-    access_token: string;
     token_type: string;
     external_id: string;
     provider: string;

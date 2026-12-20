@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 
 import { updateMyLocale } from "@/lib/api-client";
 import { writeLocaleCookie, type Locale } from "@/lib/locale";
-import { hasEmailIdentity } from "@/lib/user-session";
+import { loadEmailIdentitySession } from "@/lib/user-session";
 
 const OPTIONS: { locale: Locale; label: string }[] = [
   { locale: "en", label: "EN" },
@@ -30,7 +30,7 @@ export function LocaleSwitch({ className = "", tone = "default" }: LocaleSwitchP
     setPending(next);
     writeLocaleCookie(next);
     try {
-      if (hasEmailIdentity()) await updateMyLocale(next);
+      if (await loadEmailIdentitySession()) await updateMyLocale(next);
     } catch {
       // The cookie already selects the catalog. Sign-in retries the write.
     } finally {

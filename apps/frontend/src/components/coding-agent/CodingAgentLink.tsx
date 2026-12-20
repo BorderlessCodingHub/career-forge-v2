@@ -2,20 +2,15 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
 
-import { hasEmailIdentity } from "@/lib/user-session";
+import { useEmailIdentity } from "@/lib/use-email-identity";
 
 const quietClass =
   "inline-flex items-center text-sm font-medium text-text-secondary transition hover:text-text-primary";
 
 export function CodingAgentLink() {
   const t = useTranslations("codingAgent");
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    setVisible(hasEmailIdentity());
-  }, []);
+  const visible = useEmailIdentity();
 
   if (!visible) return null;
 

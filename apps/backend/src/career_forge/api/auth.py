@@ -6,6 +6,7 @@ import re
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -13,7 +14,16 @@ from career_forge.identity_method import (
     email_otp_required_for_legacy_clients,
     raise_if_learner_otp_gone,
 )
-from career_forge.auth.jwt_tokens import ANON_PROVIDER
+from career_forge.auth.email_session import (
+    attach_email_session_cookie,
+    attach_pending_adopt_cookie,
+    clear_email_session_cookie,
+    clear_pending_adopt_cookie,
+    learner_token_from_request,
+    mint_email_session,
+    public_session_body,
+)
+from career_forge.auth.jwt_tokens import ANON_PROVIDER, EMAIL_PROVIDER
 from career_forge.auth.providers import get_auth_provider
 from career_forge.auth.token_revocation import revoke_token
 from career_forge.api.deps import get_principal, require_email_provider
@@ -34,10 +44,20 @@ from career_forge.schemas.otp import (
     OtpVerifyBody,
     OtpVerifyResponse,
     PilotEnterBody,
+    SessionProbeResponse,
     SigninBody,
     SigninResponse,
 )
-from career_forge.errors import BorderlessOAuthFailedError, GoneError
+from career_forge.errors import (
+    BorderlessOAuthFailedError,
+    EmailOwnedConflictError,
+    GoneError,
+)
+from career_forge.services.pending_email_adopt import (
+    consume_pending_adopt,
+    create_pending_adopt,
+    discard_pending_adopt,
+)
 from career_forge.services.borderless_oauth import (
     _COOKIE_NONCE,
     _COOKIE_STATE,
@@ -84,6 +104,35 @@ def _normalize_external_id(raw: str | None) -> str:
     if not _EXTERNAL_ID_RE.match(candidate):
         return f"user-{uuid.uuid4().hex[:8]}"
     return candidate
+
+
+def _email_session_json(payload: dict, *, status_code: int = 200) -> JSONResponse:
+    token = str(payload["access_token"])
+    body = public_session_body(payload)
+    response = JSONResponse(status_code=status_code, content=body)
+    attach_email_session_cookie(response, token)
+    return response
+
+
+def _pending_conflict_response(
+    db: Session,
+    *,
+    existing: dict[str, object],
+) -> JSONResponse:
+    owner_id = str(existing["external_id"])
+    pending = create_pending_adopt(db, external_id=owner_id)
+    response = JSONResponse(
+        status_code=409,
+        content={
+            "detail": {
+                "code": "email_owned",
+                "message": "email already linked to another account",
+                "existing": public_session_body(existing),
+            }
+        },
+    )
+    attach_pending_adopt_cookie(response, pending)
+    return response
 
 
 def _client_ip(request: Request) -> str:
@@ -158,9 +207,9 @@ def account_resend(
 def account_confirm(
     body: AccountTokenBody,
     db: Session = Depends(get_db),
-) -> SigninResponse:
+) -> Response:
     """Consume the confirmation link and open the session."""
-    return SigninResponse(**confirm_account(db, token=body.token))
+    return _email_session_json(confirm_account(db, token=body.token))
 
 
 @router.post("/account/forgot", response_model=AccountForgotResponse)
@@ -178,9 +227,9 @@ def account_forgot(
 def account_reset(
     body: AccountResetBody,
     db: Session = Depends(get_db),
-) -> SigninResponse:
+) -> Response:
     """Store a new Career Forge password from a reset link and open a session."""
-    return SigninResponse(**reset_password(db, token=body.token, password=body.password))
+    return _email_session_json(reset_password(db, token=body.token, password=body.password))
 
 
 @router.post("/account/signin", response_model=SigninResponse)
@@ -188,7 +237,7 @@ def account_signin(
     body: SigninBody,
     request: Request,
     db: Session = Depends(get_db),
-) -> SigninResponse:
+) -> Response:
     """Open a session with the stored Career Forge password."""
     result = sign_in(
         db,
@@ -196,7 +245,7 @@ def account_signin(
         password=body.password,
         client_ip=_client_ip(request),
     )
-    return SigninResponse(**result)
+    return _email_session_json(result)
 
 
 class OAuthCallbackBody(BaseModel):
@@ -234,7 +283,7 @@ def borderless_oauth_callback(
     request: Request,
     db: Session = Depends(get_db),
 ) -> Response:
-    """Exchange the authorization code and return a Career Forge JWT."""
+    """Exchange the authorization code and Set-Cookie the Email identity session."""
     result = complete_authorization(
         db,
         code=body.code,
@@ -243,10 +292,7 @@ def borderless_oauth_callback(
         cookie_nonce=request.cookies.get(_COOKIE_NONCE),
         cookie_verifier=request.cookies.get(_COOKIE_VERIFIER),
     )
-    response = Response(
-        content=SigninResponse(**result).model_dump_json(),
-        media_type="application/json",
-    )
+    response = _email_session_json(result)
     _clear_oauth_cookies(response)
     return response
 
@@ -258,15 +304,13 @@ def borderless_password_signin() -> SigninResponse:
 
 
 def _resolve_enter_external_id(request: Request, body: PilotEnterBody) -> str:
-    """Bearer, body ``external_id``, or a fresh id — enter does not require prior mint."""
-    header = request.headers.get("authorization") or request.headers.get("Authorization")
-    if header and header.lower().startswith("bearer "):
-        token = header[7:].strip()
-        if token:
-            try:
-                return get_auth_provider().verify(token).external_id
-            except ValueError:
-                pass
+    """Bearer, cookie, body ``external_id``, or a fresh id — enter does not require prior mint."""
+    token, _source = learner_token_from_request(request)
+    if token:
+        try:
+            return get_auth_provider().verify(token).external_id
+        except ValueError:
+            pass
     if body.external_id:
         return _normalize_external_id(body.external_id)
     return _normalize_external_id(None)
@@ -277,7 +321,7 @@ def pilot_enter(
     body: PilotEnterBody,
     request: Request,
     db: Session = Depends(get_db),
-) -> OtpVerifyResponse:
+) -> Response:
     """Mint email JWT when the address is on the pilot list (CAR-100 freeze)."""
     result = enter_pilot(
         db,
@@ -285,15 +329,15 @@ def pilot_enter(
         client_ip=_client_ip(request),
         external_id=_resolve_enter_external_id(request, body),
     )
-    return OtpVerifyResponse(**result)
+    return _email_session_json(result)
 
 
-@router.get("/session", status_code=204)
+@router.get("/session", response_model=SessionProbeResponse)
 def auth_session(
-    _principal: AuthPrincipal = Depends(require_email_provider),
-) -> Response:
-    """Product-loop session check — 204 when email identity (and freeze list) pass."""
-    return Response(status_code=204)
+    principal: AuthPrincipal = Depends(require_email_provider),
+) -> SessionProbeResponse:
+    """Product-loop session probe — identity JSON, never the JWT."""
+    return SessionProbeResponse(external_id=principal.external_id)
 
 
 @router.post("/otp/request", response_model=OtpRequestResponse)
@@ -312,16 +356,14 @@ def otp_request(
 
 
 def _resolve_verify_external_id(request: Request, body: OtpVerifyBody) -> str:
-    """Bearer (anon promote) or body ``external_id`` (happy path without anon mint)."""
-    header = request.headers.get("authorization") or request.headers.get("Authorization")
-    if header and header.lower().startswith("bearer "):
-        token = header[7:].strip()
-        if token:
-            try:
-                principal = get_auth_provider().verify(token)
-                return principal.external_id
-            except ValueError:
-                pass
+    """Bearer, cookie, or body ``external_id`` (happy path without anon mint)."""
+    token, _source = learner_token_from_request(request)
+    if token:
+        try:
+            principal = get_auth_provider().verify(token)
+            return principal.external_id
+        except ValueError:
+            pass
     if body.external_id:
         return _normalize_external_id(body.external_id)
     raise HTTPException(
@@ -335,27 +377,58 @@ def otp_verify(
     body: OtpVerifyBody,
     request: Request,
     db: Session = Depends(get_db),
-) -> OtpVerifyResponse:
+) -> Response:
     """Verify OTP → promote anon or 409 conflict payload for chooser."""
     raise_if_learner_otp_gone(settings.resolved_identity_method())
     external_id = _resolve_verify_external_id(request, body)
-    result = verify_otp(
+    try:
+        result = verify_otp(
+            db,
+            external_id=external_id,
+            email=body.email,
+            code=body.code,
+        )
+    except EmailOwnedConflictError as exc:
+        return _pending_conflict_response(db, existing=exc.existing)
+    return _email_session_json(result)
+
+
+@router.post("/pending-adopt/discard", status_code=204)
+def pending_adopt_discard(
+    request: Request,
+    db: Session = Depends(get_db),
+) -> Response:
+    """Keep local — drop the pending adopt bound to this browser."""
+    discard_pending_adopt(db, request.cookies.get(settings.pending_adopt_cookie_name))
+    response = Response(status_code=204)
+    clear_pending_adopt_cookie(response)
+    return response
+
+
+@router.post("/pending-adopt/switch")
+def pending_adopt_switch(
+    request: Request,
+    db: Session = Depends(get_db),
+) -> Response:
+    """Switch — consume the pending adopt and Set-Cookie the owner session."""
+    external_id = consume_pending_adopt(
         db,
-        external_id=external_id,
-        email=body.email,
-        code=body.code,
+        request.cookies.get(settings.pending_adopt_cookie_name),
     )
-    return OtpVerifyResponse(**result)
-
-
-def _bearer_token(request: Request) -> str:
-    header = request.headers.get("authorization") or request.headers.get("Authorization")
-    if not header or not header.lower().startswith("bearer "):
-        raise HTTPException(status_code=401, detail="Missing or invalid Authorization Bearer token")
-    token = header[7:].strip()
-    if not token:
-        raise HTTPException(status_code=401, detail="Missing or invalid Authorization Bearer token")
-    return token
+    if not external_id:
+        raise HTTPException(status_code=401, detail="Pending adopt is missing or expired")
+    token = mint_email_session(external_id)
+    response = JSONResponse(
+        content={
+            "external_id": external_id,
+            "provider": EMAIL_PROVIDER,
+            "token_type": "bearer",
+            "expires_in": settings.jwt_anon_ttl_days * 24 * 3600,
+        }
+    )
+    attach_email_session_cookie(response, token)
+    clear_pending_adopt_cookie(response)
+    return response
 
 
 @router.post("/sign-out", status_code=204)
@@ -365,11 +438,15 @@ def sign_out(
     _principal: AuthPrincipal = Depends(get_principal),
 ) -> Response:
     """Revoke the current access token jti (this device only)."""
-    token = _bearer_token(request)
+    token, _source = learner_token_from_request(request)
+    if not token:
+        raise HTTPException(status_code=401, detail="Missing or invalid Authorization Bearer token")
     try:
         revoke_token(db, token)
         db.commit()
     except ValueError as exc:
         db.rollback()
         raise HTTPException(status_code=401, detail="Invalid or expired Bearer token") from exc
-    return Response(status_code=204)
+    response = Response(status_code=204)
+    clear_email_session_cookie(response)
+    return response

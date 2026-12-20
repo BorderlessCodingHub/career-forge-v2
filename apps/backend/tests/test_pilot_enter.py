@@ -215,7 +215,8 @@ def test_product_loop_allows_listed_email_when_otp_off(
         session.commit()
 
     ok = raw_client.get("/auth/session", headers=headers)
-    assert ok.status_code == 204, ok.text
+    assert ok.status_code == 200, ok.text
+    assert ok.json()["external_id"] == user
 
 
 def test_pilot_enter_rate_limited(

@@ -9,7 +9,7 @@ Linear [CAR-102](https://linear.app/career-forge-v2/issue/CAR-102) asked for “
 | **Deciders** | Pedro Alano |
 | **Linear (v2)** | Epic [CAR-101](https://linear.app/career-forge-v2/issue/CAR-101) · first slice [CAR-102](https://linear.app/career-forge-v2/issue/CAR-102) |
 | **Amends** | [ADR-003](./ADR-003-forge-recovery-auth-scaffold.md) · [ADR-005](./ADR-005-identity-gate-product-entry.md) — issuer remains Career Forge; learner *entry method* may be Borderless email+password when flagged. **Amend 2026-09-16 ([CAR-108](https://linear.app/career-forge-v2/issue/CAR-108)):** in password mode a Borderless platform account **is** Career Forge included; do not call `GET members?email=` after sign-in. **Amend 2026-10-09 ([CAR-128](https://linear.app/career-forge-v2/issue/CAR-128)):** password mode includes BASE/PSP from `GET /api/users/profile` only. `borderless_user_id` alone does not include. The Borderless `accessToken` is stored encrypted and used for that read. **Amend 2026-11-06 ([LABS01-199](https://linear.app/borderless-coding/issue/LABS01-199)):** password mode uses Borderless OAuth instead of the email+password proxy. Membership comes from the `id_token` claim `borderless_membership`. The sealed refresh token replaces the stored access token. `POST /auth/signin` returns 410. Spec: [BORDERLESS-OAUTH.md](../product/BORDERLESS-OAUTH.md). |
-| **Does not supersede** | Bearer JWT, `jti` / sign-out (ADR-006), OTP/pilot membership lookup, Operator OTP. |
+| **Does not supersede** | `jti` / sign-out (ADR-006), OTP/pilot membership lookup, Operator OTP. Browser carriage of the Career Forge JWT → [ADR-012](./ADR-012-email-identity-session-cookie.md) (grill 2026-12-19). |
 
 ---
 

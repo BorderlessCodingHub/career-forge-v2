@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from career_forge.auth.jwt_tokens import EMAIL_PROVIDER
+from career_forge.auth.providers import get_auth_provider
 from career_forge.config import settings
 from career_forge.db.models.user import User
 from career_forge.db.session import SessionLocal
@@ -61,10 +62,11 @@ def test_otp_verify_promotes_anon_and_mints_email_jwt(
     assert body["status"] == "promoted"
     assert body["provider"] == EMAIL_PROVIDER
     assert body["external_id"] == "user-otp-promote"
-    assert body["access_token"]
-
+    assert "access_token" not in body
+    token = verify.cookies.get("cf_email_session")
+    assert token
     payload = jwt.decode(
-        body["access_token"],
+        token,
         settings.jwt_secret,
         algorithms=["HS256"],
     )
@@ -73,7 +75,7 @@ def test_otp_verify_promotes_anon_and_mints_email_jwt(
 
     roadmap = raw_client.get(
         "/roadmap/",
-        headers={"Authorization": f"Bearer {body['access_token']}"},
+        headers={"Authorization": f"Bearer {token}"},
     )
     assert roadmap.status_code == 200
 
@@ -147,10 +149,10 @@ def test_otp_verify_conflict_when_email_owned(
     existing = detail["existing"]
     assert existing["external_id"] == "user-otp-owner"
     assert existing["provider"] == EMAIL_PROVIDER
-    assert existing["access_token"]
-
+    assert "access_token" not in existing
+    token = get_auth_provider().mint_email("user-otp-owner")
     payload = jwt.decode(
-        existing["access_token"],
+        token,
         settings.jwt_secret,
         algorithms=["HS256"],
     )

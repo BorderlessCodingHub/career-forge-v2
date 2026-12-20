@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { getMyProfile } from "@/lib/api-client";
-import { hasEmailIdentity } from "@/lib/user-session";
+import { loadEmailIdentitySession } from "@/lib/user-session";
 
 const buttonClass =
   "inline-flex h-9 items-center gap-2 rounded-md border border-border px-3 text-xs font-medium text-text-secondary transition hover:border-accent/40 hover:bg-surface hover:text-text-primary";
@@ -25,11 +25,14 @@ export function FeedbackLink({ appearance = "button" }: FeedbackLinkProps) {
   const [email, setEmail] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!hasEmailIdentity()) return;
     let cancelled = false;
-    void getMyProfile()
+    void loadEmailIdentitySession()
+      .then((externalId) => {
+        if (!externalId || cancelled) return null;
+        return getMyProfile();
+      })
       .then((profile) => {
-        if (!cancelled) setEmail(profile.email);
+        if (!cancelled) setEmail(profile?.email ?? null);
       })
       .catch(() => {
         if (!cancelled) setEmail(null);

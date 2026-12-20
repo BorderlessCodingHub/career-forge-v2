@@ -139,7 +139,7 @@ describe("legal pages", () => {
     expect(screen.getByText("The roadmap.")).toBeTruthy();
     expect(screen.getByText("Validation answers.")).toBeTruthy();
     expect(screen.getByText(/cf_locale cookie/)).toBeTruthy();
-    expect(screen.getByText(/localStorage/)).toBeTruthy();
+    expect(screen.getByText(/HttpOnly cookie that page script cannot read/)).toBeTruthy();
     expect(screen.getByText("Stripe, for billing.")).toBeTruthy();
     expect(screen.getByText("Resend, for email.")).toBeTruthy();
     expect(screen.getByText(/model provider \(OpenAI\)/)).toBeTruthy();
@@ -176,7 +176,7 @@ describe("legal pages", () => {
     expect(screen.getByText("A trilha.")).toBeTruthy();
     expect(screen.getByText("As respostas de validação.")).toBeTruthy();
     expect(screen.getByText(/cookie cf_locale/)).toBeTruthy();
-    expect(screen.getByText(/localStorage/)).toBeTruthy();
+    expect(screen.getByText(/cookie HttpOnly que o script da página não consegue ler/)).toBeTruthy();
     expect(screen.getByText(/provedor de modelo \(OpenAI\)/)).toBeTruthy();
     expect(screen.getByText(/Sentry, quando um DSN está definido/)).toBeTruthy();
     expect(screen.getByText(/LangSmith, quando o rastreamento está ligado/)).toBeTruthy();

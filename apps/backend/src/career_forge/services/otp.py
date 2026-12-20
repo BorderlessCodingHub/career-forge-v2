@@ -180,7 +180,14 @@ def verify_otp(
             raise BadRequestError("email account is missing external_id")
         apply_membership_label(owner, email, membership)
         session.commit()
-        raise EmailOwnedConflictError(_token_payload(owner.external_id))
+        raise EmailOwnedConflictError(
+            {
+                "token_type": "bearer",
+                "external_id": owner.external_id,
+                "provider": EMAIL_PROVIDER,
+                "expires_in": _expires_in_seconds(),
+            }
+        )
 
     current.email = email
     apply_membership_label(current, email, membership)

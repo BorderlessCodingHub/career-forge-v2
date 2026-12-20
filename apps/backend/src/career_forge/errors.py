@@ -60,7 +60,9 @@ class EmailOwnedConflictError(ConflictError):
     """OTP verify hit an email already owned by another account (CAR-44 chooser)."""
 
     def __init__(self, existing: dict[str, object]) -> None:
-        self.existing = existing
+        cleaned = dict(existing)
+        cleaned.pop("access_token", None)
+        self.existing = cleaned
         super().__init__("email already linked to another account")
 
 
