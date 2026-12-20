@@ -14,7 +14,7 @@ afterEach(() => {
 
 describe("submitLearnerFeedback", () => {
   it("sends the locale cookie and treats 429 as the note limit", async () => {
-    const fetchMock = vi.fn(async () => new Response(null, { status: 429 }));
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 429 }));
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(

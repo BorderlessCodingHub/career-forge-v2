@@ -1,6 +1,8 @@
 {
   "chrome": {
     "signOut": "Sign out",
+    "signOutFailed": "We could not confirm sign-out. Your session may still be active on this device.",
+    "retrySignOut": "Try signing out again",
     "mentorReport": "Mentor report",
     "yourTrail": "Your trail",
     "loadingTrail": "Loading trail…",

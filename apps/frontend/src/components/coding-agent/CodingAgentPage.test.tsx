@@ -296,3 +296,13 @@ describe("coding agent page", () => {
     expect((await screen.findByTestId("coding-agent-choose-cursor")).textContent).toBe("Cursor");
   });
 });
+
+it("translates an existing list error without reloading credentials", async () => {
+  vi.mocked(listLearnerAgentCredentials).mockRejectedValueOnce(new Error("offline"));
+  const { rerender } = renderWithLocale(<CodingAgentPage />);
+  expect(await screen.findByText("The credentials could not be read.")).toBeTruthy();
+  (globalThis as { __cfLocale?: string }).__cfLocale = "pt-BR";
+  rerender(<NextIntlClientProvider locale="pt-BR"><CodingAgentPage /></NextIntlClientProvider>);
+  expect(screen.getByText("Não foi possível ler as credenciais.")).toBeTruthy();
+  expect(listLearnerAgentCredentials).toHaveBeenCalledOnce();
+});

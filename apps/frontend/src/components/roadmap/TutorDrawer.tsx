@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui";
 import { getTutorContext, sendTutorMessage } from "@/lib/api-client";
@@ -21,18 +21,35 @@ export function TutorDrawer({ open, onClose, node }: TutorDrawerProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const nodeId = node?.node_id;
+  const nodeTitle = node?.title;
+  const conversation = useRef(0);
+
   useEffect(() => {
-    if (!open || !node) return;
+    const version = conversation.current;
     setMessages([]);
-    void getTutorContext(node.node_id, node.title)
-      .then(setContext)
-      .catch(() => setContext(null));
-  }, [open, node?.node_id, node?.title]);
+    setContext(null);
+    setLoading(false);
+    setError(null);
+    if (open && nodeId !== undefined && nodeTitle !== undefined) {
+      void getTutorContext(nodeId, nodeTitle)
+        .then(result => {
+          if (conversation.current === version) setContext(result);
+        })
+        .catch(() => {
+          // Context is optional. Keep the conversation available.
+        });
+    }
+    return () => {
+      conversation.current = version + 1;
+    };
+  }, [open, nodeId, nodeTitle]);
 
   const send = useCallback(async () => {
     const text = draft.trim();
     if (!text || loading) return;
 
+    const version = conversation.current;
     const userMessage: TutorMessage = { role: "user", content: text };
     const nextHistory = [...messages, userMessage];
     setMessages(nextHistory);
@@ -43,22 +60,24 @@ export function TutorDrawer({ open, onClose, node }: TutorDrawerProps) {
     try {
       const response = await sendTutorMessage({
         message: text,
-        node_id: node?.node_id,
-        node_title: node?.title,
+        node_id: nodeId,
+        node_title: nodeTitle,
         history: nextHistory.slice(0, -1),
       });
+      if (conversation.current !== version) return;
       setContext(response.tutor.context);
       setMessages((current) => [
         ...current,
         { role: "assistant", content: response.tutor.reply },
       ]);
     } catch (err) {
+      if (conversation.current !== version) return;
       setError(err instanceof Error ? err.message : t("failed"));
       setMessages((current) => current.slice(0, -1));
     } finally {
-      setLoading(false);
+      if (conversation.current === version) setLoading(false);
     }
-  }, [draft, loading, messages, node?.node_id, node?.title, t]);
+  }, [draft, loading, messages, nodeId, nodeTitle, t]);
 
   if (!open) return null;
 

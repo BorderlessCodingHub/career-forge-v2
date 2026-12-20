@@ -16,6 +16,14 @@ const ACCESS_TOKEN_KEY = "career-forge.access-token";
 export const SIGN_OUT_CONFIRM_MESSAGE =
   "You will lose in-progress work on this device. Continue?";
 
+let sessionVersion = 0;
+let logoutFailed = false;
+let pendingLogout: Promise<SignOutResult> | null = null;
+
+export function hasLogoutFailure(): boolean {
+  return logoutFailed;
+}
+
 let memoryExternalId: string | null = null;
 let sessionLoad: Promise<string | null> | null = null;
 const listeners = new Set<() => void>();
@@ -65,6 +73,7 @@ export function rememberEmailIdentity(externalId: string): void {
 }
 
 export function clearEmailIdentityMemory(): void {
+  sessionVersion++;
   memoryExternalId = null;
   sessionLoad = null;
   notifySessionListeners();
@@ -83,35 +92,37 @@ export async function loadEmailIdentitySession(): Promise<string | null> {
     throw new Error("loadEmailIdentitySession() is client-only");
   }
   dropLegacyAccessToken();
+  if (logoutFailed) return null;
   if (sessionLoad) return sessionLoad;
-  sessionLoad = (async () => {
-    const res = await fetch(`${sameOriginApiBase()}/auth/session`, {
-      method: "GET",
-      credentials: "same-origin",
-    });
-    if (res.status === 401 || res.status === 403) {
-      memoryExternalId = null;
-      notifySessionListeners();
-      return null;
-    }
-    if (!res.ok) {
-      throw new Error(`Session probe failed: ${res.status}`);
-    }
-    const body = (await res.json()) as { external_id?: string };
-    if (!body.external_id) {
-      memoryExternalId = null;
-      notifySessionListeners();
-      return null;
-    }
-    rememberEmailIdentity(body.external_id);
-    return body.external_id;
-  })();
-  try {
-    return await sessionLoad;
-  } catch (err) {
-    sessionLoad = null;
-    throw err;
-  }
+  const version = sessionVersion;
+  sessionLoad = probeSession().then(
+    identity => {
+      if (version !== sessionVersion) return memoryExternalId;
+      if (identity) rememberEmailIdentity(identity);
+      else {
+        memoryExternalId = null;
+        notifySessionListeners();
+      }
+      return identity;
+    },
+    error => {
+      if (version !== sessionVersion) return memoryExternalId;
+      sessionLoad = null;
+      throw error;
+    },
+  );
+  return sessionLoad;
+}
+
+async function probeSession(): Promise<string | null> {
+  const res = await fetch(`${sameOriginApiBase()}/auth/session`, {
+    method: "GET",
+    credentials: "same-origin",
+  });
+  if (res.status === 401 || res.status === 403) return null;
+  if (!res.ok) throw new Error(`Session probe failed: ${res.status}`);
+  const body = (await res.json()) as { external_id?: string };
+  return body.external_id || null;
 }
 
 /** After a login Set-Cookie, record identity in memory from the JSON body. */
@@ -119,6 +130,7 @@ export function adoptSession(externalId: string): void {
   if (typeof window === "undefined") {
     throw new Error("adoptSession() is client-only");
   }
+  sessionVersion++;
   sessionLoad = Promise.resolve(externalId);
   rememberEmailIdentity(externalId);
 }
@@ -140,27 +152,41 @@ function productEntryPath(): string {
   return `${base}/` || "/";
 }
 
-/** End Email identity on this browser — API first, wipe regardless, redirect home. */
-export async function signOut(options?: { skipConfirm?: boolean }): Promise<void> {
-  if (typeof window === "undefined") {
-    throw new Error("signOut() is client-only");
-  }
+export type SignOutResult = "signed-out" | "cancelled" | "failed";
 
-  if (!options?.skipConfirm && hasInProgressWork()) {
-    const confirmed = window.confirm(SIGN_OUT_CONFIRM_MESSAGE);
-    if (!confirmed) return;
+export async function signOut(options?: { skipConfirm?: boolean }): Promise<SignOutResult> {
+  if (typeof window === "undefined") throw new Error("signOut() is client-only");
+  if (pendingLogout) return pendingLogout;
+  if (!options?.skipConfirm && hasInProgressWork() && !window.confirm(SIGN_OUT_CONFIRM_MESSAGE)) {
+    return "cancelled";
   }
+  pendingLogout = performLogout().finally(() => {
+    pendingLogout = null;
+  });
+  return pendingLogout;
+}
 
+async function performLogout(): Promise<SignOutResult> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10_000);
+  let confirmed = false;
   try {
-    await fetch(`${sameOriginApiBase()}/auth/sign-out`, {
+    const response = await fetch(`${sameOriginApiBase()}/auth/sign-out`, {
       method: "POST",
       credentials: "same-origin",
+      signal: controller.signal,
     });
+    confirmed = response.status === 204 || response.status === 401;
   } catch {
-    // Wipe client even when API fails (CAR-69).
+    // A network error leaves the HttpOnly cookie state unknown.
+  } finally {
+    clearTimeout(timer);
   }
 
-  clearEmailIdentityMemory();
+  logoutFailed = !confirmed;
   clearCareerForgeStorage();
+  clearEmailIdentityMemory();
+  if (!confirmed) return "failed";
   window.location.assign(productEntryPath());
+  return "signed-out";
 }

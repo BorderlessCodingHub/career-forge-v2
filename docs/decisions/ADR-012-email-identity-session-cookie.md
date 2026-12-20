@@ -39,6 +39,8 @@ Career Forge keeps minting the same email JWT (`provider=email`, `jti`, 90-day T
 | Conflict | Resume or OTP conflict does not Set-Cookie and does not return a JWT. Server holds a pending adopt for minutes, bound to this browser. Keep local discards it. Switch is a POST that consumes the pending adopt and then Set-Cookie. No conflict → Set-Cookie on that login/consume. |
 | Stream ticket | Stays. Mint authenticates with the Email identity session. |
 | Sign out | Cookie-authenticated `POST /auth/sign-out`, revoke `jti`, delete `cf_email_session`, wipe `career-forge.*`. This device only. Learner agent credential stays. |
+| Logout failure | ADR-006 client cleanup still applies after every confirmed attempt. Redirect only on 204 or 401. Otherwise hide learner content and offer retry in the current document, including after a 10-second timeout. |
+| Session ordering | Only the current session generation can apply a probe result or reset its cache. Login and logout supersede earlier probes. |
 | Cutover | Forced sign-in. On load, delete `career-forge.access-token`. Already-minted JWTs remain valid as Bearer until expiry or Sign out. No mass `jti` revoke. |
 | TTL | Keep 90 days. |
 

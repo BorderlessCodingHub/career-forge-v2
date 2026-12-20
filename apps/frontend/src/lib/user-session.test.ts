@@ -13,7 +13,7 @@ function createMemoryStorage(): Storage {
       return map.get(key) ?? null;
     },
     key(index: number) {
-      return [...map.keys()][index] ?? null;
+      return Array.from(map.keys())[index] ?? null;
     },
     removeItem(key: string) {
       map.delete(key);
@@ -133,7 +133,7 @@ describe("signOut", () => {
     sessionStorage.setItem("career-forge.diagnosis-session-id", "sess");
     localStorage.setItem("career-forge.access-token", "jwt-token");
 
-    await signOut();
+    expect(await signOut()).toBe("cancelled");
 
     expect(fetch).not.toHaveBeenCalled();
     expect(localStorage.getItem("career-forge.access-token")).toBe("jwt-token");
@@ -177,4 +177,77 @@ describe("Email identity session probe", () => {
     await expect(loadEmailIdentitySession()).resolves.toBeNull();
     expect(hasEmailIdentity()).toBe(false);
   });
+});
+
+describe("session transitions", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    installBrowserStorage();
+  });
+
+  it.each([401, 200, 503, 0])("ignores obsolete probe %i after login", async status => {
+    const s = await import("./user-session");
+    let finish!: () => void;
+    const response = new Promise<Response>((resolve, reject) => {
+      finish = () => status ? resolve(Response.json({external_id: "old"}, {status})) : reject(new Error("offline"));
+    });
+    vi.stubGlobal("fetch", vi.fn(() => response));
+    const first = s.loadEmailIdentitySession();
+    const second = s.loadEmailIdentitySession();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    s.adoptSession("new");
+    finish();
+    expect(await Promise.all([first, second])).toEqual(["new", "new"]);
+    expect(s.getEmailIdentityExternalId()).toBe("new");
+    expect(await s.loadEmailIdentitySession()).toBe("new");
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([503, 403, 200, 0])("blocks rehydration until retry after logout failure %i", async status => {
+    const s = await import("./user-session");
+    s.adoptSession("user");
+    const post = vi.fn();
+    if (status) post.mockResolvedValueOnce({status});
+    else post.mockRejectedValueOnce(new Error("offline"));
+    post.mockResolvedValueOnce({status: 204});
+    vi.stubGlobal("fetch", post);
+    expect(await s.signOut()).toBe("failed");
+    expect(localStorage.getItem("career-forge.user-id")).toBeNull();
+    expect(window.location.assign).not.toHaveBeenCalled();
+    expect(await s.loadEmailIdentitySession()).toBeNull();
+    expect(await s.signOut()).toBe("signed-out");
+    expect(window.location.assign).toHaveBeenCalledOnce();
+  });
+
+  it("ignores late identity after logout with an expired session", async () => {
+    const s = await import("./user-session");
+    let finish!: () => void;
+    const response = new Promise<Response>(resolve => {
+      finish = () => resolve(Response.json({external_id: "old"}));
+    });
+    vi.stubGlobal("fetch", vi.fn().mockReturnValueOnce(response).mockResolvedValueOnce({status: 401}));
+    const startup = s.loadEmailIdentitySession();
+    expect(await s.signOut()).toBe("signed-out");
+    finish();
+    expect(await startup).toBeNull();
+    expect(s.hasEmailIdentity()).toBe(false);
+  });
+});
+
+it("times out a shared logout request after ten seconds", async () => {
+  vi.resetModules();
+  installBrowserStorage();
+  const s = await import("./user-session");
+  vi.useFakeTimers();
+  try {
+    vi.stubGlobal("fetch", vi.fn((_, { signal }) => new Promise((_, reject) => {
+      signal.addEventListener("abort", () => reject(signal.reason));
+    })));
+    const attempts = Promise.all([s.signOut(), s.signOut()]);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(await attempts).toEqual(["failed", "failed"]);
+    expect(fetch).toHaveBeenCalledOnce();
+  } finally {
+    vi.useRealTimers();
+  }
 });

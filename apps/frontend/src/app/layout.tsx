@@ -3,6 +3,7 @@ import { Inter, JetBrains_Mono } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
 
+import { SessionBoundary } from "@/components/auth/SessionBoundary";
 import { EmailSessionHydrator } from "@/components/auth/EmailSessionHydrator";
 import { LocaleHydrator } from "@/components/i18n/LocaleHydrator";
 import { DeployBadge } from "@/components/layout";
@@ -42,9 +43,11 @@ export default async function RootLayout({
     <html lang={locale}>
       <body className={`${inter.variable} ${jetbrains.variable} font-sans`}>
         <NextIntlClientProvider locale={locale} messages={messages}>
-          <LocaleHydrator />
-          <EmailSessionHydrator />
-          {children}
+          <SessionBoundary>
+            <LocaleHydrator />
+            <EmailSessionHydrator />
+            {children}
+          </SessionBoundary>
           <DeployBadge />
         </NextIntlClientProvider>
       </body>
