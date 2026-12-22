@@ -11,7 +11,12 @@ from sqlalchemy.orm import Session
 
 from career_forge.db.models.user import User
 from career_forge.db.session import get_db
-from career_forge.errors import BadRequestError
+from career_forge.errors import (
+    BadRequestError,
+    ChecklistItemNotFoundError,
+    ForbiddenError,
+    NotFoundError,
+)
 from career_forge.services import agent_roadmap as agent_roadmap_service
 from career_forge.services.coding_agent_oauth import authenticate_access
 from career_forge.services.learner_agent_credential import (
@@ -71,6 +76,29 @@ def _bearer(request: Request) -> str:
 
 def _result(call_id: object, payload: object) -> JSONResponse:
     return JSONResponse(content={"jsonrpc": "2.0", "id": call_id, "result": payload})
+
+
+def _tool_success(payload: object) -> dict[str, object]:
+    return {
+        "content": [{"type": "text", "text": json.dumps(payload, ensure_ascii=False)}],
+        "structuredContent": payload,
+        "isError": False,
+    }
+
+
+def _tool_error(message: str) -> dict[str, object]:
+    return {
+        "content": [{"type": "text", "text": message}],
+        "isError": True,
+    }
+
+
+_TOOL_ERRORS = (
+    NotFoundError,
+    ForbiddenError,
+    BadRequestError,
+    ChecklistItemNotFoundError,
+)
 
 
 def _tool_payload(
@@ -166,10 +194,13 @@ async def post_mcp(request: Request, db: Session = Depends(get_db)) -> JSONRespo
         arguments = params.get("arguments")
         if not isinstance(arguments, dict):
             arguments = {}
-        payload = _tool_payload(db, external_id, name, arguments, client_name)
+        try:
+            payload = _tool_payload(db, external_id, name, arguments, client_name)
+        except _TOOL_ERRORS as exc:
+            return _result(call_id, _tool_error(str(exc)))
         if isinstance(payload, JSONResponse):
             return payload
-        return _result(call_id, payload)
+        return _result(call_id, _tool_success(payload))
     return JSONResponse(
         status_code=400,
         content={"jsonrpc": "2.0", "id": call_id, "error": {"code": -32601, "message": "Method not found"}},
