@@ -198,7 +198,10 @@ def test_a_locked_node_is_refused_and_stays_unticked(raw_client: TestClient) -> 
             "set_checklist_item",
             {"node_id": "locked-a", "item_type": "task", "item_id": "locked-task", "done": True},
         )
-        assert refused.status_code == 403, refused.text
+        assert refused.status_code == 200, refused.text
+        assert refused.json()["isError"] is True
+        assert refused.json()["content"] == [{"type": "text", "text": "A locked Node is refused"}]
+        assert "structuredContent" not in refused.json()
 
         shown = mcp_tool(raw_client, secret, "read_roadmap")
         assert shown.status_code == 200, shown.text
@@ -317,7 +320,10 @@ def test_the_product_checklist_still_ticks_a_locked_node(raw_client: TestClient)
             "set_checklist_item",
             {"node_id": "locked-a", "item_type": "reference", "item_id": "locked-ref", "done": False},
         )
-        assert refused.status_code == 403, refused.text
+        assert refused.status_code == 200, refused.text
+        assert refused.json()["isError"] is True
+        assert refused.json()["content"] == [{"type": "text", "text": "A locked Node is refused"}]
+        assert "structuredContent" not in refused.json()
         shown = raw_client.get("/roadmap/current", headers=_auth(token))
         assert shown.status_code == 200, shown.text
         still = next(item for item in shown.json()["nodes"] if item["node_id"] == "locked-a")
@@ -343,7 +349,10 @@ def test_checklist_fails_without_an_active_roadmap(raw_client: TestClient) -> No
                 "done": True,
             },
         )
-        assert marked.status_code == 404, marked.text
+        assert marked.status_code == 200, marked.text
+        assert marked.json()["isError"] is True
+        assert marked.json()["content"] == [{"type": "text", "text": "No active Roadmap"}]
+        assert "structuredContent" not in marked.json()
         assert _CATALOG_NODE not in marked.text
         assert _CATALOG_TITLE not in marked.text
         assert _presence(user) == _PAST_PRESENCE
@@ -380,7 +389,10 @@ def test_checklist_fails_when_the_product_would_fall_back_to_the_catalog(
                 "done": True,
             },
         )
-        assert marked.status_code == 404, marked.text
+        assert marked.status_code == 200, marked.text
+        assert marked.json()["isError"] is True
+        assert marked.json()["content"] == [{"type": "text", "text": "No active Roadmap"}]
+        assert "structuredContent" not in marked.json()
         assert _CATALOG_NODE not in marked.text
         assert _CATALOG_TITLE not in marked.text
         assert _presence(user) == _PAST_PRESENCE

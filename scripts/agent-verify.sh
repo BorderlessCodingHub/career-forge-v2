@@ -218,6 +218,9 @@ check grep -q '"read_roadmap"' apps/backend/src/career_forge/api/mcp.py
 check grep -q '"set_checklist_item"' apps/backend/src/career_forge/api/mcp.py
 check grep -q '"teach_next_node"' apps/backend/src/career_forge/api/mcp.py
 check grep -q '"/mcp"' apps/backend/src/career_forge/api/mcp.py
+check grep -q 'structuredContent' apps/backend/src/career_forge/api/mcp.py
+check grep -q 'isError' apps/backend/src/career_forge/api/mcp.py
+check grep -q 'ensure_ascii=False' apps/backend/src/career_forge/api/mcp.py
 check grep -q '"/mcp"' apps/backend/src/career_forge/auth/middleware.py
 check grep -q '"oauth"' apps/frontend/api-proxy-rewrites.mjs
 check grep -q '"mcp"' apps/frontend/api-proxy-rewrites.mjs

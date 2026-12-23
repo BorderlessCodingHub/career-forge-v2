@@ -108,5 +108,7 @@ def mcp_tool(
         except Exception:
             payload = {}
         return ToolResult(response.status_code, payload, response.text)
-    body = response.json()
-    return ToolResult(200, body["result"], response.text)
+    result = response.json()["result"]
+    if result.get("isError"):
+        return ToolResult(200, result, response.text)
+    return ToolResult(200, result["structuredContent"], response.text)

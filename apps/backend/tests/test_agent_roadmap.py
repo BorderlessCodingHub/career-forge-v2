@@ -73,7 +73,10 @@ def test_no_active_forge_lists_nothing_and_the_read_fails(raw_client: TestClient
         assert _CATALOG_TITLE not in listed.text
 
         read = mcp_tool(raw_client, secret, "read_roadmap")
-        assert read.status_code == 404, read.text
+        assert read.status_code == 200, read.text
+        assert read.json()["isError"] is True
+        assert read.json()["content"] == [{"type": "text", "text": "No active Roadmap"}]
+        assert "structuredContent" not in read.json()
         assert _CATALOG_NODE not in read.text
         assert _CATALOG_TITLE not in read.text
     finally:
@@ -308,7 +311,10 @@ def test_read_fails_when_the_product_would_fall_back_to_the_catalog(
         assert [item["goal"] for item in listed.json()["roadmaps"]] == ["rag-engineer"]
 
         read = mcp_tool(raw_client, secret, "read_roadmap")
-        assert read.status_code == 404, read.text
+        assert read.status_code == 200, read.text
+        assert read.json()["isError"] is True
+        assert read.json()["content"] == [{"type": "text", "text": "No active Roadmap"}]
+        assert "structuredContent" not in read.json()
         assert _CATALOG_NODE not in read.text
         assert _CATALOG_TITLE not in read.text
     finally:

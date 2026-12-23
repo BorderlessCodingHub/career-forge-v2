@@ -177,8 +177,10 @@ def test_teach_next_node_fails_without_a_next_node(raw_client: TestClient) -> No
     access, _refresh, _credential_id = grant_coding_agent(raw_client, token)
     try:
         missing = mcp_tool(raw_client, access, "teach_next_node")
-        assert missing.status_code == 404, missing.text
-        assert missing.json()["detail"] == "No active Roadmap"
+        assert missing.status_code == 200, missing.text
+        assert missing.json()["isError"] is True
+        assert missing.json()["content"] == [{"type": "text", "text": "No active Roadmap"}]
+        assert "structuredContent" not in missing.json()
 
         persist_graph_ready(
             user,
@@ -192,7 +194,9 @@ def test_teach_next_node_fails_without_a_next_node(raw_client: TestClient) -> No
             goal_id="rag-engineer",
         )
         no_tasks = mcp_tool(raw_client, access, "teach_next_node")
-        assert no_tasks.status_code == 404, no_tasks.text
-        assert no_tasks.json()["detail"] == "No Next Node"
+        assert no_tasks.status_code == 200, no_tasks.text
+        assert no_tasks.json()["isError"] is True
+        assert no_tasks.json()["content"] == [{"type": "text", "text": "No Next Node"}]
+        assert "structuredContent" not in no_tasks.json()
     finally:
         _clear_credentials()
