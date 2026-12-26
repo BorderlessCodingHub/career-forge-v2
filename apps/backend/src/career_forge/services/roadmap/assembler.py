@@ -63,6 +63,7 @@ def _merge_node(
         checklist_progress = user_row.checklist_progress or {}
         state = {
             "status": user_row.status,
+            "review_recommended": user_row.review_recommended,
             "mastery_score": user_row.mastery_score,
             "priority": user_row.priority,
             "rationale": user_row.rationale,
@@ -97,6 +98,7 @@ def _merge_node(
         rubric=catalog_node.get("rubric") or [],
         status=status,
         mastery_score=int(state.get("mastery_score", 0)),
+        review_recommended=bool(state.get("review_recommended", False)),
         priority=priority,
         rationale=state.get("rationale"),
         tasks=tasks,
@@ -110,9 +112,9 @@ def build_roadmap_from_catalog(
     user_state: dict[str, dict[str, Any]] | None = None,
     track_id: str | None = None,
 ) -> RoadmapResponse:
-    """File-based fallback when Postgres is unavailable or user has no rows."""
+    """The static catalog. Ana's demo state unless the caller passes one."""
     catalog = load_roadmap_catalog(track_id)
-    state = user_state or DEFAULT_DEMO_STATE
+    state = DEFAULT_DEMO_STATE if user_state is None else user_state
     track = catalog["track"]
     nodes = [
         _merge_node(node, None, state.get(node["id"]))
@@ -123,28 +125,6 @@ def build_roadmap_from_catalog(
         categories=[RoadmapCategory.model_validate(c) for c in catalog["categories"]],
         nodes=nodes,
     )
-
-
-def merge_validation_evidence(
-    existing: list | dict | None,
-    *,
-    strengths: list[str],
-    gaps: list[str],
-    next_action: str,
-    mock_interview: bool = False,
-) -> list | dict:
-    """Set the validation summary on the canonical envelope, preserving the
-    checklist / remediation / metadata. Always returns the canonical shape."""
-    envelope = read_evidence(existing)
-    summary: dict[str, Any] = {
-        "strengths": strengths,
-        "gaps": gaps,
-        "next_action": next_action,
-    }
-    if mock_interview:
-        summary["mock_interview"] = True
-    envelope.validation = summary
-    return envelope.to_storage()
 
 
 def _evidence_from_node(node: UserSkillNode, *, sort_order: int) -> dict[str, Any]:

@@ -127,10 +127,10 @@ Borderless learning evidence for ambassadors. Entry: artifact topbar **`mentor-r
 **Validation cards:** human topic title (`formatNodeTitleForDisplay`); score + status; structured **Mentor summary** (gaps / correct answers / next step) — `data-testid="mentor-report-entry-{node_id}"`.
 
 ### 7. Mastery Validation (`/validate/:topic`)
-Interview + score. Unchanged.
+Choice of mock interview, technical interview or practical challenge (`assessment-chooser`), then questions, then the grade by criterion. Only the last two count (ADR-013).
 
 ### 8. Adaptive Roadmap (`/roadmap` updated)
-Roadmap reacts post-validation. Subtitle + highlighted node on spine; no mission banner on canvas. Mentor via node drawer only. `?adaptive=1` without stored session → silent server fallback.
+Roadmap reacts after an official assessment. A card above the spine names the Next Node and why (`roadmap-recommendation`). Subtitle + highlighted node on spine; no mission banner on canvas. Mentor via node drawer only. `?adaptive=1` without stored session → silent server fallback.
 
 ---
 
@@ -138,11 +138,11 @@ Roadmap reacts post-validation. Subtitle + highlighted node on spine; no mission
 
 | Status | Pill color | Roadmap node | User meaning |
 |--------|------------|--------------|--------------|
-| `bloqueado` | locked / dim | Gray, no CTA | Prerequisite missing |
+| `bloqueado` | locked / dim | Lock icon + text | Prerequisite missing; early mastery is still possible |
 | `recomendado` | accent | Highlight | Study this now |
 | `em_estudo` | secondary | Normal | In progress |
-| `validar` | evidence | Ready ring | Ready for interview |
-| `aprovado` | success | Check + % | Mastery proven |
+| `validar` | evidence | "Open" | Prerequisites met |
+| `aprovado` | success | Check + text | Mastery proven; may add "Review recommended" |
 | `revisar` | warning | Pulse/amber | Failed validation |
 
 Tokens: [design-tokens.md](./design-tokens.md)

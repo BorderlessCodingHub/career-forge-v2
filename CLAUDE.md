@@ -214,12 +214,12 @@ At the start of a session involving implementation work, read in order:
 | `/roadmap/`, `/roadmap/sync` | Steady-state trail |
 | `/me/privacy`, `/me/privacy/deletion-request` | Reminder consent; deletion request (stops access, does not erase) |
 | `/me/shares`, `/me/forges/{id}/share-preview`, `/me/forges/{id}/share` | Public links with an expiry |
-| `/validation/questions`, `/validation` | Mastery validation |
+| `/validation/questions`, `/validation` | Official assessments: `modality=interview` or `challenge`, optional `roadmap_id` ([ADR-013](./docs/decisions/ADR-013-official-assessments-per-roadmap.md)) |
 | `/mentor/context`, `/mentor` | Contextual mentor |
 | `/mentor-report` | Evidence report |
 | `/learn/{skill_id}` | Old skill-lesson address; does not present the lesson (404) |
 | `/reference/embed-hosts` | Learner embed allowlist GET |
-| `/mock-interview/questions`, `/mock-interview` | Mock interview + recalibration |
+| `/mock-interview/questions`, `/mock-interview` | Mock interview. Practice only: no grade, history or progression |
 
 ## Frontend routes
 
@@ -240,7 +240,7 @@ At the start of a session involving implementation work, read in order:
 | `(artifact)/roadmap` | Vertical roadmap |
 | `(artifact)/learn/[skillId]` | Old skill-lesson address; does not present the lesson |
 | `(artifact)/reference` | CAR-85 in-product Node Reference viewer |
-| `(artifact)/validate` | Mastery validation |
+| `(artifact)/validate` | Choose mock interview, technical interview or practical challenge, then take it |
 | `(artifact)/report` | Mentor report |
 
 ## Environment

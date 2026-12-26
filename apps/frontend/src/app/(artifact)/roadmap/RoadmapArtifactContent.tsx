@@ -49,6 +49,7 @@ export default function RoadmapArtifactPageContent() {
   const adaptiveMode = searchParams.get("adaptive") === "1";
   const nodeFromQuery = searchParams.get("node");
   const fromContinuity = searchParams.get("from") === "continuity";
+  const fromPractice = searchParams.get("from") === "practice";
   const prevAdaptiveMode = useRef<boolean | null>(null);
   const presenceSent = useRef(false);
 
@@ -198,11 +199,11 @@ export default function RoadmapArtifactPageContent() {
     };
   }, [refreshForVideoReferences]);
 
-  // Adaptive mode: the gap classifier runs async after the mock submit, so the
+  // After a mock interview the gap classifier still runs, so the
   // remediation tasks + focos land server-side a few seconds later. Poll briefly
   // to surface them without forcing a manual navigation back to /roadmap. HAC-72.
   useEffect(() => {
-    if (!adaptiveMode) return;
+    if (!adaptiveMode && !fromPractice) return;
     let cancelled = false;
     const timers: ReturnType<typeof setTimeout>[] = [];
     const refresh = async () => {
@@ -218,7 +219,7 @@ export default function RoadmapArtifactPageContent() {
       cancelled = true;
       timers.forEach(clearTimeout);
     };
-  }, [adaptiveMode]);
+  }, [adaptiveMode, fromPractice]);
 
   useEffect(() => {
     if (prevAdaptiveMode.current === true && !adaptiveMode) {
@@ -232,6 +233,12 @@ export default function RoadmapArtifactPageContent() {
   const selectedNode: RoadmapNode | null =
     roadmap?.nodes.find((node) => node.node_id === selectedNodeId) ?? null;
 
+  const roadmapId = roadmap?.roadmap_id ?? null;
+  const recommendation = roadmap?.recommendation ?? null;
+  const recommendedNode = roadmap?.nodes.find(
+    (node) => node.node_id === recommendation?.node_id,
+  );
+
   const handleChecklistToggle = useCallback(
     async (
       nodeId: string,
@@ -239,47 +246,15 @@ export default function RoadmapArtifactPageContent() {
       itemId: string,
       done: boolean,
     ) => {
-      if (adaptiveMode && !adaptiveSessionMissing) {
-        setRoadmap((current) => {
-          if (!current) return current;
-          return {
-            ...current,
-            nodes: current.nodes.map((node) => {
-              if (node.node_id !== nodeId) return node;
-              const updateItems = (items: RoadmapNode["tasks"]) =>
-                items.map((item) =>
-                  item.id === itemId ? { ...item, done } : item,
-                );
-              const tasks =
-                itemType === "task" ? updateItems(node.tasks) : node.tasks;
-              const references =
-                itemType === "reference"
-                  ? updateItems(node.references)
-                  : node.references;
-              const checklist_completed = [...tasks, ...references].filter(
-                (item) => item.done,
-              ).length;
-              return {
-                ...node,
-                tasks,
-                references,
-                checklist_completed,
-                checklist_total: tasks.length + references.length,
-              };
-            }),
-          };
-        });
-        return;
-      }
-
       const updated = await patchRoadmapChecklist(nodeId, {
         item_type: itemType,
         item_id: itemId,
         done,
+        roadmap_id: roadmapId,
       });
       setRoadmap(updated);
     },
-    [adaptiveMode, adaptiveSessionMissing],
+    [roadmapId],
   );
 
   return (
@@ -313,17 +288,38 @@ export default function RoadmapArtifactPageContent() {
           </p>
         )}
 
+        {roadmap && !loading && recommendation && recommendedNode && (
+          <button
+            type="button"
+            onClick={() => setSelectedNodeId(recommendedNode.node_id)}
+            className="mx-auto mt-6 block w-[calc(100%-2rem)] max-w-xl rounded-md border border-accent/40 bg-surface-elevated p-4 text-left hover:border-accent"
+            data-testid="roadmap-recommendation"
+          >
+            <span className="block text-xs text-text-muted">{t("nextTitle")}</span>
+            <span className="mt-1 block font-semibold text-text-primary">
+              {recommendedNode.title}
+            </span>
+            <span className="mt-1 block text-sm text-text-secondary">
+              {t(`nextReason.${recommendation.reason}`, {
+                skills: recommendation.prerequisites.join(", "),
+              })}
+            </span>
+          </button>
+        )}
+
         {roadmap && !loading && (
           <VerticalSpine
             categories={roadmap.categories}
             nodes={roadmap.nodes}
             selectedNodeId={selectedNodeId ?? highlightNodeId}
+            recommendation={recommendation}
             onSelectNode={setSelectedNodeId}
           />
         )}
 
         <NodeDrawer
           node={selectedNode}
+          roadmapId={roadmapId}
           categories={roadmap?.categories}
           onClose={closeDrawer}
           onOpenMentor={openMentor}

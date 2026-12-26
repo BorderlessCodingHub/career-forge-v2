@@ -144,7 +144,7 @@ Full table: [SCREEN-INTENT-MAP.md](./SCREEN-INTENT-MAP.md) · Must-match: [SCREE
 | `/reference?node=&item=` | CAR-85/86 in-product viewer for one Node Reference: Node title + same `done` checkbox + siblings; source card by default; allowlist-only iframe after host evidence; primary source-site escape hatch; CTA restores Node drawer; never raw `?url=` or `/learn` | Add host-specific preview adapters only after successful embed proof |
 | `/learn/[skillId]` | LABS01-222: the address does not present the skill lesson. It leaves for the Roadmap. A Node does not link to it | — |
 | `/fundamentals/[goalId]` | LABS01-221 published Goals on the left, in catalog order. Inside a Roadmap the entry opens that Roadmap's Goal; on the forges list and any other signed-in screen it opens the first published guide. Opening another Goal does not change the Roadmap. English and pt-BR. Email identity. Not Welcome. Not the paywall | — |
-| `/validate/:topic` | Interview + ScoreRing result | Voice, timer — out of MVP |
+| `/validate?node=` | Choice of mock interview (practice), technical interview or practical challenge (official, cutoff 70); ScoreRing + grade by criterion | Voice, timer — out of MVP |
 | `/roadmap` (adaptive) | Roadmap state change + mentor/AI context | Drawer vs sidebar |
 | `/report` | **Mentor evidence report** — human **Goal** (career goal label, not `goal_id` slug) + human topic titles; structured summary per validation (gaps / correct answers / next step bullets); score header; entry via topbar `mentor-report-link` | Export PDF, mentor filters |
 

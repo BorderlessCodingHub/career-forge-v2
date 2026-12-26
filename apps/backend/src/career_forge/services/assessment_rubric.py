@@ -14,9 +14,9 @@ from __future__ import annotations
 
 import re
 
+from career_forge.schemas.validation import PASS_THRESHOLD as PASS_THRESHOLD
 from career_forge.services.forge_locale import is_portuguese
 
-PASS_THRESHOLD = 70
 
 QUESTION_LABELS = ("concept", "application", "deepening")
 QUESTION_TEMPLATES = (

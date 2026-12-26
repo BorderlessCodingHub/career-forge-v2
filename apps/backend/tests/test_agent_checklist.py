@@ -295,7 +295,10 @@ def test_the_product_checklist_still_ticks_a_locked_node(raw_client: TestClient)
         user,
         {
             "type": "graph_ready",
-            "graph": [_node("locked", status=SkillStatus.BLOQUEADO, mastery=0)],
+            "graph": [
+                _node("open", status=SkillStatus.RECOMENDADO, mastery=0),
+                _node("locked", status=SkillStatus.BLOQUEADO, mastery=0),
+            ],
         },
         graph_run_id="run-agent-checklist-product",
         goal_id="agent-engineer",

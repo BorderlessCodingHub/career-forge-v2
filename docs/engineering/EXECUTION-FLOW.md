@@ -213,7 +213,7 @@ Two complementary Postgres layers:
 | **** | Adaptive | `services/graph_state.py`, `schemas/planning.py`, post-validation recalibration |
 | **** | Demo | seed Ana, E2E pitch 7 min |
 | **** [P] | Stretch | `ai/agents/mentor.py`, mentor route, artifact sidebar |
-| **** [P] | Stretch | mock interview loop (recalibrates trail) |
+| **** [P] | Stretch | mock interview loop (practice only, ADR-013) |
 | **** [P] | Stretch | mentor report (depends ) |
 
 ---

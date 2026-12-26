@@ -145,7 +145,7 @@ Reuse names from [`prototype/components.jsx`](./prototype/components.jsx):
 | `EmbedHostQueue` | Content desk proof ritual — pending live host groups, sandbox preview with explicit confirmation before Liberate, and liberated host Revoke; shares the Reference viewer sandbox/referrer policy |
 | `format-node-title.ts` | Display-only helpers — `formatNodeTitleForDisplay`, `formatGoalForDisplay` (Goal on `/report`), `humanizeNodeId`, `formatLegacyMentorSummary`; never mutates stored ids |
 | `NodeDrawer` study checklist | Right drawer: collapsible sections default open, optional tutor row, sticky `validate-node-cta`; Escape + focus return; **does not** gate validation |
-| `SkillNode` (canvas) | Uniform purple card — title, description, optional `ChecklistProgress` compact when checklist items exist; no mastery % on card |
+| `SkillNode` (canvas) | Uniform purple card — title, description, status in text and icon, optional `ChecklistProgress` compact when checklist items exist; no grade on card |
 | Dismiss icon button | Square `h-9 w-9`, `text-red-400`, hover/focus `red-900/60` on dark elevated surfaces (drawer close); row delete uses lighter `text-red-500` + `red-500/10` (`EditableDiagnosis`) — same family, different weight |
 
 When adding a **new** shared pattern (e.g. drawer shell, SSE row variant), document it in [PRODUCT-SOURCE-OF-TRUTH.md](./PRODUCT-SOURCE-OF-TRUTH.md) Implementation notes.
@@ -197,7 +197,8 @@ Before merging UI for these screens, verify against prototype:
 
 **Mastery validation**
 - [ ] Headline: prove learning, not "quiz"
-- [ ] Result shows score + got right / improve / next step
+- [ ] Says whether the attempt counts before it starts
+- [ ] Result shows score, each criterion, got right / improve / next step
 - [ ] Optional collapsed mentor_summary
 
 ---

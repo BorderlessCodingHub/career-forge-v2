@@ -76,6 +76,8 @@ Waiting for `borderless-api` blocks internal/real use recovery. We need a **mini
 
 **Amend 2026-12-26 (Estúdio privacy, LABS01-251):** A share link expires after 1, 7 (default) or 30 days. It holds a frozen copy of the roadmap title, skill titles, and approvals, which the learner previews first. Links that had no expiry get 30 days from migration 042. A learner can revoke one link or every link of a roadmap. An account deletion request revokes every share and resume link and blocks new ones. Do not roll back the application alone past 042: an older release ignores expiry.
 
+**Amend 2026-12-26 (LABS01-251):** Each Roadmap keeps its own state. Opening one no longer copies progress from its snapshot. See [ADR-013](./ADR-013-official-assessments-per-roadmap.md).
+
 ### 6. Priority vs F2
 
 - Track runs **in parallel** with F2 (CAR-14…18).

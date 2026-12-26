@@ -816,16 +816,6 @@
     "statusError": "Error"
   },
   "assess": {
-    "mockTitle": "Mock interview — deep validation",
-    "mockSubtitle": "5–7 multiple-choice questions grounded in your study block. Answers are scored immediately and recalibrate the trail.",
-    "mockLoading": "Generating contextualized questions…",
-    "mockLoadError": "Failed to load mock interview",
-    "mockFooter": "Mock interview feeds the plan — detected gaps recalibrate the trail",
-    "validateTitle": "Ready to validate what you learned?",
-    "validateSubtitle": "AI will interview you before unlocking the next topic. Think as if explaining to a peer.",
-    "validateLoading": "Preparing the interview…",
-    "validateLoadError": "Failed to load interview",
-    "validateFooter": "Evidence-based assessment — checking a box is not enough",
     "answerPlaceholder": "Start with your intuition...",
     "enterHint": "Enter to continue · Shift+Enter new line",
     "charCount": "{count} characters · no limit",
@@ -842,15 +832,53 @@
     "resultLabel": "Result",
     "passed": "Passed",
     "review": "Review",
-    "passedBody": "Enough evidence — mastery validated.",
-    "reviewBody": "You are close, but not quite there yet.",
+    "passedBody": "You reached the {threshold} needed. This skill is validated.",
+    "reviewBody": "You need {threshold} to validate this skill. See below what to review.",
     "youGot": "You got",
     "needsWork": "Needs work",
     "nextStep": "Next step",
     "mentorSummary": "Summary for mentor (Borderless)",
     "backToTrail": "← Back to trail",
     "seeAdapted": "See adapted trail →",
-    "retry": "Retry validation"
+    "retry": "Try again",
+    "chooseTitle": "How do you want to use this attempt?",
+    "chooseLead": "Practice as much as you like. When you want to prove mastery, pick one of the two official assessments.",
+    "cutoffNote": "In an official assessment every criterion weighs the same. The grade is their average, and 70 out of 100 validates the skill. Going below 70 later never removes a mastery you already have.",
+    "practice": {
+      "name": "Mock interview",
+      "effect": "Practice only. It does not count.",
+      "purpose": "Multiple-choice questions that show where you still struggle. Your grade, history and trail stay as they are."
+    },
+    "interview": {
+      "name": "Technical interview",
+      "effect": "Counts toward mastery",
+      "purpose": "Three open questions about this skill. You explain, apply and go deeper in your own words."
+    },
+    "challenge": {
+      "name": "Practical challenge",
+      "effect": "Counts toward mastery",
+      "purpose": "Build one of this skill's tasks, justify your decision and show how you tested it. The AI grades what you show and does not run your code."
+    },
+    "loading": "Preparing the questions…",
+    "loadError": "The questions did not load. Try again.",
+    "cutoff": "You need {threshold} out of 100 to validate this skill.",
+    "criterion": "Criterion: {criterion}",
+    "challengeBrief": "Challenge: {brief}",
+    "labels": {
+      "concept": "concept",
+      "application": "application",
+      "deepening": "going deeper",
+      "solution": "solution",
+      "decision": "decision",
+      "verification": "verification"
+    },
+    "practiceDone": "Practice",
+    "practiceBody": "This was practice. Your grade, history and trail did not change.",
+    "practiceAgain": "Practice again",
+    "reviewAfterMastery": "Your mastery stays validated at {mastery}/100. This attempt was recorded and suggests a review.",
+    "criteriaTitle": "How each criterion added up",
+    "criteriaNote": "Average of {count} criteria with the same weight. The cutoff is {threshold}.",
+    "selectNode": "Pick a skill on the trail to start."
   },
   "mentor": {
     "drawerTitle": "Contextual mentor",
@@ -887,7 +915,7 @@
     "statusBlocked": "Blocked",
     "statusRecommended": "Recommended",
     "statusStudying": "In study",
-    "statusValidate": "Validate",
+    "statusValidate": "Open",
     "statusPassed": "Passed",
     "statusReview": "Review",
     "focusLast": "Focus from last attempt",
@@ -901,18 +929,31 @@
     "referenceFallback": "Reference",
     "tutorBlurb": "Chapter tutor — technical Q&A grounded in concepts and your gaps.",
     "tutorOpen": "Tutor →",
-    "mockCta": "Mock interview — validate mastery →",
     "studyProgress": "Study progress",
     "studyProgressAria": "Study progress: {percent}%",
     "completedCount": "{completed}/{total} completed",
-    "checklistNote": "Checking off reading and practice helps track study — optional and does not replace AI validation. Real mastery proof remains the mock interview.",
+    "checklistNote": "Ticking reading and practice helps you follow your study. Mastery is validated only by the technical interview or the practical challenge.",
     "artifactEyebrow": "Artifact · Trail",
     "clickNode": "Click a node to see status, references, and validate mastery.",
     "adaptiveTrail": "The trail reacted to your performance — review the highlighted node before moving on.",
     "studyItems": "{title}. {completed} of {total} study items completed.",
     "reviewBadge": "Review",
     "loadFailed": "Failed to load trail",
-    "loadingTrail": "Loading trail…"
+    "loadingTrail": "Loading trail…",
+    "assessCta": "Practice or validate this skill →",
+    "masteryValidated": "Validated at {score}/100",
+    "masteryPending": "Not validated yet",
+    "statusPassedReview": "Validated · Review recommended",
+    "statusValidated": "Validated",
+    "statusOpen": "Open",
+    "nextBadge": "Recommended next",
+    "nextTitle": "Recommended next",
+    "nextReason": {
+      "start": "It is the first open skill on your trail.",
+      "prerequisites_met": "You already validated what it needs: {skills}.",
+      "review": "Your last assessment showed points to review here."
+    },
+    "earlyMastery": "You can prove you already know this. It validates only this skill, and its prerequisites stay pending."
   },
   "report": {
     "eyebrow": "Borderless report",
@@ -934,7 +975,23 @@
     "backToTrail": "← Back to trail",
     "loading": "Loading mentor report…",
     "loadFailed": "Failed to load report",
-    "unavailable": "Report unavailable"
+    "unavailable": "Report unavailable",
+    "skillsTitle": "Study and mastery",
+    "skillsLead": "Finishing activities shows study. Only an official assessment validates mastery.",
+    "activities": "{completed}/{total} activities done",
+    "masteryValidated": "Mastery validated · {score}/100",
+    "masteryReview": "Validated · Review recommended · {score}/100",
+    "masteryPending": "Mastery not validated",
+    "attemptsTitle": "Official attempts",
+    "criteria": "Grade by criterion",
+    "modality": {
+      "interview": "Technical interview",
+      "challenge": "Practical challenge",
+      "unknown": "Assessment recorded before modalities existed"
+    },
+    "previousTitle": "Previous history",
+    "previousLead": "These records came before each trail kept its own history. The skill appears in more than one of your trails, so we cannot say which one they belong to.",
+    "previousStudy": "{skill}: {count, plural, one {# activity ticked} other {# activities ticked}}"
   },
   "paywall": {
     "eyebrow": "Included forge spent",

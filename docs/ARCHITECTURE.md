@@ -297,23 +297,22 @@ sequenceDiagram
   participant SV as services validation
   participant EX as GraphExecutor
   participant GV as graph validation
-  participant RUB as assessment_rubric
+  participant EV as tool assessment_evaluator
   participant AP as assessment_persistence
   participant PL as planning
   participant DB as Postgres
 
   FE->>R: POST /validation
   R->>AF: run_validation(body)
-  AF->>SV: build_validation_questions backfill rubric
+  AF->>SV: find_target + prepare_attempt server questions and criteria
   AF->>EX: execute(validation, collect)
   EX->>GV: astream_events
-  GV->>RUB: score_answer / keywords_for
+  GV->>EV: score per criterion LLM or keywords without a key
   GV-->>EX: graph_complete ValidationResponse
   EX-->>AF: unwrap_graph_output
-  AF->>AP: persist_assessment_result
-  AP->>DB: upsert UserSkillNode + Validation canonical evidence
-  AF->>PL: recalibrate_after_validation
-  PL->>DB: sync_user_graph GraphPatch applied
+  AF->>AP: record_official_attempt
+  AP->>DB: Validation + UserSkillNode of that Roadmap, one transaction
+  AF->>PL: describe_changes GraphPatch for display
   AF-->>FE: validation, node_status, graph_patch, roadmap
 ```
 
@@ -332,7 +331,6 @@ sequenceDiagram
   participant MCQ as tool mcq
   participant SESS as mock_interview_session
   participant SM as services mock_interview
-  participant AP as assessment_persistence
   participant BG as knowledge_gaps background
   participant GC as tool gap_classifier
   participant DB as Postgres
@@ -346,10 +344,8 @@ sequenceDiagram
   FE->>R: POST /mock-interview session_id + answers
   R->>AF: run_mock_interview
   AF->>SM: evaluate_mcq_session deterministic answer-key
-  AF->>AP: persist_assessment_result mock_interview=true
-  AP->>DB: upsert canonical evidence
   AF->>BG: add_task classify_and_store_gaps fire-and-forget
-  AF-->>FE: validation, node_status, roadmap
+  AF-->>FE: feedback, unchanged node_status and roadmap
   Note over BG,DB: post-answer in background
   BG->>GC: classify_gaps LLM or fallback
   BG->>DB: upsert KnowledgeGap ledger
@@ -459,9 +455,8 @@ sequenceDiagram
    `{checklist, validation, remediation, metadata}` + `read_evidence` as the single
    read adapter for the legacy format. Writes only in the new shape; **lazy** migration (no
    mass rewrite). Remediation in a dedicated key, decoupled from the checklist.
-6. **`assessment_flow` keeps a broad `except Exception`** in persist/recalibrate
-   (resilience inherited from the routes) — preserved to avoid changing behavior;
-   could become fail-fast.
+6. **Official attempts fail fast** (ADR-013): a grading or recording failure is an
+   error, and nothing is recorded.
 
 ---
 

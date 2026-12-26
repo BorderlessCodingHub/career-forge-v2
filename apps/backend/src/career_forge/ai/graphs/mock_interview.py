@@ -1,4 +1,4 @@
-"""Mock interview graph — 5–7 contextual questions recalibrate trail (HAC-14)."""
+"""Mock interview graph — 5–7 contextual questions, feedback only (HAC-14)."""
 
 from __future__ import annotations
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import uuid
 from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
@@ -248,6 +249,7 @@ async def generate_mcq_mock_interview(
     learner: LearnerForgeContext | None,
     session_db,
     node_icon: str = "code",
+    roadmap_id: uuid.UUID | None = None,
 ) -> MockInterviewQuestionsResponse:
     """Generate MCQ session; uses LLM when configured, else deterministic fallback."""
     node_title = str(study_block.get("title") or node_id)
@@ -287,6 +289,7 @@ async def generate_mcq_mock_interview(
             node_title=node_title,
             rubric=rubric,
             answer_key=answer_key,
+            roadmap_id=roadmap_id,
             questions_public=[question.model_dump() for question in public.questions],
         ),
     )

@@ -816,16 +816,6 @@
     "statusError": "Erro"
   },
   "assess": {
-    "mockTitle": "Entrevista simulada — validação profunda",
-    "mockSubtitle": "5–7 questões de múltipla escolha ancoradas no seu bloco de estudo. As respostas são pontuadas na hora e recalibram a trilha.",
-    "mockLoading": "Gerando questões contextualizadas…",
-    "mockLoadError": "Não foi possível carregar a entrevista simulada",
-    "mockFooter": "A entrevista simulada alimenta o plano — lacunas detectadas recalibram a trilha",
-    "validateTitle": "Pronto para validar seu aprendizado?",
-    "validateSubtitle": "A IA entrevista você antes de liberar o próximo tópico. Pense como se estivesse explicando para um colega.",
-    "validateLoading": "Preparando entrevista…",
-    "validateLoadError": "Não foi possível carregar a entrevista",
-    "validateFooter": "Avaliação baseada em evidência — marcar uma caixa não basta",
     "answerPlaceholder": "Comece pela sua intuição...",
     "enterHint": "Enter para continuar · Shift+Enter nova linha",
     "charCount": "{count} caracteres · sem limite",
@@ -842,15 +832,53 @@
     "resultLabel": "Resultado",
     "passed": "Aprovado",
     "review": "Revisar",
-    "passedBody": "Evidência suficiente — maestria validada.",
-    "reviewBody": "Você está perto, mas ainda não chegou.",
+    "passedBody": "Você alcançou os {threshold} necessários. Esta habilidade está validada.",
+    "reviewBody": "São necessários {threshold} para validar esta habilidade. Veja abaixo o que revisar.",
     "youGot": "Você acertou",
     "needsWork": "Precisa melhorar",
     "nextStep": "Próximo passo",
     "mentorSummary": "Resumo para o mentor (Borderless)",
     "backToTrail": "← Voltar para a trilha",
     "seeAdapted": "Ver trilha adaptada →",
-    "retry": "Refazer validação"
+    "retry": "Tentar de novo",
+    "chooseTitle": "Como você quer usar esta tentativa?",
+    "chooseLead": "Treine quanto quiser. Quando quiser comprovar o domínio, escolha uma das duas avaliações oficiais.",
+    "cutoffNote": "Na avaliação oficial, todos os critérios têm o mesmo peso. A nota é a média deles, e 70 de 100 valida a habilidade. Tirar menos de 70 depois nunca remove um domínio que você já tem.",
+    "practice": {
+      "name": "Simulado",
+      "effect": "Só treino. Não vale nota.",
+      "purpose": "Questões de múltipla escolha que mostram onde você ainda tem dificuldade. Sua nota, seu histórico e sua trilha ficam como estão."
+    },
+    "interview": {
+      "name": "Entrevista técnica",
+      "effect": "Vale para o domínio",
+      "purpose": "Três perguntas abertas sobre esta habilidade. Você explica, aplica e aprofunda com suas palavras."
+    },
+    "challenge": {
+      "name": "Desafio prático",
+      "effect": "Vale para o domínio",
+      "purpose": "Construa uma das atividades desta habilidade, justifique sua decisão e mostre como testou. A IA avalia o que você mostrar e não executa seu código."
+    },
+    "loading": "Preparando as perguntas…",
+    "loadError": "As perguntas não carregaram. Tente de novo.",
+    "cutoff": "Você precisa de {threshold} de 100 para validar esta habilidade.",
+    "criterion": "Critério: {criterion}",
+    "challengeBrief": "Desafio: {brief}",
+    "labels": {
+      "concept": "conceito",
+      "application": "aplicação",
+      "deepening": "aprofundamento",
+      "solution": "solução",
+      "decision": "decisão",
+      "verification": "verificação"
+    },
+    "practiceDone": "Treino",
+    "practiceBody": "Foi um treino. Sua nota, seu histórico e sua trilha não mudaram.",
+    "practiceAgain": "Treinar de novo",
+    "reviewAfterMastery": "Seu domínio continua validado em {mastery}/100. Esta tentativa ficou registrada e sugere uma revisão.",
+    "criteriaTitle": "Quanto cada critério somou",
+    "criteriaNote": "Média de {count} critérios com o mesmo peso. O corte é {threshold}.",
+    "selectNode": "Escolha uma habilidade na trilha para começar."
   },
   "mentor": {
     "drawerTitle": "Mentor contextual",
@@ -887,7 +915,7 @@
     "statusBlocked": "Bloqueado",
     "statusRecommended": "Recomendado",
     "statusStudying": "Em estudo",
-    "statusValidate": "Validar",
+    "statusValidate": "Liberado",
     "statusPassed": "Aprovado",
     "statusReview": "Revisar",
     "focusLast": "Foco da última tentativa",
@@ -901,18 +929,31 @@
     "referenceFallback": "Referência",
     "tutorBlurb": "Tutor do capítulo — perguntas técnicas ancoradas nos conceitos e nas suas lacunas.",
     "tutorOpen": "Tutor →",
-    "mockCta": "Entrevista simulada — validar maestria →",
     "studyProgress": "Progresso de estudo",
     "studyProgressAria": "Progresso de estudo: {percent}%",
     "completedCount": "{completed}/{total} concluídos",
-    "checklistNote": "Marcar leitura e prática ajuda a acompanhar o estudo — é opcional e não substitui a validação com IA. A prova de maestria continua sendo a entrevista simulada.",
+    "checklistNote": "Marcar leitura e prática ajuda a acompanhar o estudo. O domínio só é validado na entrevista técnica ou no desafio prático.",
     "artifactEyebrow": "Artefato · Trilha",
     "clickNode": "Clique em um nó para ver o status, as referências e validar o domínio.",
     "adaptiveTrail": "A trilha reagiu ao seu desempenho — revise o nó destacado antes de seguir.",
     "studyItems": "{title}. {completed} de {total} itens de estudo concluídos.",
     "reviewBadge": "Revisar",
     "loadFailed": "Não foi possível carregar a trilha",
-    "loadingTrail": "Carregando a trilha…"
+    "loadingTrail": "Carregando a trilha…",
+    "assessCta": "Treinar ou validar esta habilidade →",
+    "masteryValidated": "Validado em {score}/100",
+    "masteryPending": "Ainda não validado",
+    "statusPassedReview": "Validado · Revisão recomendada",
+    "statusValidated": "Validado",
+    "statusOpen": "Liberado",
+    "nextBadge": "Próximo recomendado",
+    "nextTitle": "Próximo recomendado",
+    "nextReason": {
+      "start": "É a primeira habilidade liberada da sua trilha.",
+      "prerequisites_met": "Você já validou o que ela pede: {skills}.",
+      "review": "Sua última avaliação mostrou pontos para revisar aqui."
+    },
+    "earlyMastery": "Você pode comprovar que já sabe isto. Vale só para esta habilidade, e os pré-requisitos continuam pendentes."
   },
   "report": {
     "eyebrow": "Relatório Borderless",
@@ -934,7 +975,23 @@
     "backToTrail": "← Voltar para a trilha",
     "loading": "Carregando o relatório…",
     "loadFailed": "Não foi possível carregar o relatório",
-    "unavailable": "Relatório indisponível"
+    "unavailable": "Relatório indisponível",
+    "skillsTitle": "Estudo e domínio",
+    "skillsLead": "Concluir atividades mostra estudo. Só uma avaliação oficial valida o domínio.",
+    "activities": "{completed}/{total} atividades concluídas",
+    "masteryValidated": "Domínio validado · {score}/100",
+    "masteryReview": "Validado · Revisão recomendada · {score}/100",
+    "masteryPending": "Domínio não validado",
+    "attemptsTitle": "Tentativas oficiais",
+    "criteria": "Nota por critério",
+    "modality": {
+      "interview": "Entrevista técnica",
+      "challenge": "Desafio prático",
+      "unknown": "Avaliação registrada antes de existirem modalidades"
+    },
+    "previousTitle": "Histórico anterior",
+    "previousLead": "Estes registros são de antes de cada trilha guardar o próprio histórico. A habilidade aparece em mais de uma das suas trilhas, por isso não dá para dizer a qual delas eles pertencem.",
+    "previousStudy": "{skill}: {count, plural, one {# atividade marcada} other {# atividades marcadas}}"
   },
   "paywall": {
     "eyebrow": "Forge incluído esgotado",

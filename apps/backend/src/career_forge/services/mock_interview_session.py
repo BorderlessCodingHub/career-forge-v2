@@ -17,6 +17,7 @@ class MockInterviewSessionRecord:
     node_title: str
     rubric: list[str]
     answer_key: dict[str, str]
+    roadmap_id: uuid.UUID | None = None
     questions_public: list[dict[str, Any]] = field(default_factory=list)
 
 

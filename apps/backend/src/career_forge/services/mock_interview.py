@@ -6,8 +6,6 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from career_forge.db.models.user_skill_node import UserSkillNode as UserSkillNodeRow
-from career_forge.db.models.validation import Validation
 from career_forge.schemas.common import ValidationStatus
 from career_forge.schemas.mock_interview import (
     MockInterviewQuestion,
@@ -15,7 +13,6 @@ from career_forge.schemas.mock_interview import (
     MockInterviewRequest,
 )
 from career_forge.schemas.validation import ValidationResponse
-from career_forge.services.assessment_persistence import persist_assessment_result
 from career_forge.services.forge_locale import is_portuguese
 from career_forge.services.assessment_rubric import (
     PASS_THRESHOLD,
@@ -25,10 +22,8 @@ from career_forge.services.assessment_rubric import (
 )
 from career_forge.services.mock_interview_session import (
     MockInterviewSessionRecord,
-    consume_mock_interview_session,
     get_mock_interview_session,
 )
-from career_forge.services.learner_locale import account_output_locale
 from career_forge.services.roadmap import resolve_skill_node_catalog_entry
 
 
@@ -165,33 +160,6 @@ def build_mock_interview_questions(
     )
 
 
-def persist_mock_interview_result(
-    session: Session,
-    payload: MockInterviewRequest,
-    result: ValidationResponse,
-    *,
-    stored_questions: list[dict] | None = None,
-) -> tuple[Validation, UserSkillNodeRow]:
-    """Store mock interview attempt with full 5–7 Q/A and update user skill node."""
-    question_rows = stored_questions or [
-        question.model_dump()
-        for question in build_mock_interview_questions(
-            payload.node_id,
-            session,
-            locale=account_output_locale(payload.user_id, session),
-        ).questions
-    ]
-    return persist_assessment_result(
-        session,
-        user_id=payload.user_id,
-        node_id=payload.node_id,
-        result=result,
-        questions=question_rows,
-        answers=[answer.model_dump() for answer in payload.answers],
-        mock_interview=True,
-    )
-
-
 def evaluate_mcq_session(payload: MockInterviewRequest) -> tuple[ValidationResponse, MockInterviewSessionRecord]:
     """Score MCQ answers deterministically against server-side gabarito (HAC-65)."""
     if not payload.session_id:
@@ -236,7 +204,7 @@ def evaluate_mcq_session(payload: MockInterviewRequest) -> tuple[ValidationRespo
     next_action = (
         f"Review the gaps for {payload.node_title} and retake the mock interview."
         if status == ValidationStatus.REVISAR
-        else f"Mastery validated for {payload.node_title} — move to the next block."
+        else f"Good practice on {payload.node_title}. Take an official assessment when you want it to count."
     )
 
     mentor_summary = (

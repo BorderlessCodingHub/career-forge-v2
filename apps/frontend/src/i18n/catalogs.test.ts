@@ -42,7 +42,7 @@ describe("learner catalogs", () => {
     expect(pt.forge.title).toBe("Forjando sua trilha");
     expect(pt.forge.leanRoadmap).toBe("Trilha enxuta");
     expect(pt.forge.revealTitle).toBe("Sua trilha está pronta");
-    expect(pt.assess.mockTitle).toBe("Entrevista simulada — validação profunda");
+    expect(pt.assess.practice.name).toBe("Simulado");
     expect(pt.mentor.drawerTitle).toBe("Mentor contextual");
     expect(pt.tutor.drawerTitle).toBe("Tutor do capítulo");
     expect(pt.report.eyebrow).toBe("Relatório Borderless");

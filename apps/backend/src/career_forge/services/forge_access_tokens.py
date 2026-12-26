@@ -116,16 +116,9 @@ def _public_roadmap(roadmap: RoadmapResponse) -> RoadmapResponse:
 def _current_public_roadmap(
     session: Session, external_id: str, artifact: ForgeArtifact,
 ) -> RoadmapResponse:
-    """What a link created now would show.
-
-    An active artifact's snapshot is only refreshed when the learner switches
-    forges, so its approvals are read from the live Roadmap.
-    """
-    nodes = artifact.snapshot
-    if artifact.is_active:
-        live = live_user_skill_nodes(session, external_id)
-        if live:
-            nodes = [node.model_dump(mode="json") for node in live]
+    """What a link created now would show: approvals come from the live Roadmap."""
+    live = live_user_skill_nodes(session, external_id, artifact)
+    nodes = [node.model_dump(mode="json") for node in live]
     # Transient, never added to the session.
     current = ForgeArtifact(goal_id=artifact.goal_id, snapshot=nodes)
     roadmap = _public_roadmap(roadmap_from_snapshot(current))

@@ -101,6 +101,8 @@ export type RoadmapNode = {
   rubric: string[];
   status: SkillStatus;
   mastery_score: number;
+  /** Mastery stays approved; a later official attempt fell below the cutoff. */
+  review_recommended?: boolean;
   priority?: string | null;
   rationale?: string | null;
   tasks: RoadmapChecklistItem[];
@@ -150,12 +152,22 @@ export type ChecklistToggleRequest = {
   item_type: "task" | "reference";
   item_id: string;
   done: boolean;
+  roadmap_id?: string | null;
+};
+
+/** The Next Node and why it comes first. */
+export type RoadmapRecommendation = {
+  node_id: string;
+  reason: "start" | "prerequisites_met" | "review";
+  prerequisites: string[];
 };
 
 export type RoadmapResponse = {
+  roadmap_id?: string | null;
   track: RoadmapTrack;
   categories: RoadmapCategory[];
   nodes: RoadmapNode[];
+  recommendation?: RoadmapRecommendation | null;
 };
 
 /** CAR-27 — forge artifact list item from GET /me/forges */
@@ -304,10 +316,17 @@ export type ValidationQuestion = {
   rubric_criterion: string;
 };
 
+/** The two official modalities. The free mock interview is not one of them. */
+export type Modality = "interview" | "challenge";
+
 export type ValidationQuestionsResponse = {
   node_id: string;
   node_title: string;
   node_icon: string;
+  roadmap_id?: string | null;
+  modality: Modality;
+  brief?: string | null;
+  pass_threshold: number;
   questions: ValidationQuestion[];
 };
 
@@ -316,9 +335,16 @@ export type ValidationAnswer = {
   answer: string;
 };
 
+export type CriterionScore = {
+  criterion: string;
+  score: number;
+  feedback: string;
+};
+
 export type ValidationResponse = {
   score: number;
   status: ValidationStatus;
+  criteria?: CriterionScore[];
   strengths: string[];
   gaps: string[];
   next_action: string;
@@ -333,6 +359,8 @@ export type ValidationRunResponse = {
   node_id: string;
   node_status: string;
   mastery_score: number;
+  review_recommended?: boolean;
+  roadmap_id?: string | null;
   plan_update?: PlanUpdateResponse | null;
   graph_patch?: GraphPatch | null;
   roadmap?: RoadmapResponse | null;
@@ -459,8 +487,11 @@ export type TutorRunResponse = {
 };
 
 export type MentorReportValidationEntry = {
+  attempt_id?: string | null;
   node_id: string;
   node_title: string;
+  modality?: Modality | null;
+  criteria?: CriterionScore[];
   score: number;
   status: ValidationStatus;
   strengths: string[];
@@ -470,13 +501,34 @@ export type MentorReportValidationEntry = {
   validated_at?: string | null;
 };
 
+/** Study progress and validated mastery of one Node. Neither implies the other. */
+export type MentorReportSkill = {
+  node_id: string;
+  node_title: string;
+  validated: boolean;
+  mastery_score: number;
+  review_recommended: boolean;
+  activities_completed: number;
+  activities_total: number;
+};
+
+export type MentorReportStudyEntry = {
+  node_id: string;
+  node_title: string;
+  completed_items: number;
+};
+
 export type MentorReportResponse = {
   user_id: string;
   display_name: string;
   goal: string;
   track_title: string;
   profile_label: string;
+  pass_threshold?: number;
+  skills?: MentorReportSkill[];
   validations: MentorReportValidationEntry[];
+  previous_history?: MentorReportValidationEntry[];
+  previous_study?: MentorReportStudyEntry[];
   learner_gaps: string[];
 };
 
@@ -600,7 +652,9 @@ export type ValidationRequest = {
   user_id?: string;
   node_id: string;
   node_title: string;
-  rubric: string[];
+  roadmap_id?: string | null;
+  modality?: Modality;
+  rubric?: string[];
   answers: ValidationAnswer[];
 };
 

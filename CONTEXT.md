@@ -40,6 +40,22 @@ _Avoid_: trail (except metaphor inside Live Roadmap Forge copy), skill graph (en
 AI-backed checks that confirm what the learner can do; passage depends on evidence, not XP years.
 _Avoid_: quiz for grades, certificate exam, job guarantee
 
+**Official assessment**:
+A technical interview or a practical challenge. Only these two record an attempt and can validate mastery. The cutoff is 70 out of 100.
+_Avoid_: test, exam, mock interview
+
+**Mock interview**:
+Free practice on a Node. It gives feedback and never changes a grade, the history or the Roadmap.
+_Avoid_: validation, official attempt
+
+**Review recommended**:
+A mark on an approved Node after a later official attempt fell below the cutoff. The approval and the best grade stay.
+_Avoid_: failed, revoked, locked again
+
+**Previous history**:
+Records from before each Roadmap kept its own, whose Node is on more than one Roadmap or on none.
+_Avoid_: archive, lost history
+
 **Product loop**:
 Goal → diagnosis → forge → roadmap → validate → report. Requires Email identity. Not Welcome, share, or resume.
 _Avoid_: calling Welcome part of the loop; “the app” as if marketing were inside it

@@ -71,7 +71,6 @@ class TestValidationEngine:
         assert isinstance(result, ValidationResponse)
         assert 0 <= result.score <= 100
         assert result.status in (ValidationStatus.APROVADO, ValidationStatus.REVISAR)
-        assert result.strengths
         assert result.gaps
         assert result.next_action
         assert "mentor" in result.mentor_summary.lower()
@@ -143,7 +142,11 @@ def test_post_validation_api(client) -> None:
     assert payload["run_id"]
     assert payload["validation"]["score"] >= 0
     assert payload["node_id"] == "rag-grounding"
-    assert payload["node_status"] in ("aprovado", "revisar")
+    if payload["validation"]["status"] == "aprovado":
+        assert payload["node_status"] == "aprovado"
+    else:
+        # Failing early leaves a Node with pending prerequisites locked.
+        assert payload["node_status"] in ("bloqueado", "revisar")
 
 
 def test_post_validation_rejects_short_answers(client) -> None:

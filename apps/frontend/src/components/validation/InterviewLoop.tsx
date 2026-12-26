@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { BookOpen, BookOpenCheck } from "lucide-react";
+import { ClipboardCheck, Dumbbell, Wrench } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui";
@@ -20,21 +20,33 @@ import type {
   ValidationResponse,
 } from "@/types/contracts";
 
+import type { AssessmentMode } from "./AssessmentChooser";
 import { ValidationResult } from "./ValidationResult";
-
-export type InterviewMode = "loop" | "quick";
 
 type InterviewLoopProps = {
   nodeId: string;
-  mode?: InterviewMode;
+  mode: AssessmentMode;
+  /** Roadmap on screen when the attempt started. */
+  roadmapId?: string | null;
 };
 
 type Phase = "loading" | "interview" | "submitting" | "result";
 
 type InterviewQuestion = ValidationQuestion | MockInterviewQuestion;
 
+type Outcome = { result: ValidationResponse; masteryScore: number; reviewRecommended: boolean };
+
+const QUESTION_LABELS = [
+  "concept",
+  "application",
+  "deepening",
+  "solution",
+  "decision",
+  "verification",
+] as const;
+
 const MODE_CHROME: Record<
-  InterviewMode,
+  AssessmentMode,
   {
     screen: string;
     badge: React.ReactNode;
@@ -42,15 +54,21 @@ const MODE_CHROME: Record<
     submitTestId: string;
   }
 > = {
-  loop: {
+  practice: {
     screen: "mock-interview-loop",
-    badge: <BookOpen className="h-5 w-5" />,
+    badge: <Dumbbell className="h-5 w-5" />,
     answerTestId: "mock-interview-answer",
     submitTestId: "mock-interview-submit",
   },
-  quick: {
+  interview: {
     screen: "validation",
-    badge: <BookOpenCheck className="h-5 w-5" />,
+    badge: <ClipboardCheck className="h-5 w-5" />,
+    answerTestId: "validation-answer",
+    submitTestId: "validation-submit",
+  },
+  challenge: {
+    screen: "validation-challenge",
+    badge: <Wrench className="h-5 w-5" />,
     answerTestId: "validation-answer",
     submitTestId: "validation-submit",
   },
@@ -64,27 +82,17 @@ function hasMcqOptions(question: InterviewQuestion | undefined): question is Moc
   return Boolean(question && "options" in question && question.options && question.options.length > 0);
 }
 
-export function InterviewLoop({ nodeId, mode = "loop" }: InterviewLoopProps) {
+export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopProps) {
   const t = useTranslations("assess");
-  const chrome = MODE_CHROME[mode];
-  const copy =
-    mode === "loop"
-      ? {
-          ...chrome,
-          title: t("mockTitle"),
-          subtitle: t("mockSubtitle"),
-          loading: t("mockLoading"),
-          loadError: t("mockLoadError"),
-          footer: t("mockFooter"),
-        }
-      : {
-          ...chrome,
-          title: t("validateTitle"),
-          subtitle: t("validateSubtitle"),
-          loading: t("validateLoading"),
-          loadError: t("validateLoadError"),
-          footer: t("validateFooter"),
-        };
+  const official = mode !== "practice";
+  const copy = {
+    ...MODE_CHROME[mode],
+    title: t(`${mode}.name`),
+    subtitle: t(`${mode}.purpose`),
+    footer: t(`${mode}.effect`),
+  };
+  const loadError = t("loadError");
+  const trailHref = `/roadmap?node=${encodeURIComponent(nodeId)}`;
   const [phase, setPhase] = useState<Phase>("loading");
   const [questions, setQuestions] = useState<InterviewQuestion[]>([]);
   const [nodeTitle, setNodeTitle] = useState("");
@@ -92,7 +100,10 @@ export function InterviewLoop({ nodeId, mode = "loop" }: InterviewLoopProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState("");
-  const [result, setResult] = useState<ValidationResponse | null>(null);
+  const [startedOn, setStartedOn] = useState<string | null>(roadmapId);
+  const [brief, setBrief] = useState<string | null>(null);
+  const [threshold, setThreshold] = useState(70);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [planUpdate, setPlanUpdate] = useState<PlanUpdateResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -100,28 +111,31 @@ export function InterviewLoop({ nodeId, mode = "loop" }: InterviewLoopProps) {
     setPhase("loading");
     setError(null);
     try {
-      if (mode === "loop") {
-        const payload = await getMockInterviewQuestions(nodeId);
+      if (mode === "practice") {
+        const payload = await getMockInterviewQuestions(nodeId, roadmapId);
         setQuestions(payload.questions);
         setNodeTitle(payload.node_title);
         setSessionId(payload.session_id ?? null);
       } else {
-        const payload = await getValidationQuestions(nodeId);
+        const payload = await getValidationQuestions(nodeId, mode, roadmapId);
         setQuestions(payload.questions);
         setNodeTitle(payload.node_title);
         setSessionId(null);
+        setStartedOn(payload.roadmap_id ?? null);
+        setBrief(payload.brief ?? null);
+        setThreshold(payload.pass_threshold);
       }
       setCurrentIndex(0);
       setAnswers({});
       setDraft("");
-      setResult(null);
+      setOutcome(null);
       setPlanUpdate(null);
       setPhase("interview");
     } catch (err) {
-      setError(err instanceof Error ? err.message : copy.loadError);
+      setError(err instanceof Error ? err.message : loadError);
       setPhase("interview");
     }
-  }, [copy.loadError, mode, nodeId]);
+  }, [loadError, mode, nodeId, roadmapId]);
 
   useEffect(() => {
     void loadQuestions();
@@ -129,17 +143,18 @@ export function InterviewLoop({ nodeId, mode = "loop" }: InterviewLoopProps) {
 
   const currentQuestion = questions[currentIndex];
   const totalQuestions = questions.length;
-  const isMcq = mode === "loop" && hasMcqOptions(currentQuestion);
+  const isMcq = mode === "practice" && hasMcqOptions(currentQuestion);
   const canAdvance =
     phase !== "submitting" && (isMcq ? draft.trim().length === 1 : draft.trim().length >= 10);
 
   const goNext = () => {
     if (!currentQuestion || !canAdvance) return;
-    const nextAnswers = { ...answers, [currentQuestion.id]: draft.trim().toUpperCase() };
+    const answer = isMcq ? draft.trim().toUpperCase() : draft.trim();
+    const nextAnswers = { ...answers, [currentQuestion.id]: answer };
     setAnswers(nextAnswers);
-    setDraft("");
 
     if (currentIndex < questions.length - 1) {
+      setDraft("");
       setCurrentIndex((index) => index + 1);
       return;
     }
@@ -154,17 +169,21 @@ export function InterviewLoop({ nodeId, mode = "loop" }: InterviewLoopProps) {
       const base = {
         node_id: nodeId,
         node_title: nodeTitle,
-        rubric: questions.map((question) => question.rubric_criterion),
+        roadmap_id: startedOn,
         answers: questions.map((question) => ({
           question_id: question.id,
           answer: finalAnswers[question.id] ?? "",
         })),
       };
       const response =
-        mode === "loop"
+        mode === "practice"
           ? await submitMockInterview({ ...base, session_id: sessionId })
-          : await submitValidation(base);
-      setResult(response.validation);
+          : await submitValidation({ ...base, modality: mode });
+      setOutcome({
+        result: response.validation,
+        masteryScore: response.mastery_score,
+        reviewRecommended: response.review_recommended ?? false,
+      });
       if (response.plan_update && response.roadmap) {
         setPlanUpdate(response.plan_update);
         storeAdaptiveSession({
@@ -181,17 +200,28 @@ export function InterviewLoop({ nodeId, mode = "loop" }: InterviewLoopProps) {
   };
 
   const handleAnswerKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === "Enter" && !event.shiftKey) {
+    // Code and test output have line breaks, so a challenge only moves on by the button.
+    if (event.key === "Enter" && !event.shiftKey && mode !== "challenge") {
       event.preventDefault();
       goNext();
     }
   };
 
-  if (phase === "result" && result) {
+  const questionLabel = (label: string) => {
+    const known = QUESTION_LABELS.find((item) => item === label);
+    return known ? t(`labels.${known}`) : label;
+  };
+
+  if (phase === "result" && outcome) {
     return (
       <ValidationResult
         nodeTitle={nodeTitle}
-        result={result}
+        result={outcome.result}
+        official={official}
+        threshold={threshold}
+        masteryScore={outcome.masteryScore}
+        reviewRecommended={outcome.reviewRecommended}
+        practiceHref={`${trailHref}&from=practice`}
         planUpdate={planUpdate}
         onRetry={() => {
           void loadQuestions();
@@ -201,15 +231,15 @@ export function InterviewLoop({ nodeId, mode = "loop" }: InterviewLoopProps) {
   }
 
   if (phase === "loading") {
-    return <p className="py-20 text-center text-sm text-text-muted animate-pulse">{copy.loading}</p>;
+    return <p className="py-20 text-center text-sm text-text-muted animate-pulse">{t("loading")}</p>;
   }
 
   if (error && !currentQuestion) {
     return (
       <div className="mx-auto max-w-lg py-20 text-center">
         <p className="text-sm text-danger">{error}</p>
-        <Link href="/roadmap" className="mt-4 inline-block">
-          <Button variant="ghost">Back to trail</Button>
+        <Link href={trailHref} className="mt-4 inline-block">
+          <Button variant="ghost">{t("backToTrail")}</Button>
         </Link>
       </div>
     );
@@ -220,6 +250,11 @@ export function InterviewLoop({ nodeId, mode = "loop" }: InterviewLoopProps) {
       <div className="text-center">
         <h1 className="text-3xl font-semibold text-text-primary">{copy.title}</h1>
         <p className="mt-2 text-sm text-text-secondary">{copy.subtitle}</p>
+        {official && (
+          <p className="mt-2 text-sm font-medium text-text-primary" data-testid="assessment-cutoff">
+            {t("cutoff", { threshold })}
+          </p>
+        )}
       </div>
 
       {currentQuestion && (
@@ -253,11 +288,17 @@ export function InterviewLoop({ nodeId, mode = "loop" }: InterviewLoopProps) {
             </div>
           </div>
 
+          {brief && (
+            <p className="mt-6 text-sm text-text-secondary" data-testid="challenge-brief">
+              {t("challengeBrief", { brief })}
+            </p>
+          )}
+
           <div className="mt-6 rounded-md border border-border bg-surface-elevated p-6">
             <p className="text-xs uppercase tracking-widest text-text-muted">
               {t("questionIndex", {
                 index: String(currentIndex + 1).padStart(2, "0"),
-                label: currentQuestion.label,
+                label: questionLabel(currentQuestion.label),
               })}
               {isMockQuestion(currentQuestion) && currentQuestion.phase !== "base" && (
                 <span className="ml-2 rounded bg-accent/20 px-1.5 py-0.5 text-accent">
@@ -266,6 +307,11 @@ export function InterviewLoop({ nodeId, mode = "loop" }: InterviewLoopProps) {
               )}
             </p>
             <p className="mt-3 text-lg text-text-primary">{currentQuestion.prompt}</p>
+            {official && (
+              <p className="mt-3 text-sm text-text-secondary" data-testid="question-criterion">
+                {t("criterion", { criterion: currentQuestion.rubric_criterion })}
+              </p>
+            )}
             {currentQuestion.hint && (
               <p className="mt-2 text-sm text-text-muted">
                 {t("hint", { hint: currentQuestion.hint })}
@@ -303,6 +349,7 @@ export function InterviewLoop({ nodeId, mode = "loop" }: InterviewLoopProps) {
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}
                   onKeyDown={handleAnswerKeyDown}
+                  aria-label={currentQuestion.prompt}
                   placeholder={t("answerPlaceholder")}
                   disabled={phase === "submitting"}
                   className="min-h-[160px] w-full resize-none rounded-md border border-border bg-surface px-4 py-3 text-sm text-text-primary placeholder:text-text-muted"
@@ -310,7 +357,7 @@ export function InterviewLoop({ nodeId, mode = "loop" }: InterviewLoopProps) {
                 />
                 <div className="mt-2 flex justify-between text-xs text-text-muted">
                   <span>{t("charCount", { count: draft.length })}</span>
-                  <span>{t("enterHint")}</span>
+                  <span>{mode === "challenge" ? null : t("enterHint")}</span>
                 </div>
               </>
             )}
@@ -327,7 +374,7 @@ export function InterviewLoop({ nodeId, mode = "loop" }: InterviewLoopProps) {
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-text-muted">{copy.footer}</p>
         <div className="flex gap-2">
-          <Link href="/roadmap">
+          <Link href={trailHref}>
             <Button variant="ghost">{t("giveUp")}</Button>
           </Link>
           <Button

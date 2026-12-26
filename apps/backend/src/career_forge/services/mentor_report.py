@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import Any
+import uuid
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -12,15 +12,20 @@ from career_forge.demo.ana_state import DEMO_ANA_EXTERNAL_ID, load_demo_diagnosi
 from career_forge.db.models.profile import Profile
 from career_forge.db.models.user import User
 from career_forge.db.models.user_skill_node import UserSkillNode as UserSkillNodeRow
-from career_forge.db.models.validation import Validation
 from career_forge.db.repositories.user import get_by_external_id
-from career_forge.schemas.common import ValidationStatus
+from career_forge.schemas.common import SkillStatus, ValidationStatus
 from career_forge.schemas.diagnosis import DiagnosisResponse
 from career_forge.schemas.profile_diagnosis import diagnosis_response_from_profile
-from career_forge.schemas.mentor_report import MentorReportResponse, MentorReportValidationEntry
+from career_forge.schemas.mentor_report import (
+    MentorReportResponse,
+    MentorReportSkill,
+    MentorReportStudyEntry,
+    MentorReportValidationEntry,
+)
+from career_forge.services.attempts import Attempt, list_attempts
 from career_forge.services.roadmap import (
-    load_roadmap_catalog,
-    read_evidence,
+    find_artifact,
+    get_user_roadmap,
     resolve_skill_node_catalog_entry,
 )
 
@@ -78,15 +83,65 @@ def _resolve_node_title(session: Session, node_id: str) -> str:
         return _humanize_node_id(node_id)
 
 
-def _evidence_from_skill_row(row: UserSkillNodeRow | None) -> dict[str, Any]:
-    if row is None:
-        return {}
-    return read_evidence(row.evidence).validation_summary()
+def _entries(
+    session: Session, attempts: list[Attempt], titles: dict[str, str],
+) -> list[MentorReportValidationEntry]:
+    entries: list[MentorReportValidationEntry] = []
+    for attempt in attempts:
+        intervention = attempt.next_action
+        if not intervention and attempt.gaps:
+            intervention = f"Review with the learner: {attempt.gaps[0]}"
+        entries.append(
+            MentorReportValidationEntry(
+                attempt_id=attempt.id,
+                node_id=attempt.node_id,
+                node_title=titles.get(attempt.node_id)
+                or _resolve_node_title(session, attempt.node_id),
+                modality=attempt.modality,
+                score=attempt.score,
+                status=ValidationStatus.APROVADO if attempt.passed else ValidationStatus.REVISAR,
+                criteria=attempt.criteria,
+                strengths=attempt.strengths,
+                gaps=attempt.gaps,
+                mentor_summary=attempt.summary,
+                recommended_intervention=intervention,
+                validated_at=attempt.created_at,
+            ),
+        )
+    return entries
 
 
-def get_mentor_report(session: Session, user_id: str) -> MentorReportResponse:
-    """Aggregate validation history into a mentor-facing report."""
+def _previous_study(session: Session, user: User) -> list[MentorReportStudyEntry]:
+    """Ticks from before Roadmaps were kept apart, on Nodes more than one had."""
+    rows = session.scalars(
+        select(UserSkillNodeRow).where(
+            UserSkillNodeRow.user_id == user.id,
+            UserSkillNodeRow.artifact_id.is_(None),
+        ),
+    )
+    entries: list[MentorReportStudyEntry] = []
+    for row in rows:
+        progress = row.checklist_progress or {}
+        done = sum(
+            1 for bucket in progress.values() for ticked in bucket.values() if ticked
+        )
+        if done:
+            entries.append(
+                MentorReportStudyEntry(
+                    node_id=row.skill_node_id,
+                    node_title=_resolve_node_title(session, row.skill_node_id),
+                    completed_items=done,
+                ),
+            )
+    return entries
+
+
+def get_mentor_report(
+    session: Session, user_id: str, roadmap_id: uuid.UUID | None = None,
+) -> MentorReportResponse:
+    """One Roadmap's evidence: study progress and official attempts, side by side."""
     user = _ensure_demo_user(session, user_id)
+    artifact = find_artifact(session, user, roadmap_id)
 
     profile = session.scalar(select(Profile).where(Profile.user_id == user.id))
     diagnosis_raw = profile.diagnosis if profile and profile.diagnosis else load_demo_diagnosis()
@@ -94,52 +149,36 @@ def get_mentor_report(session: Session, user_id: str) -> MentorReportResponse:
     if diagnosis is None:
         diagnosis = DiagnosisResponse.model_validate(diagnosis_raw)
 
-    catalog = load_roadmap_catalog(profile.track_id if profile else None)
-    track_title = catalog.get("track", {}).get("title", "Career Forge")
-    raw_goal = (profile.goal if profile and profile.goal else None) or diagnosis.profile.label
-    goal = _resolve_goal_display(raw_goal)
-
-    skill_rows = session.scalars(
-        select(UserSkillNodeRow).where(UserSkillNodeRow.user_id == user.id),
-    ).all()
-    skill_by_node = {row.skill_node_id: row for row in skill_rows}
-
-    validations = session.scalars(
-        select(Validation)
-        .where(Validation.user_id == user.id)
-        .order_by(Validation.created_at.asc()),
-    ).all()
-
-    entries: list[MentorReportValidationEntry] = []
-    for row in validations:
-        evidence = _evidence_from_skill_row(skill_by_node.get(row.skill_node_id))
-        strengths = list(evidence.get("strengths") or [])
-        gaps = list(evidence.get("gaps") or [])
-        intervention = str(evidence.get("next_action") or "").strip()
-        if not intervention and gaps:
-            intervention = f"Review with the learner: {gaps[0]}"
-
-        status = ValidationStatus.APROVADO if row.passed else ValidationStatus.REVISAR
-        entries.append(
-            MentorReportValidationEntry(
-                node_id=row.skill_node_id,
-                node_title=_resolve_node_title(session, row.skill_node_id),
-                score=row.score,
-                status=status,
-                strengths=strengths,
-                gaps=gaps,
-                mentor_summary=row.feedback or "",
-                recommended_intervention=intervention,
-                validated_at=row.created_at,
-            ),
-        )
-
+    roadmap = get_user_roadmap(session, user_id, artifact=artifact)
+    raw_goal = (
+        (artifact.goal_id if artifact else None)
+        or (profile.goal if profile and profile.goal else None)
+        or diagnosis.profile.label
+    )
+    titles = {node.node_id: node.title for node in roadmap.nodes}
     return MentorReportResponse(
         user_id=user.external_id,
         display_name=user.display_name or user.external_id.replace("-", " ").title(),
-        goal=goal,
-        track_title=track_title,
+        goal=_resolve_goal_display(raw_goal),
+        track_title=roadmap.track.title,
         profile_label=diagnosis.profile.label,
-        validations=entries,
+        roadmap_id=roadmap.roadmap_id,
+        skills=[
+            MentorReportSkill(
+                node_id=node.node_id,
+                node_title=node.title,
+                validated=node.status == SkillStatus.APROVADO,
+                mastery_score=node.mastery_score,
+                review_recommended=node.review_recommended,
+                activities_completed=node.checklist_completed,
+                activities_total=node.checklist_total,
+            )
+            for node in roadmap.nodes
+        ],
+        validations=_entries(session, list_attempts(session, user, artifact), titles),
+        previous_history=(
+            _entries(session, list_attempts(session, user, None), {}) if artifact else []
+        ),
+        previous_study=_previous_study(session, user) if artifact else [],
         learner_gaps=list(diagnosis.gaps),
     )

@@ -1,9 +1,7 @@
-"""Assessment run orchestration — validation + mock interview (HAC-79).
+"""Assessment run orchestration — official attempts + free mock interview (HAC-79).
 
-Owns the GraphRun → executor → unwrap → persist → recalibrate → response
-pipeline that the thin API routes delegate to, keeping business logic out of
-the transport layer. Both flows share the persist/recalibrate tail via the
-private helpers below.
+Owns the GraphRun → executor → unwrap → response pipeline that the thin API
+routes delegate to. Only an official attempt is recorded.
 """
 
 from __future__ import annotations
@@ -28,7 +26,8 @@ from career_forge.services import knowledge_gaps as knowledge_gaps_service
 from career_forge.services import mock_interview as mock_interview_service
 from career_forge.services import planning as planning_service
 from career_forge.services import validation as validation_service
-from career_forge.services.learner_locale import account_output_locale
+from career_forge.services.assessment_persistence import record_official_attempt
+from career_forge.services.roadmap import get_user_roadmap
 from career_forge.services.provider_switch import stamp_run_provider
 from career_forge.services.mock_interview_session import (
     MockInterviewSessionRecord,
@@ -44,7 +43,7 @@ async def _execute_graph(
     """Run a deterministic assessment graph; return run metadata + validation."""
     store = get_graph_run_store()
     run = stamp_run_provider(
-        GraphRun(graph_name=graph_name, user_id=body.user_id, input=body.model_dump()),
+        GraphRun(graph_name=graph_name, user_id=body.user_id, input=body.model_dump(mode="json")),
         db,
     )
     store.save(run)
@@ -55,39 +54,6 @@ async def _execute_graph(
 
     validation = unwrap_graph_output(result.run.output, ValidationResponse)
     return result.run.id, result.run.status, result.events, validation
-
-
-def _persist(db: Session, persist_call) -> tuple[str | None, int | None]:
-    """Persist an attempt; on failure roll back and signal no status override."""
-    try:
-        _, user_skill = persist_call()
-    except Exception:
-        db.rollback()
-        return None, None
-    return user_skill.status, user_skill.mastery_score
-
-
-def _recalibrate(
-    db: Session,
-    body: ValidationRequest | MockInterviewRequest,
-    validation: ValidationResponse,
-):
-    """Adaptive recalibration with catalog fallback when Postgres is unavailable."""
-    try:
-        return planning_service.recalibrate_after_validation(
-            db,
-            body.user_id,
-            body.node_id,
-            body.node_title,
-            validation,
-        )
-    except Exception:
-        db.rollback()
-        return planning_service.recalibrate_from_catalog(
-            body.node_id,
-            body.node_title,
-            validation,
-        )
 
 
 def _schedule_gap_capture(
@@ -104,43 +70,39 @@ def _schedule_gap_capture(
         node_title=body.node_title,
         wrong_items=[item.model_dump() for item in wrong_items],
         correct_concepts=correct_concepts,
+        roadmap_id=mcq_session.roadmap_id,
     )
 
 
 async def run_validation(db: Session, body: ValidationRequest) -> ValidationRunResponse:
-    """Validation interview: backfill rubric → run graph → persist → recalibrate."""
-    if not body.rubric:
-        questions = validation_service.build_validation_questions(
-            body.node_id,
-            db,
-            locale=account_output_locale(body.user_id, db),
-        )
-        body = body.model_copy(
-            update={"rubric": [question.rubric_criterion for question in questions.questions]},
-        )
+    """Official attempt: ask → grade → record → reread the Roadmap.
 
-    run_id, status, events, validation = await _execute_graph("validation", body, db)
+    A failure to grade or to record is an error. The learner never sees a grade
+    that was not saved.
+    """
+    target = validation_service.find_target(db, body.user_id, body.node_id, body.roadmap_id)
+    attempt = validation_service.prepare_attempt(db, body, target)
+    run_id, status, events, validation = await _execute_graph("validation", attempt, db)
+    # Grading takes seconds. Judge the lock by the Roadmap as it is now.
+    target = validation_service.find_target(db, body.user_id, body.node_id, attempt.roadmap_id)
+    record_official_attempt(db, target, attempt, validation)
 
-    node_status, mastery_score = validation.status.value, validation.score
-    persisted_status, persisted_score = _persist(
-        db,
-        lambda: validation_service.persist_validation_result(db, body, validation),
-    )
-    if persisted_status is not None:
-        node_status, mastery_score = persisted_status, persisted_score
-
-    roadmap, graph_patch, plan_update = _recalibrate(db, body, validation)
-
+    roadmap = get_user_roadmap(db, body.user_id, artifact=target.artifact)
+    node = next(item for item in roadmap.nodes if item.node_id == body.node_id)
     return ValidationRunResponse(
         run_id=run_id,
         status=status,
         events=events,
         validation=validation,
         node_id=body.node_id,
-        node_status=node_status,
-        mastery_score=mastery_score,
-        plan_update=plan_update,
-        graph_patch=graph_patch,
+        node_status=node.status.value,
+        mastery_score=node.mastery_score,
+        review_recommended=node.review_recommended,
+        roadmap_id=roadmap.roadmap_id,
+        plan_update=planning_service.build_plan_update(
+            body.node_id, attempt.node_title, validation,
+        ),
+        graph_patch=planning_service.describe_changes(target.roadmap, roadmap, body.node_id),
         roadmap=roadmap,
     )
 
@@ -150,19 +112,16 @@ async def run_mock_interview(
     body: MockInterviewRequest,
     background_tasks: BackgroundTasks,
 ) -> MockInterviewRunResponse:
-    """Mock interview: MCQ gabarito (default) or legacy open-text graph, then
-    persist → gap capture → recalibrate."""
+    """Free practice: feedback and practice gaps. No grade, history or progression."""
     run_id: str | None = None
     events: list[dict] = []
     status = "completed"
-    stored_questions: list[dict] | None = None
-    mcq_session: MockInterviewSessionRecord | None = None
 
     if body.session_id:
         validation, mcq_session = mock_interview_service.evaluate_mcq_session(body)
-        stored_questions = mcq_session.questions_public
-        if not body.rubric:
-            body = body.model_copy(update={"rubric": mcq_session.rubric})
+        _schedule_gap_capture(background_tasks, mcq_session, body)
+        consume_mock_interview_session(mcq_session.session_id)
+        roadmap_id = mcq_session.roadmap_id
     else:
         if not body.rubric:
             questions = mock_interview_service.build_mock_interview_questions(body.node_id, db)
@@ -170,35 +129,16 @@ async def run_mock_interview(
                 update={"rubric": [question.rubric_criterion for question in questions.questions]},
             )
         run_id, status, events, validation = await _execute_graph("mock_interview", body, db)
+        roadmap_id = body.roadmap_id
 
-    node_status, mastery_score = validation.status.value, validation.score
-    persisted_status, persisted_score = _persist(
-        db,
-        lambda: mock_interview_service.persist_mock_interview_result(
-            db,
-            body,
-            validation,
-            stored_questions=stored_questions,
-        ),
-    )
-    if persisted_status is not None:
-        node_status, mastery_score = persisted_status, persisted_score
-
-    if mcq_session is not None:
-        _schedule_gap_capture(background_tasks, mcq_session, body)
-        consume_mock_interview_session(mcq_session.session_id)
-
-    roadmap, graph_patch, plan_update = _recalibrate(db, body, validation)
-
+    target = validation_service.find_target(db, body.user_id, body.node_id, roadmap_id)
     return MockInterviewRunResponse(
         run_id=run_id,
         status=status,
         events=events,
         validation=validation,
         node_id=body.node_id,
-        node_status=node_status,
-        mastery_score=mastery_score,
-        plan_update=plan_update,
-        graph_patch=graph_patch,
-        roadmap=roadmap,
+        node_status=target.node.status.value,
+        mastery_score=target.node.mastery_score,
+        roadmap=target.roadmap,
     )

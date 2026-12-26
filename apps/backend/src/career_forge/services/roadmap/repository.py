@@ -2,20 +2,44 @@
 
 from __future__ import annotations
 
+import uuid
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from career_forge.db.models.forge_artifact import ForgeArtifact
 from career_forge.db.models.skill_node import SkillNode
 from career_forge.db.models.user import User
 from career_forge.db.models.user_skill_node import UserSkillNode as UserSkillNodeRow
+from career_forge.errors import NotFoundError
 from career_forge.schemas.common import SkillStatus, UserSkillNode
 from career_forge.schemas.roadmap import RoadmapResponse
 from career_forge.services.roadmap.catalog import load_roadmap_catalog
 
 
-def _user_state_map(session: Session, user: User) -> dict[str, UserSkillNodeRow]:
+def find_artifact(
+    session: Session, user: User, roadmap_id: uuid.UUID | None = None,
+) -> ForgeArtifact | None:
+    """The learner's Roadmap with this public id, or the active one."""
+    query = select(ForgeArtifact).where(ForgeArtifact.user_id == user.id)
+    if roadmap_id is None:
+        return session.scalar(query.where(ForgeArtifact.is_active.is_(True)))
+    artifact = session.scalar(query.where(ForgeArtifact.public_id == roadmap_id))
+    if artifact is None:
+        raise NotFoundError("Roadmap not found")
+    return artifact
+
+
+def _user_state_map(
+    session: Session, user: User, artifact: ForgeArtifact | None,
+) -> dict[str, UserSkillNodeRow]:
+    """State on one Roadmap. Without one, the rows that belong to none."""
     rows = session.scalars(
-        select(UserSkillNodeRow).where(UserSkillNodeRow.user_id == user.id),
+        select(UserSkillNodeRow).where(
+            UserSkillNodeRow.user_id == user.id,
+            # Renders IS NULL when there is no Roadmap.
+            UserSkillNodeRow.artifact_id == (artifact.id if artifact else None),
+        ),
     ).all()
     return {row.skill_node_id: row for row in rows}
 

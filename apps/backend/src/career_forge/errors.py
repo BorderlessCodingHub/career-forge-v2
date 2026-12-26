@@ -72,6 +72,15 @@ class BadRequestError(DomainError):
     status_code = 400
 
 
+class AssessmentUnavailableError(DomainError):
+    """The attempt could not be graded. Nothing was recorded."""
+
+    status_code = 503
+
+    def __init__(self) -> None:
+        super().__init__("The attempt could not be graded. It was not recorded — try again.")
+
+
 class RateLimitedError(DomainError):
     """Client exceeded OTP request rate limits (CAR-44)."""
 

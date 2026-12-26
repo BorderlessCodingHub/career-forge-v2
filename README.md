@@ -32,9 +32,9 @@ Full product and architecture overview: [docs/CHECKPOINT.md](./docs/CHECKPOINT.m
 
 - **Adaptive diagnosis (CTRR)** — multi-turn AI interview that maps where you actually start (≤2 questions per round, adaptive rubric).
 - **Live Roadmap Forge** — the AI builds your personalized roadmap with visible reasoning, streamed live over SSE.
-- **AI mastery validation** — interview-based validation; the roadmap reacts (unlocks/blocks nodes) to your result.
+- **AI mastery validation** — interview-based validation; passing unlocks every eligible node, and a later weak attempt never removes a mastery.
 - **Adaptive memory (knowledge gaps)** — wrong answers become structured gaps that feed mock interviews, the mentor, and remediation tasks.
-- **MCQ mock interview** — agent-generated questions with deterministic, server-side scoring.
+- **MCQ mock interview** — free practice that never counts, with agent-generated questions with deterministic, server-side scoring.
 - **Chapter Q&A tutor** — grounded tutor per roadmap node (key concepts + official references).
 - **Contextual mentor + evidence report** — chat with full progress context and a mentor-facing evidence report.
 - **Welcome** — marketing landpage at `/welcome`. The body follows the locale cookie; with no cookie it stays English.

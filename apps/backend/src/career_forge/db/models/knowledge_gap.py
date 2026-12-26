@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, String, Text, UniqueConstraint, func
+from sqlalchemy import BigInteger, DateTime, ForeignKey, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -15,7 +15,7 @@ GAP_SOURCES = ("mock_interview", "validation")
 class KnowledgeGap(Base):
     """Structured, searchable learner knowledge gap — the adaptive memory (HAC-67).
 
-    One row per (user, skill node, concept). Written by the async gap classifier
+    One row per (user, Roadmap, skill node, concept). Written by the async gap classifier
     after a mock interview / validation; read by mentor, next mock, and the
     roadmap drawer. Resolved when a later attempt demonstrates the concept.
     """
@@ -23,7 +23,12 @@ class KnowledgeGap(Base):
     __tablename__ = "knowledge_gaps"
     __table_args__ = (
         UniqueConstraint(
-            "user_id", "skill_node_id", "concept", name="uq_knowledge_gap_user_node_concept"
+            "user_id",
+            "skill_node_id",
+            "concept",
+            "artifact_id",
+            name="uq_knowledge_gap_user_node_concept",
+            postgresql_nulls_not_distinct=True,
         ),
     )
 
@@ -35,6 +40,9 @@ class KnowledgeGap(Base):
     )
     skill_node_id: Mapped[str] = mapped_column(
         String(64), ForeignKey("skill_nodes.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    artifact_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("forge_artifacts.id", ondelete="CASCADE"), index=True
     )
     concept: Mapped[str] = mapped_column(String(160), nullable=False)
     severity: Mapped[str] = mapped_column(String(16), nullable=False, default="medium")

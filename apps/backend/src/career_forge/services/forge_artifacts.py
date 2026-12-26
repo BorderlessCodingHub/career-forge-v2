@@ -19,7 +19,7 @@ from career_forge.schemas.roadmap import (
     RoadmapResponse,
     RoadmapTrack,
 )
-from career_forge.services.roadmap import get_user_roadmap, sync_user_graph
+from career_forge.services.roadmap import ensure_state_rows, get_user_roadmap
 from career_forge.services.roadmap.catalog import load_roadmap_catalog
 
 
@@ -38,9 +38,11 @@ def _persistable_checklist_items(items: list[dict]) -> list[dict[str, str]]:
     ]
 
 
-def live_user_skill_nodes(session: Session, external_id: str) -> list[UserSkillNode]:
+def live_user_skill_nodes(
+    session: Session, external_id: str, artifact: ForgeArtifact,
+) -> list[UserSkillNode]:
     """Rebuild snapshot-shaped nodes from the live roadmap (includes post-forge progress)."""
-    roadmap = get_user_roadmap(session, external_id)
+    roadmap = get_user_roadmap(session, external_id, artifact=artifact)
     node_ids = [node.node_id for node in roadmap.nodes]
     concepts_by_id: dict[str, list[str]] = {}
     if node_ids:
@@ -81,7 +83,11 @@ def open_forge(
     external_id: str,
     public_id: uuid.UUID,
 ) -> RoadmapResponse:
-    """Freeze current active artifact from live graph, then promote target snapshot."""
+    """Switch Roadmaps. Each keeps its own state, so the target resumes as it was left.
+
+    The snapshot of the one being closed is still refreshed: a release from
+    before Roadmaps kept their own state reads progress from there.
+    """
     user = ensure_user(session, external_id)
     target = session.scalar(
         select(ForgeArtifact).where(
@@ -102,7 +108,7 @@ def open_forge(
         ),
     )
     if active is not None and active.id != target.id:
-        live_nodes = live_user_skill_nodes(session, external_id)
+        live_nodes = live_user_skill_nodes(session, external_id, active)
         if live_nodes:
             active.snapshot = [n.model_dump(mode="json") for n in live_nodes]
 
@@ -112,11 +118,10 @@ def open_forge(
         .values(is_active=False),
     )
 
-    nodes = [UserSkillNode.model_validate(raw) for raw in target.snapshot]
-    roadmap = sync_user_graph(session, external_id, nodes, commit=False)
     target.is_active = True
+    ensure_state_rows(session, user, target)
     session.commit()
-    return roadmap
+    return get_user_roadmap(session, external_id, artifact=target)
 
 
 def artifact_summary(row: ForgeArtifact) -> dict[str, object]:

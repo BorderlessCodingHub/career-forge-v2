@@ -28,7 +28,7 @@ Sub-theme: **Learning with practical validation** (mastery before progression).
 | P0 | **Mastery Validation** | "It won't let me pretend I learned" |
 | P0 | **Adaptive graph** | "The roadmap changed because I got it wrong" |
 | P1 | Contextual Mentor | "It knows where I got stuck" |
-| P1 | Mock → recalibrates | "The interview changes the plan" |
+| P1 | Mock interview | "I can practice without it counting" |
 
 ---
 
@@ -111,7 +111,7 @@ flowchart TD
 | `/validation/questions`, `/validation` | Mastery validation |
 | `/mentor/context`, `/mentor` | Contextual mentor |
 | `/mentor-report` | Mentor evidence report |
-| `/mock-interview/questions`, `/mock-interview` | Mock interview loop + recalibration |
+| `/mock-interview/questions`, `/mock-interview` | Mock interview, practice only |
 
 ## Data model summary
 

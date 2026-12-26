@@ -110,10 +110,11 @@ def persist_graph_ready(
                 select(ForgeArtifact).where(ForgeArtifact.graph_run_id == graph_run_id),
             )
             if existing is not None and existing.video_reference_attempted:
-                nodes = merge_stored_video_references(session, user_id, nodes)
-        sync_user_graph(session, user_id, nodes, commit=False)
+                nodes = merge_stored_video_references(
+                    session, user_id, nodes, artifact=existing,
+                )
         if not graph_run_id:
-            session.commit()
+            sync_user_graph(session, user_id, nodes)
             return None
         artifact = _upsert_forge_artifact(
             session,
@@ -122,6 +123,7 @@ def persist_graph_ready(
             goal_id=goal_id,
             nodes=nodes,
         )
+        sync_user_graph(session, user_id, nodes, commit=False, artifact=artifact)
         session.commit()
         session.refresh(artifact)
         return artifact

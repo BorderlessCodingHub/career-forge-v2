@@ -7,10 +7,10 @@ from sqlalchemy.orm import Session
 
 from career_forge.api.deps import EmailExternalId
 from career_forge.db.session import get_db
-from career_forge.errors import DomainError
 from career_forge.schemas.roadmap import ChecklistToggleRequest, RoadmapResponse, RoadmapSyncRequest
 from career_forge.services import roadmap as roadmap_service
 from career_forge.services.continuity import record_roadmap_presence
+from career_forge.services.roadmap.progression import without_approvals
 from career_forge.services.video_references import merge_stored_video_references
 
 router = APIRouter()
@@ -27,11 +27,7 @@ def get_roadmap(
     ``GET /roadmap/current`` is preferred behind Next.js (App Router page occupies
     ``/roadmap``). ``GET /roadmap/`` remains for direct API / tests.
     """
-    try:
-        return roadmap_service.get_user_roadmap(db, external_id)
-    except Exception:
-        db.rollback()
-        return roadmap_service.build_roadmap_from_catalog()
+    return roadmap_service.get_user_roadmap(db, external_id)
 
 
 @router.post("/sync", response_model=RoadmapResponse)
@@ -40,22 +36,9 @@ def sync_roadmap(
     external_id: EmailExternalId,
     db: Session = Depends(get_db),
 ) -> RoadmapResponse:
-    try:
-        nodes = merge_stored_video_references(db, external_id, body.nodes)
-        return roadmap_service.sync_user_graph(db, external_id, nodes)
-    except Exception:
-        db.rollback()
-        return roadmap_service.build_roadmap_from_catalog(
-            {
-                node.node_id: {
-                    "status": node.status,
-                    "mastery_score": node.mastery_score,
-                    "priority": node.priority,
-                    "rationale": node.rationale,
-                }
-                for node in body.nodes
-            },
-        )
+    """Refresh the plan. A browser can neither approve a Node nor withdraw approval."""
+    nodes = merge_stored_video_references(db, external_id, without_approvals(body.nodes))
+    return roadmap_service.sync_user_graph(db, external_id, nodes)
 
 
 @router.post("/presence")
@@ -75,18 +58,12 @@ def patch_node_checklist(
     external_id: EmailExternalId,
     db: Session = Depends(get_db),
 ) -> RoadmapResponse:
-    try:
-        return roadmap_service.toggle_checklist_item(
-            db,
-            external_id,
-            node_id,
-            body.item_type,
-            body.item_id,
-            body.done,
-        )
-    except DomainError:
-        db.rollback()
-        raise
-    except Exception:
-        db.rollback()
-        return roadmap_service.build_roadmap_from_catalog()
+    return roadmap_service.toggle_checklist_item(
+        db,
+        external_id,
+        node_id,
+        body.item_type,
+        body.item_id,
+        body.done,
+        body.roadmap_id,
+    )

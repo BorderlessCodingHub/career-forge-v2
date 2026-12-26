@@ -87,6 +87,7 @@ export default function ReferenceViewerContent() {
       const updated = await patchRoadmapChecklist(resolved.node.node_id, {
         item_type: "reference",
         item_id: resolved.reference.id,
+        roadmap_id: roadmap?.roadmap_id,
         done,
       });
       setRoadmap(updated);

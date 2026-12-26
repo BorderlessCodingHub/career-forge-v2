@@ -1,11 +1,16 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 
 import { Button } from "@/components/ui";
+import { CriteriaList } from "@/components/validation/CriteriaList";
 import { trackMessageKey } from "@/lib/goal-copy";
-import type { MentorReportResponse, MentorReportValidationEntry } from "@/types/contracts";
+import type {
+  MentorReportResponse,
+  MentorReportSkill,
+  MentorReportValidationEntry,
+} from "@/types/contracts";
 
 import {
   formatLegacyMentorSummary,
@@ -101,7 +106,9 @@ function MentorSummaryBlock({ entry }: { entry: MentorReportValidationEntry }) {
 
 function ValidationCard({ entry }: { entry: MentorReportValidationEntry }) {
   const t = useTranslations("report");
+  const format = useFormatter();
   const passed = entry.status === "aprovado";
+  const criteria = entry.criteria ?? [];
   const displayTitle = formatNodeTitleForDisplay(entry.node_title, entry.node_id);
 
   return (
@@ -125,9 +132,90 @@ function ValidationCard({ entry }: { entry: MentorReportValidationEntry }) {
           </span>
         </div>
       </div>
+      <p className="mt-2 text-xs text-text-muted">
+        {entry.modality ? t(`modality.${entry.modality}`) : t("modality.unknown")}
+        {entry.validated_at && (
+          <>
+            {" · "}
+            <time dateTime={entry.validated_at}>
+              {format.dateTime(new Date(entry.validated_at), { dateStyle: "medium" })}
+            </time>
+          </>
+        )}
+      </p>
+
+      {criteria.length > 0 && (
+        <div className="mt-5" data-testid="report-criteria">
+          <h4 className="text-sm font-semibold text-text-primary">{t("criteria")}</h4>
+          <CriteriaList criteria={criteria} />
+        </div>
+      )}
 
       <MentorSummaryBlock entry={entry} />
     </article>
+  );
+}
+
+/** Study and mastery in separate columns: finishing activities proves nothing. */
+function SkillsTable({ skills }: { skills: MentorReportSkill[] }) {
+  const t = useTranslations("report");
+  return (
+    <section className="mb-8" data-testid="report-skills">
+      <h2 className="text-lg font-semibold text-text-primary">{t("skillsTitle")}</h2>
+      <p className="mt-1 text-sm text-text-secondary">{t("skillsLead")}</p>
+      <ul className="mt-4 divide-y divide-border rounded-md border border-border">
+        {skills.map((skill) => (
+          <li key={skill.node_id} className="grid gap-1 px-4 py-3 text-sm sm:grid-cols-3 sm:gap-4">
+            <span className="break-words font-medium text-text-primary">
+              {formatNodeTitleForDisplay(skill.node_title, skill.node_id)}
+            </span>
+            <span className="text-text-secondary">
+              {t("activities", {
+                completed: skill.activities_completed,
+                total: skill.activities_total,
+              })}
+            </span>
+            <span className={skill.validated ? "text-success" : "text-text-muted"}>
+              {skill.review_recommended
+                ? t("masteryReview", { score: skill.mastery_score })
+                : skill.validated
+                  ? t("masteryValidated", { score: skill.mastery_score })
+                  : t("masteryPending")}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function PreviousHistory({ report }: MentorReportViewProps) {
+  const t = useTranslations("report");
+  const attempts = report.previous_history ?? [];
+  const study = report.previous_study ?? [];
+  if (attempts.length === 0 && study.length === 0) return null;
+  return (
+    <section className="mt-10" data-testid="report-previous-history">
+      <h2 className="text-lg font-semibold text-text-primary">{t("previousTitle")}</h2>
+      <p className="mt-1 text-sm text-text-secondary">{t("previousLead")}</p>
+      {study.length > 0 && (
+        <ul className="mt-4 space-y-1 text-sm text-text-secondary">
+          {study.map((item) => (
+            <li key={item.node_id}>
+              {t("previousStudy", {
+                skill: formatNodeTitleForDisplay(item.node_title, item.node_id),
+                count: item.completed_items,
+              })}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-4 space-y-5">
+        {attempts.map((entry, index) => (
+          <ValidationCard key={entry.attempt_id ?? index} entry={entry} />
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -186,6 +274,9 @@ export function MentorReportView({ report }: MentorReportViewProps) {
         </div>
       )}
 
+      {(report.skills ?? []).length > 0 && <SkillsTable skills={report.skills ?? []} />}
+
+      <h2 className="mb-4 text-lg font-semibold text-text-primary">{t("attemptsTitle")}</h2>
       {report.validations.length === 0 ? (
         <div className="rounded-md border border-dashed border-border bg-surface p-8 text-center">
           <p className="text-sm text-text-muted">
@@ -194,11 +285,13 @@ export function MentorReportView({ report }: MentorReportViewProps) {
         </div>
       ) : (
         <div className="space-y-5">
-          {report.validations.map((entry) => (
-            <ValidationCard key={`${entry.node_id}-${entry.score}`} entry={entry} />
+          {report.validations.map((entry, index) => (
+            <ValidationCard key={entry.attempt_id ?? index} entry={entry} />
           ))}
         </div>
       )}
+
+      <PreviousHistory report={report} />
 
       <div className="mt-8">
         <Link href="/roadmap">

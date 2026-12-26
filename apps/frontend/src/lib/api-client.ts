@@ -43,6 +43,7 @@ import type {
   CanonicalPage,
   FundamentalsCatalog,
   FundamentalsGuide,
+  Modality,
   ValidationQuestionsResponse,
   ValidationRequest,
   ValidationRunResponse,
@@ -416,10 +417,12 @@ export async function patchRoadmapChecklist(
 
 export async function getValidationQuestions(
   nodeId: string,
+  modality: Modality,
+  roadmapId?: string | null,
 ): Promise<ValidationQuestionsResponse> {
-  return apiFetch<ValidationQuestionsResponse>(
-    `/validation/questions?node_id=${encodeURIComponent(nodeId)}`,
-  );
+  const params = new URLSearchParams({ node_id: nodeId, modality });
+  if (roadmapId) params.set("roadmap_id", roadmapId);
+  return apiFetch<ValidationQuestionsResponse>(`/validation/questions?${params.toString()}`);
 }
 
 export async function submitValidation(
@@ -435,20 +438,24 @@ export async function submitValidation(
 
 export async function getKnowledgeGaps(
   nodeId: string,
+  roadmapId?: string | null,
   userId?: string,
 ): Promise<KnowledgeGapItem[]> {
   const resolvedUserId = userId ?? getUserId();
   const params = new URLSearchParams({ user_id: resolvedUserId, node_id: nodeId });
+  if (roadmapId) params.set("roadmap_id", roadmapId);
   return apiFetch<KnowledgeGapItem[]>(`/knowledge-gaps?${params.toString()}`);
 }
 
 export async function getMockInterviewQuestions(
   nodeId: string,
+  roadmapId?: string | null,
   userId?: string,
 ): Promise<MockInterviewQuestionsResponse> {
-  const resolvedUserId = userId ?? getUserId();
+  const params = new URLSearchParams({ node_id: nodeId, user_id: userId ?? getUserId() });
+  if (roadmapId) params.set("roadmap_id", roadmapId);
   return apiFetch<MockInterviewQuestionsResponse>(
-    `/mock-interview/questions?node_id=${encodeURIComponent(nodeId)}&user_id=${encodeURIComponent(resolvedUserId)}`,
+    `/mock-interview/questions?${params.toString()}`,
   );
 }
 

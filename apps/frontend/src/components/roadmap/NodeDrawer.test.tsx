@@ -75,7 +75,38 @@ describe("NodeDrawer References", () => {
 
     const validate = screen.getByTestId("validate-node-cta");
     expect(validate.closest("a")?.getAttribute("href")).toBe(
-      "/validate?node=http-basics&mode=loop",
+      "/validate?node=http-basics",
     );
+  });
+});
+
+describe("NodeDrawer mastery", () => {
+  const show = (changes: Partial<RoadmapNode>) =>
+    render(
+      <NodeDrawer
+        node={{ ...node, ...changes }}
+        roadmapId="trail-1"
+        onClose={() => undefined}
+        onOpenMentor={() => undefined}
+      />,
+    );
+
+  it("does not read finished activities as mastery", () => {
+    show({ checklist_completed: 1, references: [{ ...node.references[0], done: true }] });
+    expect(screen.getByTestId("node-mastery").textContent).toBe("Not validated yet");
+  });
+
+  it("keeps the mastery when a review is recommended", () => {
+    show({ status: "aprovado", mastery_score: 90, review_recommended: true });
+    expect(screen.getByTestId("node-mastery").textContent).toBe("Validated at 90/100");
+    expect(screen.getByText("Validated · Review recommended")).toBeTruthy();
+  });
+
+  it("offers early mastery on a locked skill, on the trail being shown", () => {
+    show({ status: "bloqueado" });
+    expect(screen.getByTestId("early-mastery-note")).toBeTruthy();
+    expect(
+      screen.getByTestId("validate-node-cta").closest("a")?.getAttribute("href"),
+    ).toBe("/validate?node=http-basics&roadmap=trail-1");
   });
 });

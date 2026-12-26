@@ -12,6 +12,7 @@ import type { KnowledgeGapItem, RoadmapCategory, RoadmapChecklistItem, RoadmapNo
 
 type NodeDrawerProps = {
   node: RoadmapNode | null;
+  roadmapId?: string | null;
   categories?: RoadmapCategory[];
   onClose: () => void;
   onOpenMentor: () => void;
@@ -55,6 +56,7 @@ function DrawerSection({ title, defaultOpen = true, children }: DrawerSectionPro
 
 export function NodeDrawer({
   node,
+  roadmapId,
   categories,
   onClose,
   onOpenMentor,
@@ -90,7 +92,7 @@ export function NodeDrawer({
       return;
     }
     let cancelled = false;
-    void getKnowledgeGaps(node.node_id)
+    void getKnowledgeGaps(node.node_id, roadmapId)
       .then((items) => {
         if (!cancelled) setGaps(items);
       })
@@ -100,11 +102,14 @@ export function NodeDrawer({
     return () => {
       cancelled = true;
     };
-  }, [node]);
+  }, [node, roadmapId]);
 
   if (!node) return null;
 
   const nodeId = node.node_id;
+  const validated = node.status === "aprovado";
+  const assessParams = new URLSearchParams({ node: nodeId });
+  if (roadmapId) assessParams.set("roadmap", roadmapId);
   const { total: checklistTotal } = getChecklistProgress(node);
   const showChecklistProgress = checklistTotal > 0;
 
@@ -160,12 +165,18 @@ export function NodeDrawer({
             <div className="rounded-md border border-border bg-surface px-3 py-2">
               <p className="text-xs text-text-muted">{t("status")}</p>
               <p className="font-medium text-text-primary">
-                {statusLabels[node.status] ?? node.status}
+                {node.review_recommended
+                  ? t("statusPassedReview")
+                  : (statusLabels[node.status] ?? node.status)}
               </p>
             </div>
             <div className="rounded-md border border-border bg-surface px-3 py-2">
               <p className="text-xs text-text-muted">{t("mastery")}</p>
-              <p className="font-mono font-medium text-accent-mint">{node.mastery_score}%</p>
+              <p className="font-medium text-text-primary" data-testid="node-mastery">
+                {validated
+                  ? t("masteryValidated", { score: node.mastery_score })
+                  : t("masteryPending")}
+              </p>
             </div>
           </div>
 
@@ -325,11 +336,16 @@ export function NodeDrawer({
         </div>
 
         <div className="shrink-0 border-t border-border bg-surface-elevated px-6 py-4">
-          <Link href={`/validate?node=${node.node_id}&mode=loop`}>
+          <Link href={`/validate?${assessParams.toString()}`}>
             <Button className="w-full" data-testid="validate-node-cta">
-              {t("mockCta")}
+              {t("assessCta")}
             </Button>
           </Link>
+          {node.status === "bloqueado" && (
+            <p className="mt-2 text-xs text-text-muted" data-testid="early-mastery-note">
+              {t("earlyMastery")}
+            </p>
+          )}
         </div>
       </aside>
     </>

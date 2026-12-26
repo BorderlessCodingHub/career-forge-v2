@@ -22,6 +22,10 @@ vi.mock("next-intl", async () => {
 
   return {
     useLocale: () => activeLocale(),
+    useFormatter: () => ({
+      dateTime: (value: Date, options?: Intl.DateTimeFormatOptions) =>
+        new Intl.DateTimeFormat(activeLocale(), { timeZone: "UTC", ...options }).format(value),
+    }),
     useTranslations: (namespace: string) => {
       const messages = activeLocale() === "pt-BR" ? mergeMessages(en, ptBR) : en;
       const base = namespace ? dig(messages, namespace) : messages;

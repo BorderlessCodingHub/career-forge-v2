@@ -230,7 +230,7 @@ Direct URL only. **Do not** link from `/welcome` / `/welcome/plg`. Premium B pre
 | Chrome | **No** onboarding stepper (01 Goal … 07 Adaptation); **no** fixed progress/evidence/mentor sidebar |
 | Top bar | Career Forge logo, then **Your trail** and the track name as the title on the left. Right side: Fundamentals, Coding agent, and Feedback as text, **`mentor-report-link`** as the only filled button (`FileText` + label), then a divider, locale, Privacy, and sign out. **No** progress ring in the topbar; mentor via node drawer only |
 | Page intro | Subtitle/hint + optional centered **`trail-progress-ring`** below subtitle (`getTrailChecklistProgressPct` — item-pooled checklist %, not mastery %, not topic-average) + **Study progress** label — **no** duplicate track `<h1>` on canvas |
-| Canvas nodes | **Uniform** Borderless purple cards — compact **study** progress (`x/y` + mint bar) when checklist items exist; **mastery %** and status detail stay in **node drawer** only |
+| Canvas nodes | **Uniform** Borderless purple cards — status in text (open, locked, validated, review, recommended next) + compact **study** progress (`x/y` + mint bar) when checklist items exist; the **grade** stays in **node drawer** only |
 | Interaction | **Click node** → right drawer: title, red **✕** dismiss, Escape to close, status/mastery, study progress, description callout when no gaps, collapsible outcomes/refs/tasks (default expanded), optional tutor row, sticky CTA **Mock interview — validate mastery** |
 | Personalization | Graph state still adaptive (backend recalibrates) — visible in drawer, not canvas pollution |
 | Forbidden | Forge streaming as steady state; MissionBanner hero on artifact canvas; status-colored node grid |
@@ -282,10 +282,12 @@ Direct URL only. **Do not** link from `/welcome` / `/welcome/plg`. Premium B pre
 
 | Constraint | Detail |
 |------------|--------|
-| Headline | *"Ready to validate your learning?"* |
-| Subhead | Interview before unlocking the next topic |
-| Flow | Question card + textarea + submit |
-| Result | ScoreRing, status pill, got right / improve / next step |
+| Choice first | `/validate?node=` shows three cards: mock interview, technical interview, practical challenge. Each says whether it counts before it starts |
+| Before answering | Official: the 70/100 cutoff and the criterion of each question are visible |
+| Flow | Question card + textarea + submit. Enter does not submit in a challenge |
+| Result | ScoreRing, status pill, grade by criterion, got right / improve / next step |
+| After mastery | A grade below 70 says the mastery stays and a review is suggested |
+| Mock interview | Result reads as practice. Never "Passed" or "Review" |
 | Mentor summary | Collapsible optional block |
 
 **Can evolve:** question count (3±), retry copy, wizard vs single page
@@ -296,7 +298,8 @@ Direct URL only. **Do not** link from `/welcome` / `/welcome/plg`. Premium B pre
 
 | Constraint | Detail |
 |------------|--------|
-| Trigger | Failed validation → node `revisar` |
+| Trigger | Failed official assessment → node `revisar`, or **Validated · Review recommended** when already approved |
+| Recommendation | One card above the spine: the Next Node and why. Other open Nodes stay available |
 | Visual | Failed topic amber/pulse; priority bump visible |
 | Mission | Gap context on validation result + highlighted node on spine — **no** mission banner on artifact canvas |
 | Mentor | Contextual plan referencing **specific** failed validation |

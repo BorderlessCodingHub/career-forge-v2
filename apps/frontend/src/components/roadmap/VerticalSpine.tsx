@@ -2,7 +2,7 @@
 
 import { forwardRef, useEffect, useRef, type ReactNode } from "react";
 
-import type { RoadmapCategory, RoadmapNode } from "@/types/contracts";
+import type { RoadmapCategory, RoadmapNode, RoadmapRecommendation } from "@/types/contracts";
 
 import { SkillNode } from "./SkillNode";
 
@@ -10,6 +10,7 @@ type VerticalSpineProps = {
   categories: RoadmapCategory[];
   nodes: RoadmapNode[];
   selectedNodeId?: string | null;
+  recommendation?: RoadmapRecommendation | null;
   onSelectNode?: (nodeId: string) => void;
 };
 
@@ -31,7 +32,7 @@ type SpineConnectorProps = {
 function SpineConnector({ node, selected }: SpineConnectorProps) {
   return (
     <div
-      className={`h-[2px] min-w-6 max-w-[120px] flex-1 transition-colors ${connectorColorClass(node, selected)}`}
+      className={`h-[2px] min-w-3 sm:min-w-6 max-w-[120px] flex-1 transition-colors ${connectorColorClass(node, selected)}`}
       aria-hidden
       data-testid={`roadmap-connector-${node.node_id}`}
     />
@@ -42,6 +43,7 @@ export function VerticalSpine({
   categories,
   nodes,
   selectedNodeId,
+  recommendation,
   onSelectNode,
 }: VerticalSpineProps) {
   const rowRefs = useRef<Map<string, HTMLLIElement>>(new Map());
@@ -80,6 +82,7 @@ export function VerticalSpine({
                     }}
                     node={node}
                     selected={selectedNodeId === node.node_id}
+                    recommended={recommendation?.node_id === node.node_id}
                     onSelect={onSelectNode}
                   />
                 ))}
@@ -95,11 +98,12 @@ export function VerticalSpine({
 type SpineRowProps = {
   node: RoadmapNode;
   selected: boolean;
+  recommended: boolean;
   onSelect?: (nodeId: string) => void;
 };
 
 const SpineRow = forwardRef<HTMLLIElement, SpineRowProps>(function SpineRow(
-  { node, selected, onSelect },
+  { node, selected, recommended, onSelect },
   ref,
 ) {
   const isLeft = node.side === "left";
@@ -109,7 +113,12 @@ const SpineRow = forwardRef<HTMLLIElement, SpineRowProps>(function SpineRow(
       <div className="flex min-w-0 flex-1 items-center justify-end">
         {isLeft && (
           <>
-            <SkillNode node={node} selected={selected} onSelect={onSelect} />
+            <SkillNode
+              node={node}
+              selected={selected}
+              recommended={recommended}
+              onSelect={onSelect}
+            />
             <SpineConnector node={node} selected={selected} />
           </>
         )}
@@ -126,7 +135,12 @@ const SpineRow = forwardRef<HTMLLIElement, SpineRowProps>(function SpineRow(
         {!isLeft && (
           <>
             <SpineConnector node={node} selected={selected} />
-            <SkillNode node={node} selected={selected} onSelect={onSelect} />
+            <SkillNode
+              node={node}
+              selected={selected}
+              recommended={recommended}
+              onSelect={onSelect}
+            />
           </>
         )}
       </div>

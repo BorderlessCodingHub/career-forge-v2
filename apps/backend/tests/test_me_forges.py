@@ -8,12 +8,12 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from career_forge.db.models.forge_artifact import ForgeArtifact
+from career_forge.db.models.user_skill_node import UserSkillNode as UserSkillNodeRow
 from career_forge.auth.providers import get_auth_provider
 from career_forge.db.repositories.user import ensure_user
 from career_forge.db.session import SessionLocal
 from career_forge.schemas.common import Priority, SkillStatus, UserSkillNode
 from career_forge.services.forge_persistence import persist_graph_ready
-from career_forge.services.roadmap import sync_user_graph
 
 
 def _auth_headers(raw_client: TestClient, external_id: str) -> dict[str, str]:
@@ -105,11 +105,11 @@ def test_open_promotes_and_freezes_previous(raw_client: TestClient) -> None:
 
     # Mutate live roadmap (progress on active forge) before switching back.
     with SessionLocal() as session:
-        mutated = [
-            UserSkillNode.model_validate({**n, "mastery_score": 77})
-            for n in _nodes("open2", mastery=20)
-        ]
-        sync_user_graph(session, user, mutated)
+        for row in session.scalars(
+            select(UserSkillNodeRow).where(UserSkillNodeRow.artifact_id == second.id),
+        ):
+            row.mastery_score = 77
+        session.commit()
 
     headers = _auth_headers(raw_client, user)
     res = raw_client.post(f"/me/forges/{first.public_id}/open", headers=headers)

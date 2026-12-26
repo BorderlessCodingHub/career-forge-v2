@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from career_forge.auth.jwt_tokens import decode_token
+from career_forge.db.models.forge_artifact import ForgeArtifact
 from career_forge.db.models.forge_access_token import ROLE_RESUME, ROLE_SHARE, ForgeAccessToken
 from career_forge.db.models.user_skill_node import UserSkillNode as UserSkillNodeRow
 from career_forge.db.repositories.user import get_by_external_id
@@ -162,6 +163,20 @@ def test_share_is_read_only_and_public(raw_client: TestClient) -> None:
     assert me.json()["items"] == []
 
 
+def _approve_all(owner: str) -> None:
+    """Approve every Node of the open Roadmap."""
+    with SessionLocal() as session:
+        user = get_by_external_id(session, owner)
+        active = select(ForgeArtifact.id).where(
+            ForgeArtifact.user_id == user.id, ForgeArtifact.is_active.is_(True),
+        )
+        for row in session.scalars(
+            select(UserSkillNodeRow).where(UserSkillNodeRow.artifact_id.in_(active)),
+        ):
+            row.status = SkillStatus.APROVADO.value
+        session.commit()
+
+
 def test_share_keeps_only_the_roadmap_at_issuance(client: TestClient) -> None:
     owner = "share-frozen-user"
     other = _persist(owner, "run-share-other")
@@ -170,11 +185,7 @@ def test_share_keeps_only_the_roadmap_at_issuance(client: TestClient) -> None:
     params = {"user_id": owner}
     first = client.post(path, params=params).json()["token"]
 
-    # Switching forges saves the owner's later progress to the same artifact.
-    progress = _nodes("run-share-frozen", mastery=84)
-    progress[0]["status"] = SkillStatus.APROVADO
-    updated = client.post("/roadmap/sync", json={"user_id": owner, "nodes": progress})
-    assert updated.status_code == 200
+    _approve_all(owner)
     switch = client.post(f"/me/forges/{other.public_id}/open", params=params)
     assert switch.status_code == 200
     second = client.post(path, params=params).json()["token"]
@@ -187,11 +198,7 @@ def test_share_of_the_active_roadmap_includes_a_fresh_approval(client: TestClien
     owner = f"share-live-{secrets.token_hex(6)}"
     artifact = _persist(owner, f"run-{owner}")
     params = {"user_id": owner}
-    with SessionLocal() as session:
-        user = get_by_external_id(session, owner)
-        for row in session.scalars(select(UserSkillNodeRow).where(UserSkillNodeRow.user_id == user.id)):
-            row.status = SkillStatus.APROVADO.value
-        session.commit()
+    _approve_all(owner)
 
     root = f"/me/forges/{artifact.public_id}"
     preview = client.get(f"{root}/share-preview", params=params)

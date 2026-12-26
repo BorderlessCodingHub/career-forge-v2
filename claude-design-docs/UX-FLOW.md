@@ -217,7 +217,7 @@ After the animation → navigates to steady state (`/roadmap`).
 - **Study progress** label below the ring
 - `getTrailChecklistProgressPct` feeds the ring — same math as `getChecklistProgress` per topic, summing completed/total in a pool (e.g. 11+9+5=25 items; not an average of % per topic)
 
-**Mentor report (`/report`):** accessible via **`mentor-report-link`** in the topbar — human titles per topic; structured summary (gaps, correct answers, next step) per validation.
+**Mentor report (`/report`):** accessible via **`mentor-report-link`** in the topbar — human titles per topic; study progress and validated mastery side by side; every official attempt with modality, date and grade by criterion; **Previous history** apart.
 
 **Node drawer:**
 - Title in the header + red **✕** (`aria-label="Fechar detalhes"`) + **Escape** to close
@@ -227,7 +227,8 @@ After the animation → navigates to steady state (`/roadmap`).
 - **References** section (real links when they come from web search) — opens `/reference?node=&item=` inside Career Forge; mark as studied remains a separate act
 - **Study progress** bar (`x/y` completed) when there are items; copy makes clear this does not replace AI validation
 - **Chapter tutor** (`open-tutor-drawer`) — optional technical Q&A; no inline mentor chat in the drawer
-- CTA **Mock interview — validate mastery** (real proof of learning)
+- Mastery shows **Validated at N/100** or **Not validated yet**, apart from study progress
+- CTA **Practice or validate this skill** opens the choice of modality; a locked Node says it can be proven early
 
 ---
 
@@ -275,19 +276,19 @@ Opening a Reference never marks it done. The viewer uses the existing checklist 
 
 ### 7. Mastery validation (`/validate/:topic`)
 
-**Unchanged** in flow position. Emotional peak #2.
+Same place in the flow. Emotional peak #2.
 
 | | |
 |---|---|
 | **Old** | Interview + ScoreRing |
-| **New** | Same |
-| **Route** | `/validate/:topic` · `data-screen="validation"` |
+| **New** | Choice of modality → questions → grade by criterion. The mock interview never counts |
+| **Route** | `/validate?node=&mode=&roadmap=` · `data-screen="assessment-chooser"`, `"validation"`, `"validation-challenge"`, `"mock-interview-loop"` |
 
 ---
 
 ### 8. Adaptive roadmap (`/roadmap` updated)
 
-**Unchanged intent.** The roadmap reacts after a failed validation.
+**Unchanged intent.** The roadmap reacts after an official assessment.
 
 | | |
 |---|---|

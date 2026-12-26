@@ -6,17 +6,24 @@ import re
 from collections.abc import Callable
 from typing import Any
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from career_forge.db.models.user_skill_node import UserSkillNode as UserSkillNodeRow
-from career_forge.db.models.validation import Validation
 from career_forge.db.repositories.user import get_by_external_id
-from career_forge.demo.ana_state import DEMO_ANA_SKILL_STATE, DEMO_ANA_VALIDATIONS
+from career_forge.demo.ana_state import (
+    DEMO_ANA_EXTERNAL_ID,
+    DEMO_ANA_SKILL_STATE,
+    DEMO_ANA_VALIDATIONS,
+)
 from career_forge.schemas.common import SkillStatus
 from career_forge.schemas.mentor import MentorContextSnapshot, MentorRequest, MentorResponse
+from career_forge.services.attempts import list_attempts
 from career_forge.services.forge_locale import is_portuguese
-from career_forge.services.roadmap import read_evidence, resolve_skill_node_catalog_entry
+from career_forge.services.knowledge_gaps import list_open_gaps
+from career_forge.services.roadmap import (
+    find_artifact,
+    get_user_roadmap,
+    resolve_skill_node_catalog_entry,
+)
 
 
 def _catalog_node(node_id: str) -> dict[str, Any] | None:
@@ -66,73 +73,43 @@ def load_mentor_context(
     user_id: str,
     node_id: str | None = None,
 ) -> MentorContextSnapshot:
-    """Build mentor memory from validations and skill graph state."""
-    try:
-        user = get_by_external_id(session, user_id)
-        if user is None:
-            return _demo_context(node_id)
+    """What the learner did on the active Roadmap. Sample progress is only Ana's."""
+    demo = user_id == DEMO_ANA_EXTERNAL_ID
+    user = get_by_external_id(session, user_id)
+    if user is None:
+        return _demo_context(node_id) if demo else MentorContextSnapshot()
 
-        validations = session.scalars(
-            select(Validation)
-            .where(Validation.user_id == user.id)
-            .order_by(Validation.created_at.desc())
-            .limit(5),
-        ).all()
-        if not validations:
-            return _demo_context(node_id)
-
-        gaps: list[str] = []
-        strengths: list[str] = []
-        failed_nodes: list[str] = []
-        last_feedback: str | None = None
-
-        for row in validations:
-            if not row.passed:
-                failed_nodes.append(row.skill_node_id)
-            if row.feedback and last_feedback is None:
-                last_feedback = row.feedback
-            user_skill = session.get(UserSkillNodeRow, row.user_skill_node_id)
-            summary = read_evidence(user_skill.evidence if user_skill else None).validation_summary()
-            gaps.extend(summary.get("gaps") or [])
-            strengths.extend(summary.get("strengths") or [])
-
-        # Prefer the structured knowledge-gap ledger (concept-level) over evidence strings (HAC-68).
-        try:
-            from career_forge.services.knowledge_gaps import list_open_gaps
-
-            ledger = list_open_gaps(session, user_id=user_id, skill_node_id=node_id)
-            if not ledger and node_id:
-                ledger = list_open_gaps(session, user_id=user_id)
-            ledger_concepts = [item.concept for item in ledger]
-            if ledger_concepts:
-                gaps = ledger_concepts + [g for g in gaps if g not in ledger_concepts]
-        except Exception:
-            pass
-
-        current_status: str | None = None
-        current_mastery: int | None = None
-        if node_id:
-            user_skill = session.scalar(
-                select(UserSkillNodeRow).where(
-                    UserSkillNodeRow.user_id == user.id,
-                    UserSkillNodeRow.skill_node_id == node_id,
-                ),
-            )
-            if user_skill:
-                current_status = user_skill.status
-                current_mastery = user_skill.mastery_score
-
-        return MentorContextSnapshot(
-            recent_gaps=gaps[:4],
-            recent_strengths=strengths[:4],
-            failed_nodes=sorted(set(failed_nodes)),
-            current_node_status=current_status,
-            current_node_mastery=current_mastery,
-            validation_count=len(validations),
-            last_validation_feedback=last_feedback,
-        )
-    except Exception:
+    artifact = find_artifact(session, user)
+    attempts = list_attempts(session, user, artifact, newest_first=True, limit=5)
+    if demo and not attempts:
         return _demo_context(node_id)
+    gaps = [gap for attempt in attempts for gap in attempt.gaps]
+    strengths = [item for attempt in attempts for item in attempt.strengths]
+
+    # The concept-level ledger is more precise than an attempt's prose (HAC-68).
+    ledger = list_open_gaps(session, user_id=user_id, skill_node_id=node_id)
+    if not ledger and node_id:
+        ledger = list_open_gaps(session, user_id=user_id)
+    concepts = [item.concept for item in ledger]
+    gaps = concepts + [gap for gap in gaps if gap not in concepts]
+
+    nodes = get_user_roadmap(session, user_id, artifact=artifact).nodes
+    current = next((node for node in nodes if node.node_id == node_id), None)
+    return MentorContextSnapshot(
+        recent_gaps=gaps[:4],
+        recent_strengths=strengths[:4],
+        failed_nodes=sorted(
+            node.node_id
+            for node in nodes
+            if node.status == SkillStatus.REVISAR or node.review_recommended
+        ),
+        current_node_status=current.status.value if current else None,
+        current_node_mastery=current.mastery_score if current else None,
+        validation_count=len(attempts),
+        last_validation_feedback=next(
+            (attempt.summary for attempt in attempts if attempt.summary), None,
+        ),
+    )
 
 
 def _node_references(node_id: str | None) -> list[str]:

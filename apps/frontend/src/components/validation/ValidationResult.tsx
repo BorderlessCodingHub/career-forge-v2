@@ -8,11 +8,18 @@ import { useState } from "react";
 import { Button } from "@/components/ui";
 import type { PlanUpdateResponse, ValidationResponse } from "@/types/contracts";
 
+import { CriteriaList } from "./CriteriaList";
 import { ScoreRing } from "./ScoreRing";
 
 type ValidationResultProps = {
   nodeTitle: string;
   result: ValidationResponse;
+  /** False after a free mock interview: nothing was recorded. */
+  official: boolean;
+  threshold: number;
+  masteryScore: number;
+  reviewRecommended: boolean;
+  practiceHref: string;
   planUpdate?: PlanUpdateResponse | null;
   onRetry: () => void;
 };
@@ -20,12 +27,26 @@ type ValidationResultProps = {
 export function ValidationResult({
   nodeTitle,
   result,
+  official,
+  threshold,
+  masteryScore,
+  reviewRecommended,
+  practiceHref,
   planUpdate,
   onRetry,
 }: ValidationResultProps) {
   const t = useTranslations("assess");
   const [accordionOpen, setAccordionOpen] = useState(false);
   const passed = result.status === "aprovado";
+  const criteria = result.criteria ?? [];
+
+  let badge = t("practiceDone");
+  let body = t("practiceBody");
+  if (official) {
+    badge = passed ? t("passed") : t("review");
+    body = passed ? t("passedBody", { threshold }) : t("reviewBody", { threshold });
+    if (reviewRecommended) body = t("reviewAfterMastery", { mastery: masteryScore });
+  }
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10" data-screen="validation-result">
@@ -49,19 +70,34 @@ export function ValidationResult({
           <ScoreRing score={result.score} status={result.status} />
           <span
             className={`rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-widest ${
-              passed
-                ? "bg-success/15 text-success"
-                : "bg-warning/15 text-warning"
+              !official
+                ? "bg-accent/15 text-accent"
+                : passed
+                  ? "bg-success/15 text-success"
+                  : "bg-warning/15 text-warning"
             }`}
           >
-            {passed ? t("passed") : t("review")}
+            {badge}
           </span>
-          <p className="text-center text-sm text-text-secondary">
-            {passed ? t("passedBody") : t("reviewBody")}
+          <p className="text-center text-sm text-text-secondary" data-testid="result-meaning">
+            {body}
           </p>
         </div>
 
         <div className="space-y-4">
+          {criteria.length > 0 && (
+            <section
+              className="rounded-md border border-border bg-surface p-4"
+              data-testid="result-criteria"
+            >
+              <h2 className="text-sm font-semibold text-text-primary">{t("criteriaTitle")}</h2>
+              <p className="mt-1 text-xs text-text-muted">
+                {t("criteriaNote", { count: criteria.length, threshold })}
+              </p>
+              <CriteriaList criteria={criteria} />
+            </section>
+          )}
+
           {result.strengths.length > 0 && (
             <div className="rounded-md border border-success/30 bg-success/5 p-4">
               <p className="text-xs font-semibold uppercase tracking-widest text-success">
@@ -120,7 +156,7 @@ export function ValidationResult({
       </div>
 
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
-        <Link href={passed ? "/roadmap" : "/roadmap?adaptive=1"}>
+        <Link href={!official ? practiceHref : passed ? "/roadmap" : "/roadmap?adaptive=1"}>
           <Button variant="ghost">{t("backToTrail")}</Button>
         </Link>
         <div className="flex flex-wrap gap-2">
@@ -132,7 +168,7 @@ export function ValidationResult({
             </Link>
           )}
           <Button variant="ghost" onClick={onRetry}>
-            {t("retry")}
+            {official ? t("retry") : t("practiceAgain")}
           </Button>
         </div>
       </div>
