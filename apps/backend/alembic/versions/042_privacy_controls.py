@@ -1,4 +1,10 @@
-"""Private by default, and bound existing public disclosures (LABS01-251)."""
+"""Private by default, and bound existing public disclosures (LABS01-251).
+
+Do not roll back the application alone. A release before 042 ignores expiry and
+reminder consent, so expired links would open again. Downgrade first: it revokes
+every share link. Consent and deletion requests stay recorded, and a later
+upgrade reuses them.
+"""
 
 import sqlalchemy as sa
 from alembic import op
@@ -11,8 +17,12 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.add_column("users", sa.Column("study_reminders_consent_at", sa.DateTime(timezone=True)))
-    op.add_column("users", sa.Column("deletion_requested_at", sa.DateTime(timezone=True)))
+    # A previous downgrade keeps these two columns.
+    op.execute("""
+        ALTER TABLE users
+        ADD COLUMN IF NOT EXISTS study_reminders_consent_at TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS deletion_requested_at TIMESTAMPTZ
+    """)
     op.add_column("forge_access_tokens", sa.Column("shared_snapshot", JSONB()))
     op.add_column(
         "forge_access_tokens",
@@ -42,5 +52,3 @@ def downgrade() -> None:
     """)
     op.drop_column("forge_access_tokens", "legacy_share")
     op.drop_column("forge_access_tokens", "shared_snapshot")
-    op.drop_column("users", "deletion_requested_at")
-    op.drop_column("users", "study_reminders_consent_at")

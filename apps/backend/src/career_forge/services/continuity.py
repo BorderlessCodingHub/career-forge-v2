@@ -89,10 +89,17 @@ def continuity_message(
         base=frontend_url,
         mailer_backend=settings.mailer_backend,
     )
+    privacy_url = learner_letter_url(
+        "/privacy",
+        base=frontend_url,
+        mailer_backend=settings.mailer_backend,
+    )
     if node is None:
-        subject, text = continuity_idle_letter(url=url, locale=locale)
+        subject, text = continuity_idle_letter(url=url, privacy_url=privacy_url, locale=locale)
         return subject, text, url
-    subject, text = continuity_node_letter(title=node.title, url=url, locale=locale)
+    subject, text = continuity_node_letter(
+        title=node.title, url=url, privacy_url=privacy_url, locale=locale
+    )
     return subject, text, url
 
 

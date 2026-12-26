@@ -28,7 +28,7 @@ Waiting for `borderless-api` blocks internal/real use recovery. We need a **mini
 | Deep-link unit | **Per forge run / artifact** → opens **roadmap artifact** (not timeline replay, not full workspace) |
 | Token roles | **`share`** (read-only) and **`resume`** (reattach local session to owner `user_id`) |
 | Session conflict | **Chooser UI** — no silent merge; auto-assume resume only if local session has no persisted forge |
-| Token TTL | `share` until revoke; `resume` **single-use + ~7d TTL** |
+| Token TTL | `share` 1, 7 or 30 days (amend 2026-12-26); `resume` **single-use + ~7d TTL** |
 | Active roadmap | One active graph per user (`user_skill_nodes`); **open = promote snapshot** |
 | Switch safety | **Freeze-before-promote** — snapshot current active into its artifact, then promote chosen snapshot |
 | UI | Landing inteligente (**Continue / View all / New forge**) **+** route `/forges` |
@@ -73,6 +73,8 @@ Waiting for `borderless-api` blocks internal/real use recovery. We need a **mini
 **Amend 2026-08-22 (identity-gate grill):** Timing + free forge **superseded** by [ADR-005](./ADR-005-identity-gate-product-entry.md) / [CAR-57](https://linear.app/career-forge-v2/issue/CAR-57). Product loop requires Email identity at entry (server-side). Unpaid `external` Paywall before diagnosis (no free forge). Artifacts, share/resume, OTP-as-IdP, Bearer + stream ticket **unchanged**.
 
 **Amend 2026-09-12 (Borderless password grill):** Issuer stays Career Forge. Learner entry **may** use Borderless email+password as a **credential check** when `IDENTITY_METHOD=borderless_password` ([ADR-008](./ADR-008-borderless-password-credential-check.md) · [CAR-101](https://linear.app/career-forge-v2/issue/CAR-101)). Do not implement Borderless JWT as session.
+
+**Amend 2026-12-26 (Estúdio privacy, LABS01-251):** A share link expires after 1, 7 (default) or 30 days. It holds a frozen copy of the roadmap title, skill titles, and approvals, which the learner previews first. Links that had no expiry get 30 days from migration 042. A learner can revoke one link or every link of a roadmap. An account deletion request revokes every share and resume link and blocks new ones. Do not roll back the application alone past 042: an older release ignores expiry.
 
 ### 6. Priority vs F2
 

@@ -29,9 +29,10 @@ Breadcrumb: **Goal → Diagnosis → Review → Forge → Explore → Validate**
 | 0o | `/operator` | — | `operator-login` / `operator-console` | — | Separate Operator OTP; role-filtered desks; Access has the Provider switch plus cost, pilot billing email CRUD/badges, and an Access card; Content annotations plus live Reference host proof queue (preview-confirm-liberate/revoke); no learner/Mentor chrome | Desk polish |
 | 0e | overlay | — | `identity-gate-password` | — | ProductEntryGate card (password / OTP / pilot); CF `/auth/signin` when password; product topbar + Welcome-hero backdrop; no `/sign-in` route; Welcome public | Labs ops flag — DEPLOY-LABS-MANUAL §2.5 (CAR-107) |
 | 1 | `/` | `goal` | `goal-picker` / `landing-recovery` | — | Headline EN, **4** LLM track cards (`rag-engineer` default), motivation textarea, single CTA; if ≥1 artifact → Continue / View all / New forge; if diagnosis → Forge again from last diagnosis | Card hover, validation toast |
-| 1b | `/forges` | — | `forges-list` | — | Scan & open: Open + Rename visible; share/resume/revoke in ⋯; untitled shows goal_id; optional re-forge CTA | Visual polish |
-| 1c | `/share/[token]` | — | `share-readonly` | — | Read-only roadmap; no session adopt | Visual polish |
+| 1b | `/forges` | — | `forges-list` | — | Scan & open: Open + Rename visible; review sharing/resume/revoke all in ⋯; expiry notice for old links; untitled shows goal_id; optional re-forge CTA | Visual polish |
+| 1c | `/share/[token]` | — | `share-readonly` | — | Read-only frozen copy with an expiry; no session adopt | Visual polish |
 | 1d | `/resume/[token]` | — | `resume-consume` | — | Conflict chooser when local forges ≠ owner; else adopt; fail on reuse/expiry | Copy polish |
+| 1e | `/privacy` | — | — (`data-testid="privacy"`) | — | Study reminders switch + active public links, revoked one at a time | Deletion request control, export |
 | 2 | `/onboarding` | `diag` | `diagnostic` | — | Chat layout, 4–6 Q thread, recap of goal | Streaming vs batch API |
 | 3 | `/onboarding/edit` | `result` ⚠️ | `diagnosis-editable` | — | **Editable** lists, add/remove, CTA **"Generate roadmap"**; also profile-hydrate entry | Drag-reorder, autosave |
 | 4 | `/forge` | `forge` ⚠️ | `forge-stream` | **P0** | **Timeline only**, numbered steps, **no graph during stream** | SSE reconnect, scroll |
@@ -78,10 +79,10 @@ Declare dream role + motivation. Prototype: `screens-flow.jsx`
 **CAR-27/29:** `LandingRecoveryGate` — if ≥1 forge artifact → Continue / View all / New forge (+ optional Forge again); if zero artifacts but saved diagnosis → Welcome back / Forge again / New from scratch; else GoalPicker (`landing-recovery`).
 
 ### 1b. Forges list (`/forges`) — CAR-31
-Scan & open hierarchy: **Open** + **Rename** visible; Copy share / Copy resume / Revoke share in page-local **⋯**; untitled default titles display `goal_id`; optional re-forge from profile.
+Scan & open hierarchy: **Open** + **Rename** visible; Review sharing / Copy resume / Revoke all public links in page-local **⋯**; untitled default titles display `goal_id`; optional re-forge from profile.
 
 ### 1c. Share (`/share/[token]`)
-Read-only shared roadmap. Fetches `GET /public/share/{token}` — no session adopt.
+Read-only copy frozen when the link was created. Fetches `GET /public/share/{token}` — no session adopt.
 
 ### 1d. Resume (`/resume/[token]`)
 Consume resume token; conflict chooser when local forges ≠ owner; else `adoptSession` → `/roadmap`. Fail clearly on reuse/expiry.
@@ -103,7 +104,7 @@ Steady state — roadmap.sh-style vertical layout + optional AI sidebar. Referen
 
 **Canvas cards:** When `checklist_total > 0`, `SkillNode` shows compact `ChecklistProgress` (`roadmap-node-{id}-checklist-progress`) — `x/y` + thin mint bar only.
 
-**Artifact topbar:** `artifact-topbar` — track name on the left, beside the logo; `mentor-report-link` is the only filled action (`FileText`); Fundamentals, Coding agent, and Feedback are text; locale and sign out follow a divider (no progress ring). **Coding agent** is also on the setup top bar with Email identity, before the first forge.
+**Artifact topbar:** `artifact-topbar` — track name on the left, beside the logo; `mentor-report-link` is the only filled action (`FileText`); Fundamentals, Coding agent, and Feedback are text; locale, Privacy, and sign out follow a divider (no progress ring). **Coding agent** is also on the setup top bar with Email identity, before the first forge.
 
 **Page intro:** centered subtitle + optional `trail-progress-ring` below (`getTrailChecklistProgressPct`, item-pooled) + **Study progress** label.
 

@@ -140,8 +140,9 @@ Direct URL only. **Do not** link from `/welcome` / `/welcome/plg`. Premium B pre
 
 | Constraint | Detail |
 |------------|--------|
-| `/forges` | Scan & open: primary **Open** + **Rename**; Copy share / Copy resume / Revoke share in page-local **⋯** overflow; untitled default title shows `goal_id` (not `Roadmap · {goal}`); active badge; optional re-forge from profile when diagnosis exists |
-| Share | App route `/share/[token]` (read-only); API `GET /public/share/{token}` — **never** adopts owner session |
+| `/forges` | Scan & open: primary **Open** + **Rename**; Review sharing / Copy resume / Revoke all public links in page-local **⋯** overflow; sharing requires the exact preview and an expiry; the new address stays on screen; untitled default title shows `goal_id` (not `Roadmap · {goal}`); active badge; optional re-forge from profile when diagnosis exists |
+| Share | App route `/share/[token]` (read-only frozen copy: titles and approvals only, with an expiry); API `GET /public/share/{token}` — **never** adopts owner session |
+| Privacy | `/privacy`, from the signed-in top bar: study reminders (off by default) and public links, each revocable on its own |
 | Resume | App route `/resume/[token]`; API `POST /public/resume/{token}` — if local forges exist for a **different** `external_id` → chooser (**Keep local** / **Switch to resume**) before `adoptSession`; else auto-adopt → roadmap; second use / expiry must fail clearly |
 | Forge complete | Resume link **copy once** after reveal (`forge-resume-copy`); optional email store (`forge-email-store`) — **no SMTP** |
 | Landing / forges | When `GET /me/profile` has diagnosis → **Forge again from last diagnosis** (`landing-reforge-profile` / `forges-reforge-profile`) — hydrate session → `/onboarding/edit` or forge from profile; **New from scratch** still → GoalPicker + interview |
@@ -227,7 +228,7 @@ Direct URL only. **Do not** link from `/welcome` / `/welcome/plg`. Premium B pre
 | Layout | Full-width vertical spine; nodes alternating left/right with **solid horizontal connectors** to spine dot (`roadmap-connector-{id}`); category headers |
 | Reference | [roadmap-sh-reference-full.png](./references/roadmap-sh-reference-full.png) · [roadmap-sh-vertical-ai-tutor.png](./references/roadmap-sh-vertical-ai-tutor.png) |
 | Chrome | **No** onboarding stepper (01 Goal … 07 Adaptation); **no** fixed progress/evidence/mentor sidebar |
-| Top bar | Career Forge logo, then **Your trail** and the track name as the title on the left. Right side: Fundamentals, Coding agent, and Feedback as text, **`mentor-report-link`** as the only filled button (`FileText` + label), then a divider, locale, and sign out. **No** progress ring in the topbar; mentor via node drawer only |
+| Top bar | Career Forge logo, then **Your trail** and the track name as the title on the left. Right side: Fundamentals, Coding agent, and Feedback as text, **`mentor-report-link`** as the only filled button (`FileText` + label), then a divider, locale, Privacy, and sign out. **No** progress ring in the topbar; mentor via node drawer only |
 | Page intro | Subtitle/hint + optional centered **`trail-progress-ring`** below subtitle (`getTrailChecklistProgressPct` — item-pooled checklist %, not mastery %, not topic-average) + **Study progress** label — **no** duplicate track `<h1>` on canvas |
 | Canvas nodes | **Uniform** Borderless purple cards — compact **study** progress (`x/y` + mint bar) when checklist items exist; **mastery %** and status detail stay in **node drawer** only |
 | Interaction | **Click node** → right drawer: title, red **✕** dismiss, Escape to close, status/mastery, study progress, description callout when no gaps, collapsible outcomes/refs/tasks (default expanded), optional tutor row, sticky CTA **Mock interview — validate mastery** |

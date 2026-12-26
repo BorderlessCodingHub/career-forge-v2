@@ -1,29 +1,27 @@
 """Consent and withdrawal of disclosures, serialized on the owner's record."""
 
+from __future__ import annotations
+
 from datetime import UTC, datetime
 
-from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from career_forge.db.models.forge_access_token import ROLE_SHARE, ForgeAccessToken
-from career_forge.db.models.forge_artifact import ForgeArtifact
 from career_forge.db.models.user import User
+from career_forge.db.repositories.user import get_by_external_id
 from career_forge.errors import ConflictError, NotFoundError
+from career_forge.services.forge_access_tokens import revoke_account_links
 from career_forge.services.learner_agent_credential import revoke_all_credentials
 
 
-def owner(session: Session, external_id: str, *, lock: bool = False) -> User:
-    query = select(User).where(User.external_id == external_id)
-    if lock:
-        query = query.with_for_update().execution_options(populate_existing=True)
-    user = session.scalar(query)
+def get_owner(session: Session, external_id: str, *, lock: bool = False) -> User:
+    user = get_by_external_id(session, external_id, lock=lock)
     if user is None:
         raise NotFoundError("Learner not found")
     return user
 
 
 def set_reminder_consent(session: Session, external_id: str, enabled: bool) -> User:
-    user = owner(session, external_id, lock=True)
+    user = get_owner(session, external_id, lock=True)
     if enabled and user.deletion_requested_at is not None:
         raise ConflictError("Account deletion pending")
     user.study_reminders_consent_at = datetime.now(UTC) if enabled else None
@@ -33,20 +31,10 @@ def set_reminder_consent(session: Session, external_id: str, enabled: bool) -> U
 
 def request_deletion(session: Session, external_id: str) -> User:
     """Receipt and withdrawal take effect together, even if the client retries."""
-    user = owner(session, external_id, lock=True)
-    now = datetime.now(UTC)
-    user.deletion_requested_at = user.deletion_requested_at or now
+    user = get_owner(session, external_id, lock=True)
+    user.deletion_requested_at = user.deletion_requested_at or datetime.now(UTC)
     user.study_reminders_consent_at = None
-    owned = select(ForgeArtifact.id).where(ForgeArtifact.user_id == user.id)
-    session.execute(
-        update(ForgeAccessToken)
-        .where(
-            ForgeAccessToken.artifact_id.in_(owned),
-            ForgeAccessToken.role == ROLE_SHARE,
-            ForgeAccessToken.revoked_at.is_(None),
-        )
-        .values(revoked_at=now, shared_snapshot=None)
-    )
+    revoke_account_links(session, user_id=user.id)
     revoke_all_credentials(session, user_id=user.id)
     session.commit()
     return user

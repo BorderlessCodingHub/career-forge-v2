@@ -41,12 +41,9 @@ it("shows when old links expire and withdraws only the selected link", async () 
     if (url.endsWith("/me/privacy")) {
       return Response.json({ study_reminders: false, deletion_requested_at: null });
     }
-    if (url.endsWith("/me/forges")) {
-      return Response.json({ items: [{ title: "RAG", public_id: "a" }] });
-    }
-    if (url.endsWith("/me/forges/a/shares")) {
+    if (url.endsWith("/me/shares")) {
       return Response.json({ items: [12, 11].map((id) => ({
-        id, created_at: "2026-12-12T15:00:00Z", expires_at: "2027-01-25T15:00:00Z", is_legacy: id === 11,
+        id, forge_public_id: "a", forge_title: "RAG", created_at: "2026-12-12T15:00:00Z", expires_at: "2027-01-25T15:00:00Z", is_legacy: id === 11,
       })) });
     }
     if (init.method === "DELETE") {
@@ -73,13 +70,12 @@ it("keeps the link listed when revocation fails or is cancelled", async () => {
     if (url.endsWith("/me/privacy")) {
       return Response.json({ study_reminders: false, deletion_requested_at: "2026-12-26T15:00:00Z" });
     }
-    if (url.endsWith("/me/forges")) return Response.json({ items: [{ title: "RAG", public_id: "a" }] });
     if (init.method === "DELETE") {
       deletes += 1;
       return new Response(null, { status: 503 });
     }
     return Response.json({ items: [
-      { id: 7, created_at: "2026-12-12T15:00:00Z", expires_at: "2027-01-25T15:00:00Z", is_legacy: false },
+      { id: 7, forge_public_id: "a", forge_title: "RAG", created_at: "2026-12-12T15:00:00Z", expires_at: "2027-01-25T15:00:00Z", is_legacy: false },
     ] });
   });
   render(<PrivacyPanel />);
@@ -98,4 +94,20 @@ it("keeps the link listed when revocation fails or is cancelled", async () => {
   expect((await screen.findByRole("alert")).textContent).toContain("Could not confirm");
   expect(deletes).toBe(1);
   expect(screen.getByRole("button", { name: "Revoke link 7" })).toBeTruthy();
+});
+
+it("lists links when reminders fail to load, and treats an already revoked link as gone", async () => {
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    if (url.endsWith("/me/privacy")) return new Response(null, { status: 503 });
+    if (init.method === "DELETE") return new Response(null, { status: 404 });
+    return Response.json({ items: [
+      { id: 7, forge_public_id: "a", forge_title: "RAG", created_at: "2026-12-12T15:00:00Z", expires_at: "2027-01-25T15:00:00Z", is_legacy: false },
+    ] });
+  });
+  render(<PrivacyPanel />);
+  expect(await screen.findByText("Could not load privacy settings.")).toBeTruthy();
+  fireEvent.click(await screen.findByRole("button", { name: "Revoke link 7" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirm revocation" }));
+  expect(await screen.findByText("Link revoked.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Revoke link 7" })).toBeNull();
 });

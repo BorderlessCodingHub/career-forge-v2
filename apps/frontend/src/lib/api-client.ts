@@ -22,7 +22,10 @@ import type {
   ForgeArtifactListResponse,
   ForgeArtifactSummary,
   ForgeLinkMintResponse,
+  ForgeShareMintResponse,
   ForgeShareRevokeResponse,
+  ForgeShareSummary,
+  PrivacySettings,
   MeEmailUpdateResponse,
   MeProfileResponse,
   CodingAgentConnectVisit,
@@ -524,12 +527,6 @@ export async function openForge(publicId: string): Promise<RoadmapResponse> {
 }
 
 export type ShareExpiryDays = 1 | 7 | 30;
-
-type ForgeShareMintResponse = ForgeLinkMintResponse & {
-  id: number;
-  created_at: string;
-  expires_at: string;
-};
 
 export async function mintShareLink(
   publicId: string,
@@ -1059,32 +1056,32 @@ export function absoluteAppUrl(path: string): string {
 }
 
 
-export type ForgeShareSummary = {
-  id: number;
-  created_at: string;
-  expires_at: string;
-  is_legacy: boolean;
-};
-
-export async function listShareLinks(publicId: string): Promise<ForgeShareSummary[]> {
-  const body = await apiFetch<{ items: ForgeShareSummary[] }>(
-    `/me/forges/${encodeURIComponent(publicId)}/shares`,
-    { cache: "no-store" },
-  );
+export async function listShareLinks(): Promise<ForgeShareSummary[]> {
+  const body = await apiFetch<{ items: ForgeShareSummary[] }>("/me/shares", {
+    cache: "no-store",
+  });
   return body.items;
 }
 
-export function revokeOneShareLink(publicId: string, shareId: number) {
-  return apiFetch<ForgeShareRevokeResponse>(
-    `/me/forges/${encodeURIComponent(publicId)}/shares/${shareId}`,
-    { method: "DELETE" },
+/** What a public link created now would show. */
+export function fetchSharePreview(publicId: string) {
+  return apiFetch<RoadmapResponse>(
+    `/me/forges/${encodeURIComponent(publicId)}/share-preview`,
+    { cache: "no-store" },
   );
 }
 
-export type PrivacySettings = {
-  study_reminders: boolean;
-  deletion_requested_at: string | null;
-};
+/** A link already revoked elsewhere counts as revoked. */
+export async function revokeOneShareLink(publicId: string, shareId: number): Promise<void> {
+  try {
+    await apiFetch<ForgeShareRevokeResponse>(
+      `/me/forges/${encodeURIComponent(publicId)}/shares/${shareId}`,
+      { method: "DELETE" },
+    );
+  } catch (error) {
+    if ((error as { status?: number }).status !== 404) throw error;
+  }
+}
 
 export function getPrivacySettings() {
   return apiFetch<PrivacySettings>("/me/privacy", { cache: "no-store" });

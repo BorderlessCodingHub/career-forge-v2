@@ -212,6 +212,8 @@ At the start of a session involving implementation work, read in order:
 | `/forge`, `/forge/stream`, `/forge/{run_id}/stream` | Forge run + SSE; **402 paywall** after free forge for `external` |
 | `/billing/checkout`, `/billing/sync`, `/billing/stripe/webhook` | Stripe Checkout, paid-return sync, webhook. Sync does not start a forge. |
 | `/roadmap/`, `/roadmap/sync` | Steady-state trail |
+| `/me/privacy`, `/me/privacy/deletion-request` | Reminder consent; deletion request (stops access, does not erase) |
+| `/me/shares`, `/me/forges/{id}/share-preview`, `/me/forges/{id}/share` | Public links with an expiry |
 | `/validation/questions`, `/validation` | Mastery validation |
 | `/mentor/context`, `/mentor` | Contextual mentor |
 | `/mentor-report` | Evidence report |
@@ -233,6 +235,7 @@ At the start of a session involving implementation work, read in order:
 | `(setup)/forge` | Live forge timeline SSE. Does not handle Checkout return. |
 | `/billing/return` | Checkout success or cancel. Syncs a paid session, then links to `/forges`. Does not start a forge. |
 | `(setup)/forges` | Forge list. Destination after Checkout return. |
+| `(setup)/privacy` | Study reminders and public links |
 | `(setup)/forge/complete` | Post-forge transition |
 | `(artifact)/roadmap` | Vertical roadmap |
 | `(artifact)/learn/[skillId]` | Old skill-lesson address; does not present the lesson |

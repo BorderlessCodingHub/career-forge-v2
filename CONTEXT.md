@@ -143,8 +143,16 @@ _Avoid_: token refresh, Welcome, opening the email, a click that stops at the Id
 _Avoid_: streak, calendar week, “you’re behind”
 
 **Continuity email**:
-An email that brings a learner back to an existing Roadmap after a quiet stretch. When a next Node exists, the email names it. Channel is email first.
+An email that brings a learner back to an existing Roadmap after a quiet stretch. It goes only to a learner who turned it on. The interface calls it a study reminder. When a next Node exists, the email names it. Channel is email first.
 _Avoid_: Billing email, notification (generic), nudge spam, push, streak, “you’re behind”
+
+**Public link**:
+A read-only address to a copy of one Roadmap: its title, its skills, and which are approved. The learner previews the copy, and the link expires.
+_Avoid_: resume link, live view, mentor report
+
+**Deletion request**:
+The learner's confirmed request to delete the account. It stops public links, resume links, Learner agent credentials, and Continuity emails at once. Erasing the data is a later step.
+_Avoid_: deleted account, Sign out
 
 **Billing email**:
 An email to a paying external learner that a subscription charge failed, while Entitlement still holds. Its own track, separate from a Continuity email.

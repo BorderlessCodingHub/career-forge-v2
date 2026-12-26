@@ -372,6 +372,8 @@ Health response must be:
 
 ## 7. Rollback
 
+Before rolling back past migration `042_privacy_controls`, run `alembic downgrade 041_pending_email_adopt` with the current image. It revokes every public link. An older image ignores expiry, so without this step expired links open again. An older image also ignores reminder consent and deletion requests, so keep continuity emails off while it runs.
+
 ```bash
 cd /home/ubuntu/career-forge
 set -a && source .env && set +a

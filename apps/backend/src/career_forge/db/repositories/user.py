@@ -12,9 +12,17 @@ from sqlalchemy.orm import Session
 from career_forge.db.models.user import User
 
 
-def get_by_external_id(session: Session, external_id: str) -> User | None:
-    """Return the user for an external (session) id, or None."""
-    return session.scalar(select(User).where(User.external_id == external_id))
+def get_by_external_id(
+    session: Session, external_id: str, *, lock: bool = False
+) -> User | None:
+    """Return the user for an external (session) id, or None.
+
+    ``lock`` re-reads the row and holds it until the transaction ends.
+    """
+    query = select(User).where(User.external_id == external_id)
+    if lock:
+        query = query.with_for_update().execution_options(populate_existing=True)
+    return session.scalar(query)
 
 
 def ensure_user(

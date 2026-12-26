@@ -4,30 +4,16 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
-import {
-  type ForgeShareSummary,
-  listForges,
-  listShareLinks,
-  revokeOneShareLink,
-} from "@/lib/api-client";
-
-type OwnedShare = ForgeShareSummary & { publicId: string; title: string };
-
-async function loadShares(): Promise<OwnedShare[]> {
-  const { items } = await listForges();
-  const perForge = await Promise.all(
-    items.map(async ({ public_id: publicId, title }) =>
-      (await listShareLinks(publicId)).map((share) => ({ ...share, publicId, title })),
-    ),
-  );
-  return perForge.flat();
-}
+import { InlineConfirm } from "@/components/ui/InlineConfirm";
+import { listShareLinks, revokeOneShareLink } from "@/lib/api-client";
+import { formatDateTime } from "@/lib/format-date";
+import type { ForgeShareSummary } from "@/types/contracts";
 
 export function ShareLinks() {
   const t = useTranslations("privacyControls");
   const locale = useLocale();
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const [shares, setShares] = useState<OwnedShare[] | null>(null);
+  const [shares, setShares] = useState<ForgeShareSummary[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const [confirmId, setConfirmId] = useState<number | null>(null);
@@ -37,14 +23,11 @@ export function ShareLinks() {
   useEffect(() => {
     let ignore = false;
     setFailed(false);
-    loadShares()
+    listShareLinks()
       .then((rows) => { if (!ignore) setShares(rows); })
       .catch(() => { if (!ignore) setFailed(true); });
     return () => { ignore = true; };
   }, [retry]);
-
-  const formatDate = (iso: string) =>
-    new Date(iso).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
 
   function cancel(id: number) {
     setConfirmId(null);
@@ -52,11 +35,11 @@ export function ShareLinks() {
     document.getElementById(`revoke-share-${id}`)?.focus();
   }
 
-  async function revoke(share: OwnedShare) {
+  async function revoke(share: ForgeShareSummary) {
     setBusy(true);
     setNotice(null);
     try {
-      await revokeOneShareLink(share.publicId, share.id);
+      await revokeOneShareLink(share.forge_public_id, share.id);
       setShares((rows) => rows?.filter((row) => row.id !== share.id) ?? null);
       setConfirmId(null);
       setNotice("shareRevoked");
@@ -104,9 +87,9 @@ export function ShareLinks() {
             <li key={share.id} className="py-3" data-testid={`share-link-${share.id}`}>
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0 text-xs leading-5 text-text-secondary">
-                  <p className="break-words text-sm text-text-primary">{share.title}</p>
-                  <p>{t("shareCreated", { date: formatDate(share.created_at) })}</p>
-                  <p>{t("shareExpires", { date: formatDate(share.expires_at) })}</p>
+                  <p className="break-words text-sm text-text-primary">{share.forge_title}</p>
+                  <p>{t("shareCreated", { date: formatDateTime(share.created_at, locale) })}</p>
+                  <p>{t("shareExpires", { date: formatDateTime(share.expires_at, locale) })}</p>
                   {share.is_legacy ? <p className="mt-1 text-warning">{t("shareLegacy")}</p> : null}
                 </div>
                 <button
@@ -126,27 +109,14 @@ export function ShareLinks() {
                 </button>
               </div>
               {confirmId === share.id ? (
-                <div
-                  role="group"
-                  aria-labelledby={`revoke-share-prompt-${share.id}`}
-                  aria-busy={busy}
-                  className="mt-3 rounded-md border border-border bg-surface p-4"
-                  onKeyDown={(event) => {
-                    if (event.key === "Escape" && !busy) cancel(share.id);
-                  }}
-                >
-                  <p id={`revoke-share-prompt-${share.id}`} className="text-sm leading-6 text-text-primary">
-                    {t("revokeSharePrompt")}
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <Button type="button" variant="ghost" autoFocus disabled={busy} onClick={() => cancel(share.id)}>
-                      {t("cancel")}
-                    </Button>
-                    <Button type="button" disabled={busy} onClick={() => void revoke(share)}>
-                      {t("confirmRevokeShare")}
-                    </Button>
-                  </div>
-                </div>
+                <InlineConfirm
+                  prompt={t("revokeSharePrompt")}
+                  cancelLabel={t("cancel")}
+                  confirmLabel={t("confirmRevokeShare")}
+                  busy={busy}
+                  onCancel={() => cancel(share.id)}
+                  onConfirm={() => void revoke(share)}
+                />
               ) : null}
             </li>
           ))}

@@ -3,11 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MoreHorizontal } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { ProductEntryGate } from "@/components/auth";
-import { Button } from "@/components/ui";
+import { LegacyLinksNotice } from "@/components/share/LegacyLinksNotice";
+import { ShareReceipt } from "@/components/share/ShareReceipt";
+import { ShareReview } from "@/components/share/ShareReview";
+import { Button, InlineConfirm } from "@/components/ui";
 import { PaywallPanel } from "@/components/billing/PaywallPanel";
 import {
   absoluteAppUrl,
@@ -15,10 +18,8 @@ import {
   getMyProfile,
   listForges,
   mintResumeLink,
-  mintShareLink,
   openForge,
   revokeShareLink,
-  type ShareExpiryDays,
   startForgeRunFromProfile,
   updateForgeTitle,
 } from "@/lib/api-client";
@@ -26,7 +27,7 @@ import { hydrateOnboardingFromProfile } from "@/lib/profile-reuse";
 import { setForgeRunId } from "@/lib/forge-session";
 import { isPaywallError, type PaywallError } from "@/lib/paywall";
 import { useEmailIdentity } from "@/lib/use-email-identity";
-import type { ForgeArtifactSummary } from "@/types/contracts";
+import type { ForgeArtifactSummary, ForgeShareMintResponse } from "@/types/contracts";
 
 /** Mirrors backend `artifact_title()` — default titles count as untitled. */
 function defaultArtifactTitle(goalId: string | null | undefined): string {
@@ -202,15 +203,13 @@ function ForgesListPageContent() {
   const router = useRouter();
   const t = useTranslations("recovery");
   const share = useTranslations("sharePrivacy");
-  const locale = useLocale();
   const [reviewId, setReviewId] = useState<string | null>(null);
-  const [days, setDays] = useState<ShareExpiryDays>(7);
   const [receipt, setReceipt] = useState<{
     publicId: string;
-    expiresAt: string;
-    copied: boolean;
+    link: ForgeShareMintResponse;
   } | null>(null);
-  const expiryRef = useRef<HTMLSelectElement>(null);
+  const [revokeAllId, setRevokeAllId] = useState<string | null>(null);
+  const [revokedAllId, setRevokedAllId] = useState<string | null>(null);
   const [items, setItems] = useState<ForgeArtifactSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [paywall, setPaywall] = useState<PaywallError | null>(null);
@@ -223,13 +222,15 @@ function ForgesListPageContent() {
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
   const emailVerified = useEmailIdentity();
 
-  useEffect(() => {
-    if (reviewId) expiryRef.current?.focus();
-  }, [reviewId]);
-
-  function cancelReview() {
-    document.getElementById(`forge-overflow-${reviewId}`)?.focus();
+  function closeRowPanels() {
     setReviewId(null);
+    setRevokeAllId(null);
+    setRevokedAllId(null);
+  }
+
+  function dismissPanel(publicId: string) {
+    document.getElementById(`forge-overflow-${publicId}`)?.focus();
+    closeRowPanels();
   }
 
   useEffect(() => {
@@ -270,30 +271,14 @@ function ForgesListPageContent() {
     }
   }
 
-  async function copyLink(
-    publicId: string,
-    kind: "share" | "resume",
-  ): Promise<void> {
-    if (kind === "share" && reviewId !== publicId) return;
-    setBusyId(`${publicId}-${kind}`);
+  async function copyResumeLink(publicId: string): Promise<void> {
+    setBusyId(`${publicId}-resume`);
     setError(null);
     try {
-      if (kind === "share") {
-        const minted = await mintShareLink(publicId, days);
-        setReviewId(null);
-        const expiresAt = minted.expires_at;
-        try {
-          await navigator.clipboard.writeText(absoluteAppUrl(minted.path));
-          setReceipt({ publicId, expiresAt, copied: true });
-        } catch {
-          setReceipt({ publicId, expiresAt, copied: false });
-        }
-        return;
-      }
       const minted = await mintResumeLink(publicId);
       const url = absoluteAppUrl(minted.path);
       await navigator.clipboard.writeText(url);
-      setCopied(`${publicId}-${kind}`);
+      setCopied(`${publicId}-resume`);
     } catch (err) {
       setError(err instanceof Error ? err.message : t("failedMint"));
     } finally {
@@ -323,9 +308,12 @@ function ForgesListPageContent() {
     try {
       await revokeShareLink(publicId);
       if (receipt?.publicId === publicId) setReceipt(null);
-      setCopied(null);
+      closeRowPanels();
+      setRevokedAllId(publicId);
+      // The trigger is disabled until this request settles.
+      setTimeout(() => document.getElementById(`forge-overflow-${publicId}`)?.focus());
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("failedRevoke"));
+      setError(t("failedRevoke"));
     } finally {
       setBusyId(null);
     }
@@ -401,6 +389,8 @@ function ForgesListPageContent() {
           </Link>
         </div>
 
+        <LegacyLinksNotice />
+
         {hasDiagnosis ? (
           <div className="rounded-md border border-border bg-surface px-4 py-3">
             <p className="text-sm text-text-secondary">
@@ -446,8 +436,8 @@ function ForgesListPageContent() {
               className="rounded-md border border-border bg-surface px-4 py-3"
               data-testid={`forge-row-${item.public_id}`}
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 flex-1 basis-40">
                   {editingId === item.public_id ? (
                     <div className="flex flex-wrap items-center gap-2">
                       <input
@@ -501,7 +491,7 @@ function ForgesListPageContent() {
                       disabled={busyId !== null}
                       onClick={() => {
                         setMenuOpenId(null);
-                        setReviewId(null);
+                        closeRowPanels();
                         setEditingId(item.public_id);
                         setEditTitle(item.title);
                       }}
@@ -515,7 +505,7 @@ function ForgesListPageContent() {
                       open={menuOpenId === item.public_id}
                       onOpenChange={(open) => {
                         setMenuOpenId(open ? item.public_id : null);
-                        if (open) setReviewId(null);
+                        if (open) closeRowPanels();
                       }}
                       busy={busyId !== null}
                       canEmailResume={emailVerified}
@@ -523,65 +513,52 @@ function ForgesListPageContent() {
                       emailedResume={copied === `${item.public_id}-email-resume`}
                       onShare={() => {
                         setMenuOpenId(null);
-                        setDays(7);
                         setReviewId(item.public_id);
                       }}
-                      onResume={() => void copyLink(item.public_id, "resume")}
+                      onResume={() => void copyResumeLink(item.public_id)}
                       onEmailResume={() =>
                         void handleEmailResume(item.public_id)
                       }
-                      onRevoke={() => void handleRevoke(item.public_id)}
+                      onRevoke={() => setRevokeAllId(item.public_id)}
                     />
                   ) : null}
                 </div>
               </div>
               {reviewId === item.public_id ? (
-                <fieldset
-                  className="mt-4 min-w-0 space-y-2 rounded-md border border-border px-4 pb-4 text-sm text-text-secondary"
-                  disabled={busyId !== null}
-                  onKeyDown={(event) => {
-                    if (event.key === "Escape") cancelReview();
+                <ShareReview
+                  publicId={item.public_id}
+                  onCancel={() => dismissPanel(item.public_id)}
+                  onCreated={(link) => {
+                    closeRowPanels();
+                    setReceipt({ publicId: item.public_id, link });
                   }}
-                >
-                  <legend className="px-1 font-medium text-text-primary">
-                    {share("heading")}
-                  </legend>
-                  <p>{share("visible")}</p>
-                  <p>{share("private")}</p>
-                  <label className="flex flex-wrap items-center gap-2 py-1 text-text-primary">
-                    {share("expiry")}
-                    <select
-                      ref={expiryRef}
-                      className="rounded-md border border-border bg-bg px-3 py-2"
-                      value={days}
-                      onChange={(event) => setDays(Number(event.target.value) as ShareExpiryDays)}
-                    >
-                      <option value="1">{share("oneDay")}</option>
-                      <option value="7">{share("sevenDays")}</option>
-                      <option value="30">{share("thirtyDays")}</option>
-                    </select>
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    <Button type="button" variant="ghost" onClick={cancelReview}>
-                      {t("cancel")}
-                    </Button>
-                    <Button type="button" onClick={() => void copyLink(item.public_id, "share")}>
-                      {share("confirm")}
-                    </Button>
-                  </div>
-                </fieldset>
+                />
+              ) : null}
+              {revokeAllId === item.public_id ? (
+                <InlineConfirm
+                  prompt={share("revokeAllPrompt")}
+                  cancelLabel={t("cancel")}
+                  confirmLabel={share("confirmRevokeAll")}
+                  busy={busyId !== null}
+                  onCancel={() => dismissPanel(item.public_id)}
+                  onConfirm={() => void handleRevoke(item.public_id)}
+                />
+              ) : null}
+              {revokedAllId === item.public_id ? (
+                <p role="status" className="mt-3 text-sm text-text-secondary">
+                  {share("revokedAll")}
+                </p>
               ) : null}
               {receipt?.publicId === item.public_id ? (
-                <p role="status" className="mt-3 text-sm text-text-secondary">
-                  {share(receipt.copied ? "copied" : "copyFailed")}{" "}
-                  <time dateTime={receipt.expiresAt}>
-                    {share("expires", {
-                      date: new Date(receipt.expiresAt).toLocaleString(locale, {
-                        dateStyle: "medium", timeStyle: "short",
-                      }),
-                    })}
-                  </time>
-                </p>
+                <ShareReceipt
+                  key={receipt.link.id}
+                  publicId={item.public_id}
+                  link={receipt.link}
+                  onRevoked={() => {
+                    setReceipt(null);
+                    document.getElementById(`forge-overflow-${item.public_id}`)?.focus();
+                  }}
+                />
               ) : null}
             </li>
           ))}

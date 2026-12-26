@@ -195,6 +195,8 @@ curl -N -H "Accept: text/event-stream" "https://$API_DOMAIN/forge/<run_id>/strea
 
 ## 7) Rollback
 
+Before rolling back past migration `042_privacy_controls`, run `alembic downgrade 041_pending_email_adopt` with the current image. It revokes every public link. An older image ignores expiry, so without this step expired links open again. An older image also ignores reminder consent and deletion requests, so keep continuity emails off while it runs.
+
 If CI also pushed `:${{ github.sha }}`, pin VPS `.env`:
 
 ```env

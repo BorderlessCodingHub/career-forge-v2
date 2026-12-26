@@ -79,13 +79,21 @@ def mint_share_link(
     return ForgeShareMintResponse.model_validate(result)
 
 
-@router.get("/forges/{public_id}/shares", response_model=ForgeShareListResponse)
-def list_share_links(
+@router.get("/forges/{public_id}/share-preview", response_model=RoadmapResponse)
+def preview_share_link(
     public_id: UUID,
     external_id: ExternalId,
     db: Session = Depends(get_db),
+) -> RoadmapResponse:
+    return forge_access_tokens_service.preview_share(db, external_id, public_id)
+
+
+@router.get("/shares", response_model=ForgeShareListResponse)
+def list_share_links(
+    external_id: ExternalId,
+    db: Session = Depends(get_db),
 ) -> ForgeShareListResponse:
-    items = forge_access_tokens_service.list_share_tokens(db, external_id, public_id)
+    items = forge_access_tokens_service.list_share_tokens(db, external_id)
     return ForgeShareListResponse(items=items)
 
 

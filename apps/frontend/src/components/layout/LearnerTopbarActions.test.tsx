@@ -94,6 +94,11 @@ describe("learner top bar", () => {
     );
   });
 
+  it("collapses earlier when the bar also carries the mentor report", () => {
+    render(<LearnerTopbarActions mentorReport signOut />);
+    expect(screen.getByTestId("learner-topbar-row").className).toContain("xl:flex");
+  });
+
   it("switches language inside the open menu", async () => {
     renderActions();
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }));

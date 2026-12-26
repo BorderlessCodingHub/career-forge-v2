@@ -46,7 +46,7 @@ def test_https_mailers_use_the_labs_origin_for_every_letter(backend: str) -> Non
     assert card == f"{_LABS}/billing/card"
     assert _LABS in reset_letter(url=reset, hours=24, locale="pt-BR")[1]
     assert _LABS in resume_letter(url=resume, days=14, locale="en")[1]
-    assert _LABS in continuity_idle_letter(url=roadmap, locale="en")[1]
+    assert _LABS in continuity_idle_letter(url=roadmap, privacy_url=roadmap, locale="en")[1]
     assert _LABS in billing_letter(url=card, locale="en")[1]
 
 

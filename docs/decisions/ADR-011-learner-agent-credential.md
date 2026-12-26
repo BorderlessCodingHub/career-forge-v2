@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | **Accepted** — grill 2026-11-30 · **Amend 2026-12-04:** Coding agent connect replaces the fresh email proof · **Amend 2026-12-06:** the client connects by MCP and holds the credential · **Amend 2026-12-12:** a fourth act returns a skill for the Next Node |
+| **Status** | **Accepted** — grill 2026-11-30 · **Amend 2026-12-04:** Coding agent connect replaces the fresh email proof · **Amend 2026-12-06:** the client connects by MCP and holds the credential · **Amend 2026-12-12:** a fourth act returns a skill for the Next Node · **Amend 2026-12-26:** revoke all, and no grant while account deletion is pending |
 | **Date** | 2026-11-30 |
 | **Deciders** | Pedro Alano |
 | **Glossary** | [CONTEXT.md](../../CONTEXT.md) — **Learner agent credential**, **Coding agent**, **Coding agent connect**, **Roadmap presence** |
@@ -109,3 +109,7 @@ Considered and rejected in this amendment:
 - The tool marks Tasks done as she studies. Rejected: ticking stays the checklist act.
 - The agent chooses the Node. Rejected: the Next Node is the one the product already names.
 - A new Allow before an existing credential can teach. Rejected: the skill is the Next Node from the Roadmap she already let the agent read.
+
+## Amendment 2026-12-26 — revoke all (LABS01-251)
+
+The learner can revoke every Learner agent credential at once. The same act ends any connect visit still in progress, so a code allowed earlier cannot become a credential afterwards. An account deletion request does the same and blocks new grants. Revoking one credential still leaves the others.

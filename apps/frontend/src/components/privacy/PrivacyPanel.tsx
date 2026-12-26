@@ -5,9 +5,19 @@ import { useEffect, useState } from "react";
 
 import { ShareLinks } from "@/components/privacy/ShareLinks";
 import { Button } from "@/components/ui/Button";
-import { getPrivacySettings, setStudyReminders, type PrivacySettings } from "@/lib/api-client";
+import { getPrivacySettings, setStudyReminders } from "@/lib/api-client";
+import type { PrivacySettings } from "@/types/contracts";
 
 export function PrivacyPanel() {
+  return (
+    <>
+      <ReminderSettings />
+      <ShareLinks />
+    </>
+  );
+}
+
+function ReminderSettings() {
   const t = useTranslations("privacyControls");
   const [settings, setSettings] = useState<PrivacySettings | null>(null);
   const [failed, setFailed] = useState(false);
@@ -90,7 +100,6 @@ export function PrivacyPanel() {
           </p>
         ) : null}
       </section>
-      <ShareLinks />
     </>
   );
 }

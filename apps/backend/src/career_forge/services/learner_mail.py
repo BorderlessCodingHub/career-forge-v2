@@ -36,22 +36,26 @@ _RESUME = {
 _CONTINUITY_IDLE = {
     "en": (
         "Your roadmap is here",
-        "Your roadmap is ready when you are.\n\n{url}\n",
+        "Your roadmap is ready when you are.\n\n{url}\n\n"
+        "You turned on study reminders. Turn them off: {privacy_url}\n",
     ),
     "pt-BR": (
         "Sua trilha está aqui",
-        "Sua trilha está pronta quando você estiver.\n\n{url}\n",
+        "Sua trilha está pronta quando você estiver.\n\n{url}\n\n"
+        "Você ativou os lembretes de estudo. Para desativar: {privacy_url}\n",
     ),
 }
 
 _CONTINUITY_NODE = {
     "en": (
         "Continue with {title}",
-        "{title} is the next node on your roadmap.\n\n{url}\n",
+        "{title} is the next node on your roadmap.\n\n{url}\n\n"
+        "You turned on study reminders. Turn them off: {privacy_url}\n",
     ),
     "pt-BR": (
         "Continue com {title}",
-        "{title} é o próximo nó da sua trilha.\n\n{url}\n",
+        "{title} é o próximo nó da sua trilha.\n\n{url}\n\n"
+        "Você ativou os lembretes de estudo. Para desativar: {privacy_url}\n",
     ),
 }
 
@@ -119,17 +123,22 @@ def resume_letter(*, url: str, days: int, locale: str | None) -> tuple[str, str]
     return _render(_RESUME[email_locale(locale)], url=url, days=days)
 
 
-def continuity_idle_letter(*, url: str, locale: str | None) -> tuple[str, str]:
-    return _render(_CONTINUITY_IDLE[email_locale(locale)], url=url)
+def continuity_idle_letter(
+    *, url: str, privacy_url: str, locale: str | None
+) -> tuple[str, str]:
+    return _render(_CONTINUITY_IDLE[email_locale(locale)], url=url, privacy_url=privacy_url)
 
 
 def continuity_node_letter(
     *,
     title: str,
     url: str,
+    privacy_url: str,
     locale: str | None,
 ) -> tuple[str, str]:
-    return _render(_CONTINUITY_NODE[email_locale(locale)], title=title, url=url)
+    return _render(
+        _CONTINUITY_NODE[email_locale(locale)], title=title, url=url, privacy_url=privacy_url
+    )
 
 
 def billing_letter(*, url: str, locale: str | None) -> tuple[str, str]:

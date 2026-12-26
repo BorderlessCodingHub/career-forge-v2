@@ -15,9 +15,11 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from career_forge.db.models.learner_agent_credential import LearnerAgentCredential
+from career_forge.db.models.oauth_authorization import OAuthAuthorization
 from career_forge.db.models.user import User
 from career_forge.db.repositories.user import get_by_external_id
-from career_forge.errors import BadRequestError, DomainError, ForbiddenError, NotFoundError
+from career_forge.errors import BadRequestError, DomainError, NotFoundError
+from career_forge.services.account_lock import lock_active_account
 
 _SECRET_PREFIX = "cfag_"
 
@@ -63,17 +65,6 @@ def issue_credential(
     return row, secret
 
 
-def check_grant_allowed(session: Session, user_id: uuid.UUID) -> None:
-    """Serialize grants against revocation and reject a pending account deletion."""
-    owner = session.scalar(
-        select(User.id)
-        .where(User.id == user_id, User.deletion_requested_at.is_(None))
-        .with_for_update()
-    )
-    if owner is None:
-        raise ForbiddenError("Account deletion pending", code="account_deletion_pending")
-
-
 def grant_credential(
     session: Session,
     *,
@@ -81,7 +72,7 @@ def grant_credential(
     name: str,
 ) -> tuple[LearnerAgentCredential, str]:
     """Mint a credential for an Email identity. The caller hands the secret to the opener."""
-    check_grant_allowed(session, user.id)
+    lock_active_account(session, user.id)
     secret = _new_secret()
     row = LearnerAgentCredential(
         user_id=user.id,
@@ -129,15 +120,28 @@ def revoke_credential(
 
 
 def revoke_all_credentials(session: Session, *, user_id: uuid.UUID) -> int:
-    """Revoke this owner's live credentials within the caller's transaction."""
+    """Revoke this owner's live credentials within the caller's transaction.
+
+    A connect visit still in progress ends too. Otherwise an allowed code could
+    become a new credential after the learner revoked everything.
+    """
     session.execute(select(User.id).where(User.id == user_id).with_for_update())
+    now = datetime.now(UTC)
+    session.execute(
+        update(OAuthAuthorization)
+        .where(
+            OAuthAuthorization.user_id == user_id,
+            OAuthAuthorization.consumed_at.is_(None),
+        )
+        .values(consumed_at=now)
+    )
     result = session.execute(
         update(LearnerAgentCredential)
         .where(
             LearnerAgentCredential.user_id == user_id,
             LearnerAgentCredential.revoked_at.is_(None),
         )
-        .values(revoked_at=datetime.now(UTC))
+        .values(revoked_at=now)
     )
     return result.rowcount
 

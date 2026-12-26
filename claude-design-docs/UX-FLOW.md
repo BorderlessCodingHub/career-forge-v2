@@ -88,21 +88,25 @@ The user declares their dream profession + motivation. **CAR-27/29:** returning 
 
 ### 1b. Forges list (`/forges`) — CAR-29 / CAR-31
 
-Catalog of historical forge artifacts. Primary job: **scan & open**. Visible: **Open** (freeze-before-promote) + **Rename**. Quiet overflow (**⋯**): copy **share**, copy **resume**, **Revoke share**. Untitled default titles (`Roadmap · {goal}` / `Roadmap`) display as `goal_id` (or `Roadmap`) so goal is not duplicated in meta. Optional **Forge again from last diagnosis** when profile has diagnosis.
+Catalog of historical forge artifacts. Primary job: **scan & open**. Visible: **Open** (freeze-before-promote) + **Rename**. Quiet overflow (**⋯**): **Review sharing**, copy **resume**, **Revoke all public links** (asks first). Review sharing shows the exact public copy and an expiry of 1, 7 (default) or 30 days before a link exists. The receipt keeps the address on screen, copies it again, and can revoke only that link. A notice names the first date when a link created without an expiry stops working. Untitled default titles (`Roadmap · {goal}` / `Roadmap`) display as `goal_id` (or `Roadmap`) so goal is not duplicated in meta. Optional **Forge again from last diagnosis** when profile has diagnosis.
 
 | | |
 |---|---|
 | **Route** | `/forges` · `data-screen="forges-list"` |
-| **API** | `GET /me/forges` · `PATCH /me/forges/{public_id}` (title) · `POST …/share/revoke` |
+| **API** | `GET /me/forges` · `PATCH /me/forges/{public_id}` (title) · `GET …/share-preview` · `POST …/share` · `POST …/share/revoke` · `GET /me/shares` |
 
 ### 1c. Share / resume deep-links — CAR-27/29
 
 | Link | App route | API (Labs same-origin) | Behavior |
 |------|-----------|------------------------|----------|
-| Share | `/share/[token]` · `data-screen="share-readonly"` | `GET /public/share/{token}` | Read-only roadmap from artifact snapshot; **does not** adopt owner `user_id` |
+| Share | `/share/[token]` · `data-screen="share-readonly"` | `GET /public/share/{token}` | Read-only copy approved when the link was created: roadmap title, skill titles, and approvals. Expires. **Does not** adopt owner `user_id` |
 | Resume | `/resume/[token]` · `data-screen="resume-consume"` | `POST /public/resume/{token}` | Consumes token; if local Bearer has forges **and** `external_id` ≠ resume owner → **conflict chooser** (keep local / switch) before `adoptSession`; else adopt → open roadmap; second use fails |
 
 Copied links use **app** paths (`/share/…`, `/resume/…`), not `/public/…`.
+
+### 1e. Privacy (`/privacy`) — LABS01-251
+
+The signed-in learner turns study reminders on or off (off until she chooses) and revokes public links one at a time. A pending account deletion request appears here. There is no control to request deletion yet; only `POST /me/privacy/deletion-request` exists, and it stops share links, resume links, coding agents, and reminders. It does not erase data.
 
 ---
 
@@ -206,7 +210,7 @@ After the animation → navigates to steady state (`/roadmap`).
 
 **Artifact topbar (`/roadmap`):**
 - Roadmap name is the title on the left of the topbar (`Sua trilha`), beside the logo — page without a duplicate `<h1>`
-- **`mentor-report-link`** is the only filled topbar button (`FileText` + label). Fundamentals, Coding agent, and Feedback are text. Locale and sign out sit after a divider. No progress ring in the topbar. **Coding agent** (`/coding-agent`) is available with Email identity before the first forge. The page is a manual plus the list: the learner pastes a prompt into the Coding agent, the agent opens the connect visit, and Allow grants the credential to that agent. The page has no name field, no password, and no secret. The list shows the claimed name and the time she allowed it. Revoking one leaves the others.
+- **`mentor-report-link`** is the only filled topbar button (`FileText` + label). Fundamentals, Coding agent, and Feedback are text. Locale, Privacy, and sign out sit after a divider. No progress ring in the topbar. **Coding agent** (`/coding-agent`) is available with Email identity before the first forge. The page is a manual plus the list: the learner pastes a prompt into the Coding agent, the agent opens the connect visit, and Allow grants the credential to that agent. The page has no name field, no password, and no secret. The list shows the claimed name and the time she allowed it. Revoking one leaves the others. **Revoke all** asks first and also ends a connect visit still in progress.
 
 **Roadmap intro (canvas, below the subtitle):**
 - Compact **`trail-progress-ring`** centered — % of checklist items completed (not mastery %); hidden when there are no items

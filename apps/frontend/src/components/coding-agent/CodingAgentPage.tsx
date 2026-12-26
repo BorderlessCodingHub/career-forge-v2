@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
-import { Button } from "@/components/ui/Button";
+import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import {
   createLearnerAgentCredential,
   listLearnerAgentCredentials,
@@ -291,33 +291,14 @@ export function CodingAgentPage() {
             ) : null}
           </div>
           {confirming ? (
-            <div
-              role="group"
-              aria-labelledby="revoke-all-prompt"
-              aria-busy={bulkRevoke === "pending"}
-              className="mt-3 rounded-md border border-border bg-surface p-4"
-              onKeyDown={(event) => {
-                if (event.key === "Escape" && bulkRevoke === "confirm") cancelRevokeAll();
-              }}
-            >
-              <p id="revoke-all-prompt" className="text-sm leading-6 text-text-primary">
-                {t("revokeAllPrompt")}
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  autoFocus
-                  disabled={bulkRevoke === "pending"}
-                  onClick={cancelRevokeAll}
-                >
-                  {t("cancelRevokeAll")}
-                </Button>
-                <Button type="button" disabled={bulkRevoke === "pending"} onClick={revokeAll}>
-                  {bulkRevoke === "pending" ? t("revokingAll") : t("confirmRevokeAll")}
-                </Button>
-              </div>
-            </div>
+            <InlineConfirm
+              prompt={t("revokeAllPrompt")}
+              cancelLabel={t("cancelRevokeAll")}
+              confirmLabel={bulkRevoke === "pending" ? t("revokingAll") : t("confirmRevokeAll")}
+              busy={bulkRevoke === "pending"}
+              onCancel={cancelRevokeAll}
+              onConfirm={() => void revokeAll()}
+            />
           ) : null}
           {error ? (
             <p className="mt-3 text-sm text-warning" role="alert" data-testid="coding-agent-error">

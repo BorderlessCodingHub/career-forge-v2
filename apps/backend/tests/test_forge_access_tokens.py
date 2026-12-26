@@ -12,6 +12,8 @@ from sqlalchemy import select
 
 from career_forge.auth.jwt_tokens import decode_token
 from career_forge.db.models.forge_access_token import ROLE_RESUME, ROLE_SHARE, ForgeAccessToken
+from career_forge.db.models.user_skill_node import UserSkillNode as UserSkillNodeRow
+from career_forge.db.repositories.user import get_by_external_id
 from career_forge.db.session import SessionLocal
 from career_forge.schemas.common import Priority, SkillStatus, UserSkillNode
 from career_forge.services.forge_persistence import persist_graph_ready
@@ -47,6 +49,14 @@ def _persist(user: str, run_id: str, goal: str = "rag-engineer"):
         graph_run_id=run_id,
         goal_id=goal,
     )
+
+
+def _active_shares(raw_client: TestClient, headers: dict[str, str], public_id) -> list[dict]:
+    listed = raw_client.get("/me/shares", headers=headers)
+    assert listed.status_code == 200, listed.text
+    return [
+        item for item in listed.json()["items"] if item["forge_public_id"] == str(public_id)
+    ]
 
 
 def test_mint_share_requires_bearer(raw_client: TestClient) -> None:
@@ -173,6 +183,59 @@ def test_share_keeps_only_the_roadmap_at_issuance(client: TestClient) -> None:
     assert client.get(f"/public/share/{first}").json()["nodes"][0]["status"] == "recomendado"
 
 
+def test_share_of_the_active_roadmap_includes_a_fresh_approval(client: TestClient) -> None:
+    owner = f"share-live-{secrets.token_hex(6)}"
+    artifact = _persist(owner, f"run-{owner}")
+    params = {"user_id": owner}
+    with SessionLocal() as session:
+        user = get_by_external_id(session, owner)
+        for row in session.scalars(select(UserSkillNodeRow).where(UserSkillNodeRow.user_id == user.id)):
+            row.status = SkillStatus.APROVADO.value
+        session.commit()
+
+    root = f"/me/forges/{artifact.public_id}"
+    preview = client.get(f"{root}/share-preview", params=params)
+    assert preview.status_code == 200, preview.text
+    assert [node["status"] for node in preview.json()["nodes"]] == ["aprovado"]
+    token = client.post(f"{root}/share", params=params).json()["token"]
+    assert client.get(f"/public/share/{token}").json() == preview.json()
+
+
+def test_preview_is_private_and_uses_the_title_the_learner_chose(raw_client: TestClient) -> None:
+    owner = f"share-title-{secrets.token_hex(6)}"
+    artifact = _persist(owner, f"run-{owner}")
+    headers = _auth_headers(raw_client, owner)
+    root = f"/me/forges/{artifact.public_id}"
+    default = raw_client.get(f"{root}/share-preview", headers=headers).json()
+    assert default["track"]["title"] != artifact.title
+    raw_client.patch(root, headers=headers, json={"title": "Minha transição"})
+
+    preview = raw_client.get(f"{root}/share-preview", headers=headers).json()
+    assert preview["track"]["title"] == "Minha transição"
+    assert preview["nodes"][0]["tasks"] == []
+    token = raw_client.post(f"{root}/share", headers=headers).json()["token"]
+    # A later rename stays out of a link already approved.
+    raw_client.patch(root, headers=headers, json={"title": "Outro nome"})
+    assert raw_client.get(f"/public/share/{token}").json() == preview
+    assert raw_client.get(f"{root}/share-preview").status_code == 401
+    other = _auth_headers(raw_client, "share-preview-outsider")
+    assert raw_client.get(f"{root}/share-preview", headers=other).status_code == 404
+
+
+def test_revoking_a_trail_also_closes_its_expired_links(raw_client: TestClient) -> None:
+    owner = f"share-expired-{secrets.token_hex(6)}"
+    artifact = _persist(owner, f"run-{owner}")
+    headers = _auth_headers(raw_client, owner)
+    root = f"/me/forges/{artifact.public_id}"
+    share_id = raw_client.post(f"{root}/share", headers=headers).json()["id"]
+    with SessionLocal() as session:
+        session.get(ForgeAccessToken, share_id).expires_at = datetime.now(UTC) - timedelta(days=1)
+        session.commit()
+    assert raw_client.post(f"{root}/share/revoke", headers=headers).json() == {"revoked": 1}
+    with SessionLocal() as session:
+        assert session.get(ForgeAccessToken, share_id).revoked_at is not None
+
+
 def test_share_only_discloses_map_titles_and_approvals(raw_client: TestClient) -> None:
     owner = "private-owner"
     graph = _nodes("public-skill", mastery=63)
@@ -221,7 +284,7 @@ def test_legacy_share_only_exposes_sanitized_migration_snapshot(raw_client: Test
         ))
         session.commit()
 
-    listed = raw_client.get(f"{root}/shares", headers=headers).json()["items"]
+    listed = _active_shares(raw_client, headers, artifact.public_id)
     assert len(listed) == 1 and listed[0]["is_legacy"] is True
     shared = raw_client.get(f"/public/share/{token}")
     assert shared.status_code == 200
@@ -232,15 +295,19 @@ def test_legacy_share_only_exposes_sanitized_migration_snapshot(raw_client: Test
     assert node["tasks"] == []
 
 
-def test_share_creation_is_blocked_after_deletion_request(client: TestClient) -> None:
+def test_deletion_request_blocks_and_revokes_share_and_resume(client: TestClient) -> None:
     owner = f"share-delete-{secrets.token_hex(6)}"
     artifact = _persist(owner, f"run-{owner}")
     params = {"user_id": owner}
+    root = f"/me/forges/{artifact.public_id}"
+    resume = client.post(f"{root}/resume", params=params).json()["token"]
     result = client.post("/me/privacy/deletion-request", params=params, json={"confirm": True})
     assert result.status_code == 200, result.text
-    denied = client.post(f"/me/forges/{artifact.public_id}/share", params=params)
-    assert denied.status_code == 403
-    assert denied.json()["detail"]["code"] == "account_deletion_pending"
+    for kind in ("share", "resume"):
+        denied = client.post(f"{root}/{kind}", params=params)
+        assert denied.status_code == 403
+        assert denied.json()["detail"]["code"] == "account_deletion_pending"
+    assert client.post(f"/public/resume/{resume}").status_code == 404
 
 
 def test_share_cross_user_mint_forbidden(raw_client: TestClient) -> None:
@@ -251,7 +318,7 @@ def test_share_cross_user_mint_forbidden(raw_client: TestClient) -> None:
     assert res.status_code == 404
 
 
-def test_only_owner_lists_active_share_metadata_for_one_artifact(raw_client: TestClient) -> None:
+def test_only_owner_lists_active_share_metadata(raw_client: TestClient) -> None:
     owner = "share-list-user"
     first = _persist(owner, "run-share-list")
     second = _persist(owner, "run-share-list-other")
@@ -263,20 +330,19 @@ def test_only_owner_lists_active_share_metadata_for_one_artifact(raw_client: Tes
     raw_client.post(f"{root}/resume", headers=headers)
     mint = raw_client.post(f"{root}/share", headers=headers).json()
 
-    assert raw_client.get(f"{root}/shares").status_code == 401
-    assert raw_client.get(f"{root}/shares", headers=other).status_code == 404
-    response = raw_client.get(f"{root}/shares", headers=headers)
-    assert response.status_code == 200
-    assert response.json() == {
-        "items": [
-            {
-                "id": mint["id"],
-                "created_at": mint["created_at"],
-                "expires_at": mint["expires_at"],
-                "is_legacy": False,
-            }
-        ]
-    }
+    assert raw_client.get("/me/shares").status_code == 401
+    assert raw_client.get("/me/shares", headers=other).json() == {"items": []}
+    assert _active_shares(raw_client, headers, second.public_id)
+    assert _active_shares(raw_client, headers, first.public_id) == [
+        {
+            "id": mint["id"],
+            "forge_public_id": str(first.public_id),
+            "forge_title": first.title,
+            "created_at": mint["created_at"],
+            "expires_at": mint["expires_at"],
+            "is_legacy": False,
+        }
+    ]
 
 
 def test_only_owner_can_revoke_one_share_of_the_correct_artifact(raw_client: TestClient) -> None:
@@ -300,7 +366,7 @@ def test_only_owner_can_revoke_one_share_of_the_correct_artifact(raw_client: Tes
     assert raw_client.delete(revoke_path, headers=headers).status_code == 404
     assert raw_client.get(f"/public/share/{link['token']}").status_code == 404
     assert raw_client.get(f"/public/share/{keep['token']}").status_code == 200
-    items = raw_client.get(f"{root}/shares", headers=headers).json()["items"]
+    items = _active_shares(raw_client, headers, artifact.public_id)
     assert [item["id"] for item in items] == [keep["id"]]
 
 

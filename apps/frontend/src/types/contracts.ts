@@ -177,6 +177,27 @@ export type ForgeLinkMintResponse = {
   path: string;
 };
 
+export type ForgeShareMintResponse = ForgeLinkMintResponse & {
+  id: number;
+  created_at: string;
+  expires_at: string;
+};
+
+/** Item from GET /me/shares. Only links that still open. */
+export type ForgeShareSummary = {
+  id: number;
+  forge_public_id: string;
+  forge_title: string;
+  created_at: string;
+  expires_at: string;
+  is_legacy: boolean;
+};
+
+export type PrivacySettings = {
+  study_reminders: boolean;
+  deletion_requested_at: string | null;
+};
+
 export type ForgeShareRevokeResponse = {
   revoked: number;
 };

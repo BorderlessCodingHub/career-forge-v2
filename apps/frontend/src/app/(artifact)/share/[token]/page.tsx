@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
+import { SharedRoadmapNodes } from "@/components/share/SharedRoadmapNodes";
 import { fetchSharedForge } from "@/lib/api-client";
 import type { RoadmapResponse } from "@/types/contracts";
 
@@ -13,7 +14,7 @@ export default function ShareForgePage() {
   const params = useParams<{ token: string }>();
   const token = params.token;
   const [roadmap, setRoadmap] = useState<RoadmapResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -23,10 +24,8 @@ export default function ShareForgePage() {
       try {
         const data = await fetchSharedForge(token);
         if (!cancelled) setRoadmap(data);
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Share link unavailable");
-        }
+      } catch {
+        if (!cancelled) setFailed(true);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -43,41 +42,28 @@ export default function ShareForgePage() {
     >
       <div className="mx-auto max-w-2xl space-y-6">
         <div>
-          <p className="text-sm text-text-secondary">Shared roadmap · read-only</p>
+          <p className="text-sm text-text-secondary">{t("readOnly")}</p>
           <h1 className="mt-1 text-3xl font-semibold text-text-primary">
-            {roadmap?.track.title ?? "Shared forge"}
+            {roadmap?.track.title ?? t("untitled")}
           </h1>
           <p className="mt-2 text-text-secondary">
-            This view does not adopt the owner session. Start your own forge from
-            home.
+            {t("readOnlyLead")}
           </p>
         </div>
 
-        {loading ? <p className="text-text-secondary">Loading…</p> : null}
-        {error ? (
+        {loading ? <p className="text-text-secondary">{t("loading")}</p> : null}
+        {failed ? (
           <p className="text-sm text-red-400" data-testid="share-error">
-            {error}
+            {t("unavailable")}
           </p>
         ) : null}
 
         {roadmap ? (
-          <ol className="space-y-3" data-testid="share-node-list">
-            {roadmap.nodes.map((node) => (
-              <li
-                key={node.node_id}
-                className="rounded-md border border-border bg-surface px-4 py-3"
-              >
-                <p className="font-medium text-text-primary">{node.title}</p>
-                {node.status === "aprovado" ? (
-                  <p className="mt-1 text-sm text-accent-mint">{t("approved")}</p>
-                ) : null}
-              </li>
-            ))}
-          </ol>
+          <SharedRoadmapNodes nodes={roadmap.nodes} />
         ) : null}
 
         <Link href="/" className="inline-block text-sm text-accent">
-          Go to Career Forge home
+          {t("home")}
         </Link>
       </div>
     </main>

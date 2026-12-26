@@ -76,6 +76,9 @@ export function LearnerTopbarActions(props: LearnerTopbarActionsProps) {
   const menuId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  // The filled report action does not fit beside the text links below 1280px.
+  const collapsed = props.mentorReport ? "xl:hidden" : "lg:hidden";
+  const expanded = props.mentorReport ? "xl:flex" : "lg:flex";
 
   useEffect(() => {
     if (!open) return;
@@ -95,7 +98,7 @@ export function LearnerTopbarActions(props: LearnerTopbarActionsProps) {
 
   return (
     <>
-      <div className="relative lg:hidden" ref={rootRef}>
+      <div className={`relative ${collapsed}`} ref={rootRef}>
         <button
           type="button"
           className="inline-flex h-9 w-9 items-center justify-center rounded-md text-text-secondary transition hover:text-text-primary"
@@ -121,7 +124,7 @@ export function LearnerTopbarActions(props: LearnerTopbarActionsProps) {
           </div>
         ) : null}
       </div>
-      <div className="hidden lg:flex" data-testid="learner-topbar-row">
+      <div className={`hidden ${expanded}`} data-testid="learner-topbar-row">
         <AccountCluster {...props} />
       </div>
     </>

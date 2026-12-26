@@ -105,6 +105,7 @@ def test_reviewed_locale_sends_the_portuguese_letter() -> None:
 
     assert subject == "Continue com Retrieval"
     assert "Retrieval é o próximo nó da sua trilha." in text
+    assert "/career-forge/privacy" in text
     assert url == "http://localhost:3300/career-forge/roadmap?from=continuity&node=retrieval"
 
 

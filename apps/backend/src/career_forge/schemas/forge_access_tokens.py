@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -33,8 +34,10 @@ class ForgeShareMintResponse(ForgeLinkMintResponse):
 
 class ForgeShareSummary(BaseModel):
     id: int
+    forge_public_id: UUID
+    forge_title: str
     created_at: datetime
-    expires_at: datetime | None
+    expires_at: datetime
     is_legacy: bool
 
 
