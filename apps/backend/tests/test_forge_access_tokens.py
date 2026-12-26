@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import hashlib
+import secrets
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from career_forge.auth.jwt_tokens import decode_token
-from career_forge.db.models.forge_access_token import ROLE_RESUME, ForgeAccessToken
+from career_forge.db.models.forge_access_token import ROLE_RESUME, ROLE_SHARE, ForgeAccessToken
 from career_forge.db.session import SessionLocal
 from career_forge.schemas.common import Priority, SkillStatus, UserSkillNode
 from career_forge.services.forge_persistence import persist_graph_ready
@@ -53,6 +56,69 @@ def test_mint_share_requires_bearer(raw_client: TestClient) -> None:
     assert res.status_code == 401
 
 
+def test_share_defaults_to_seven_days(raw_client: TestClient) -> None:
+    owner = "share-default-user"
+    artifact = _persist(owner, "run-share-default")
+    headers = _auth_headers(raw_client, owner)
+
+    mint = raw_client.post(f"/me/forges/{artifact.public_id}/share", headers=headers)
+    assert mint.status_code == 200, mint.text
+    data = mint.json()
+    assert datetime.fromisoformat(data["expires_at"]) - datetime.fromisoformat(
+        data["created_at"]
+    ) == timedelta(days=7)
+
+
+@pytest.mark.parametrize("days", [1, 7, 30])
+def test_share_owner_chooses_expiry(raw_client: TestClient, days: int) -> None:
+    owner = "share-ttl-user"
+    artifact = _persist(owner, "run-share-ttl")
+    mint = raw_client.post(
+        f"/me/forges/{artifact.public_id}/share",
+        headers=_auth_headers(raw_client, owner),
+        json={"expires_in_days": days},
+    )
+    assert mint.status_code == 200, mint.text
+    data = mint.json()
+    assert datetime.fromisoformat(data["expires_at"]) - datetime.fromisoformat(
+        data["created_at"]
+    ) == timedelta(days=days)
+
+
+@pytest.mark.parametrize("days", [None, True, "7", 0, 2, 31])
+def test_share_rejects_invalid_expiry(raw_client: TestClient, days: object) -> None:
+    owner = "share-invalid-ttl-user"
+    artifact = _persist(owner, "run-share-invalid-ttl")
+    response = raw_client.post(
+        f"/me/forges/{artifact.public_id}/share",
+        headers=_auth_headers(raw_client, owner),
+        json={"expires_in_days": days},
+    )
+    assert response.status_code == 422
+
+
+def test_share_stops_working_at_expiry(
+    raw_client: TestClient, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    owner = "share-expiry-user"
+    artifact = _persist(owner, "run-share-expiry")
+    mint = raw_client.post(
+        f"/me/forges/{artifact.public_id}/share",
+        headers=_auth_headers(raw_client, owner),
+        json={"expires_in_days": 1},
+    ).json()
+    path = f"/public/share/{mint['token']}"
+    assert raw_client.get(path).status_code == 200
+
+    class Deadline(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime.fromisoformat(mint["expires_at"]).astimezone(tz)
+
+    monkeypatch.setattr("career_forge.services.forge_access_tokens.datetime", Deadline)
+    assert raw_client.get(path).status_code == 404
+
+
 def test_share_is_read_only_and_public(raw_client: TestClient) -> None:
     owner = "share-owner-user"
     artifact = _persist(owner, "run-share-ro")
@@ -69,6 +135,7 @@ def test_share_is_read_only_and_public(raw_client: TestClient) -> None:
     api_path = f"/public/share/{token}"
     shared = raw_client.get(api_path)
     assert shared.status_code == 200, shared.text
+    assert shared.headers.get("Cache-Control") == "private, no-store"
     body = shared.json()
     assert body["nodes"]
     assert body["nodes"][0]["node_id"] == "run-share-ro-a"
@@ -85,12 +152,156 @@ def test_share_is_read_only_and_public(raw_client: TestClient) -> None:
     assert me.json()["items"] == []
 
 
+def test_share_keeps_only_the_roadmap_at_issuance(client: TestClient) -> None:
+    owner = "share-frozen-user"
+    other = _persist(owner, "run-share-other")
+    artifact = _persist(owner, "run-share-frozen")
+    path = f"/me/forges/{artifact.public_id}/share"
+    params = {"user_id": owner}
+    first = client.post(path, params=params).json()["token"]
+
+    # Switching forges saves the owner's later progress to the same artifact.
+    progress = _nodes("run-share-frozen", mastery=84)
+    progress[0]["status"] = SkillStatus.APROVADO
+    updated = client.post("/roadmap/sync", json={"user_id": owner, "nodes": progress})
+    assert updated.status_code == 200
+    switch = client.post(f"/me/forges/{other.public_id}/open", params=params)
+    assert switch.status_code == 200
+    second = client.post(path, params=params).json()["token"]
+
+    assert client.get(f"/public/share/{second}").json()["nodes"][0]["status"] == "aprovado"
+    assert client.get(f"/public/share/{first}").json()["nodes"][0]["status"] == "recomendado"
+
+
+def test_share_only_discloses_map_titles_and_approvals(raw_client: TestClient) -> None:
+    owner = "private-owner"
+    graph = _nodes("public-skill", mastery=63)
+    graph[0].update(
+        status=SkillStatus.REVISAR,
+        rationale="private feedback",
+        prerequisites=["private-prerequisite"],
+        tasks=[{"title": "private task", "outcome": "private outcome", "evidence_prompt": "private rubric"}],
+        references=[{"title": "private reference", "url": "https://private.example"}],
+    )
+    artifact = persist_graph_ready(
+        owner, {"type": "graph_ready", "graph": graph},
+        graph_run_id="private-run", goal_id="rag-engineer",
+    )
+    mint = raw_client.post(
+        f"/me/forges/{artifact.public_id}/share", headers=_auth_headers(raw_client, owner),
+    ).json()
+    shared = raw_client.get(f"/public/share/{mint['token']}")
+    assert shared.status_code == 200
+    assert "private" not in shared.text
+    node = shared.json()["nodes"][0]
+    assert node["title"] == "public-skill A"
+    assert node["status"] == "recomendado"
+    assert node["mastery_score"] == 0
+    assert node["priority"] is None
+    assert node["tasks"] == node["references"] == []
+    assert node["checklist_completed"] == node["checklist_total"] == 0
+
+
+def test_legacy_share_only_exposes_sanitized_migration_snapshot(raw_client: TestClient) -> None:
+    owner = "share-legacy-owner"
+    artifact = _persist(owner, "run-share-current")
+    headers = _auth_headers(raw_client, owner)
+    root = f"/me/forges/{artifact.public_id}"
+    raw_client.post(f"{root}/share/revoke", headers=headers)
+    token = secrets.token_urlsafe(32)
+    # Seed the frozen pre-042 data format. Current API calls cannot issue legacy links.
+    with SessionLocal() as session:
+        session.add(ForgeAccessToken(
+            role=ROLE_SHARE,
+            artifact_id=artifact.id,
+            token_hash=hashlib.sha256(token.encode()).hexdigest(),
+            legacy_share=True,
+            expires_at=datetime.now(UTC) + timedelta(days=30),
+            shared_snapshot={"goal_id": "rag-engineer", "snapshot": _nodes("old-skill")},
+        ))
+        session.commit()
+
+    listed = raw_client.get(f"{root}/shares", headers=headers).json()["items"]
+    assert len(listed) == 1 and listed[0]["is_legacy"] is True
+    shared = raw_client.get(f"/public/share/{token}")
+    assert shared.status_code == 200
+    node = shared.json()["nodes"][0]
+    assert node["title"] == "old-skill A"
+    assert node["rationale"] is None
+    assert node["mastery_score"] == 0
+    assert node["tasks"] == []
+
+
+def test_share_creation_is_blocked_after_deletion_request(client: TestClient) -> None:
+    owner = f"share-delete-{secrets.token_hex(6)}"
+    artifact = _persist(owner, f"run-{owner}")
+    params = {"user_id": owner}
+    result = client.post("/me/privacy/deletion-request", params=params, json={"confirm": True})
+    assert result.status_code == 200, result.text
+    denied = client.post(f"/me/forges/{artifact.public_id}/share", params=params)
+    assert denied.status_code == 403
+    assert denied.json()["detail"]["code"] == "account_deletion_pending"
+
+
 def test_share_cross_user_mint_forbidden(raw_client: TestClient) -> None:
     artifact = _persist("share-owner-b", "run-share-x")
     assert artifact is not None
     other = _auth_headers(raw_client, "share-other-b")
     res = raw_client.post(f"/me/forges/{artifact.public_id}/share", headers=other)
     assert res.status_code == 404
+
+
+def test_only_owner_lists_active_share_metadata_for_one_artifact(raw_client: TestClient) -> None:
+    owner = "share-list-user"
+    first = _persist(owner, "run-share-list")
+    second = _persist(owner, "run-share-list-other")
+    headers = _auth_headers(raw_client, owner)
+    other = _auth_headers(raw_client, "share-list-other")
+    root = f"/me/forges/{first.public_id}"
+    raw_client.post(f"{root}/share/revoke", headers=headers)
+    raw_client.post(f"/me/forges/{second.public_id}/share", headers=headers)
+    raw_client.post(f"{root}/resume", headers=headers)
+    mint = raw_client.post(f"{root}/share", headers=headers).json()
+
+    assert raw_client.get(f"{root}/shares").status_code == 401
+    assert raw_client.get(f"{root}/shares", headers=other).status_code == 404
+    response = raw_client.get(f"{root}/shares", headers=headers)
+    assert response.status_code == 200
+    assert response.json() == {
+        "items": [
+            {
+                "id": mint["id"],
+                "created_at": mint["created_at"],
+                "expires_at": mint["expires_at"],
+                "is_legacy": False,
+            }
+        ]
+    }
+
+
+def test_only_owner_can_revoke_one_share_of_the_correct_artifact(raw_client: TestClient) -> None:
+    owner = "share-individual-user"
+    artifact = _persist(owner, "run-share-individual")
+    another = _persist(owner, "run-share-another")
+    root = f"/me/forges/{artifact.public_id}"
+    headers = _auth_headers(raw_client, owner)
+    outsider = _auth_headers(raw_client, "share-individual-outsider")
+    raw_client.post(f"{root}/share/revoke", headers=headers)
+    link = raw_client.post(f"{root}/share", headers=headers).json()
+    keep = raw_client.post(f"{root}/share", headers=headers).json()
+    revoke_path = f"{root}/shares/{link['id']}"
+    wrong_artifact = f"/me/forges/{another.public_id}/shares/{link['id']}"
+
+    assert raw_client.delete(revoke_path).status_code == 401
+    assert raw_client.delete(revoke_path, headers=outsider).status_code == 404
+    assert raw_client.delete(wrong_artifact, headers=headers).status_code == 404
+    assert raw_client.get(f"/public/share/{link['token']}").status_code == 200
+    assert raw_client.delete(revoke_path, headers=headers).json() == {"revoked": 1}
+    assert raw_client.delete(revoke_path, headers=headers).status_code == 404
+    assert raw_client.get(f"/public/share/{link['token']}").status_code == 404
+    assert raw_client.get(f"/public/share/{keep['token']}").status_code == 200
+    items = raw_client.get(f"{root}/shares", headers=headers).json()["items"]
+    assert [item["id"] for item in items] == [keep["id"]]
 
 
 def test_revoke_share_then_404(raw_client: TestClient) -> None:

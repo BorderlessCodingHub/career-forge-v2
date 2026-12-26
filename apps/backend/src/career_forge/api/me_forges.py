@@ -13,6 +13,9 @@ from career_forge.auth.principal import AuthPrincipal
 from career_forge.db.session import get_db
 from career_forge.schemas.forge_access_tokens import (
     ForgeLinkMintResponse,
+    ForgeShareListResponse,
+    ForgeShareMintRequest,
+    ForgeShareMintResponse,
     ForgeShareRevokeResponse,
     ResumeEmailResponse,
 )
@@ -63,14 +66,40 @@ def open_my_forge(
     return forge_artifacts_service.open_forge(db, external_id, public_id)
 
 
-@router.post("/forges/{public_id}/share", response_model=ForgeLinkMintResponse)
+@router.post("/forges/{public_id}/share", response_model=ForgeShareMintResponse)
 def mint_share_link(
     public_id: UUID,
     external_id: ExternalId,
+    body: ForgeShareMintRequest = ForgeShareMintRequest(),
     db: Session = Depends(get_db),
-) -> ForgeLinkMintResponse:
-    result = forge_access_tokens_service.create_share_token(db, external_id, public_id)
-    return ForgeLinkMintResponse.model_validate(result)
+) -> ForgeShareMintResponse:
+    result = forge_access_tokens_service.create_share_token(
+        db, external_id, public_id, expires_in_days=body.expires_in_days,
+    )
+    return ForgeShareMintResponse.model_validate(result)
+
+
+@router.get("/forges/{public_id}/shares", response_model=ForgeShareListResponse)
+def list_share_links(
+    public_id: UUID,
+    external_id: ExternalId,
+    db: Session = Depends(get_db),
+) -> ForgeShareListResponse:
+    items = forge_access_tokens_service.list_share_tokens(db, external_id, public_id)
+    return ForgeShareListResponse(items=items)
+
+
+@router.delete("/forges/{public_id}/shares/{share_id}", response_model=ForgeShareRevokeResponse)
+def revoke_share_link(
+    public_id: UUID,
+    share_id: int,
+    external_id: ExternalId,
+    db: Session = Depends(get_db),
+) -> ForgeShareRevokeResponse:
+    revoked = forge_access_tokens_service.revoke_share_tokens(
+        db, external_id, public_id, share_id=share_id,
+    )
+    return ForgeShareRevokeResponse(revoked=revoked)
 
 
 @router.post("/forges/{public_id}/resume", response_model=ForgeLinkMintResponse)

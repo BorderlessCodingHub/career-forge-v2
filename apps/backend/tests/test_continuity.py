@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from sqlalchemy import update
+from sqlalchemy.orm import Session
 
-from dataclasses import replace
-
+from career_forge.db.models.forge_artifact import ForgeArtifact
+from career_forge.db.models.user import User
+from career_forge.db.session import SessionLocal, engine
 from career_forge.services.continuity import (
     QUIET_STRETCH,
     SpineNode,
@@ -15,6 +20,7 @@ from career_forge.services.continuity import (
     continuity_message,
     is_due,
     next_node,
+    sweep_continuity_emails,
     try_send,
 )
 
@@ -27,6 +33,7 @@ def _stretch(**overrides: object) -> Stretch:
         accepted_presence_at=None,
         email="ana@example.com",
         has_roadmap=True,
+        reminders_allowed=True,
     )
     return replace(base, **overrides)  # type: ignore[arg-type]
 
@@ -135,6 +142,99 @@ class _Mailer:
         if self.fail:
             raise RuntimeError("rejected")
         self.sent.append((to_email, subject, text))
+
+
+def test_legacy_stretch_without_consent_never_sends() -> None:
+    stretch = Stretch(
+        presence_at=PRESENCE,
+        accepted_presence_at=None,
+        email="legacy@example.com",
+        has_roadmap=True,
+    )
+    mailer = _Mailer()
+
+    updated, accepted = try_send(
+        stretch, None, mailer, frontend_url="https://example.com/career-forge"
+    )
+
+    assert mailer.sent == []
+    assert accepted is False
+    assert updated == stretch
+    assert is_due(stretch, PRESENCE + QUIET_STRETCH) is False
+
+
+@pytest.fixture
+def sweep_session() -> Iterator[Session]:
+    # The sweep scans all users and commits per send. Keep its entire audience local.
+    with engine.connect() as connection:
+        connection.begin()
+        for table in ("users", "forge_artifacts", "user_skill_nodes"):
+            connection.exec_driver_sql(
+                f"CREATE TEMP TABLE {table} (LIKE {table} INCLUDING DEFAULTS "
+                "INCLUDING IDENTITY) ON COMMIT DROP"
+            )
+        with SessionLocal(
+            bind=connection, join_transaction_mode="create_savepoint", expire_on_commit=False
+        ) as session:
+            yield session
+
+
+def _quiet_user(name: str) -> User:
+    return User(
+        display_name=name,
+        email=f"{name}@example.com",
+        roadmap_presence_at=PRESENCE,
+        forge_artifacts=[ForgeArtifact(graph_run_id=name, title="Test", is_active=True)],
+    )
+
+
+def test_sweep_requires_consent_and_excludes_pending_deletion(sweep_session: Session) -> None:
+    legacy = _quiet_user("legacy")
+    deleted = _quiet_user("deleting")
+    deleted.study_reminders_consent_at = PRESENCE
+    deleted.deletion_requested_at = PRESENCE + timedelta(days=1)
+    allowed = _quiet_user("allowed")
+    allowed.study_reminders_consent_at = PRESENCE
+    sweep_session.add_all([legacy, deleted, allowed])
+    sweep_session.commit()
+    mailer = _Mailer()
+
+    sent = sweep_continuity_emails(
+        sweep_session,
+        now=PRESENCE + QUIET_STRETCH,
+        mailer=mailer,
+        frontend_url="https://example.com/career-forge",
+    )
+
+    assert sent == 1
+    assert [email for email, _, _ in mailer.sent] == ["allowed@example.com"]
+
+
+def test_sweep_respects_withdrawal_while_another_letter_is_sent(sweep_session: Session) -> None:
+    users = [_quiet_user("one"), _quiet_user("two")]
+    for user in users:
+        user.study_reminders_consent_at = PRESENCE
+    sweep_session.add_all(users)
+    sweep_session.commit()
+
+    class _WithdrawDuringSend(_Mailer):
+        def send_continuity(self, *, to_email: str, subject: str, text: str) -> None:
+            super().send_continuity(to_email=to_email, subject=subject, text=text)
+            # Change the remaining recipient's preference independently of the ORM cache.
+            sweep_session.connection().execute(
+                update(User).where(User.email != to_email).values(study_reminders_consent_at=None)
+            )
+
+    mailer = _WithdrawDuringSend()
+    sent = sweep_continuity_emails(
+        sweep_session,
+        now=PRESENCE + QUIET_STRETCH,
+        mailer=mailer,
+        frontend_url="https://example.com/career-forge",
+    )
+
+    assert sent == 1
+    assert len(mailer.sent) == 1
 
 
 def test_rejected_send_does_not_spend_the_stretch() -> None:

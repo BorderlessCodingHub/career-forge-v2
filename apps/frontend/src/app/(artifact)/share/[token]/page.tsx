@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { fetchSharedForge } from "@/lib/api-client";
 import type { RoadmapResponse } from "@/types/contracts";
 
 export default function ShareForgePage() {
+  const t = useTranslations("sharePrivacy");
   const params = useParams<{ token: string }>();
   const token = params.token;
   const [roadmap, setRoadmap] = useState<RoadmapResponse | null>(null);
@@ -66,11 +68,8 @@ export default function ShareForgePage() {
                 className="rounded-md border border-border bg-surface px-4 py-3"
               >
                 <p className="font-medium text-text-primary">{node.title}</p>
-                <p className="mt-1 text-sm text-text-secondary">
-                  {node.status} · {node.mastery_score}%
-                </p>
-                {node.rationale ? (
-                  <p className="mt-2 text-sm text-text-secondary">{node.rationale}</p>
+                {node.status === "aprovado" ? (
+                  <p className="mt-1 text-sm text-accent-mint">{t("approved")}</p>
                 ) : null}
               </li>
             ))}

@@ -10,6 +10,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from typing import Protocol
 from urllib.parse import urlencode
+from uuid import UUID
 
 from sqlalchemy import exists, or_, select
 from sqlalchemy.orm import Session
@@ -44,6 +45,7 @@ class Stretch:
     email: str | None
     has_roadmap: bool
     locale: str | None = None
+    reminders_allowed: bool = False
 
 
 class ContinuityMailer(Protocol):
@@ -60,6 +62,8 @@ def next_node(nodes: list[SpineNode] | tuple[SpineNode, ...]) -> SpineNode | Non
 
 
 def is_due(stretch: Stretch, now: datetime) -> bool:
+    if not stretch.reminders_allowed:
+        return False
     email = (stretch.email or "").strip()
     if not email or not stretch.has_roadmap or stretch.presence_at is None:
         return False
@@ -101,6 +105,8 @@ def try_send(
     now: datetime | None = None,
 ) -> tuple[Stretch, bool]:
     """Send one letter. A rejected send leaves the stretch unspent."""
+    if not stretch.reminders_allowed:
+        return stretch, False
     if now is not None and not is_due(stretch, now):
         raise ValueError("continuity stretch is not due")
     email = (stretch.email or "").strip()
@@ -142,9 +148,15 @@ def sweep_continuity_emails(
     moment = now or datetime.now(UTC)
     origin = frontend_url if frontend_url is not None else settings.frontend_url
     sent = 0
-    for user in _due_users(session, moment):
+    for user_id in _due_user_ids(session, moment):
+        # Consent can change after selection. Re-read and lock just this recipient
+        # through delivery so a withdrawal and a send cannot race.
+        user = session.get(User, user_id, populate_existing=True, with_for_update=True)
+        if user is None:
+            continue
         stretch = _stretch_for(session, user)
         if not is_due(stretch, moment):
+            session.rollback()
             continue
         node = _next_node_for(session, user)
         updated, accepted = try_send(
@@ -163,7 +175,7 @@ def sweep_continuity_emails(
     return sent
 
 
-def _due_users(session: Session, now: datetime) -> list[User]:
+def _due_user_ids(session: Session, now: datetime) -> list[UUID]:
     cutoff = now - QUIET_STRETCH
     has_nodes = exists().where(UserSkillNode.user_id == User.id)
     has_artifact = exists().where(
@@ -171,7 +183,9 @@ def _due_users(session: Session, now: datetime) -> list[User]:
         ForgeArtifact.is_active.is_(True),
     )
     rows = session.scalars(
-        select(User).where(
+        select(User.id).where(
+            User.study_reminders_consent_at.is_not(None),
+            User.deletion_requested_at.is_(None),
             User.roadmap_presence_at.is_not(None),
             User.roadmap_presence_at <= cutoff,
             User.email.is_not(None),
@@ -194,6 +208,10 @@ def _stretch_for(session: Session, user: User) -> Stretch:
         email=user.email,
         has_roadmap=user_has_roadmap(session, user),
         locale=user.ui_locale,
+        reminders_allowed=(
+            user.study_reminders_consent_at is not None
+            and user.deletion_requested_at is None
+        ),
     )
 
 

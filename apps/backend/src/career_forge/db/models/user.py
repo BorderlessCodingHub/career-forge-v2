@@ -70,6 +70,12 @@ class User(Base):
     roadmap_presence_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    study_reminders_consent_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    deletion_requested_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     continuity_accepted_presence_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )

@@ -21,7 +21,10 @@ from career_forge.db.models.oauth_client import OAuthClient
 from career_forge.db.models.user import User
 from career_forge.db.repositories.user import get_by_external_id
 from career_forge.errors import BadRequestError, NotFoundError
-from career_forge.services.learner_agent_credential import LearnerAgentCredentialRejected
+from career_forge.services.learner_agent_credential import (
+    LearnerAgentCredentialRejected,
+    check_grant_allowed,
+)
 from career_forge.services.coding_agent_connect import name_already_granted
 
 _ACCESS_TTL = timedelta(hours=1)
@@ -241,6 +244,7 @@ def exchange_authorization_code(
     refresh = secrets.token_urlsafe(32)
     access = secrets.token_urlsafe(32)
     now = datetime.now(UTC)
+    check_grant_allowed(session, row.user_id)
     credential = LearnerAgentCredential(
         user_id=row.user_id,
         name=client.name,

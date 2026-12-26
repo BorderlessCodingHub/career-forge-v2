@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import delete
 
 from career_forge.auth.providers import get_auth_provider
+from career_forge.config import settings
 from career_forge.db.models.email_otp import AGENT_OTP_PROVIDER, EmailOtp
 from career_forge.db.models.learner_agent_access import LearnerAgentAccess
 from career_forge.db.models.learner_agent_credential import LearnerAgentCredential
@@ -146,6 +147,40 @@ def test_revoke_one_leaves_the_other_and_stops_authentication(
 
     session = raw_client.get("/me/profile", headers=_auth(second["secret"]))
     assert session.status_code == 401
+
+
+def test_revoke_all_clears_only_the_signed_in_learners_permissions(
+    raw_client: TestClient,
+) -> None:
+    owner = _learner("revoke-owner", email="owner-revoke@example.com", password=None)
+    other = _learner("revoke-other", email="other-revoke@example.com", password=None)
+    with SessionLocal() as session:
+        for account, label in (
+            ("revoke-owner", "Laptop"),
+            ("revoke-owner", "Desktop"),
+            ("revoke-other", "Laptop"),
+        ):
+            session.add(
+                LearnerAgentCredential(
+                    user_id=ensure_user(session, account).id,
+                    name=label,
+                    secret_hash=f"fixture-{account}-{label}",
+                )
+            )
+        session.commit()
+
+    path = "/me/agent-credentials"
+    assert raw_client.delete(path).status_code == 401
+    raw_client.cookies.set("cf_email_session", owner)
+    assert raw_client.delete(path, headers={"Origin": "https://foreign.example"}).status_code == 403
+    assert len(raw_client.get(path).json()["credentials"]) == 2
+    response = raw_client.delete(path, headers={"Origin": settings.cors_origin_list[0]})
+    assert response.status_code == 204
+    assert raw_client.get(path).json() == {"credentials": []}
+    raw_client.cookies.clear()
+    assert raw_client.delete(path, headers=_auth(owner)).status_code == 204
+    remaining = raw_client.get(path, headers=_auth(other)).json()["credentials"]
+    assert [item["name"] for item in remaining] == ["Laptop"]
 
 
 def test_browser_jwt_is_not_a_learner_agent_credential(raw_client: TestClient) -> None:

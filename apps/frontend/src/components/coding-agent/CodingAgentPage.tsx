@@ -1,11 +1,13 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import { Button } from "@/components/ui/Button";
 import {
   createLearnerAgentCredential,
   listLearnerAgentCredentials,
+  revokeAllLearnerAgentCredentials,
   revokeLearnerAgentCredential,
 } from "@/lib/api-client";
 import type { LearnerAgentCredentialSummary } from "@/types/contracts";
@@ -88,8 +90,13 @@ export function CodingAgentPage() {
   const t = useTranslations("codingAgent");
   const [phase, setPhase] = useState<Phase>("loading");
   const [credentials, setCredentials] = useState<LearnerAgentCredentialSummary[]>([]);
-  const [error, setError] = useState<"listFailed" | "failed" | "createFailed" | null>(null);
+  const [error, setError] = useState<
+    "listFailed" | "failed" | "createFailed" | "revokeAllFailed" | null
+  >(null);
   const [revokingId, setRevokingId] = useState<string | null>(null);
+  const [bulkRevoke, setBulkRevoke] = useState<"idle" | "confirm" | "pending" | "done">("idle");
+  const confirming = bulkRevoke === "confirm" || bulkRevoke === "pending";
+  const revokeAllButton = useRef<HTMLButtonElement>(null);
   const [appBase, setAppBase] = useState(APP_BASE_PATH);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [creatingId, setCreatingId] = useState<ClientId | null>(null);
@@ -153,6 +160,26 @@ export function CodingAgentPage() {
     }
   }
 
+  function cancelRevokeAll() {
+    setBulkRevoke("idle");
+    setError(null);
+    revokeAllButton.current?.focus();
+  }
+
+  async function revokeAll() {
+    setBulkRevoke("pending");
+    setError(null);
+    try {
+      await revokeAllLearnerAgentCredentials();
+      setIssued(null);
+      setCredentials([]);
+      setBulkRevoke("done");
+    } catch {
+      setError("revokeAllFailed");
+      setBulkRevoke("confirm");
+    }
+  }
+
   async function chooseClient(clientId: ClientId, name: string) {
     setCreatingId(clientId);
     setError(null);
@@ -199,7 +226,7 @@ export function CodingAgentPage() {
                   type="button"
                   data-testid={`coding-agent-choose-${client.id}`}
                   aria-pressed={selected}
-                  disabled={creatingId !== null}
+                  disabled={creatingId !== null || confirming}
                   className={`inline-flex h-9 items-center rounded-md border px-4 text-xs font-medium disabled:opacity-50 ${
                     selected
                       ? "border-accent bg-surface text-text-primary"
@@ -244,15 +271,66 @@ export function CodingAgentPage() {
 
       {phase === "ready" ? (
         <section className="mt-8" aria-label={t("live")}>
-          <h2 className="text-sm font-medium text-text-primary">{t("live")}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-medium text-text-primary">{t("live")}</h2>
+            {credentials.length > 0 ? (
+              <button
+                ref={revokeAllButton}
+                type="button"
+                aria-expanded={confirming}
+                disabled={revokingId !== null || creatingId !== null || bulkRevoke === "pending"}
+                className="py-2 text-sm font-medium text-warning hover:underline disabled:opacity-50"
+                onClick={() => {
+                  if (confirming) return cancelRevokeAll();
+                  setError(null);
+                  setBulkRevoke("confirm");
+                }}
+              >
+                {t("revokeAll")}
+              </button>
+            ) : null}
+          </div>
+          {confirming ? (
+            <div
+              role="group"
+              aria-labelledby="revoke-all-prompt"
+              aria-busy={bulkRevoke === "pending"}
+              className="mt-3 rounded-md border border-border bg-surface p-4"
+              onKeyDown={(event) => {
+                if (event.key === "Escape" && bulkRevoke === "confirm") cancelRevokeAll();
+              }}
+            >
+              <p id="revoke-all-prompt" className="text-sm leading-6 text-text-primary">
+                {t("revokeAllPrompt")}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  autoFocus
+                  disabled={bulkRevoke === "pending"}
+                  onClick={cancelRevokeAll}
+                >
+                  {t("cancelRevokeAll")}
+                </Button>
+                <Button type="button" disabled={bulkRevoke === "pending"} onClick={revokeAll}>
+                  {bulkRevoke === "pending" ? t("revokingAll") : t("confirmRevokeAll")}
+                </Button>
+              </div>
+            </div>
+          ) : null}
           {error ? (
             <p className="mt-3 text-sm text-warning" role="alert" data-testid="coding-agent-error">
               {t(error)}
             </p>
           ) : null}
           {credentials.length === 0 ? (
-            <p className="mt-3 text-sm text-text-secondary" data-testid="coding-agent-empty">
-              {t("empty")}
+            <p
+              role="status"
+              className="mt-3 text-sm text-text-secondary"
+              data-testid="coding-agent-empty"
+            >
+              {bulkRevoke === "done" ? t("revokedAll") : t("empty")}
             </p>
           ) : (
             <ul className="mt-3 divide-y divide-border border-y border-border" data-testid="coding-agent-list">
@@ -273,7 +351,7 @@ export function CodingAgentPage() {
                   </span>
                   <button
                     type="button"
-                    disabled={revokingId === row.id}
+                    disabled={revokingId === row.id || confirming}
                     data-testid={`coding-agent-revoke-${row.id}`}
                     className="text-sm font-medium text-text-secondary hover:text-text-primary disabled:opacity-50"
                     onClick={() => void revoke(row.id)}

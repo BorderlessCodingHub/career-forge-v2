@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
@@ -41,8 +41,10 @@ def _current_email_external_id(request: Request) -> str | None:
 @router.get("/public/share/{token}", response_model=RoadmapResponse)
 def get_shared_forge(
     token: str,
+    response: Response,
     db: Session = Depends(get_db),
 ) -> RoadmapResponse:
+    response.headers["Cache-Control"] = "private, no-store"
     return forge_access_tokens_service.resolve_share(db, token)
 
 

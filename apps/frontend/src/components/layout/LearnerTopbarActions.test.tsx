@@ -63,6 +63,7 @@ describe("learner top bar", () => {
     expect(await within(menu).findByRole("link", { name: "Fundamentals" })).toBeTruthy();
     expect(within(menu).getByRole("link", { name: "Coding agent" })).toBeTruthy();
     expect(await within(menu).findByRole("link", { name: "Feedback" })).toBeTruthy();
+    expect(within(menu).getByRole("link", { name: "Privacy" }).getAttribute("href")).toBe("/privacy");
     expect(within(menu).getByRole("button", { name: "Sign out" })).toBeTruthy();
     expect(within(menu).queryByRole("link", { name: "Mentor report" })).toBeNull();
   });

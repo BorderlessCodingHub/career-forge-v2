@@ -8,7 +8,8 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import TypedDict
 
-from sqlalchemy import select
+from pydantic import ValidationError
+from sqlalchemy import and_, select, update
 from sqlalchemy.orm import Session, joinedload
 
 from career_forge.auth.jwt_tokens import EMAIL_PROVIDER
@@ -22,11 +23,14 @@ from career_forge.db.models.forge_access_token import (
 from career_forge.db.models.forge_artifact import ForgeArtifact
 from career_forge.db.repositories.user import ensure_user, get_by_external_id
 from career_forge.errors import BadRequestError, GoneError, NotFoundError
-from career_forge.schemas.roadmap import RoadmapResponse
+from career_forge.schemas.common import SkillStatus
+from career_forge.schemas.forge_access_tokens import ForgeShareSummary
+from career_forge.schemas.roadmap import RoadmapNode, RoadmapResponse, RoadmapTrack
 from career_forge.services.forge_artifacts import (
     ForgeArtifactNotFoundError,
     roadmap_from_snapshot,
 )
+from career_forge.services.learner_agent_credential import check_grant_allowed
 from career_forge.services.learner_letter_url import learner_letter_url
 from career_forge.services.mailer import Mailer, get_mailer
 
@@ -36,6 +40,12 @@ _DEMO_EMAIL_SUFFIX = "@demo.careerforge.local"
 class TokenMintResult(TypedDict):
     token: str
     path: str
+
+
+class ShareMintResult(TokenMintResult):
+    id: int
+    created_at: datetime
+    expires_at: datetime
 
 
 class ResumeConsumeResult(TypedDict):
@@ -79,22 +89,61 @@ def _owned_artifact(
     return artifact
 
 
+def _public_roadmap(roadmap: RoadmapResponse) -> RoadmapResponse:
+    """Allow only map titles and approval. Never copy a private node wholesale."""
+    return RoadmapResponse(
+        track=RoadmapTrack(id=roadmap.track.id, title=roadmap.track.title),
+        categories=roadmap.categories,
+        nodes=[
+            RoadmapNode(
+                node_id=node.node_id,
+                title=node.title,
+                category=node.category,
+                sort_order=node.sort_order,
+                status=(
+                    SkillStatus.APROVADO
+                    if node.status == SkillStatus.APROVADO
+                    else SkillStatus.RECOMENDADO
+                ),
+            )
+            for node in roadmap.nodes
+        ],
+    )
+
+
 def create_share_token(
     session: Session,
     external_id: str,
     public_id: uuid.UUID,
-) -> TokenMintResult:
+    *,
+    expires_in_days: int,
+) -> ShareMintResult:
     artifact = _owned_artifact(session, external_id, public_id)
+    check_grant_allowed(session, artifact.user_id)
     raw = _mint_raw_token()
+    created_at = datetime.now(UTC)
+    expires_at = created_at + timedelta(days=expires_in_days)
     row = ForgeAccessToken(
         artifact_id=artifact.id,
         role=ROLE_SHARE,
         token_hash=_hash_token(raw),
-        expires_at=None,
+        created_at=created_at,
+        expires_at=expires_at,
+        shared_snapshot=_public_roadmap(roadmap_from_snapshot(artifact)).model_dump(
+            mode="json", exclude_defaults=True,
+        ),
     )
     session.add(row)
+    session.flush()
+    share_id = row.id
     session.commit()
-    return {"token": raw, "path": f"/share/{raw}"}
+    return {
+        "id": share_id,
+        "token": raw,
+        "path": f"/share/{raw}",
+        "created_at": created_at,
+        "expires_at": expires_at,
+    }
 
 
 def create_resume_token(
@@ -170,40 +219,75 @@ def email_resume_link(
     return {"ok": True, "email": email, "path": path}
 
 
+def _active_share():
+    return and_(
+        ForgeAccessToken.role == ROLE_SHARE,
+        ForgeAccessToken.revoked_at.is_(None),
+        ForgeAccessToken.expires_at > datetime.now(UTC),
+        ForgeAccessToken.shared_snapshot.is_not(None),
+    )
+
+
+def list_share_tokens(
+    session: Session,
+    external_id: str,
+    public_id: uuid.UUID,
+) -> list[ForgeShareSummary]:
+    artifact = _owned_artifact(session, external_id, public_id)
+    rows = session.execute(
+        select(
+            ForgeAccessToken.id,
+            ForgeAccessToken.created_at,
+            ForgeAccessToken.expires_at,
+            ForgeAccessToken.legacy_share.label("is_legacy"),
+        )
+        .where(ForgeAccessToken.artifact_id == artifact.id, _active_share())
+        .order_by(ForgeAccessToken.created_at.desc(), ForgeAccessToken.id.desc()),
+    )
+    return [ForgeShareSummary.model_validate(row) for row in rows.mappings()]
+
+
 def revoke_share_tokens(
     session: Session,
     external_id: str,
     public_id: uuid.UUID,
+    *,
+    share_id: int | None = None,
 ) -> int:
     artifact = _owned_artifact(session, external_id, public_id)
-    now = datetime.now(UTC)
-    rows = list(
-        session.scalars(
-            select(ForgeAccessToken).where(
-                ForgeAccessToken.artifact_id == artifact.id,
-                ForgeAccessToken.role == ROLE_SHARE,
-                ForgeAccessToken.revoked_at.is_(None),
-            ),
-        ),
+    statement = update(ForgeAccessToken).where(
+        ForgeAccessToken.artifact_id == artifact.id,
+        _active_share(),
     )
-    for row in rows:
-        row.revoked_at = now
+    if share_id is not None:
+        statement = statement.where(ForgeAccessToken.id == share_id)
+    result = session.execute(
+        statement.values(revoked_at=datetime.now(UTC), shared_snapshot=None),
+    )
+    if share_id is not None and not result.rowcount:
+        raise ForgeAccessTokenNotFoundError("Share link not found")
     session.commit()
-    return len(rows)
+    return result.rowcount
 
 
 def resolve_share(session: Session, token: str) -> RoadmapResponse:
     row = session.scalar(
-        select(ForgeAccessToken)
-        .options(joinedload(ForgeAccessToken.artifact))
-        .where(
+        select(ForgeAccessToken).where(
             ForgeAccessToken.token_hash == _hash_token(token),
-            ForgeAccessToken.role == ROLE_SHARE,
+            _active_share(),
         ),
     )
-    if row is None or row.revoked_at is not None:
+    if row is None or not isinstance(row.shared_snapshot, dict):
         raise ForgeAccessTokenNotFoundError("Share link not found")
-    return roadmap_from_snapshot(row.artifact)
+    snapshot = row.shared_snapshot
+    try:
+        if row.legacy_share:
+            # Migration 042 froze artifact data. Never fall back to a live artifact.
+            frozen = ForgeArtifact(goal_id=snapshot["goal_id"], snapshot=snapshot["snapshot"])
+            return _public_roadmap(roadmap_from_snapshot(frozen))
+        return _public_roadmap(RoadmapResponse.model_validate(snapshot))
+    except (ValidationError, KeyError, TypeError) as exc:
+        raise ForgeAccessTokenNotFoundError("Share link not found") from exc
 
 
 def consume_resume(session: Session, token: str) -> ResumeConsumeResult:

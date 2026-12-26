@@ -10,6 +10,7 @@ import { CodingAgentLink } from "@/components/coding-agent/CodingAgentLink";
 import { FeedbackLink } from "@/components/feedback/FeedbackLink";
 import { LocaleSwitch } from "@/components/i18n/LocaleSwitch";
 import { FundamentalsLink } from "@/components/layout/FundamentalsLink";
+import { PrivacyLink } from "@/components/privacy/PrivacyLink";
 
 export const learnerTopbarClass =
   "relative z-30 flex flex-nowrap items-center justify-between gap-6 overflow-visible border-b border-border bg-bg-sidebar px-5 py-3";
@@ -62,6 +63,7 @@ function AccountCluster({
         }
       >
         <LocaleSwitch />
+        {signOut ? <PrivacyLink /> : null}
         {signOut ? <SignOutButton appearance="quiet" /> : null}
         {children}
       </div>

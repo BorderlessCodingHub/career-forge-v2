@@ -523,10 +523,21 @@ export async function openForge(publicId: string): Promise<RoadmapResponse> {
   });
 }
 
-export async function mintShareLink(publicId: string): Promise<ForgeLinkMintResponse> {
-  return apiFetch<ForgeLinkMintResponse>(
+export type ShareExpiryDays = 1 | 7 | 30;
+
+type ForgeShareMintResponse = ForgeLinkMintResponse & {
+  id: number;
+  created_at: string;
+  expires_at: string;
+};
+
+export async function mintShareLink(
+  publicId: string,
+  expiresInDays: ShareExpiryDays,
+): Promise<ForgeShareMintResponse> {
+  return apiFetch<ForgeShareMintResponse>(
     `/me/forges/${encodeURIComponent(publicId)}/share`,
-    { method: "POST" },
+    { method: "POST", body: JSON.stringify({ expires_in_days: expiresInDays }) },
   );
 }
 
@@ -617,6 +628,14 @@ export async function listLearnerAgentCredentials(): Promise<LearnerAgentCredent
     "/me/agent-credentials",
   );
   return body.credentials;
+}
+
+export async function revokeAllLearnerAgentCredentials(): Promise<void> {
+  const res = await fetch(`${backendUrl}/me/agent-credentials`, {
+    method: "DELETE",
+    credentials: "same-origin",
+  });
+  if (!res.ok) throw await readApiError(res);
 }
 
 export async function revokeLearnerAgentCredential(id: string): Promise<void> {
@@ -1039,3 +1058,41 @@ export function absoluteAppUrl(path: string): string {
   return `${window.location.origin}${base}${normalized}`;
 }
 
+
+export type ForgeShareSummary = {
+  id: number;
+  created_at: string;
+  expires_at: string;
+  is_legacy: boolean;
+};
+
+export async function listShareLinks(publicId: string): Promise<ForgeShareSummary[]> {
+  const body = await apiFetch<{ items: ForgeShareSummary[] }>(
+    `/me/forges/${encodeURIComponent(publicId)}/shares`,
+    { cache: "no-store" },
+  );
+  return body.items;
+}
+
+export function revokeOneShareLink(publicId: string, shareId: number) {
+  return apiFetch<ForgeShareRevokeResponse>(
+    `/me/forges/${encodeURIComponent(publicId)}/shares/${shareId}`,
+    { method: "DELETE" },
+  );
+}
+
+export type PrivacySettings = {
+  study_reminders: boolean;
+  deletion_requested_at: string | null;
+};
+
+export function getPrivacySettings() {
+  return apiFetch<PrivacySettings>("/me/privacy", { cache: "no-store" });
+}
+
+export function setStudyReminders(enabled: boolean) {
+  return apiFetch<PrivacySettings>("/me/privacy", {
+    method: "PATCH",
+    body: JSON.stringify({ study_reminders: enabled }),
+  });
+}

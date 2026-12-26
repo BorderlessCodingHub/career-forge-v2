@@ -25,6 +25,7 @@ from career_forge.api import (
     oauth,
     oauth_metadata,
     operator,
+    privacy,
     reference,
     roadmap,
     tutor,
@@ -49,6 +50,7 @@ api_router.include_router(
 api_router.include_router(forge.router, prefix="/forge", tags=["forge"])
 api_router.include_router(me_forges.router, prefix="/me", tags=["me"])
 api_router.include_router(me_profile.router, prefix="/me", tags=["me"])
+api_router.include_router(privacy.router, prefix="/me", tags=["me"])
 api_router.include_router(feedback.router, prefix="/me", tags=["me"])
 api_router.include_router(agent_credentials.router, prefix="/me", tags=["me"])
 api_router.include_router(forge_links.router, tags=["forge-links"])
