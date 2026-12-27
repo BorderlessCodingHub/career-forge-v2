@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
+
 import jwt
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+from career_forge.auth import middleware
 from career_forge.auth.jwt_tokens import ANON_PROVIDER
 from career_forge.config import settings
 from career_forge.db.models.user import User
@@ -83,3 +86,22 @@ def test_bearer_allows_protected_roadmap(
     assert res.status_code == 200
     assert "track" in res.json()
     assert auth_external_id == "test-user-car23"
+
+
+def test_token_is_checked_off_the_event_loop(raw_client: TestClient, monkeypatch) -> None:
+    """The check waits for a database connection. On the event loop it would stop every request."""
+    on_loop: list[bool] = []
+
+    class Provider:
+        def verify(self, _token: str):
+            try:
+                asyncio.get_running_loop()
+                on_loop.append(True)
+            except RuntimeError:
+                on_loop.append(False)
+            raise ValueError("stop here")
+
+    monkeypatch.setattr(middleware, "get_auth_provider", Provider)
+    res = raw_client.get("/me/forges", headers={"Authorization": "Bearer any"})
+    assert res.status_code == 401
+    assert on_loop == [False]
