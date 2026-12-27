@@ -19,6 +19,9 @@ class ForgeLinkMintResponse(BaseModel):
 
 class ForgeShareMintRequest(EvidencePick, extra="forbid"):
     expires_in_days: Literal[1, 7, 30] = 7
+    preview_version: str | None = Field(
+        default=None, description="The preview she approved. Refused when it no longer matches",
+    )
 
     @field_validator("expires_in_days", mode="before")
     @classmethod
@@ -40,6 +43,12 @@ class SharedEvidence(BaseModel):
 
 class SharedRoadmap(RoadmapResponse):
     evidence: list[SharedEvidence] = Field(default_factory=list)
+
+
+class SharePreview(SharedRoadmap):
+    """The copy before the link exists. The version ties the link to it."""
+
+    version: str
 
 
 class ForgeShareMintResponse(ForgeLinkMintResponse):

@@ -12,6 +12,7 @@ import type {
   EvidenceDraft,
   EvidencePick,
   SharedRoadmap,
+  SharePreview,
   InterviewTurnRequest,
   InterviewTurnResponse,
   KnowledgeGapItem,
@@ -629,11 +630,11 @@ export type ShareExpiryDays = 1 | 7 | 30;
 export async function mintShareLink(
   publicId: string,
   expiresInDays: ShareExpiryDays,
-  pick: EvidencePick,
+  approved: EvidencePick & { preview_version: string },
 ): Promise<ForgeShareMintResponse> {
   return apiFetch<ForgeShareMintResponse>(
     `/me/forges/${encodeURIComponent(publicId)}/share`,
-    { method: "POST", body: JSON.stringify({ expires_in_days: expiresInDays, ...pick }) },
+    { method: "POST", body: JSON.stringify({ expires_in_days: expiresInDays, ...approved }) },
   );
 }
 
@@ -1168,7 +1169,7 @@ export function fetchSharePreview(publicId: string, pick: EvidencePick) {
     ...pick.evidence_ids.map((id) => ["evidence_ids", id]),
     ...pick.reveal_ids.map((id) => ["reveal_ids", id]),
   ]).toString();
-  return apiFetch<SharedRoadmap>(
+  return apiFetch<SharePreview>(
     `/me/forges/${encodeURIComponent(publicId)}/share-preview${query && `?${query}`}`,
     { cache: "no-store" },
   );

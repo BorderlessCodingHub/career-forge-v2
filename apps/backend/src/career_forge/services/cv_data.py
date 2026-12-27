@@ -9,11 +9,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import select, update
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from career_forge.db.models.diagnosis_session import DiagnosisSessionRecord
-from career_forge.db.models.graph_run import GraphRunRecord
 from career_forge.db.models.profile import Profile
 from career_forge.schemas.diagnosis import DiagnosisResponse
 from career_forge.schemas.diagnosis_interview import CvSignals
@@ -21,49 +20,57 @@ from career_forge.schemas.privacy import CvData
 from career_forge.schemas.profile_diagnosis import PROFILE_DIAGNOSIS_VERSION
 from career_forge.services.privacy import get_owner
 
-_INTERVIEW = "diagnosis_interview"
 
+def forget_analysis(row: DiagnosisSessionRecord) -> None:
+    """Drop the signals and the Judge's notes about them. The progress stays.
 
-def _forget_analysis(row: DiagnosisSessionRecord) -> None:
-    """Drop the signals and the Judge's notes about them. The progress stays."""
-    row.cv_signals = None
-    dimensions = (row.belief_state or {}).get("dimensions") or {}
+    Empty signals, not null: the session still knows it had a résumé, so it
+    stays private, and a turn being written cannot bring the signals back.
+    """
+    row.cv_signals = CvSignals().model_dump()
+    belief = row.belief_state or {}
     row.belief_state = {
-        **(row.belief_state or {}),
+        **belief,
         "dimensions": {
-            key: {**value, "evidence": [], "note": ""} for key, value in dimensions.items()
+            key: {**value, "evidence": [], "note": ""}
+            for key, value in (belief.get("dimensions") or {}).items()
         },
     }
 
 
-def _sessions(session: Session, external_id: str) -> list[DiagnosisSessionRecord]:
-    return list(
-        session.scalars(
-            select(DiagnosisSessionRecord)
-            .where(DiagnosisSessionRecord.user_id == external_id)
-            .order_by(DiagnosisSessionRecord.updated_at.desc()),
-        ),
-    )
+def was_removed(row: DiagnosisSessionRecord) -> bool:
+    return row.cv_signals is not None and CvSignals.model_validate(row.cv_signals).is_empty()
 
 
-def _empty_interview_runs(session: Session, external_id: str) -> None:
-    """Keep the run records for cost and audit, without what was said in them."""
-    session.execute(
-        update(GraphRunRecord)
-        .where(GraphRunRecord.user_id == external_id, GraphRunRecord.graph_name == _INTERVIEW)
-        .values(input={}, output=None, raw_events=[], normalized_events=[]),
+def _sessions(
+    session: Session, external_id: str, *, lock: bool = False,
+) -> list[DiagnosisSessionRecord]:
+    """The ones with a résumé, newest first."""
+    query = (
+        select(DiagnosisSessionRecord)
+        .where(
+            DiagnosisSessionRecord.user_id == external_id,
+            DiagnosisSessionRecord.cv_signals.is_not(None),
+        )
+        .order_by(DiagnosisSessionRecord.updated_at.desc())
     )
+    return list(session.scalars(query.with_for_update() if lock else query))
 
 
 def keep_only_confirmed(
     session: Session, external_id: str, confirmed: DiagnosisResponse,
 ) -> None:
-    """In the caller's transaction, forget the analysis she has just reviewed."""
-    for row in _sessions(session, external_id):
-        _forget_analysis(row)
-        if row.diagnosis is not None:
-            row.diagnosis = confirmed.model_dump(mode="json")
-    _empty_interview_runs(session, external_id)
+    """In the caller's transaction, forget the finished interviews.
+
+    She has just reviewed the newest one. An interview still open goes on.
+    """
+    finished = [
+        row for row in _sessions(session, external_id, lock=True) if row.status == "complete"
+    ]
+    for row in finished:
+        forget_analysis(row)
+    if finished:
+        finished[0].diagnosis = confirmed.model_dump(mode="json")
 
 
 def _confirmed(profile: Profile | None) -> dict[str, Any] | None:
@@ -75,7 +82,7 @@ def _confirmed(profile: Profile | None) -> dict[str, Any] | None:
 
 def _held(raw: dict[str, Any] | None) -> CvSignals | None:
     signals = CvSignals.model_validate(raw) if raw else None
-    return signals if signals and any(signals.model_dump().values()) else None
+    return None if signals is None or signals.is_empty() else signals
 
 
 def _profile(session: Session, external_id: str) -> Profile | None:
@@ -86,10 +93,10 @@ def _profile(session: Session, external_id: str) -> Profile | None:
 def read_cv_data(session: Session, external_id: str) -> CvData:
     owner = get_owner(session, external_id)
     profile = session.scalar(select(Profile).where(Profile.user_id == owner.id))
-    if signals := _held(_confirmed(profile)):
-        return CvData(signals=signals, confirmed=True)
     waiting = (_held(row.cv_signals) for row in _sessions(session, external_id))
-    return CvData(signals=next(filter(None, waiting), None), confirmed=False)
+    return CvData(
+        confirmed=_held(_confirmed(profile)), waiting=next(filter(None, waiting), None),
+    )
 
 
 def _store(session: Session, profile: Profile, signals: CvSignals | None) -> None:
@@ -119,8 +126,6 @@ def remove_cv_data(session: Session, external_id: str) -> None:
     profile = _profile(session, external_id)
     if profile is not None and _confirmed(profile) is not None:
         _store(session, profile, None)
-    for row in _sessions(session, external_id):
-        if row.cv_signals is not None:
-            _forget_analysis(row)
-    _empty_interview_runs(session, external_id)
+    for row in _sessions(session, external_id, lock=True):
+        forget_analysis(row)
     session.commit()

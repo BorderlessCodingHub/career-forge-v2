@@ -28,9 +28,13 @@ export function InlineConfirm({
       role="group"
       aria-labelledby={promptId}
       aria-busy={busy}
+      data-inline-confirm
       className="mt-3 rounded-md border border-border bg-surface p-4"
       onKeyDown={(event) => {
-        if (event.key === "Escape" && !busy) onCancel();
+        if (event.key !== "Escape") return;
+        // Only this question closes, not the panel around it.
+        event.stopPropagation();
+        if (!busy) onCancel();
       }}
     >
       <p id={promptId} className="text-sm leading-6 text-text-primary">

@@ -5,12 +5,10 @@ import { useRef, useState } from "react";
 
 import { PrivacySection, type Notice } from "@/components/privacy/PrivacySection";
 import { usePrivateData } from "@/components/privacy/usePrivateData";
-import { Button } from "@/components/ui/Button";
+import { ConfirmAction } from "@/components/ui/ConfirmAction";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import { deleteConversations, listConversations } from "@/lib/api-client";
 import { formatDateTime } from "@/lib/format-date";
-
-const ALL = "all";
 
 export function ConversationHistory() {
   const t = useTranslations("conversations");
@@ -22,36 +20,24 @@ export function ConversationHistory() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
 
-  async function remove(id: string) {
+  /** One conversation, or all of them. */
+  async function remove(id?: string): Promise<boolean> {
     setBusy(true);
     setNotice(null);
     try {
-      await deleteConversations(id === ALL ? undefined : id);
-      setData(id === ALL ? [] : (data ?? []).filter((item) => item.id !== id));
+      await deleteConversations(id);
+      setData(id ? (data ?? []).filter((item) => item.id !== id) : []);
       setAsking(null);
-      setNotice({ text: t(id === ALL ? "allDeleted" : "deleted") });
+      setNotice({ text: t(id ? "deleted" : "allDeleted") });
       heading.current?.focus();
+      return true;
     } catch {
       setNotice({ text: t("deleteFailed"), failed: true });
+      return false;
     } finally {
       setBusy(false);
     }
   }
-
-  const confirm = (id: string) =>
-    asking === id && (
-      <InlineConfirm
-        prompt={t(id === ALL ? "deleteAllPrompt" : "deletePrompt")}
-        cancelLabel={tp("cancel")}
-        confirmLabel={t(id === ALL ? "deleteAllConfirm" : "deleteConfirm")}
-        busy={busy}
-        onCancel={() => {
-          setAsking(null);
-          document.getElementById(`delete-conversation-${id}`)?.focus();
-        }}
-        onConfirm={() => void remove(id)}
-      />
-    );
 
   const items = data ?? [];
   return (
@@ -102,26 +88,33 @@ export function ConversationHistory() {
                       {t("delete")}
                     </button>
                   </div>
-                  {confirm(item.id)}
+                  {asking === item.id && (
+                    <InlineConfirm
+                      prompt={t("deletePrompt")}
+                      cancelLabel={tp("cancel")}
+                      confirmLabel={t("deleteConfirm")}
+                      busy={busy}
+                      onCancel={() => {
+                        setAsking(null);
+                        document.getElementById(`delete-conversation-${item.id}`)?.focus();
+                      }}
+                      onConfirm={() => void remove(item.id)}
+                    />
+                  )}
                 </li>
               );
             })}
           </ul>
-          {confirm(ALL) || (
-            <Button
-              type="button"
-              variant="ghost"
-              id={`delete-conversation-${ALL}`}
-              className="mt-3"
-              disabled={busy}
-              onClick={() => {
-                setNotice(null);
-                setAsking(ALL);
-              }}
-            >
-              {t("deleteAll")}
-            </Button>
-          )}
+          <ConfirmAction
+            prompt={t("deleteAllPrompt")}
+            cancelLabel={tp("cancel")}
+            confirmLabel={t("deleteAllConfirm")}
+            className="mt-3"
+            disabled={busy}
+            onConfirm={() => remove()}
+          >
+            {t("deleteAll")}
+          </ConfirmAction>
         </>
       )}
     </PrivacySection>

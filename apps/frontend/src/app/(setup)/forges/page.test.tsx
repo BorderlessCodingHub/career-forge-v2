@@ -26,6 +26,7 @@ const api = vi.hoisted(() => ({
   listStudyEvidence: vi.fn().mockResolvedValue({ evidence: [], previous: [] }),
   fetchSharePreview: vi.fn().mockResolvedValue({
     evidence: [],
+    version: "v1",
     track: { id: "t", title: "My public title" },
     categories: [],
     nodes: [
@@ -193,7 +194,17 @@ it("includes only the evidence she ticks, hidden unless she says otherwise", asy
   fireEvent.click(create);
   await waitFor(() =>
     expect(api.mintShareLink).toHaveBeenLastCalledWith("example", 7, {
-      evidence_ids: ["e1"], reveal_ids: [],
+      evidence_ids: ["e1"], reveal_ids: [], preview_version: "v1",
     }),
   );
+});
+
+it("shows the new copy when the content changed after the preview", async () => {
+  api.mintShareLink.mockRejectedValueOnce(Object.assign(new Error("changed"), { status: 409 }));
+  render(<ForgesListPage />);
+  await createLink();
+  expect((await screen.findByRole("alert")).textContent).toContain("changed after the preview");
+  await waitFor(() => expect(api.fetchSharePreview.mock.calls.length).toBeGreaterThan(1));
+  const confirm = screen.getByRole<HTMLButtonElement>("button", { name: "Create and copy public link" });
+  await waitFor(() => expect(confirm.disabled).toBe(false));
 });

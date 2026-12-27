@@ -18,7 +18,7 @@ from career_forge.schemas.forge_access_tokens import (
     ForgeShareMintResponse,
     ForgeShareRevokeResponse,
     ResumeEmailResponse,
-    SharedRoadmap,
+    SharePreview,
 )
 from career_forge.schemas.forge_artifacts import (
     ForgeArtifactListResponse,
@@ -77,17 +77,18 @@ def mint_share_link(
 ) -> ForgeShareMintResponse:
     result = forge_access_tokens_service.create_share_token(
         db, external_id, public_id, expires_in_days=body.expires_in_days, pick=body,
+        preview_version=body.preview_version,
     )
     return ForgeShareMintResponse.model_validate(result)
 
 
-@router.get("/forges/{public_id}/share-preview", response_model=SharedRoadmap)
+@router.get("/forges/{public_id}/share-preview", response_model=SharePreview)
 def preview_share_link(
     public_id: UUID,
     external_id: ExternalId,
     pick: Annotated[EvidencePick, Query()],
     db: Session = Depends(get_db),
-) -> SharedRoadmap:
+) -> SharePreview:
     """Exactly what a link created now would show."""
     return forge_access_tokens_service.preview_share(db, external_id, public_id, pick)
 

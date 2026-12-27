@@ -7,7 +7,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from career_forge.ai.executor import get_graph_executor
-from career_forge.ai.run import GraphRun, GraphRunResult, get_graph_run_store, unwrap_graph_output
+from career_forge.ai.run import GraphRun, GraphRunResult, unwrap_graph_output
 from career_forge.ai.tracing import with_trace_input
 from career_forge.db.models.study import StudyEvidence
 from career_forge.schemas.mentor import MentorRequest, MentorResponse, MentorRunResponse
@@ -23,29 +23,26 @@ from career_forge.services.tutor import load_tutor_context
 
 
 async def _run(db: Session, graph_name: str, user_id: str, payload: dict[str, Any]) -> GraphRun:
-    """Execute, then keep the audit record without a word of the conversation.
+    """Execute as a private run: its record never holds a word of the conversation.
 
     The conversation and the evidence have their own rows, which the learner can
-    delete. A second copy here would survive that.
+    delete. A second copy would survive that.
     """
     run = with_trace_input(
         stamp_run_provider(
             GraphRun(
                 graph_name=graph_name,
                 user_id=user_id,
-                input={**payload, "output_locale": account_output_locale(user_id, db)},
+                input={"user_id": user_id, "help": payload.get("help")},
+                private=True,
+                private_input={**payload, "output_locale": account_output_locale(user_id, db)},
             ),
             db,
         ),
     )
-    try:
-        result = await get_graph_executor().execute(run, stream=False)
-        assert isinstance(result, GraphRunResult)
-        return result.run.model_copy()
-    finally:
-        run.input = {"user_id": user_id, "help": payload.get("help")}
-        run.output, run.raw_events, run.normalized_events = None, [], []
-        get_graph_run_store().save(run)
+    result = await get_graph_executor().execute(run, stream=False)
+    assert isinstance(result, GraphRunResult)
+    return result.run
 
 
 async def ask_tutor(db: Session, body: TutorRequest) -> TutorRunResponse:

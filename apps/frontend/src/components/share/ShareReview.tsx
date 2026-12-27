@@ -17,7 +17,7 @@ import { evidenceName } from "@/lib/evidence-name";
 import type {
   EvidencePick,
   ForgeShareMintResponse,
-  SharedRoadmap,
+  SharePreview,
   StudyEvidence,
 } from "@/types/contracts";
 
@@ -33,7 +33,7 @@ type ShareReviewProps = {
 
 export function ShareReview({ publicId, onCancel, onCreated }: ShareReviewProps) {
   const t = useTranslations("sharePrivacy");
-  const [preview, setPreview] = useState<SharedRoadmap | null>(null);
+  const [preview, setPreview] = useState<SharePreview | null>(null);
   const [previewed, setPreviewed] = useState<EvidencePick | null>(null);
   const [evidence, setEvidence] = useState<StudyEvidence[]>([]);
   const [evidenceFailed, setEvidenceFailed] = useState(false);
@@ -42,7 +42,7 @@ export function ShareReview({ publicId, onCancel, onCreated }: ShareReviewProps)
   const [retry, setRetry] = useState(0);
   const [days, setDays] = useState<ShareExpiryDays>(7);
   const [busy, setBusy] = useState(false);
-  const [createFailed, setCreateFailed] = useState(false);
+  const [notCreated, setNotCreated] = useState<"failed" | "changed" | null>(null);
   const expiryRef = useRef<HTMLSelectElement>(null);
 
   useEffect(() => {
@@ -73,7 +73,7 @@ export function ShareReview({ publicId, onCancel, onCreated }: ShareReviewProps)
       .then((data) => { if (!ignore) setEvidence(data.evidence); })
       .catch(() => { if (!ignore) setEvidenceFailed(true); });
     return () => { ignore = true; };
-  }, [publicId]);
+  }, [publicId, retry]);
 
   function choose(name: keyof EvidencePick, id: string, chosen: boolean) {
     setPick((current) => {
@@ -88,12 +88,22 @@ export function ShareReview({ publicId, onCancel, onCreated }: ShareReviewProps)
   }
 
   async function create() {
+    if (!preview) return;
     setBusy(true);
-    setCreateFailed(false);
+    setNotCreated(null);
     try {
-      onCreated(await mintShareLink(publicId, days, pick));
-    } catch {
-      setCreateFailed(true);
+      onCreated(
+        await mintShareLink(publicId, days, { ...pick, preview_version: preview.version }),
+      );
+    } catch (error) {
+      const changed = (error as { status?: number }).status === 409;
+      setNotCreated(changed ? "changed" : "failed");
+      if (changed) {
+        // She approves the new copy, or none. What she had revealed is hidden again.
+        setPreview(null);
+        setPick((current) => ({ ...current, reveal_ids: [] }));
+        setRetry((n) => n + 1);
+      }
       setBusy(false);
     }
   }
@@ -187,7 +197,9 @@ export function ShareReview({ publicId, onCancel, onCreated }: ShareReviewProps)
           <option value="30">{t("thirtyDays")}</option>
         </select>
       </label>
-      {createFailed ? (
+      {notCreated === "changed" ? (
+        <p role="alert" className="text-warning">{t("changed")}</p>
+      ) : notCreated ? (
         <p role="alert" className="text-warning">
           {t("createFailed")}{" "}
           <Link href="/privacy" className="underline">{t("checkLinks")}</Link>

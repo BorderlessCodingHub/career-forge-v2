@@ -94,13 +94,13 @@ def extract_pdf_text(content: bytes) -> str | None:
     try:
         reader = PdfReader(BytesIO(content))
     except Exception:
-        logger.exception("PDF reader init failed")
+        logger.warning("PDF reader init failed")
         return None
 
     try:
         pages = [page.extract_text() or "" for page in reader.pages]
     except Exception:
-        logger.exception("PDF text extraction failed")
+        logger.warning("PDF text extraction failed")
         return None
 
     text = "\n".join(part.strip() for part in pages if part and part.strip()).strip()

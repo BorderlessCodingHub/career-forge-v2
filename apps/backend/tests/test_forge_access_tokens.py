@@ -205,7 +205,9 @@ def test_share_of_the_active_roadmap_includes_a_fresh_approval(client: TestClien
     assert preview.status_code == 200, preview.text
     assert [node["status"] for node in preview.json()["nodes"]] == ["aprovado"]
     token = client.post(f"{root}/share", params=params).json()["token"]
-    assert client.get(f"/public/share/{token}").json() == preview.json()
+    seen = preview.json()
+    assert seen.pop("version")
+    assert client.get(f"/public/share/{token}").json() == seen
 
 
 def test_preview_is_private_and_uses_the_title_the_learner_chose(raw_client: TestClient) -> None:
@@ -223,6 +225,7 @@ def test_preview_is_private_and_uses_the_title_the_learner_chose(raw_client: Tes
     token = raw_client.post(f"{root}/share", headers=headers).json()["token"]
     # A later rename stays out of a link already approved.
     raw_client.patch(root, headers=headers, json={"title": "Outro nome"})
+    assert preview.pop("version")
     assert raw_client.get(f"/public/share/{token}").json() == preview
     assert raw_client.get(f"{root}/share-preview").status_code == 401
     other = _auth_headers(raw_client, "share-preview-outsider")

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -23,9 +24,13 @@ from career_forge.db.models.forge_access_token import (
 from career_forge.db.models.forge_artifact import ForgeArtifact
 from career_forge.db.models.study import StudyEvidence
 from career_forge.db.repositories.user import ensure_user, get_by_external_id
-from career_forge.errors import BadRequestError, GoneError, NotFoundError
+from career_forge.errors import BadRequestError, ConflictError, GoneError, NotFoundError
 from career_forge.schemas.common import SkillStatus
-from career_forge.schemas.forge_access_tokens import ForgeShareSummary, SharedRoadmap
+from career_forge.schemas.forge_access_tokens import (
+    ForgeShareSummary,
+    SharedRoadmap,
+    SharePreview,
+)
 from career_forge.schemas.roadmap import RoadmapNode, RoadmapResponse, RoadmapTrack
 from career_forge.schemas.study import EvidencePick
 from career_forge.services.account_lock import lock_active_account
@@ -161,11 +166,16 @@ def _as_shared(snapshot: dict[str, Any]) -> SharedRoadmap:
     return SharedRoadmap(**dict(roadmap), evidence=snapshot.get("evidence") or [])
 
 
+def _version(snapshot: dict[str, Any]) -> str:
+    return hashlib.sha256(json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
+
+
 def preview_share(
     session: Session, external_id: str, public_id: uuid.UUID, pick: EvidencePick,
-) -> SharedRoadmap:
+) -> SharePreview:
     artifact = _owned_artifact(session, external_id, public_id)
-    return _as_shared(_copy_to_share(session, external_id, artifact, pick))
+    copy = _copy_to_share(session, external_id, artifact, pick)
+    return SharePreview(**dict(_as_shared(copy)), version=_version(copy))
 
 
 def create_share_token(
@@ -175,9 +185,14 @@ def create_share_token(
     *,
     expires_in_days: int,
     pick: EvidencePick | None = None,
+    preview_version: str | None = None,
 ) -> ShareMintResult:
     artifact = _owned_artifact(session, external_id, public_id)
     lock_active_account(session, artifact.user_id)
+    snapshot = _copy_to_share(session, external_id, artifact, pick or EvidencePick())
+    if preview_version is not None and preview_version != _version(snapshot):
+        session.rollback()
+        raise ConflictError("The content changed after the preview")
     raw = _mint_raw_token()
     created_at = datetime.now(UTC)
     expires_at = created_at + timedelta(days=expires_in_days)
@@ -187,9 +202,7 @@ def create_share_token(
         token_hash=_hash_token(raw),
         created_at=created_at,
         expires_at=expires_at,
-        shared_snapshot=_copy_to_share(
-            session, external_id, artifact, pick or EvidencePick(),
-        ),
+        shared_snapshot=snapshot,
     )
     session.add(row)
     session.flush()

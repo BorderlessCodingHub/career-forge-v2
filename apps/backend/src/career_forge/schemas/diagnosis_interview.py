@@ -173,6 +173,9 @@ class CvSignals(BaseModel):
     education: list[str] = Field(default_factory=list)
     evidence_snippets: list[str] = Field(default_factory=list)
 
+    def is_empty(self) -> bool:
+        return not any(self.model_dump().values())
+
 
 class DiagnosisIntake(BaseModel):
     """Screen 1 payload — goal, motivation, optional CV."""

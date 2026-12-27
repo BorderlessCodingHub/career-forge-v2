@@ -55,12 +55,14 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
+const onClose = vi.fn();
+
 function drawer(role: AssistantRole, node = "a", evidenceId: string | null = null) {
   return (
     <AssistantDrawer
       role={role}
       onRole={vi.fn()}
-      onClose={vi.fn()}
+      onClose={onClose}
       node={{ node_id: node, title: `Node ${node}` }}
       roadmapId="trail"
       roadmapTitle="RAG"
@@ -158,10 +160,18 @@ it("deletes the conversation after asking, and keeps it on screen when that fail
     expect(screen.getByRole("group", { name: /The AI stops remembering it/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Delete conversation" }));
   };
+  // Escape closes the question, not the panel with her draft.
+  fireEvent.click(await screen.findByRole("button", { name: "Delete this conversation" }));
+  fireEvent.keyDown(screen.getByRole("button", { name: "Cancel" }), { key: "Escape" });
+  expect(document.activeElement).toBe(
+    screen.getByRole("button", { name: "Delete this conversation" }),
+  );
+  expect(onClose).not.toHaveBeenCalled();
+
   await remove();
   expect((await screen.findByRole("alert")).textContent).toContain("was not deleted");
   expect(screen.getByText("a reply")).toBeTruthy();
-  await remove();
+  fireEvent.click(screen.getByRole("button", { name: "Delete conversation" }));
   await waitFor(() => expect(screen.queryByText("a reply")).toBeNull());
   expect(api.deleteConversations).toHaveBeenLastCalledWith("tutor.trail.a");
   expect(screen.queryByRole("button", { name: "Delete this conversation" })).toBeNull();

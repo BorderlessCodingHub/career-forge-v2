@@ -15,8 +15,6 @@
     "saveFailed": "Could not save this change. Please try again.",
     "shares": "Public links",
     "sharesAbout": "Anyone with an active link can see the roadmap title, its skills, which ones are approved, and the evidence you included.",
-    "sharesLoading": "Loading public links…",
-    "sharesFailed": "Could not load your public links.",
     "sharesEmpty": "You have no active public links.",
     "shareCreated": "Created {date}",
     "shareExpires": "Expires {date}",
@@ -1029,7 +1027,8 @@
     "pick": "Include evidence",
     "pickNote": "Nothing is included unless you tick it. If you delete the evidence later, it leaves this link.",
     "pickFailed": "Your evidence did not load. The link can be created without it.",
-    "evidence": "Evidence"
+    "evidence": "Evidence",
+    "changed": "The content changed after the preview, so no link was created. Check the new copy and confirm again."
   },
   "recovery": {
     "checking": "Checking your forges…",
@@ -1173,7 +1172,7 @@
     "cancel": "Cancel",
     "edit": "Edit",
     "remove": "Delete",
-    "removePrompt": "Delete this evidence? It also leaves the links you shared. It cannot be recovered.",
+    "removePrompt": "Delete this evidence? It also leaves the links you shared. Conversations that mention it stay; you can delete them on the Privacy page. It cannot be recovered.",
     "removeConfirm": "Delete evidence",
     "discuss": "Discuss with the Tutor",
     "evidenceFailed": "The evidence was not saved. Check the content and try again.",
@@ -1195,7 +1194,6 @@
     "education": "Education",
     "evidence_snippets": "Excerpts",
     "years": "Experience",
-    "yearsValue": "{years} years",
     "remove": "Remove {item}",
     "removeAll": "Delete all résumé data",
     "removeAllPrompt": "Delete everything read in your résumé? The diagnosis you confirmed and your roadmaps stay.",

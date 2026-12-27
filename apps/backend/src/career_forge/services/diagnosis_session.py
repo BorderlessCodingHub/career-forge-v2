@@ -30,6 +30,7 @@ from career_forge.schemas.diagnosis_interview import (
     build_rubric_map,
 )
 from career_forge.services.cv import parse_cv_attachment
+from career_forge.services.cv_data import forget_analysis, was_removed
 from career_forge.services.learner_locale import account_output_locale
 from career_forge.services.provider_switch import read_provider_switch
 
@@ -52,7 +53,9 @@ class DiagnosisInterviewTurnError(Exception):
 
 @runtime_checkable
 class DiagnosisSessionStore(Protocol):
-    def save(self, session: DiagnosisSession) -> None: ...
+    def save(self, session: DiagnosisSession) -> DiagnosisSession:
+        """Keep it, and return what was kept."""
+        ...
     def get(self, session_id: str) -> DiagnosisSession | None: ...
 
 
@@ -62,8 +65,9 @@ class InMemoryDiagnosisSessionStore:
     def __init__(self) -> None:
         self._sessions: dict[str, DiagnosisSession] = {}
 
-    def save(self, session: DiagnosisSession) -> None:
+    def save(self, session: DiagnosisSession) -> DiagnosisSession:
         self._sessions[session.session_id] = session
+        return session
 
     def get(self, session_id: str) -> DiagnosisSession | None:
         return self._sessions.get(session_id)
@@ -72,11 +76,11 @@ class InMemoryDiagnosisSessionStore:
 class PostgresDiagnosisSessionStore:
     """Postgres-backed session store."""
 
-    def save(self, session: DiagnosisSession) -> None:
+    def save(self, session: DiagnosisSession) -> DiagnosisSession:
         db = SessionLocal()
         try:
             record_id = UUID(session.session_id)
-            existing = db.get(DiagnosisSessionRecord, record_id)
+            existing = db.get(DiagnosisSessionRecord, record_id, with_for_update=True)
             payload = _session_to_record_fields(session)
             if existing is None:
                 db.add(
@@ -86,10 +90,17 @@ class PostgresDiagnosisSessionStore:
                         **payload,
                     ),
                 )
-            else:
-                for key, value in payload.items():
-                    setattr(existing, key, value)
+                db.commit()
+                return session
+            removed = was_removed(existing)
+            for key, value in payload.items():
+                setattr(existing, key, value)
+            if removed:
+                # She removed the résumé data while this turn was being written.
+                forget_analysis(existing)
+            kept = _record_to_session(existing)
             db.commit()
+            return kept
         finally:
             db.close()
 
@@ -228,14 +239,14 @@ def _graph_run(
     The session row is the pin. This copy only binds model chat for the turn.
     With a résumé, every turn is private: the Judge's notes may quote it.
     """
-    private = {}
-    if cv is not None or session.cv_signals is not None:
-        private = {"cv": cv.model_dump() if cv else None}
+    graph_input = _graph_input(phase=phase, session=session, answers=answers)
+    had_cv = cv is not None or session.cv_signals is not None
     return GraphRun(
         graph_name="diagnosis_interview",
         user_id=session.intake.user_id,
-        input=_graph_input(phase=phase, session=session, answers=answers),
-        private_input=private,
+        input={"phase": phase} if had_cv else graph_input,
+        private=had_cv,
+        private_input={**graph_input, "cv": cv.model_dump() if cv else None} if had_cv else {},
         run_provider=session.run_provider,
     )
 
@@ -262,7 +273,10 @@ def _session_to_turn_response(session: DiagnosisSession) -> InterviewTurnRespons
 
 
 def _signals_to_review(session: DiagnosisSession) -> CvSignals | None:
-    return session.cv_signals if session.is_complete() else None
+    signals = session.cv_signals
+    if signals is None or signals.is_empty() or not session.is_complete():
+        return None
+    return signals
 
 
 def _graph_output_to_response(
@@ -307,7 +321,7 @@ class DiagnosisSessionService:
             session,
             DiagnosisSession.model_validate(graph_output["session"]),
         )
-        self._sessions.save(updated)
+        updated = self._sessions.save(updated)
         return _graph_output_to_response(graph_output, updated)
 
     async def stream_interview_start(
@@ -366,7 +380,7 @@ class DiagnosisSessionService:
                             session,
                             DiagnosisSession.model_validate(graph_output["session"]),
                         )
-                        self._sessions.save(updated)
+                        updated = self._sessions.save(updated)
                         # A copy, because the run records the event itself.
                         signals = _signals_to_review(updated)
                         shown = signals.model_dump() if signals else None
@@ -407,7 +421,7 @@ class DiagnosisSessionService:
             session,
             DiagnosisSession.model_validate(graph_output["session"]),
         )
-        self._sessions.save(updated)
+        updated = self._sessions.save(updated)
         return _graph_output_to_response(graph_output, updated)
 
     def _validate_turn(

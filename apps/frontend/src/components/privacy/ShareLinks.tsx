@@ -1,9 +1,10 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
-import { Button } from "@/components/ui/Button";
+import { PrivacySection, type Notice } from "@/components/privacy/PrivacySection";
+import { usePrivateData } from "@/components/privacy/usePrivateData";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import { listShareLinks, revokeOneShareLink } from "@/lib/api-client";
 import { formatDateTime } from "@/lib/format-date";
@@ -13,21 +14,10 @@ export function ShareLinks() {
   const t = useTranslations("privacyControls");
   const locale = useLocale();
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const [shares, setShares] = useState<ForgeShareSummary[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [retry, setRetry] = useState(0);
+  const { data, failed, setData, retry } = usePrivateData(listShareLinks);
   const [confirmId, setConfirmId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<"shareRevoked" | "shareRevokeFailed" | null>(null);
-
-  useEffect(() => {
-    let ignore = false;
-    setFailed(false);
-    listShareLinks()
-      .then((rows) => { if (!ignore) setShares(rows); })
-      .catch(() => { if (!ignore) setFailed(true); });
-    return () => { ignore = true; };
-  }, [retry]);
+  const [notice, setNotice] = useState<Notice>(null);
 
   function cancel(id: number) {
     setConfirmId(null);
@@ -40,46 +30,29 @@ export function ShareLinks() {
     setNotice(null);
     try {
       await revokeOneShareLink(share.forge_public_id, share.id);
-      setShares((rows) => rows?.filter((row) => row.id !== share.id) ?? null);
+      setData((data ?? []).filter((row) => row.id !== share.id));
       setConfirmId(null);
-      setNotice("shareRevoked");
+      setNotice({ text: t("shareRevoked") });
       headingRef.current?.focus();
     } catch {
-      setNotice("shareRevokeFailed");
+      setNotice({ text: t("shareRevokeFailed"), failed: true });
     } finally {
       setBusy(false);
     }
   }
 
+  const shares = data ?? [];
   return (
-    <section className="mt-10" aria-labelledby="public-links">
-      <h2
-        id="public-links"
-        ref={headingRef}
-        tabIndex={-1}
-        className="text-sm font-medium text-text-primary outline-none"
-      >
-        {t("shares")}
-      </h2>
-      <p className="mt-2 text-sm leading-6 text-text-secondary">{t("sharesAbout")}</p>
-      {notice ? (
-        <p
-          role={notice === "shareRevokeFailed" ? "alert" : "status"}
-          className={`mt-3 text-sm ${notice === "shareRevokeFailed" ? "text-warning" : "text-text-secondary"}`}
-        >
-          {t(notice)}
-        </p>
-      ) : null}
-      {failed ? (
-        <div className="mt-3">
-          <p role="alert" className="text-sm text-warning">{t("sharesFailed")}</p>
-          <Button type="button" variant="ghost" className="mt-3" onClick={() => setRetry((n) => n + 1)}>
-            {t("retry")}
-          </Button>
-        </div>
-      ) : shares === null ? (
-        <p role="status" className="mt-3 text-sm text-text-secondary">{t("sharesLoading")}</p>
-      ) : shares.length === 0 ? (
+    <PrivacySection
+      ref={headingRef}
+      id="public-links"
+      title={t("shares")}
+      about={t("sharesAbout")}
+      notice={notice}
+      state={failed ? "failed" : data ? "ready" : "loading"}
+      onRetry={retry}
+    >
+      {shares.length === 0 ? (
         <p className="mt-3 text-sm text-text-secondary">{t("sharesEmpty")}</p>
       ) : (
         <ul className="mt-3 divide-y divide-border border-y border-border">
@@ -125,6 +98,6 @@ export function ShareLinks() {
           ))}
         </ul>
       )}
-    </section>
+    </PrivacySection>
   );
 }

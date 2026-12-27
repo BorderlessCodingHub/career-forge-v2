@@ -4,8 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 
 import { PrivacySection, type Notice } from "@/components/privacy/PrivacySection";
-import { Button } from "@/components/ui/Button";
-import { InlineConfirm } from "@/components/ui/InlineConfirm";
+import { ConfirmAction } from "@/components/ui/ConfirmAction";
 import { requestAccountDeletion } from "@/lib/api-client";
 import { formatDateTime } from "@/lib/format-date";
 import type { PrivacySettings } from "@/types/contracts";
@@ -21,24 +20,20 @@ export function DeleteAccount({ settings, onChange }: DeleteAccountProps) {
   const tp = useTranslations("privacyControls");
   const locale = useLocale();
   const heading = useRef<HTMLHeadingElement>(null);
-  const [asking, setAsking] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
   const requestedAt = settings.deletion_requested_at;
   const erase = settings.deletion_within_days;
   const backups = settings.backups_kept_days;
 
   async function request() {
-    setBusy(true);
     setNotice(null);
     try {
       onChange(await requestAccountDeletion());
-      setAsking(false);
       heading.current?.focus();
+      return true;
     } catch {
       setNotice({ text: t("failed"), failed: true });
-    } finally {
-      setBusy(false);
+      return false;
     }
   }
 
@@ -80,19 +75,16 @@ export function DeleteAccount({ settings, onChange }: DeleteAccountProps) {
           </div>
         ))}
       </dl>
-      {requestedAt ? null : asking ? (
-        <InlineConfirm
+      {requestedAt ? null : (
+        <ConfirmAction
           prompt={t("prompt")}
           cancelLabel={tp("cancel")}
           confirmLabel={t("confirm")}
-          busy={busy}
-          onCancel={() => setAsking(false)}
-          onConfirm={() => void request()}
-        />
-      ) : (
-        <Button type="button" variant="ghost" className="mt-4" onClick={() => setAsking(true)}>
+          className="mt-4"
+          onConfirm={request}
+        >
           {t("request")}
-        </Button>
+        </ConfirmAction>
       )}
     </PrivacySection>
   );

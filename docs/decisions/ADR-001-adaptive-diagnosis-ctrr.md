@@ -82,6 +82,8 @@ Frontend is a **dumb renderer** — no hardcoded rounds in production.
 
 CV **initializes** Judge belief; never blocks onboarding.
 
+**Amended by [ADR-015](./ADR-015-learner-data-control.md) (2026-12-26):** the file and its text are not stored, and she reviews what was read before it stays.
+
 ### 5. Execution architecture
 
 - Multi-turn session in **Postgres** (`diagnosis_sessions` + `graph_runs`)

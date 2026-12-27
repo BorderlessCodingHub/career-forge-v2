@@ -223,7 +223,11 @@ export type CvSignals = {
   evidence_snippets: string[];
 };
 
-export type CvData = { signals: CvSignals | null; confirmed: boolean };
+export type CvData = {
+  confirmed: CvSignals | null;
+  /** Read in an interview she has not confirmed yet. */
+  waiting: CvSignals | null;
+};
 
 export type ConversationSummary = {
   id: string;
@@ -550,6 +554,9 @@ export type EvidencePick = { evidence_ids: string[]; reveal_ids: string[] };
 export type SharedEvidence = EvidenceDraft & { node_title: string };
 
 export type SharedRoadmap = RoadmapResponse & { evidence: SharedEvidence[] };
+
+/** The version ties the link to the copy she saw. */
+export type SharePreview = SharedRoadmap & { version: string };
 
 export type StudyEvidenceList = {
   evidence: StudyEvidence[];

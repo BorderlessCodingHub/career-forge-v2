@@ -10,15 +10,7 @@ from career_forge.ai.run import GraphRun
 
 
 def record_raw_event(run: GraphRun, lc_event: dict[str, Any]) -> None:
-    run.raw_events.append(_redact_raw_event(_without_private_input(run, lc_event)))
-
-
-def _without_private_input(run: GraphRun, lc_event: dict[str, Any]) -> dict[str, Any]:
-    data = lc_event.get("data")
-    if not run.private_input or not isinstance(data, dict) or not isinstance(data.get("input"), dict):
-        return lc_event
-    kept = {key: value for key, value in data["input"].items() if key not in run.private_input}
-    return {**lc_event, "data": {**data, "input": kept}}
+    run.raw_events.append(_redact_raw_event(lc_event))
 
 
 def _redact_raw_event(lc_event: dict[str, Any]) -> dict[str, Any]:

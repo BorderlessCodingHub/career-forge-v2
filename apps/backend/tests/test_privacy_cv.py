@@ -8,8 +8,12 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
+from career_forge import sentry_setup
 from career_forge.ai.run import set_graph_run_store
+from career_forge.db.session import SessionLocal
 from career_forge.db.stores.postgres_graph_run import PostgresGraphRunStore
+from career_forge.services.cv import extract_pdf_text
+from career_forge.services.cv_data import remove_cv_data
 from career_forge.services.diagnosis_session import (
     DiagnosisSessionService,
     PostgresDiagnosisSessionStore,
@@ -42,8 +46,8 @@ def secret() -> str:
     return f"RAWCV{uuid4().hex[:10]}"
 
 
-def interview(client: TestClient, learner: str, secret: str) -> dict:
-    """The whole diagnosis, started with a résumé."""
+def start(client: TestClient, learner: str, secret: str) -> dict:
+    """An interview with a résumé, up to its first questions."""
     cv = _attachment_from_text(
         f"{secret} Software Engineer, Django and Python, 4 years", filename=f"{secret}.pdf",
     )
@@ -55,17 +59,29 @@ def interview(client: TestClient, learner: str, secret: str) -> dict:
         },
     )
     assert started.status_code == 200, started.text
-    turn = started.json()
+    return started.json()
+
+
+def reply(client: TestClient, learner: str, turn: dict) -> dict:
+    answers = [{"question_id": item["id"], "text": ANSWER} for item in turn["questions"]]
+    response = client.post(
+        f"/diagnosis/interview/{turn['session_id']}/turn",
+        params={"user_id": learner}, json={"answers": answers},
+    )
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def finish(client: TestClient, learner: str, turn: dict) -> dict:
     while turn["status"] == "asking":
         assert turn["cv_signals"] is None
-        answers = [{"question_id": item["id"], "text": ANSWER} for item in turn["questions"]]
-        response = client.post(
-            f"/diagnosis/interview/{turn['session_id']}/turn",
-            params={"user_id": learner}, json={"answers": answers},
-        )
-        assert response.status_code == 200, response.text
-        turn = response.json()
+        turn = reply(client, learner, turn)
     return turn
+
+
+def interview(client: TestClient, learner: str, secret: str) -> dict:
+    """The whole diagnosis, started with a résumé."""
+    return finish(client, learner, start(client, learner, secret))
 
 
 def confirm(client: TestClient, learner: str, done: dict, signals: dict | None) -> None:
@@ -114,19 +130,19 @@ def test_she_removes_what_she_had_confirmed(
     confirm(client, learner, done, done["cv_signals"])
     who = {"user_id": learner}
     held = client.get("/me/privacy/cv", params=who).json()
-    assert held["confirmed"] is True
-    assert "Django" in held["signals"]["skills"]
+    assert held["waiting"] is None
+    assert "Django" in held["confirmed"]["skills"]
 
     # Only what is already there can be kept.
     kept = {"skills": ["Python", "Invented"], "roles": [], "years_hint": None}
     saved = client.put("/me/privacy/cv", params=who, json=kept)
     assert saved.status_code == 200, saved.text
-    assert saved.json()["signals"]["skills"] == ["Python"]
-    assert saved.json()["signals"]["years_hint"] is None
+    assert saved.json()["confirmed"]["skills"] == ["Python"]
+    assert saved.json()["confirmed"]["years_hint"] is None
 
     cleared = client.delete("/me/privacy/cv", params=who)
     assert cleared.status_code == 204
-    assert client.get("/me/privacy/cv", params=who).json() == {"signals": None, "confirmed": False}
+    assert client.get("/me/privacy/cv", params=who).json() == {"confirmed": None, "waiting": None}
     profile = client.get("/me/profile", params=who).json()
     assert profile["has_diagnosis"] is True
     assert profile["intake"]["cv_signals"] is None
@@ -137,9 +153,11 @@ def test_signals_of_an_unconfirmed_diagnosis_can_be_removed(
 ) -> None:
     done = interview(client, learner, secret)
     who = {"user_id": learner}
-    assert client.get("/me/privacy/cv", params=who).json()["confirmed"] is False
+    held = client.get("/me/privacy/cv", params=who).json()
+    assert held["confirmed"] is None
+    assert "Django" in held["waiting"]["skills"]
     assert client.delete("/me/privacy/cv", params=who).status_code == 204
-    assert client.get("/me/privacy/cv", params=who).json()["signals"] is None
+    assert client.get("/me/privacy/cv", params=who).json()["waiting"] is None
     again = client.get(f"/diagnosis/interview/{done['session_id']}", params=who).json()
     assert again["cv_signals"] is None
 
@@ -153,3 +171,44 @@ def test_a_diagnosis_session_opens_only_for_its_learner(
     assert client.get(path, params=other).status_code == 404
     answer = {"answers": [{"question_id": "x", "text": "y"}]}
     assert client.post(f"{path}/turn", params=other, json=answer).status_code == 404
+
+
+def test_a_turn_being_written_does_not_bring_back_what_she_removed(
+    client: TestClient, learner: str, secret: str, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    turn = start(client, learner, secret)
+    who = {"user_id": learner}
+    execute = DiagnosisSessionService._execute_graph
+
+    async def removed_meanwhile(self: DiagnosisSessionService, **kwargs: object) -> dict:
+        output = await execute(self, **kwargs)
+        with SessionLocal() as session:
+            remove_cv_data(session, learner)
+        return output
+
+    with monkeypatch.context() as patch:
+        patch.setattr(DiagnosisSessionService, "_execute_graph", removed_meanwhile)
+        turn = reply(client, learner, turn)
+    done = finish(client, learner, turn)
+    assert done["cv_signals"] is None
+    assert client.get("/me/privacy/cv", params=who).json() == {"confirmed": None, "waiting": None}
+    assert stored_in("CV: Software Engineer", learner) == []
+
+
+def test_confirming_one_diagnosis_leaves_an_open_interview_alone(
+    client: TestClient, learner: str, secret: str,
+) -> None:
+    done = interview(client, learner, secret)
+    still_open = start(client, learner, secret)
+    confirm(client, learner, done, done["cv_signals"])
+    held = client.get("/me/privacy/cv", params={"user_id": learner}).json()
+    assert held["confirmed"] and held["waiting"]
+    assert "Django" in finish(client, learner, still_open)["cv_signals"]["skills"]
+
+
+def test_a_broken_file_does_not_reach_the_error_report(caplog: pytest.LogCaptureFixture) -> None:
+    assert extract_pdf_text(b"%PDF-1.7 broken RAWBYTES") is None
+    assert caplog.records
+    # A traceback carries the bytes of the file in its frames.
+    assert all(record.exc_info is None for record in caplog.records)
+    assert sentry_setup._DATA_COLLECTION["stack_frame_variables"] is False

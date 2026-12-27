@@ -3,43 +3,46 @@
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 
-import { CvSignalList, hasSignals } from "@/components/privacy/CvSignalList";
+import { CvSignalList } from "@/components/privacy/CvSignalList";
 import { PrivacySection, type Notice } from "@/components/privacy/PrivacySection";
 import { usePrivateData } from "@/components/privacy/usePrivateData";
-import { Button } from "@/components/ui/Button";
-import { InlineConfirm } from "@/components/ui/InlineConfirm";
+import { ConfirmAction } from "@/components/ui/ConfirmAction";
 import { getCvData, keepCvData, removeCvData } from "@/lib/api-client";
-import { getCvSignals, setCvSignals } from "@/lib/onboarding-session";
-import type { CvSignals } from "@/types/contracts";
+import { clearCvAttachment, setCvSignals } from "@/lib/onboarding-session";
+import type { CvData } from "@/types/contracts";
 
 export function CvDataSection() {
   const t = useTranslations("cvData");
   const tp = useTranslations("privacyControls");
   const heading = useRef<HTMLHeadingElement>(null);
   const { data, failed, setData, retry } = usePrivateData(getCvData);
-  const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
 
-  async function change(save: () => Promise<CvSignals | null>) {
+  async function change(save: () => Promise<CvData>): Promise<boolean> {
     setBusy(true);
     setNotice(null);
     try {
-      const signals = await save();
-      setData({ signals, confirmed: data?.confirmed ?? false });
-      // The same list may be waiting in this browser for a new roadmap.
-      if (getCvSignals()) setCvSignals(signals);
-      setAsking(false);
+      setData(await save());
       setNotice({ text: t("removed") });
       heading.current?.focus();
+      return true;
     } catch {
       setNotice({ text: t("removeFailed"), failed: true });
+      return false;
     } finally {
       setBusy(false);
     }
   }
 
-  const signals = data?.signals ?? null;
+  async function removeAll(): Promise<CvData> {
+    await removeCvData();
+    // This browser may still hold the file, or what waits for her review.
+    clearCvAttachment();
+    setCvSignals(null);
+    return { confirmed: null, waiting: null };
+  }
+
   return (
     <PrivacySection
       ref={heading}
@@ -50,36 +53,25 @@ export function CvDataSection() {
       state={failed ? "failed" : data ? "ready" : "loading"}
       onRetry={retry}
     >
-      {hasSignals(signals) ? (
+      {data?.confirmed || data?.waiting ? (
         <div className="mt-4 space-y-4">
-          {data?.confirmed ? (
+          {data.confirmed ? (
             <CvSignalList
-              signals={signals}
+              signals={data.confirmed}
               disabled={busy}
-              onChange={(next) => void change(async () => (await keepCvData(next)).signals)}
+              onChange={(next) => void change(() => keepCvData(next))}
             />
-          ) : (
-            <p className="text-sm text-text-secondary">{t("waiting")}</p>
-          )}
-          {asking ? (
-            <InlineConfirm
-              prompt={t("removeAllPrompt")}
-              cancelLabel={tp("cancel")}
-              confirmLabel={t("removeAllConfirm")}
-              busy={busy}
-              onCancel={() => setAsking(false)}
-              onConfirm={() =>
-                void change(async () => {
-                  await removeCvData();
-                  return null;
-                })
-              }
-            />
-          ) : (
-            <Button type="button" variant="ghost" disabled={busy} onClick={() => setAsking(true)}>
-              {t("removeAll")}
-            </Button>
-          )}
+          ) : null}
+          {data.waiting ? <p className="text-sm text-text-secondary">{t("waiting")}</p> : null}
+          <ConfirmAction
+            prompt={t("removeAllPrompt")}
+            cancelLabel={tp("cancel")}
+            confirmLabel={t("removeAllConfirm")}
+            disabled={busy}
+            onConfirm={() => change(removeAll)}
+          >
+            {t("removeAll")}
+          </ConfirmAction>
         </div>
       ) : (
         <p className="mt-3 text-sm text-text-secondary">{t("empty")}</p>

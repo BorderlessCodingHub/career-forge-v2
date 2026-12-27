@@ -5,6 +5,12 @@ import { useTranslations } from "next-intl";
 
 import type { CvSignals } from "@/types/contracts";
 
+const YEARS: Record<string, string> = {
+  "0-1": "years0to1",
+  "1-3": "years1to3",
+  "3-5": "years3to5",
+  "5+": "years5plus",
+};
 const LISTS = ["skills", "roles", "education", "evidence_snippets"] as const;
 
 type CvSignalListProps = {
@@ -21,6 +27,7 @@ export function hasSignals(signals: CvSignals | null): signals is CvSignals {
 /** Everything read in the résumé, each item with its own way out. */
 export function CvSignalList({ signals, disabled = false, onChange }: CvSignalListProps) {
   const t = useTranslations("cvData");
+  const ty = useTranslations("goal");
   const groups = [
     ...LISTS.map((name) => ({
       name,
@@ -35,7 +42,7 @@ export function CvSignalList({ signals, disabled = false, onChange }: CvSignalLi
       items: signals.years_hint
         ? [
             {
-              text: t("yearsValue", { years: signals.years_hint }),
+              text: YEARS[signals.years_hint] ? ty(YEARS[signals.years_hint]) : signals.years_hint,
               remove: () => onChange({ ...signals, years_hint: null }),
             },
           ]

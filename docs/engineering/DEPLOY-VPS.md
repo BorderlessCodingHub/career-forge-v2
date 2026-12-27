@@ -195,7 +195,7 @@ curl -N -H "Accept: text/event-stream" "https://$API_DOMAIN/forge/<run_id>/strea
 
 ## 7) Rollback
 
-Migration `045_discard_raw_cv` removes résumé files and their text from stored rows. **It cannot be undone.** Older images run on the 045 schema, but they store résumé files again. Backups made before it still hold the files.
+Migration `045_discard_private_text` removes résumé files and their text from stored rows, and the Tutor and Mentor exchanges kept in run records. **It cannot be undone.** Older images run on the 045 schema, but they store that content again, and a new upgrade does not repeat the cleanup. Backups made before it still hold the content.
 
 Migration `044_study_assistance` adds study positions, evidence, conversations and open attempts. Before rolling back past it, run `alembic downgrade 043_roadmap_history` with the current image. The tables are parked as `*_parked_044`, and the next upgrade puts them back. An older image does not pause the assistants during an official attempt.
 

@@ -44,13 +44,18 @@ class GraphExecutor:
         cost_guard: CostGuard | None = None,
     ) -> None:
         self._factory = factory or get_agent_factory()
-        self._store = store or get_graph_run_store()
+        self._own_store = store
         self._cost_guard_override = cost_guard
 
     def _fail_run(self, run: GraphRun, exc: Exception) -> None:
         redacted = redact_provider_secrets(str(exc))
         logger.error("graph run failed for %s: %s", run.graph_name, redacted)
         finalize_run(run, error=redacted)
+
+    @property
+    def _store(self) -> GraphRunStore:
+        """Resolved on each use: the shared executor is built at import time."""
+        return self._own_store or get_graph_run_store()
 
     def _cost_guard(self) -> CostGuard:
         return self._cost_guard_override if self._cost_guard_override is not None else get_cost_guard()

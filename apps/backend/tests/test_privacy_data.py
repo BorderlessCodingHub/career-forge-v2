@@ -151,6 +151,18 @@ def test_conversations_never_reach_the_tracing_service(
             "-----BEGIN PRIVATE KEY-----\nMIIabc\n-----END PRIVATE KEY-----",
             "secret", "MIIabc",
         ),
+        ("SECRET_KEY='django-insecure-x7'", "secret", "django-insecure-x7"),
+        ("JWT_SECRET_KEY=abcdefgh", "secret", "abcdefgh"),
+        ("SECRET_KEY_BASE=abcdefgh", "secret", "abcdefgh"),
+        ("DB_PASS=correct-horse", "secret", "correct-horse"),
+        ("stripe whsec_abcdefghijklmnop1234", "secret", "whsec_abcdefghijklmnop1234"),
+        ("Authorization: Basic YW5hOnNlbmhh", "secret", "YW5hOnNlbmhh"),
+        ("password=Tr0ubador(3x", "secret", "Tr0ubador(3x"),
+        ("senha: $enhaForte9", "secret", "$enhaForte9"),
+        ("password=abc123,rest99", "secret", "abc123,rest99"),
+        ('password = "correct horse battery"', "secret", "correct horse battery"),
+        ("cpf: 12345678901", "document", "12345678901"),
+        ("whats 11987654321", "phone", "11987654321"),
         ("fale com ana.silva@example.com", "email", "ana.silva@example.com"),
         ("CPF 529.982.247-25", "document", "529.982.247-25"),
         ("cartão 4111 1111 1111 1111", "card", "4111 1111 1111 1111"),
@@ -180,6 +192,9 @@ def test_flagged_text_is_hidden_from_the_tutor_unless_she_says_otherwise(
         "recall@5 went from 0.52 to 0.81 with chunks of 512 tokens",
         "def token_count(text): return len(text)",
         "max_tokens=4096, password_field = Input()",
+        "password = os.environ['DB_PASSWORD']; token = get_token(user)",
+        "PASSWORD=$DB_PASSWORD, secret: ${{ secrets.DEPLOY }}, api_key = <your-key>",
+        "password: string; max_tokens = 128000",
         "2026-12-26 10:30:00 run 20261226103000",
         "commit 5364b44, ids 123456789012",
         "https://example.com/docs?page=2",
@@ -202,7 +217,9 @@ def share(client: TestClient, learner: str, roadmap: str, **body: Any) -> tuple[
     assert preview.status_code == 200, preview.text
     minted = client.post(f"/me/forges/{roadmap}/share", params=who, json=body)
     assert minted.status_code == 200, minted.text
-    return preview.json(), minted.json()
+    seen = preview.json()
+    assert seen.pop("version")
+    return seen, minted.json()
 
 
 def read(raw_client: TestClient, link: dict) -> dict:
@@ -234,6 +251,29 @@ def test_a_shared_copy_has_only_the_evidence_she_picked(client: TestClient, lear
     )
     assert KEY in preview["evidence"][0]["body"]
     assert KEY in read(client, link)["evidence"][0]["body"]
+
+
+def test_a_link_is_only_made_from_the_copy_she_saw(client: TestClient, learner: str) -> None:
+    roadmap = forge(learner, BRANCHES)
+    note = save(client, learner, "fine to publish")
+    who = {"user_id": learner}
+    pick = {"evidence_ids": [note], "reveal_ids": [note]}
+
+    def seen() -> str:
+        path = f"/me/forges/{roadmap}/share-preview"
+        return client.get(path, params={**who, **pick}).json()["version"]
+
+    def create(version: str) -> int:
+        body = {**pick, "preview_version": version}
+        return client.post(f"/me/forges/{roadmap}/share", params=who, json=body).status_code
+
+    before = seen()
+    client.put(
+        f"/study/evidence/{note}", params=who, json={"kind": "explanation", "body": KEY},
+    )
+    assert create(before) == 409
+    assert client.get("/me/shares", params=who).json()["items"] == []
+    assert create(seen()) == 200
 
 
 def test_deleted_evidence_leaves_every_shared_copy(client: TestClient, learner: str) -> None:

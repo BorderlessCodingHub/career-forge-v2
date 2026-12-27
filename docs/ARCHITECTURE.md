@@ -178,7 +178,7 @@ sequenceDiagram
   FE->>R: POST /diagnosis/interview/start
   R->>SS: start_interview(body)
   opt has CV
-    SS->>CV: parse_cv_attachment / attach_extracted_text
+    SS->>CV: parse_cv_attachment (file and text are not stored)
   end
   SS->>LLM: initialize_belief(intake, cv)
   SS->>LLM: plan_questions(belief)

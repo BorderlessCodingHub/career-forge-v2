@@ -3,6 +3,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { getCvAttachment, setCvAttachment } from "@/lib/onboarding-session";
+
 import { PrivacyPanel } from "./PrivacyPanel";
 
 afterEach(() => {
@@ -11,7 +13,7 @@ afterEach(() => {
 });
 
 const NEW_BLOCKS: Record<string, unknown> = {
-  "/me/privacy/cv": { signals: null, confirmed: false },
+  "/me/privacy/cv": { confirmed: null, waiting: null },
   "/me/conversations": { items: [] },
 };
 
@@ -141,21 +143,22 @@ it("lists links when reminders fail to load, and treats an already revoked link 
 });
 
 it("removes one résumé detail or all of them, and says when that fails", async () => {
-  let signals: Record<string, unknown> | null = {
-    skills: ["Python", "Excel"], roles: ["Analyst"], years_hint: "3", education: [], evidence_snippets: [],
+  setCvAttachment({ filename: "cv.pdf", size: 1, mimeType: "application/pdf", dataBase64: "x" });
+  let confirmed: Record<string, unknown> | null = {
+    skills: ["Python", "Excel"], roles: ["Analyst"], years_hint: "3-5", education: [], evidence_snippets: [],
   };
   let fail = true;
   api((path, init) => {
     if (path !== "/me/privacy/cv") return null;
     if (init.method === "PUT") {
       if (fail) return new Response(null, { status: 503 });
-      signals = JSON.parse(String(init.body));
+      confirmed = JSON.parse(String(init.body));
     }
     if (init.method === "DELETE") {
-      signals = null;
+      confirmed = null;
       return new Response(null, { status: 204 });
     }
-    return Response.json({ signals, confirmed: true });
+    return Response.json({ confirmed, waiting: null });
   });
   render(<PrivacyPanel />);
   fireEvent.click(await screen.findByRole("button", { name: "Remove Excel" }));
@@ -166,9 +169,15 @@ it("removes one résumé detail or all of them, and says when that fails", async
   await waitFor(() => expect(screen.queryByText("Excel")).toBeNull());
   expect(screen.getByText("Python")).toBeTruthy();
 
-  fireEvent.click(screen.getByRole("button", { name: "Delete all résumé data" }));
+  expect(screen.getByText("3–5 years")).toBeTruthy();
+  const all = () => screen.getByRole("button", { name: "Delete all résumé data" });
+  fireEvent.click(all());
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(document.activeElement).toBe(all());
+  fireEvent.click(all());
   fireEvent.click(screen.getByRole("button", { name: "Delete data" }));
   expect(await screen.findByText("No résumé information is kept.")).toBeTruthy();
+  expect(getCvAttachment()).toBeNull();
 });
 
 it("deletes one conversation, then all of them, each after asking", async () => {
@@ -236,4 +245,19 @@ it("shows the terms once the team sets them", async () => {
   expect(await screen.findByText(/This is finished within/)).toBeTruthy();
   expect(screen.getByText(/Backups are kept for up to/)).toBeTruthy();
   expect(screen.queryByText(/not set yet/)).toBeNull();
+});
+
+it("shows what waits for review apart from what she confirmed", async () => {
+  const some = { skills: ["Python"], roles: [], years_hint: null, education: [], evidence_snippets: [] };
+  let confirmed: typeof some | null = some;
+  api((path, init) => {
+    if (path !== "/me/privacy/cv") return null;
+    if (init.method === "PUT") confirmed = null;
+    return Response.json({ confirmed, waiting: { ...some, skills: ["Newer"] } });
+  });
+  render(<PrivacyPanel />);
+  fireEvent.click(await screen.findByRole("button", { name: "Remove Python" }));
+  await waitFor(() => expect(screen.queryByTestId("cv-signals")).toBeNull());
+  expect(screen.getByText(/waiting for your review/)).toBeTruthy();
+  expect(screen.queryByText("Newer")).toBeNull();
 });

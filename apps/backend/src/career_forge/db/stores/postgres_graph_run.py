@@ -66,7 +66,7 @@ class PostgresGraphRunStore:
         try:
             run_id = UUID(run.id)
             existing = db.get(GraphRunRecord, run_id)
-            payload = graph_run_to_record_fields(run)
+            payload = graph_run_to_record_fields(run.as_stored())
             if existing is None:
                 db.add(GraphRunRecord(id=run_id, **payload))
             else:

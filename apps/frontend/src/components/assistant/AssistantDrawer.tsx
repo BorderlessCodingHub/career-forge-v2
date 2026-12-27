@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { SensitiveNotice } from "@/components/privacy/SensitiveNotice";
 import { Button, DismissButton } from "@/components/ui";
-import { InlineConfirm } from "@/components/ui/InlineConfirm";
+import { ConfirmAction } from "@/components/ui/ConfirmAction";
 import {
   deleteConversations,
   dismissMentorSuggestion,
@@ -66,6 +66,8 @@ export function AssistantDrawer({
     // Capture, so that Escape closes this panel and not also the one under it.
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      // A question inside the panel closes first.
+      if (event.target instanceof Element && event.target.closest("[data-inline-confirm]")) return;
       event.stopImmediatePropagation();
       onClose();
     };
@@ -164,7 +166,7 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
   const [picked, setPicked] = useState<string[]>(evidenceId ? [evidenceId] : []);
   const [revealed, setRevealed] = useState<string[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState<"ask" | "busy" | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const [help, setHelp] = useState<HelpLevel>("hint");
   const [draft, setDraft] = useState("");
@@ -250,20 +252,22 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
   }
 
   async function forget() {
-    if (!conversationId) return;
-    setDeleting("busy");
+    if (!conversationId) return false;
+    setDeleting(true);
     setError(null);
     read.current += 1;
     try {
       await deleteConversations(conversationId);
-      if (!mounted.current) return;
+      if (!mounted.current) return true;
       setMessages([]);
       setConversationId(null);
       input.current?.focus();
+      return true;
     } catch {
       if (mounted.current) setError("deleteFailed");
+      return false;
     } finally {
-      if (mounted.current) setDeleting(null);
+      if (mounted.current) setDeleting(false);
     }
   }
 
@@ -335,26 +339,14 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
           {sending && <p className="text-sm text-text-secondary">{t("thinking")}</p>}
         </div>
         {conversationId && messages.length > 0 && !sending && (
-          <div>
-            {deleting ? (
-              <InlineConfirm
-                prompt={t("deletePrompt")}
-                cancelLabel={t("cancel")}
-                confirmLabel={t("deleteConfirm")}
-                busy={deleting === "busy"}
-                onCancel={() => setDeleting(null)}
-                onConfirm={() => void forget()}
-              />
-            ) : (
-              <button
-                type="button"
-                className="text-sm text-text-secondary underline underline-offset-4 hover:text-text-primary"
-                onClick={() => setDeleting("ask")}
-              >
-                {t("delete")}
-              </button>
-            )}
-          </div>
+          <ConfirmAction
+            prompt={t("deletePrompt")}
+            cancelLabel={t("cancel")}
+            confirmLabel={t("deleteConfirm")}
+            onConfirm={forget}
+          >
+            {t("delete")}
+          </ConfirmAction>
         )}
         <div ref={end} />
       </div>
@@ -479,7 +471,7 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
               />
               <Button
                 type="submit"
-                disabled={!draft.trim() || sending || deleting !== null || !ready}
+                disabled={!draft.trim() || sending || deleting || !ready}
                 data-testid="assistant-send"
               >
                 {t("send")}

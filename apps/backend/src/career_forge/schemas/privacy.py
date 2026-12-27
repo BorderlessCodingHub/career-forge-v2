@@ -38,5 +38,6 @@ class DeletionRequest(BaseModel, extra="forbid"):
 class CvData(BaseModel):
     """What was read in the résumé and is still kept."""
 
-    signals: CvSignals | None = None
-    confirmed: bool = False
+    confirmed: CvSignals | None = None
+    # Read in an interview she has not confirmed yet.
+    waiting: CvSignals | None = None

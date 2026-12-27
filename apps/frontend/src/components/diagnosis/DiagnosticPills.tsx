@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 
 import { PaywallPanel } from "@/components/billing/PaywallPanel";
 import { Button } from "@/components/ui";
@@ -35,12 +36,13 @@ export function DiagnosticPills() {
     submitRound,
     maxRounds,
   } = useDiagnosisInterview();
+  // Only to name it here. The file leaves this browser once the server reads it.
+  const [cvAttachment] = useState(getCvAttachment);
 
   if (!intake) return null;
 
   const goalKey = trackMessageKey(intake.goalId);
   const goalTitle = goalKey ? tGoal(goalKey) : intake.goalId;
-  const cvAttachment = getCvAttachment();
   const roundTitle = t(interviewRoundMessageKey(roundCount));
 
   return (

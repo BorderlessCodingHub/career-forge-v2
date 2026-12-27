@@ -15,8 +15,6 @@
     "saveFailed": "Não foi possível salvar a alteração. Tente novamente.",
     "shares": "Links públicos",
     "sharesAbout": "Qualquer pessoa com um link ativo pode ver o título da trilha, as habilidades, quais foram aprovadas e as evidências que você incluiu.",
-    "sharesLoading": "Carregando links públicos…",
-    "sharesFailed": "Não foi possível carregar seus links públicos.",
     "sharesEmpty": "Você não tem links públicos ativos.",
     "shareCreated": "Criado em {date}",
     "shareExpires": "Expira em {date}",
@@ -1029,7 +1027,8 @@
     "pick": "Incluir evidências",
     "pickNote": "Nada entra sem você marcar. Se você excluir uma evidência depois, ela sai deste link.",
     "pickFailed": "Suas evidências não carregaram. O link pode ser criado sem elas.",
-    "evidence": "Evidências"
+    "evidence": "Evidências",
+    "changed": "O conteúdo mudou depois da prévia, e o link não foi criado. Confira a nova cópia e confirme de novo."
   },
   "recovery": {
     "checking": "Verificando seus forges…",
@@ -1173,7 +1172,7 @@
     "cancel": "Cancelar",
     "edit": "Editar",
     "remove": "Excluir",
-    "removePrompt": "Excluir esta evidência? Ela também sai dos links que você compartilhou. Não será possível recuperá-la.",
+    "removePrompt": "Excluir esta evidência? Ela também sai dos links que você compartilhou. Conversas em que ela aparece continuam; você pode apagá-las em Privacidade. Não será possível recuperá-la.",
     "removeConfirm": "Excluir evidência",
     "discuss": "Discutir com o Tutor",
     "evidenceFailed": "A evidência não foi salva. Confira o conteúdo e tente de novo.",
@@ -1195,7 +1194,6 @@
     "education": "Formação",
     "evidence_snippets": "Trechos",
     "years": "Experiência",
-    "yearsValue": "{years} anos",
     "remove": "Remover {item}",
     "removeAll": "Apagar tudo do currículo",
     "removeAllPrompt": "Apagar todas as informações lidas no seu currículo? O diagnóstico que você confirmou e as suas trilhas continuam.",

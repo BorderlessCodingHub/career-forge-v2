@@ -22,7 +22,7 @@ Study happened inside the node drawer. Nothing remembered where the learner stop
 5. **Assistance pauses in official attempts.** Fetching the questions opens the attempt. Until it is handed in or left, both assistants answer 409 on every Roadmap of the learner, in every tab, and their conversations stay hidden. A reply still being written when the attempt opens is dropped. An abandoned attempt expires after four hours. The mock interview and the review of a result have assistance.
    **An ended attempt cannot be handed in.** The answers carry the id of their attempt. Two tabs share one attempt, and it counts once. After it is left, handed in or expired, the server refuses its answers and records nothing. The learner keeps her text and can start a new attempt.
 6. **The Mentor suggests and does not act.** A suggestion shows the attempt behind it and can be ignored. Ignoring it changes nothing on the Roadmap, and a newer attempt can raise a new one.
-7. **Runs do not keep the text.** The GraphRun of a Tutor or Mentor call loses the message, evidence and reply once it ends. The conversation table is the only copy in our database.
+7. **Runs do not keep the text.** The GraphRun of a Tutor or Mentor call never stores the message, evidence or reply. The conversation table is the only copy in our database.
 
 8. **Study kept before the first Roadmap.** It belongs to no Roadmap, and it is not assigned to one. The evidence shows apart, to edit or delete.
 

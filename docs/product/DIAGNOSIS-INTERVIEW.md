@@ -81,7 +81,7 @@ sequenceDiagram
 }
 ```
 
-**Response:** same shape; `status: "asking" | "complete"`; `diagnosis` when complete.
+**Response:** same shape; `status: "asking" | "complete"`; `diagnosis` when complete, with `cv_signals` for her to review. A session opens only for its learner (404 otherwise).
 
 ---
 
@@ -90,7 +90,7 @@ sequenceDiagram
 | Model | Purpose |
 |-------|---------|
 | `DiagnosisIntake` | Screen 1 payload |
-| `CvAttachment` | PDF metadata + extracted text |
+| `CvAttachment` | The PDF, for the start call only. Neither the file nor its text is stored ([ADR-015](../decisions/ADR-015-learner-data-control.md)) |
 | `CvSignals` | LLM-structured extract from CV (optional pass) |
 | `RubricDimension` | key, label, confidence, evidence[] |
 | `BeliefState` | dict of dimensions |

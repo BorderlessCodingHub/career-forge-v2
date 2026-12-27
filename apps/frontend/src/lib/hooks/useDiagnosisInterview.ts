@@ -129,8 +129,6 @@ export function useDiagnosisInterview() {
     ) => {
       setStoredDiagnosis(diagnosis);
       setCvSignals(cvSignals);
-      // The analysis is over, so this browser drops the file too.
-      clearCvAttachment();
       clearDiagnosisSessionId();
       setPhase("complete");
       router.push("/onboarding/edit");
@@ -230,6 +228,8 @@ export function useDiagnosisInterview() {
             dispatchStreamEvent(event);
           },
         );
+        // The server has read the file and does not keep it. Neither does this browser.
+        clearCvAttachment();
         if (cancelled) return;
 
         const completed = applyTurnResponse(response);

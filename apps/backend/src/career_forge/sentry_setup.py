@@ -17,6 +17,8 @@ def _scrub_email(event: dict[str, Any], _hint: dict[str, Any]) -> dict[str, Any]
 # sentry-sdk 3 removed send_default_pii; this matches the old False behavior.
 _DATA_COLLECTION = {
     "user_info": False,
+    # A frame may hold a résumé, a conversation or an answer.
+    "stack_frame_variables": False,
     "http_bodies": [],
     "graphql": {"document": False, "variables": False},
     "gen_ai": {"inputs": False, "outputs": False},
