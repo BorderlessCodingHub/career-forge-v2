@@ -174,7 +174,7 @@ describe("Início", () => {
     nav.search = "new=1";
     render(<LandingRecoveryGate />);
     const goal = await screen.findByTestId("goal-agent-engineer");
-    expect(goal.getAttribute("aria-pressed")).toBe("true");
+    await waitFor(() => expect(goal.getAttribute("aria-pressed")).toBe("true"));
   });
 
   it("asks a newcomer for a goal", async () => {

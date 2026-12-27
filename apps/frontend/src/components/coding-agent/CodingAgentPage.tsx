@@ -1,9 +1,12 @@
 "use client";
 
+import { Check, Copy, Terminal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
-import { PageHeading } from "@/components/studio";
+import { AccountScreen } from "@/components/account/parts";
+import { EditorPanel } from "@/components/coding-agent/EditorPanel";
+import { Button } from "@/components/ui";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import {
   createLearnerAgentCredential,
@@ -198,80 +201,77 @@ export function CodingAgentPage() {
   }
 
   return (
-    <main className="studio-page" data-width="text" data-testid="coding-agent">
-      <PageHeading title={t("title")} lead={t("intro")} />
-
-      <section className="mt-8" aria-label={t("manualTitle")} data-testid="coding-agent-manual">
-        <h2 className="text-sm font-medium text-text-primary">{t("manualTitle")}</h2>
-        <p className="mt-3 text-sm leading-6 text-text-secondary">{t("manualIntro")}</p>
-        <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm leading-6 text-text-secondary">
-          <li>{t("manualStepOpen")}</li>
-          <li>{t("manualStepPaste")}</li>
-          <li>{t("manualStepSignIn")}</li>
-          <li>{t("manualStepAllow")}</li>
-          <li>{t("manualStepClose")}</li>
-          <li>{t("manualStepRevoke")}</li>
-        </ol>
-      </section>
-
-      {phase === "ready" ? (
-        <div className="mt-8" role="group" aria-label={t("chooseClient")}>
-          <div className="flex flex-wrap gap-2">
-            {CLIENTS.map((client) => {
-              const selected = issued?.clientId === client.id;
-              return (
-                <button
-                  key={client.id}
-                  type="button"
-                  data-testid={`coding-agent-choose-${client.id}`}
-                  aria-pressed={selected}
-                  disabled={creatingId !== null || confirming}
-                  className={`inline-flex h-9 items-center rounded-md border px-4 text-xs font-medium disabled:opacity-50 ${
-                    selected
-                      ? "border-accent bg-surface text-text-primary"
-                      : "border-border text-text-secondary hover:border-accent/40 hover:bg-surface hover:text-text-primary"
-                  }`}
-                  onClick={() => void chooseClient(client.id, client.label)}
-                >
-                  {client.label}
-                </button>
-              );
-            })}
-          </div>
-          {command ? (
-            <div className="mt-4" data-testid="coding-agent-commands">
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="text-sm font-medium text-text-primary">{command.client}</h3>
-                <button
-                  type="button"
-                  data-testid={`coding-agent-command-copy-${command.id}`}
-                  className="text-sm font-medium text-text-secondary hover:text-text-primary"
-                  onClick={() => void copyCommand(command.id, command.text)}
-                >
-                  {copiedId === command.id ? t("manualCopied") : t("manualCopy")}
-                </button>
+    <AccountScreen
+      back={{ href: "/account", label: t("account") }}
+      title={t("title")}
+      lead={t("intro")}
+      data-testid="coding-agent"
+    >
+      <div className="ac-grid">
+        <section className="st-panel ac-panel" aria-label={t("manualTitle")} data-testid="coding-agent-manual">
+          <h2>{t("manualTitle")}</h2>
+          <p className="ac-detail">{t("manualIntro")}</p>
+          {phase === "ready" ? (
+            <div role="group" aria-label={t("chooseClient")}>
+              <div className="ac-clients">
+                {CLIENTS.map((client) => {
+                  const selected = issued?.clientId === client.id;
+                  return (
+                    <button
+                      key={client.id}
+                      type="button"
+                      data-testid={`coding-agent-choose-${client.id}`}
+                      aria-pressed={selected}
+                      disabled={creatingId !== null || confirming}
+                      onClick={() => void chooseClient(client.id, client.label)}
+                    >
+                      <Terminal className="h-5 w-5 shrink-0" aria-hidden />
+                      {client.label}
+                      {selected ? <Check className="h-[17px] w-[17px]" aria-hidden /> : null}
+                    </button>
+                  );
+                })}
               </div>
-              <pre
-                className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-md border border-border bg-surface px-3 py-3 font-mono text-xs leading-5 text-text-primary"
-                data-testid={`coding-agent-command-${command.id}`}
-              >
-                {command.text}
-              </pre>
+              {command ? (
+                <div className="mt-5" data-testid="coding-agent-commands">
+                  <div className="ac-between">
+                    <h3>{command.client}</h3>
+                    <Button
+                      type="button"
+                      data-testid={`coding-agent-command-copy-${command.id}`}
+                      onClick={() => void copyCommand(command.id, command.text)}
+                    >
+                      {copiedId === command.id ? t("manualCopied") : t("manualCopy")}
+                      <Copy className="h-4 w-4" aria-hidden />
+                    </Button>
+                  </div>
+                  <pre
+                    className="mt-3 overflow-x-auto whitespace-pre-wrap rounded-lg border border-border bg-bg p-4 font-mono text-xs leading-5 text-text-primary"
+                    data-testid={`coding-agent-command-${command.id}`}
+                  >
+                    {command.text}
+                  </pre>
+                </div>
+              ) : null}
             </div>
           ) : null}
-        </div>
-      ) : null}
+          {phase === "signed-out" ? <p data-testid="coding-agent-blocked">{t("signedOut")}</p> : null}
+          <ol className="list-decimal space-y-2 pl-5 text-sm leading-6 text-text-secondary">
+            <li>{t("manualStepOpen")}</li>
+            <li>{t("manualStepPaste")}</li>
+            <li>{t("manualStepSignIn")}</li>
+            <li>{t("manualStepAllow")}</li>
+            <li>{t("manualStepClose")}</li>
+            <li>{t("manualStepRevoke")}</li>
+          </ol>
+        </section>
 
-      {phase === "signed-out" ? (
-        <p className="mt-6 text-sm text-text-secondary" data-testid="coding-agent-blocked">
-          {t("signedOut")}
-        </p>
-      ) : null}
-
+        <div className="ac-stack">
+        {phase === "ready" ? <EditorPanel /> : null}
       {phase === "ready" ? (
-        <section className="mt-8" aria-label={t("live")}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-medium text-text-primary">{t("live")}</h2>
+        <section className="st-panel ac-panel" aria-label={t("live")}>
+          <div className="ac-between">
+            <h2>{t("live")}</h2>
             {credentials.length > 0 ? (
               <button
                 ref={revokeAllButton}
@@ -313,15 +313,16 @@ export function CodingAgentPage() {
               {bulkRevoke === "done" ? t("revokedAll") : t("empty")}
             </p>
           ) : (
-            <ul className="mt-3 divide-y divide-border border-y border-border" data-testid="coding-agent-list">
+            <ul data-testid="coding-agent-list">
               {credentials.map((row) => (
                 <li
                   key={row.id}
-                  className="flex items-center justify-between gap-4 py-3"
+                  className="ac-row"
                   data-testid="coding-agent-credential"
                 >
-                  <span className="min-w-0" id={`credential-${row.id}`}>
-                    <span className="block text-sm text-text-primary">{row.name}</span>
+                  <Terminal className="h-5 w-5 shrink-0" aria-hidden />
+                  <span className="min-w-0 flex-1" id={`credential-${row.id}`}>
+                    <strong className="block">{row.name}</strong>
                     {/* The same client can appear twice. The code and the dates tell them apart. */}
                     <span className="mt-1 block text-xs text-text-secondary">
                       {t("authorization", { code: row.id.slice(0, 8) })}
@@ -338,22 +339,24 @@ export function CodingAgentPage() {
                         : t("neverUsed")}
                     </span>
                   </span>
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
                     disabled={revokingId === row.id || confirming}
                     data-testid={`coding-agent-revoke-${row.id}`}
                     aria-describedby={`credential-${row.id}`}
-                    className="text-sm font-medium text-text-secondary hover:text-text-primary disabled:opacity-50"
                     onClick={() => void revoke(row.id)}
                   >
                     {t("revoke")}
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>
           )}
         </section>
       ) : null}
-    </main>
+        </div>
+      </div>
+    </AccountScreen>
   );
 }

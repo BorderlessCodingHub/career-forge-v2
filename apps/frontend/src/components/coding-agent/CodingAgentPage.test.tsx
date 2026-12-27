@@ -49,6 +49,7 @@ vi.mock("@/lib/user-session", () => ({
 vi.mock("@/lib/api-client", () => ({
   getMyProfile: vi.fn(async () => ({ email: "ana@example.com" })),
   updateMyLocale: vi.fn(),
+  getRoadmap: vi.fn(async () => { throw new Error("none"); }),
   listForges: vi.fn(async () => ({ items: [] })),
   listFundamentals: vi.fn(async () => ({ goals: [{ goal_id: "rag-engineer" }] })),
   listLearnerAgentCredentials: vi.fn(async () => store.rows.map((row) => ({ ...row }))),
@@ -86,16 +87,16 @@ describe("coding agent top bar", () => {
   it("is available with email identity before the first forge", async () => {
     renderWithLocale(<StudioArea>page</StudioArea>);
     const link = await screen.findByTestId("coding-agent-link");
-    expect(link.textContent).toBe("Coding agent");
+    expect(link.textContent).toBe("Agents");
     expect(link.getAttribute("href")).toBe("/coding-agent");
     expect(screen.getByTestId("studio-topbar").contains(link)).toBe(true);
   });
 
-  it("uses Agente de código in pt-BR and stays on the artifact bar", async () => {
+  it("uses Agentes in pt-BR and stays on the artifact bar", async () => {
     navigation.pathname = "/roadmap";
     renderWithLocale(<StudioArea>trail</StudioArea>, "pt-BR");
     const link = await screen.findByTestId("coding-agent-link");
-    expect(link.textContent).toBe("Agente de código");
+    expect(link.textContent).toBe("Agentes");
     expect(screen.getByTestId("studio-topbar").contains(link)).toBe(true);
   });
 

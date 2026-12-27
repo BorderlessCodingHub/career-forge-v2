@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 
 import { FeedbackPage } from "./FeedbackPage";
-import { StudioArea } from "@/components/studio";
 
 const session = vi.hoisted(() => ({
   signedIn: true,
@@ -157,25 +156,5 @@ describe("feedback page", () => {
     expect((await screen.findByTestId("feedback-courtesy")).textContent).toBe(
       "Verifique seu e-mail. Em breve respondemos de careerforgelabs@gmail.com.",
     );
-  });
-});
-
-describe("feedback link", () => {
-  it("sits before sign out in the account menu only when the account has an email", async () => {
-    navigation.pathname = "/roadmap";
-    renderWithLocale(<StudioArea>trail</StudioArea>);
-    fireEvent.click(await screen.findByRole("button", { name: "Account menu" }));
-    const link = await screen.findByTestId("feedback-link");
-    expect(link.getAttribute("href")).toBe("/feedback?from=%2Froadmap");
-    expect(link.compareDocumentPosition(screen.getByTestId("sign-out-button"))).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-    cleanup();
-
-    session.email = null;
-    renderWithLocale(<StudioArea>trail</StudioArea>);
-    fireEvent.click(await screen.findByRole("button", { name: "Account menu" }));
-    expect(await screen.findByTestId("sign-out-button")).toBeTruthy();
-    expect(screen.queryByTestId("feedback-link")).toBeNull();
   });
 });

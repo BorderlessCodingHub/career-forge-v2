@@ -29,6 +29,7 @@ def test_existing_account_has_no_implicit_consent(raw_client: TestClient) -> Non
     assert result.status_code == 200, result.text
     assert result.json() == {
         "study_reminders": False,
+        "reminder_schedule": None,
         "deletion_requested_at": None,
         "deletion_completed_at": None,
         "deletion_within_days": None,

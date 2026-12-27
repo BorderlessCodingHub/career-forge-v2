@@ -16,6 +16,7 @@ from career_forge.schemas.privacy import (
     DeletionRequest,
     PrivacySettings,
     ReminderConsentRequest,
+    ReminderSchedule,
 )
 from career_forge.services import conversations, cv_data, data_export, privacy
 
@@ -25,6 +26,9 @@ router = APIRouter()
 def _settings(user: User) -> PrivacySettings:
     return PrivacySettings(
         study_reminders=user.study_reminders_consent_at is not None,
+        reminder_schedule=ReminderSchedule(
+            days=user.reminder_days, time=user.reminder_time, timezone=user.reminder_timezone,
+        ) if user.reminder_days else None,
         deletion_requested_at=user.deletion_requested_at,
         deletion_completed_at=user.deletion_completed_at,
         deletion_within_days=settings.account_deletion_days,
@@ -41,7 +45,10 @@ def read_privacy(external_id: ReceiptExternalId, db: Session = Depends(get_db)) 
 def update_privacy(
     body: ReminderConsentRequest, external_id: EmailExternalId, db: Session = Depends(get_db)
 ) -> PrivacySettings:
-    return _settings(privacy.set_reminder_consent(db, external_id, body.study_reminders))
+    schedule = {"schedule": body.reminder_schedule} if "reminder_schedule" in body.model_fields_set else {}
+    return _settings(
+        privacy.set_reminder_consent(db, external_id, body.study_reminders, **schedule)
+    )
 
 
 @router.post("/privacy/deletion-request")

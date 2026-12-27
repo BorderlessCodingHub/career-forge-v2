@@ -7,10 +7,11 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 from typing import Protocol
 from urllib.parse import urlencode
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import exists, or_, select
 from sqlalchemy.orm import Session
@@ -30,6 +31,8 @@ from career_forge.services.roadmap.progression import next_node
 logger = logging.getLogger(__name__)
 
 QUIET_STRETCH = timedelta(hours=168)
+# The sweep runs every hour, so a time close to midnight is still served after it.
+SWEEP_EVERY = timedelta(hours=1)
 
 
 @dataclass(frozen=True)
@@ -40,6 +43,24 @@ class SpineNode:
 
 
 @dataclass(frozen=True)
+class SendWindow:
+    """The days, 0 is Monday, and the local time she chose for a reminder."""
+
+    days: tuple[int, ...]
+    time: time
+    timezone: str
+
+    def is_open(self, now: datetime) -> bool:
+        local = now.astimezone(ZoneInfo(self.timezone)).replace(tzinfo=None)
+        for day in (local.date(), local.date() - timedelta(days=1)):
+            opens = datetime.combine(day, self.time)
+            midnight = datetime.combine(day, time.min) + timedelta(days=1)
+            if day.weekday() in self.days and opens <= local < max(midnight, opens + SWEEP_EVERY):
+                return True
+        return False
+
+
+@dataclass(frozen=True)
 class Stretch:
     presence_at: datetime | None
     accepted_presence_at: datetime | None
@@ -47,6 +68,7 @@ class Stretch:
     has_roadmap: bool
     locale: str | None = None
     reminders_allowed: bool = False
+    window: SendWindow | None = None
 
 
 class ContinuityMailer(Protocol):
@@ -61,7 +83,9 @@ def is_due(stretch: Stretch, now: datetime) -> bool:
         return False
     if now - stretch.presence_at < QUIET_STRETCH:
         return False
-    return stretch.accepted_presence_at != stretch.presence_at
+    if stretch.accepted_presence_at == stretch.presence_at:
+        return False
+    return stretch.window is None or stretch.window.is_open(now)
 
 
 def continuity_message(
@@ -210,6 +234,11 @@ def _stretch_for(session: Session, user: User) -> Stretch:
         reminders_allowed=(
             user.study_reminders_consent_at is not None
             and user.deletion_requested_at is None
+        ),
+        window=(
+            SendWindow(tuple(user.reminder_days), user.reminder_time, user.reminder_timezone)
+            if user.reminder_days and user.reminder_time and user.reminder_timezone
+            else None
         ),
     )
 

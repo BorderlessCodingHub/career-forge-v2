@@ -15,7 +15,7 @@ const quietClass =
 
 type SignOutButtonProps = {
   className?: string;
-  appearance?: "button" | "quiet";
+  appearance?: "button" | "quiet" | "ghost";
 };
 
 export function SignOutButton({ className = "", appearance = "button" }: SignOutButtonProps) {
@@ -28,7 +28,8 @@ export function SignOutButton({ className = "", appearance = "button" }: SignOut
   return (
     <button
       type="button"
-      className={`${appearance === "quiet" ? quietClass : buttonClass} ${className}`.trim()}
+      data-button={appearance === "ghost" ? "ghost" : undefined}
+      className={`${appearance === "ghost" ? "" : appearance === "quiet" ? quietClass : buttonClass} ${className}`.trim()}
       data-testid="sign-out-button"
       disabled={busy}
       onClick={async () => {

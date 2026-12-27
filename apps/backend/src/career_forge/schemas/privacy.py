@@ -2,15 +2,49 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, time
+from typing import Annotated
+from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, Field, StrictBool, field_validator
 
 from career_forge.schemas.diagnosis_interview import CvSignals
 
 
+class ReminderSchedule(BaseModel, extra="forbid"):
+    """Days and local time from which the one reminder of a pause may be sent."""
+
+    days: list[Annotated[int, Field(strict=True, ge=0, le=6)]] = Field(
+        min_length=1, max_length=7, description="0 is Monday",
+    )
+    time: time
+    timezone: str = Field(min_length=1, max_length=64)
+
+    @field_validator("days")
+    @classmethod
+    def in_order(cls, value: list[int]) -> list[int]:
+        return sorted(set(value))
+
+    @field_validator("time")
+    @classmethod
+    def local_minute(cls, value: time) -> time:
+        if value.tzinfo is not None:
+            raise ValueError("The time is local to the timezone")
+        return value.replace(second=0, microsecond=0)
+
+    @field_validator("timezone")
+    @classmethod
+    def known_timezone(cls, value: str) -> str:
+        try:
+            ZoneInfo(value)
+        except (KeyError, ValueError, OSError) as error:
+            raise ValueError("Unknown timezone") from error
+        return value
+
+
 class PrivacySettings(BaseModel):
     study_reminders: bool
+    reminder_schedule: ReminderSchedule | None = None
     deletion_requested_at: datetime | None
     deletion_completed_at: datetime | None
     deletion_within_days: int | None = Field(
@@ -23,6 +57,8 @@ class PrivacySettings(BaseModel):
 
 class ReminderConsentRequest(BaseModel, extra="forbid"):
     study_reminders: StrictBool
+    # Left out keeps the saved one. Null goes back to any day, any time.
+    reminder_schedule: ReminderSchedule | None = None
 
 
 class DeletionRequest(BaseModel, extra="forbid"):

@@ -373,25 +373,16 @@ def record_lifetime_forge_start(session: Session, external_id: str) -> None:
     session.commit()
 
 
-def profile_checkout_available(session: Session, external_id: str) -> bool:
-    """Checkout is offered once the lifetime forge is spent and Stripe is live.
-
-    Uses the stored membership label. It does not read Borderless and does not
-    create a user.
-    """
-    if not stripe_configured():
-        return False
-    user = get_by_external_id(session, external_id)
-    if user is None:
-        return False
+def stored_entitlement(session: Session, user: User) -> EntitlementDecision:
+    """The decision from what is stored. It does not read Borderless and does not write."""
     identity_method = settings.resolved_identity_method()
     if identity_method == BORDERLESS_PASSWORD:
         membership_label, membership_entitled = _password_mode_label(user)
     else:
         membership_label = user.membership_label
         membership_entitled = bool(user.membership_entitled)
-    decision = evaluate_entitlement(
-        user_id=external_id,
+    return evaluate_entitlement(
+        user_id=user.external_id or "",
         membership_label=membership_label,
         membership_entitled=membership_entitled,
         billing_entitled=bool(user.billing_entitled),
@@ -402,4 +393,14 @@ def profile_checkout_available(session: Session, external_id: str) -> bool:
         identity_method=identity_method,
         forge_history=forge_history_for(user),
     )
+
+
+def profile_checkout_available(session: Session, external_id: str) -> bool:
+    """Checkout is offered once the lifetime forge is spent and Stripe is live."""
+    if not stripe_configured():
+        return False
+    user = get_by_external_id(session, external_id)
+    if user is None:
+        return False
+    decision = stored_entitlement(session, user)
     return (not decision.allowed) and decision.reason == "paywall"

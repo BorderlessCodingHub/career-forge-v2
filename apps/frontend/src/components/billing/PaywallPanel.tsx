@@ -30,18 +30,17 @@ export function PaywallPanel({ checkoutAvailable }: PaywallPanelProps) {
 
   return (
     <div
-      className="rounded-md border border-accent/30 bg-surface px-4 py-4"
+      className="st-panel ac-panel"
       data-testid="paywall-panel"
       role="status"
     >
-      <p className="text-xs font-semibold uppercase tracking-widest text-accent-ink">
+      <p className="studio-tag">
         {t("eyebrow")}
       </p>
-      <p className="mt-2 text-sm text-text-primary">{t("body")}</p>
-      <p className="mt-2 text-sm text-text-secondary">{t("audience")}</p>
+      <p className="text-text-primary">{t("body")}</p>
+      <p className="ac-detail">{t("audience")}</p>
       {checkoutAvailable ? (
         <Button
-          className="mt-4"
           data-testid="paywall-subscribe"
           disabled={busy}
           onClick={() => void handleSubscribe()}
@@ -49,7 +48,7 @@ export function PaywallPanel({ checkoutAvailable }: PaywallPanelProps) {
           {busy ? t("opening") : t("subscribe")}
         </Button>
       ) : (
-        <p className="mt-3 text-sm text-text-secondary" data-testid="paywall-allowlist">
+        <p className="ac-detail" data-testid="paywall-allowlist">
           {t("allowlist")}
         </p>
       )}

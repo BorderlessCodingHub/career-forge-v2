@@ -5,7 +5,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 
-import { listForges, updateMyLocale } from "@/lib/api-client";
+import { getMyProfile, listForges } from "@/lib/api-client";
 
 import { StudioArea } from "./StudioArea";
 
@@ -32,7 +32,7 @@ vi.mock("@/lib/user-session", () => ({
 }));
 
 vi.mock("@/lib/api-client", () => ({
-  getMyProfile: vi.fn(async () => ({ email: "ana@example.com" })),
+  getMyProfile: vi.fn(async () => ({ email: "ana@example.com", display_name: "Ana Maria Ribeiro" })),
   updateMyLocale: vi.fn(),
   listForges: vi.fn(async () => ({
     items: [{ public_id: "f1", goal_id: "fine-tuning", title: "Roadmap", is_active: true }],
@@ -69,7 +69,7 @@ describe("studio area", () => {
       const links = within(screen.getByTestId(name)).getAllByRole("link");
       expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
         ["Home", "/"],
-        ["My roadmaps", "/forges"],
+        ["Roadmaps", "/forges"],
         ["Fundamentals", "/fundamentals/rag-engineer"],
         ["Report", "/report"],
       ]);
@@ -78,10 +78,10 @@ describe("studio area", () => {
 
   it.each([
     ["/", "Home"],
-    ["/forges", "My roadmaps"],
-    ["/roadmap", "My roadmaps"],
-    ["/study", "My roadmaps"],
-    ["/validate", "My roadmaps"],
+    ["/forges", "Roadmaps"],
+    ["/roadmap", "Roadmaps"],
+    ["/study", "Roadmaps"],
+    ["/validate", "Roadmaps"],
     ["/fundamentals/rag-engineer", "Fundamentals"],
     ["/report", "Report"],
   ])("marks where %s belongs", async (pathname, current) => {
@@ -94,7 +94,7 @@ describe("studio area", () => {
     expect(marked.map((link) => link.textContent)).toEqual([current]);
   });
 
-  it.each(["/privacy", "/coding-agent", "/feedback", "/onboarding", "/forge"])(
+  it.each(["/account", "/account/preferences", "/privacy", "/coding-agent", "/feedback", "/onboarding", "/forge"])(
     "marks no destination on %s",
     async (pathname) => {
       visit(pathname);
@@ -130,39 +130,17 @@ describe("studio area", () => {
     expect(guide.getAttribute("href")).toBe("/fundamentals/rag-engineer");
   });
 
-  it("keeps the account together and closes on a link, Escape, or a press outside", async () => {
-    visit("/coding-agent");
-    const trigger = await screen.findByRole("button", { name: "Account menu" });
-    expect(screen.queryByTestId("account-menu")).toBeNull();
-
-    fireEvent.click(trigger);
-    const menu = await screen.findByTestId("account-menu");
-    expect(await within(menu).findByText("ana@example.com")).toBeTruthy();
-    expect(within(menu).getByRole("link", { name: "Coding agent" })).toBeTruthy();
-    expect(within(menu).getByRole("link", { name: "Privacy" }).getAttribute("href")).toBe("/privacy");
-    expect(await within(menu).findByRole("link", { name: "Feedback" })).toBeTruthy();
-    expect(within(menu).getByRole("button", { name: "Sign out" })).toBeTruthy();
-
-    fireEvent.click(within(menu).getByRole("link", { name: "Privacy" }));
-    expect(screen.queryByTestId("account-menu")).toBeNull();
-
-    fireEvent.click(trigger);
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByTestId("account-menu")).toBeNull();
-    expect(document.activeElement).toBe(trigger);
-
-    fireEvent.click(trigger);
-    fireEvent.pointerDown(document.body);
-    expect(screen.queryByTestId("account-menu")).toBeNull();
-  });
-
-  it("saves the language she picks and stays open", async () => {
-    visit("/");
-    fireEvent.click(await screen.findByRole("button", { name: "Account menu" }));
-    const menu = await screen.findByTestId("account-menu");
-    fireEvent.click(within(menu).getByRole("button", { name: "PT" }));
-    await waitFor(() => expect(updateMyLocale).toHaveBeenCalledWith("pt-BR"));
-    expect(screen.getByTestId("account-menu")).toBeTruthy();
+  it("opens the account from her initials, and follows a new name", async () => {
+    visit("/account/preferences");
+    const link = await screen.findByRole("link", { name: "My account" });
+    expect(link.getAttribute("href")).toBe("/account");
+    expect(link.hasAttribute("aria-current")).toBe(true);
+    await waitFor(() => expect(link.textContent).toBe("AR"));
+    vi.mocked(getMyProfile).mockResolvedValueOnce({
+      email: "ana@example.com", display_name: "Bia",
+    } as Awaited<ReturnType<typeof getMyProfile>>);
+    fireEvent(window, new Event("cf-profile-changed"));
+    await waitFor(() => expect(link.textContent).toBe("B"));
   });
 
   it("speaks Portuguese", async () => {
@@ -172,7 +150,7 @@ describe("studio area", () => {
     await within(nav).findByRole("link", { name: "Fundamentos" });
     expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual([
       "Início",
-      "Minhas trilhas",
+      "Trilhas",
       "Fundamentos",
       "Relatório",
     ]);
@@ -189,7 +167,7 @@ describe("studio area", () => {
     visit("/share/abc");
     expect(screen.getByTestId("studio-topbar")).toBeTruthy();
     expect(screen.queryByTestId("studio-nav")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Account menu" })).toBeNull();
+    expect(screen.queryByTestId("account-link")).toBeNull();
     expect(screen.getByRole("button", { name: "PT" })).toBeTruthy();
   });
 

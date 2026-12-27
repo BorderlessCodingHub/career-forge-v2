@@ -32,6 +32,9 @@ import type {
   ForgeShareMintResponse,
   ForgeShareRevokeResponse,
   ForgeShareSummary,
+  YearsXpRange,
+  BillingSummary,
+  ReminderSchedule,
   PrivacySettings,
   MeEmailUpdateResponse,
   MeProfileResponse,
@@ -777,6 +780,33 @@ export async function submitLearnerFeedback(input: {
   if (!res.ok) throw await readApiError(res);
 }
 
+/** A field left out stays as it is. */
+export async function updateMyProfile(changes: {
+  display_name?: string;
+  motivation?: string;
+  years_xp?: YearsXpRange | null;
+  weekly_hours?: number | null;
+}): Promise<MeProfileResponse> {
+  return apiFetch<MeProfileResponse>("/me/profile", {
+    method: "PATCH",
+    body: JSON.stringify(changes),
+  });
+}
+
+export async function updateStudyReminders(
+  enabled: boolean,
+  schedule: ReminderSchedule | null,
+): Promise<PrivacySettings> {
+  return apiFetch<PrivacySettings>("/me/privacy", {
+    method: "PATCH",
+    body: JSON.stringify({ study_reminders: enabled, reminder_schedule: schedule }),
+  });
+}
+
+export async function getBillingSummary(): Promise<BillingSummary> {
+  return apiFetch<BillingSummary>("/billing/summary", { cache: "no-store" });
+}
+
 export async function updateMyLocale(locale: "en" | "pt-BR"): Promise<void> {
   await apiFetch("/me/locale", {
     method: "PATCH",
@@ -784,9 +814,11 @@ export async function updateMyLocale(locale: "en" | "pt-BR"): Promise<void> {
   });
 }
 
-export async function startBillingPortal(): Promise<string> {
+/** With an action, Stripe returns her to the subscription screen. */
+export async function startBillingPortal(action?: "card" | "cancel"): Promise<string> {
   const body = await apiFetch<{ portal_url: string }>("/billing/portal", {
     method: "POST",
+    ...(action ? { body: JSON.stringify({ action }) } : {}),
   });
   return body.portal_url;
 }

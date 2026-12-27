@@ -18,6 +18,10 @@ export function studioDestination(pathname: string): StudioDestination | null {
   return DESTINATIONS.find(([, roots]) => roots.some((root) => within(pathname, root)))?.[0] ?? null;
 }
 
+export function isAccountScreen(pathname: string): boolean {
+  return ["/account", "/privacy", "/feedback"].some((root) => within(pathname, root));
+}
+
 /** Welcome keeps its own look. */
 export function isStudioRoute(pathname: string): boolean {
   return !isMarketingRoute(pathname);

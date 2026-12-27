@@ -195,7 +195,7 @@ check grep -q '"/locale"' apps/backend/src/career_forge/api/me_profile.py
 check grep -q 'cf_locale' apps/frontend/src/lib/locale.ts
 check grep -q 'next-intl' apps/frontend/package.json
 check grep -q 'LocaleSwitch' apps/frontend/src/components/marketing/welcome/Navbar.tsx
-check grep -q 'LocaleSwitch' apps/frontend/src/components/studio/AccountMenu.tsx
+check grep -q 'LocaleSwitch' apps/frontend/src/components/account/AccountPage.tsx
 check grep -q 'StudioArea' 'apps/frontend/src/app/(setup)/layout.tsx'
 check grep -q 'StudioArea' 'apps/frontend/src/app/(artifact)/layout.tsx'
 check file_lacks 'data-area="studio"' apps/frontend/src/app/globals.css

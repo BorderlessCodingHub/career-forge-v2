@@ -1,9 +1,12 @@
 "use client";
 
+import { Terminal } from "lucide-react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { clearPrivateIntake } from "@/lib/onboarding-session";
 
+import { NavRow } from "@/components/account/parts";
 import { ConversationHistory } from "@/components/privacy/ConversationHistory";
 import { CvDataSection } from "@/components/privacy/CvDataSection";
 import { DeleteAccount } from "@/components/privacy/DeleteAccount";
@@ -41,26 +44,36 @@ export function PrivacyPanel() {
   return (
     <>
       {settings?.deletion_requested_at ? (
-        <p className="mt-8 rounded-md border border-border bg-surface p-4 text-sm leading-6 text-text-primary">
+        <p className="st-panel mb-6 text-text-primary">
           {t("deletionPending")}{" "}
           <a href="#delete-account" className="underline underline-offset-4">{t("deletionStatus")}</a>
         </p>
       ) : null}
-      <ReminderSettings settings={settings} failed={failed} onChange={setData} onRetry={retry} />
-      {/* The request withdraws every link, so the list is read again. */}
-      <ShareLinks key={requests} />
-      <CvDataSection />
-      <ConversationHistory />
-      <ExportData />
-      {settings ? (
-        <DeleteAccount
-          settings={settings}
-          onChange={(next) => {
-            setData(next);
-            setRequests((n) => n + 1);
-          }}
-        />
-      ) : null}
+      <div className="ac-grid">
+        <div className="ac-stack">
+          <ExportData />
+          <CvDataSection />
+          <ConversationHistory />
+          {settings ? (
+            <DeleteAccount
+              settings={settings}
+              onChange={(next) => {
+                setData(next);
+                setRequests((n) => n + 1);
+              }}
+            />
+          ) : null}
+        </div>
+        <div className="ac-stack">
+          <ReminderSettings settings={settings} failed={failed} onChange={setData} onRetry={retry} />
+          <section className="st-panel ac-panel">
+            <h2>{t("connections")}</h2>
+            <NavRow href="/coding-agent" icon={Terminal} label={t("agents")} detail={t("agentsNote")} />
+          </section>
+          {/* The request withdraws every link, so the list is read again. */}
+          <ShareLinks key={requests} />
+        </div>
+      </div>
     </>
   );
 }
@@ -93,21 +106,21 @@ function ReminderSettings({ settings, failed, onChange, onRetry }: ReminderSetti
 
   if (!settings) {
     return failed ? (
-      <section className="mt-8">
+      <section className="st-panel ac-panel">
         <p role="alert" className="text-sm text-warning">{t("loadFailed")}</p>
         <Button type="button" variant="ghost" className="mt-3" onClick={onRetry}>
           {t("retry")}
         </Button>
       </section>
-    ) : <p role="status" className="mt-8 text-sm text-text-secondary">{t("loading")}</p>;
+    ) : <p role="status" className="st-panel">{t("loading")}</p>;
   }
 
   const on = settings.study_reminders;
 
   return (
-    <section className="mt-8" aria-labelledby="reminders">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 id="reminders" className="text-sm font-medium text-text-primary">{t("study")}</h2>
+    <section className="st-panel ac-panel" aria-labelledby="reminders">
+      <div className="ac-between">
+        <h2 id="reminders">{t("study")}</h2>
         <button
           type="button"
           role="switch"
@@ -127,7 +140,8 @@ function ReminderSettings({ settings, failed, onChange, onRetry }: ReminderSetti
           {t(on ? "on" : "off")}
         </button>
       </div>
-      <p id="reminders-description" className="mt-2 text-sm leading-6 text-text-secondary">{t("about")}</p>
+      <p id="reminders-description" className="ac-detail">{t("about")}</p>
+      <Link href="/account/preferences" className="ac-detail underline underline-offset-4">{t("chooseDays")}</Link>
       {notice ? (
         <p
           role={notice === "saveFailed" ? "alert" : "status"}

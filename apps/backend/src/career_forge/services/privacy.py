@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from types import EllipsisType
 
 from sqlalchemy.orm import Session
 
 from career_forge.db.models.user import User
 from career_forge.db.repositories.user import get_by_external_id
 from career_forge.errors import ConflictError, NotFoundError
+from career_forge.schemas.privacy import ReminderSchedule
 from career_forge.services.forge_access_tokens import revoke_account_links
 from career_forge.services.learner_agent_credential import revoke_all_credentials
 
@@ -20,11 +22,24 @@ def get_owner(session: Session, external_id: str, *, lock: bool = False) -> User
     return user
 
 
-def set_reminder_consent(session: Session, external_id: str, enabled: bool) -> User:
+def set_reminder_consent(
+    session: Session,
+    external_id: str,
+    enabled: bool,
+    *,
+    schedule: ReminderSchedule | None | EllipsisType = ...,
+) -> User:
     user = get_owner(session, external_id, lock=True)
     if enabled and user.deletion_requested_at is not None:
         raise ConflictError("Account deletion pending")
-    user.study_reminders_consent_at = datetime.now(UTC) if enabled else None
+    if not enabled:
+        user.study_reminders_consent_at = None
+    elif user.study_reminders_consent_at is None:
+        user.study_reminders_consent_at = datetime.now(UTC)
+    if schedule is not ...:
+        user.reminder_days = schedule.days if schedule else None
+        user.reminder_time = schedule.time if schedule else None
+        user.reminder_timezone = schedule.timezone if schedule else None
     session.commit()
     return user
 

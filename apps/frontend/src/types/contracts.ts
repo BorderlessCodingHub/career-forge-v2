@@ -211,8 +211,31 @@ export type ForgeShareSummary = {
   evidence_count: number;
 };
 
+/** When the one reminder of a pause may be sent. 0 is Monday. */
+export type ReminderSchedule = { days: number[]; time: string; timezone: string };
+
+export type BillingSummary = {
+  plan: "free" | "base" | "psp" | "individual";
+  used: number;
+  /** Null: this plan has no ceiling of its own. */
+  limit: number | null;
+  checkout_available: boolean;
+  portal_available: boolean;
+  price: { amount: number; currency: string; interval: string | null } | null;
+  subscription: {
+    status: string;
+    renews_at: string | null;
+    ends_at: string | null;
+    card_last4: string | null;
+  } | null;
+  receipts: { paid_at: string; amount: number; currency: string; url: string | null }[];
+  payment_data_failed: boolean;
+};
+
 export type PrivacySettings = {
   study_reminders: boolean;
+  /** Null: any day, any time. */
+  reminder_schedule?: ReminderSchedule | null;
   deletion_requested_at: string | null;
   deletion_completed_at: string | null;
   /** Null while the team has not set the term. */

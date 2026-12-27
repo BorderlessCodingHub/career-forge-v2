@@ -23,11 +23,11 @@ export const PrivacySection = forwardRef<HTMLHeadingElement, PrivacySectionProps
   function PrivacySection({ id, title, about, notice, state = "ready", onRetry, children }, ref) {
     const t = useTranslations("privacyControls");
     return (
-      <section className="mt-10" aria-labelledby={id}>
-        <h2 id={id} ref={ref} tabIndex={-1} className="text-sm font-medium text-text-primary outline-none">
+      <section className="st-panel ac-panel" aria-labelledby={id}>
+        <h2 id={id} ref={ref} tabIndex={-1} className="outline-none">
           {title}
         </h2>
-        <p className="mt-2 text-sm leading-6 text-text-secondary">{about}</p>
+        <p className="ac-detail">{about}</p>
         {notice ? (
           <p
             role={notice.failed ? "alert" : "status"}

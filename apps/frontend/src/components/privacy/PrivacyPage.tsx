@@ -2,18 +2,19 @@
 
 import { useTranslations } from "next-intl";
 
-import { PageHeading } from "@/components/studio";
-import { ProductEntryGate } from "@/components/auth";
+import { PrivateAccountScreen } from "@/components/account/parts";
 import { PrivacyPanel } from "@/components/privacy/PrivacyPanel";
 
 export function PrivacyPage() {
   const t = useTranslations("privacyControls");
   return (
-    <ProductEntryGate>
-      <main className="studio-page" data-width="text" data-testid="privacy">
-        <PageHeading eyebrow={t("label")} title={t("title")} />
-        <PrivacyPanel />
-      </main>
-    </ProductEntryGate>
+    <PrivateAccountScreen
+      back={{ href: "/account", label: t("label") }}
+      title={t("title")}
+      lead={t("lead")}
+      data-testid="privacy"
+    >
+      <PrivacyPanel />
+    </PrivateAccountScreen>
   );
 }

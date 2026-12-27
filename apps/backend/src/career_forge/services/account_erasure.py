@@ -99,6 +99,7 @@ def complete_request(session: Session, user_id: UUID, requested_at: datetime) ->
     user.membership_label = "external"
     user.membership_entitled = False
     user.ui_locale = None
+    user.reminder_days = user.reminder_time = user.reminder_timezone = None
     user.lifetime_forge_started_at = user.roadmap_presence_at = None
     user.continuity_accepted_presence_at = None
     user.deletion_completed_at = datetime.now(UTC)

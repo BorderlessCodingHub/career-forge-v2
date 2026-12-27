@@ -22,10 +22,10 @@ describe("CheckoutReturn", () => {
 
     render(<CheckoutReturn billing="success" sessionId="cs_test_1" />);
 
-    expect(screen.queryByRole("link", { name: "See your forges" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "See my roadmaps" })).toBeNull();
     expect(await screen.findByText("Thank you for your purchase.")).toBeTruthy();
     expect(syncBillingSession).toHaveBeenCalledWith("cs_test_1");
-    expect(screen.getByRole("link", { name: "See your forges" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "See my roadmaps" }).getAttribute("href")).toBe(
       "/forges",
     );
   });
@@ -36,14 +36,14 @@ describe("CheckoutReturn", () => {
     render(<CheckoutReturn billing="success" sessionId="cs_test_1" />);
 
     expect(await screen.findByText("The purchase could not be confirmed.")).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "See your forges" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "See my roadmaps" })).toBeNull();
   });
 
   it("says nothing was charged and does not sync a cancelled checkout", async () => {
     render(<CheckoutReturn billing="cancel" sessionId={null} />);
 
     expect(screen.getByText("Nothing was charged.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "See your forges" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "See my roadmaps" }).getAttribute("href")).toBe(
       "/forges",
     );
     await waitFor(() => {

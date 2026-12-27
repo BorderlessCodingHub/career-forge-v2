@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { useEffect, useState, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { LocaleSwitch } from "@/components/i18n/LocaleSwitch";
 import { StudioArea } from "@/components/studio";
 import { getFundamentalsGuide, openForge } from "@/lib/api-client";
 import type { Locale } from "@/lib/locale";
@@ -124,6 +125,7 @@ function SignedInGuide() {
   return (
     <StudioArea>
       <FundamentalsGuide />
+      <LocaleSwitch />
     </StudioArea>
   );
 }
@@ -367,9 +369,6 @@ describe("Fundamentals guide", () => {
       "https://www.youtube.com/embed/PtBrRagVid1",
     );
     expect(screen.getByTestId("fundamentals").querySelector("[data-testid='locale-switch']")).toBeNull();
-    fireEvent.click(await screen.findByRole("button", { name: "Menu da conta" }));
-    const control = screen.getByTestId("locale-switch");
-    expect(screen.getByTestId("studio-topbar").contains(control)).toBe(true);
     expect(screen.getAllByTestId("locale-switch")).toHaveLength(1);
 
     fireEvent.click(screen.getByTestId("locale-switch-en"));

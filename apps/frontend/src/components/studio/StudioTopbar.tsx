@@ -8,9 +8,9 @@ import { LocaleSwitch } from "@/components/i18n/LocaleSwitch";
 import { BrandLockup } from "@/components/ui/BrandLockup";
 import { isRoadmapScreen } from "@/lib/fundamentals";
 import { useFundamentalsHref } from "@/lib/hooks/useFundamentalsHref";
-import { studioDestination, type StudioDestination } from "@/lib/studio-nav";
+import { isAccountScreen, studioDestination, type StudioDestination } from "@/lib/studio-nav";
 
-import { AccountMenu } from "./AccountMenu";
+import { AccountLink } from "./AccountLink";
 
 const ICONS: Record<StudioDestination, LucideIcon> = {
   home: House,
@@ -41,16 +41,17 @@ function SignedIn({ pathname }: { pathname: string }) {
   return (
     <>
       <DestinationNav links={links} current={current} />
-      <div className="flex shrink-0 items-center gap-5">
+      <div className="flex shrink-0 items-center gap-4 min-[901px]:gap-5">
         <Link
           href="/coding-agent"
-          className="hidden items-center gap-2 text-sm font-semibold text-text-primary transition hover:text-accent-ink min-[901px]:inline-flex"
+          className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-text-primary transition hover:text-accent-ink"
+          aria-label={t("link")}
           data-testid="coding-agent-link"
         >
           <Terminal className="h-4 w-4 text-accent-ink" aria-hidden />
-          {t("link")}
+          <span className="max-[900px]:hidden">{t("link")}</span>
         </Link>
-        <AccountMenu />
+        <AccountLink current={isAccountScreen(pathname)} />
       </div>
     </>
   );

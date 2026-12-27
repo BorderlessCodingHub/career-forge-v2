@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 
 import pytest
 from sqlalchemy import update
@@ -15,6 +15,7 @@ from career_forge.db.models.user import User
 from career_forge.db.session import SessionLocal, engine
 from career_forge.services.continuity import (
     QUIET_STRETCH,
+    SendWindow,
     SpineNode,
     Stretch,
     continuity_message,
@@ -345,3 +346,50 @@ def test_try_send_refuses_a_stretch_that_is_not_due() -> None:
         )
 
     assert mailer.sent == []
+
+
+# 2026-10-08 is a Thursday, one week after PRESENCE.
+@pytest.mark.parametrize(
+    ("window", "now", "due"),
+    [
+        # 19:00 in São Paulo is 22:00 UTC.
+        (SendWindow((3,), time(19), "America/Sao_Paulo"), datetime(2026, 10, 8, 21, 59, tzinfo=UTC), False),
+        (SendWindow((3,), time(19), "America/Sao_Paulo"), datetime(2026, 10, 8, 22, 0, tzinfo=UTC), True),
+        # It is already Friday in UTC and still Thursday for her.
+        (SendWindow((3,), time(19), "America/Sao_Paulo"), datetime(2026, 10, 9, 2, 0, tzinfo=UTC), True),
+        (SendWindow((3,), time(19), "America/Sao_Paulo"), datetime(2026, 10, 9, 3, 0, tzinfo=UTC), False),
+        # Friday in Tokyo while it is Thursday in UTC.
+        (SendWindow((4,), time(6), "Asia/Tokyo"), datetime(2026, 10, 8, 21, 0, tzinfo=UTC), True),
+        (SendWindow((0, 2), time(8), "UTC"), datetime(2026, 10, 8, 12, 0, tzinfo=UTC), False),
+        # An hourly sweep passes at 23:00 and at midnight.
+        (SendWindow((3,), time(23, 30), "UTC"), datetime(2026, 10, 9, 0, 0, tzinfo=UTC), True),
+        (SendWindow((3,), time(23, 30), "UTC"), datetime(2026, 10, 9, 0, 30, tzinfo=UTC), False),
+    ],
+)
+def test_a_reminder_waits_for_the_day_and_time_she_chose(
+    window: SendWindow, now: datetime, due: bool
+) -> None:
+    assert is_due(_stretch(window=window), now) is due
+    assert is_due(_stretch(window=window, reminders_allowed=False), now) is False
+
+
+def test_the_sweep_sends_once_inside_her_window(sweep_session: Session) -> None:
+    user = _quiet_user("windowed")
+    user.study_reminders_consent_at = PRESENCE
+    user.reminder_days, user.reminder_time = [4], time(19)
+    user.reminder_timezone = "America/Sao_Paulo"
+    sweep_session.add(user)
+    sweep_session.commit()
+    mailer = _Mailer()
+    start = PRESENCE + QUIET_STRETCH
+
+    sent = [
+        hour
+        for hour in range(24 * 10)
+        if sweep_continuity_emails(
+            sweep_session, now=start + timedelta(hours=hour), mailer=mailer,
+            frontend_url="https://example.com/career-forge",
+        )
+    ]
+
+    assert [start + timedelta(hours=hour) for hour in sent] == [datetime(2026, 10, 9, 22, tzinfo=UTC)]

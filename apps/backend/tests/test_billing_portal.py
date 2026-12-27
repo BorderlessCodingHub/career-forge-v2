@@ -239,6 +239,7 @@ def test_rejected_billing_email_leaves_the_spell_unspent(
 class _PortalStripe:
     def __init__(self) -> None:
         self.return_url: str | None = None
+        self.cancelled: str | None = None
 
     def create_checkout_session(self, **kwargs: object) -> str:
         raise AssertionError(kwargs)
@@ -246,8 +247,11 @@ class _PortalStripe:
     def retrieve_checkout_session(self, session_id: str) -> dict:
         raise AssertionError(session_id)
 
-    def create_portal_session(self, *, customer_id: str, return_url: str) -> str:
+    def create_portal_session(
+        self, *, customer_id: str, return_url: str, cancel_subscription_id: str | None = None
+    ) -> str:
         assert customer_id == "cus_portal"
+        self.cancelled = cancel_subscription_id
         self.return_url = return_url
         return "https://billing.stripe.com/p/session/fresh"
 
@@ -328,3 +332,26 @@ def test_portal_session_returns_to_the_roadmap_when_one_exists(
     res = raw_client.post("/billing/portal", headers=headers)
     assert res.status_code == 200, res.text
     assert client.return_url == "http://localhost:3300/career-forge/roadmap"
+
+
+def test_the_subscription_screen_asks_to_cancel_and_gets_her_back(
+    raw_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client = _enable_stripe(monkeypatch)
+    headers = _auth_headers(raw_client, "portal-cancel")
+    with SessionLocal() as session:
+        ensure_user(session, "portal-cancel").stripe_customer_id = "cus_portal"
+        session.commit()
+    ask = {"headers": headers, "json": {"action": "cancel"}}
+    assert raw_client.post("/billing/portal", **ask).status_code == 409
+
+    with SessionLocal() as session:
+        ensure_user(session, "portal-cancel").stripe_subscription_id = "sub_portal"
+        session.commit()
+    assert raw_client.post("/billing/portal", **ask).status_code == 200
+    assert client.cancelled == "sub_portal"
+    assert client.return_url == "http://localhost:3300/career-forge/account/subscription"
+
+    raw_client.post("/billing/portal", headers=headers, json={"action": "card"})
+    assert client.cancelled is None

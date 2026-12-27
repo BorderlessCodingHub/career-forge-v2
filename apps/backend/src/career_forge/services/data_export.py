@@ -57,6 +57,11 @@ def _profile(session: Session, user: User) -> dict[str, Any]:
         "language": user.ui_locale,
         "created_at": user.created_at,
         "study_reminders": user.study_reminders_consent_at is not None,
+        "reminder_schedule": {
+            "days": user.reminder_days,
+            "time": f"{user.reminder_time:%H:%M}",
+            "timezone": user.reminder_timezone,
+        } if user.reminder_days and user.reminder_time else None,
         "deletion_requested_at": user.deletion_requested_at,
         "diagnosis": record.model_dump(mode="json") if record else None,
         "diagnosis_interviews": [

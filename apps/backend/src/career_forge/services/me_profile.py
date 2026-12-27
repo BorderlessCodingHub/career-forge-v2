@@ -9,8 +9,11 @@ from career_forge.db.models.profile import Profile
 from career_forge.db.models.user import User
 from career_forge.db.repositories.user import ensure_user, get_by_external_id, has_placeholder_name
 from career_forge.errors import ConflictError
-from career_forge.schemas.me_profile import MeProfileResponse
-from career_forge.schemas.profile_diagnosis import parse_profile_diagnosis
+from career_forge.schemas.me_profile import MeProfileResponse, MeProfileUpdateRequest
+from career_forge.schemas.profile_diagnosis import (
+    PROFILE_DIAGNOSIS_VERSION,
+    parse_profile_diagnosis,
+)
 from career_forge.services.entitlement import profile_checkout_available
 from career_forge.services.soft_gate import enrich_diagnosis_soft_gate
 
@@ -43,6 +46,30 @@ def get_me_profile(session: Session, external_id: str) -> MeProfileResponse:
         intake=record.intake if record else None,
         ui_locale=_public_locale(user.ui_locale),
     )
+
+
+def update_me_profile(session: Session, external_id: str, body: MeProfileUpdateRequest) -> None:
+    """The answers live in the diagnosis she confirmed. Without one, only the name can change."""
+    changes = body.model_dump(exclude_unset=True)
+    user = ensure_user(session, external_id)
+    if "display_name" in changes:
+        user.display_name = changes.pop("display_name")
+    if changes:
+        profile = session.scalar(
+            select(Profile).where(Profile.user_id == user.id).with_for_update(),
+        )
+        record = parse_profile_diagnosis(profile.diagnosis) if profile else None
+        if profile is None or record is None:
+            raise ConflictError("No confirmed diagnosis to change")
+        raw = profile.diagnosis
+        profile.diagnosis = {
+            "version": PROFILE_DIAGNOSIS_VERSION,
+            "diagnosis": raw["diagnosis"] if "diagnosis" in raw else raw,
+            "intake": record.intake.model_copy(update=changes).model_dump(mode="json"),
+        }
+        if "motivation" in changes:
+            profile.motivation = changes["motivation"]
+    session.commit()
 
 
 def update_me_email(session: Session, external_id: str, email: str) -> str:
