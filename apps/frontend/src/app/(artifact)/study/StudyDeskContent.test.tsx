@@ -138,7 +138,7 @@ it("keeps the place she moved to when she reloads a link to a section", async ()
 it("does not pass the active trail for the one she studies", async () => {
   vi.mocked(api.getStudyDesk).mockResolvedValue({ ...desk, active: false });
   render(<StudyDeskContent />);
-  const back = await screen.findByRole("link", { name: "← Back to your roadmaps" });
+  const back = await screen.findByRole("link", { name: "Back to your roadmaps" });
   expect(back.getAttribute("href")).toBe("/forges");
 });
 
@@ -168,4 +168,35 @@ it("lets her delete evidence from before her first trail, and not discuss it", a
   fireEvent.click(screen.getByRole("button", { name: "Delete evidence" }));
   await waitFor(() => expect(screen.queryByTestId("evidence-previous")).toBeNull());
   expect(api.deleteStudyEvidence).toHaveBeenCalledWith("old");
+});
+
+it("enters focus with F and leaves with Escape, but never while she writes", async () => {
+  navigation.search = new URLSearchParams({ section: "evidence" });
+  vi.mocked(api.getStudyDesk).mockResolvedValue({
+    ...desk, position: { section: "evidence", reference_id: null, focus: false },
+  });
+  render(<StudyDeskContent />);
+  const focused = () => document.documentElement.hasAttribute("data-study-focus");
+  const draft = await screen.findByTestId("evidence-body");
+  fireEvent.keyDown(draft, { key: "f" });
+  expect(focused()).toBe(false);
+  fireEvent.keyDown(document.body, { key: "f", ctrlKey: true });
+  expect(focused()).toBe(false);
+  fireEvent.keyDown(document.body, { key: "f" });
+  await waitFor(() => expect(focused()).toBe(true));
+  fireEvent.keyDown(draft, { key: "Escape" });
+  expect(focused()).toBe(true);
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  await waitFor(() => expect(focused()).toBe(false));
+});
+
+it("walks the four steps and moves the focus to the title of the next one", async () => {
+  navigation.search = new URLSearchParams({ section: "practice" });
+  render(<StudyDeskContent />);
+  fireEvent.click(await screen.findByTestId("study-next"));
+  await screen.findByTestId("study-concepts");
+  expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
+  expect(screen.getByTestId("study-tab-concepts").getAttribute("aria-current")).toBe("step");
+  fireEvent.click(screen.getByTestId("study-previous"));
+  expect(await screen.findByTestId("study-practice")).toBeTruthy();
 });

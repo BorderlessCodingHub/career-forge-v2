@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, MessageSquare } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
@@ -12,17 +13,17 @@ import type { EvidenceDraft, EvidenceKind, StudyEvidence } from "@/types/contrac
 
 const KINDS: EvidenceKind[] = ["explanation", "code", "result", "link"];
 const BLANK: EvidenceDraft = { kind: "explanation", title: "", body: "" };
-const FIELD =
-  "mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-text-primary";
 
 type EvidencePanelProps = {
   nodeId: string;
   roadmapId?: string | null;
   onDiscuss: (evidenceId: string) => void;
+  /** The assistant is open and holds the main action. */
+  quiet?: boolean;
 };
 
 /** Her own notes on what she built. Nothing leaves here unless she picks it. */
-export function EvidencePanel({ nodeId, roadmapId = null, onDiscuss }: EvidencePanelProps) {
+export function EvidencePanel({ nodeId, roadmapId = null, onDiscuss, quiet = false }: EvidencePanelProps) {
   const t = useTranslations("study");
   const [items, setItems] = useState<StudyEvidence[]>([]);
   const [previous, setPrevious] = useState<StudyEvidence[]>([]);
@@ -95,28 +96,25 @@ export function EvidencePanel({ nodeId, roadmapId = null, onDiscuss }: EvidenceP
   }
 
   const card = (item: StudyEvidence, earlier = false) => (
-      <li key={item.id} className="rounded-md border border-border bg-surface p-4">
-        <p className="text-xs text-text-secondary">{t(`kinds.${item.kind}`)}</p>
-        {item.title && <h3 className="font-semibold text-text-primary">{item.title}</h3>}
+      <li key={item.id} className="st-panel">
+        <p className="studio-tag">{t(`kinds.${item.kind}`)}</p>
+        {item.title && <h3 className="mt-2">{item.title}</h3>}
         <EvidenceBody kind={item.kind} body={item.body} />
         {item.sensitive.length > 0 && (
           <div className="mt-3">
             <SensitiveNotice findings={item.sensitive} />
           </div>
         )}
-        <div className="mt-3 flex flex-wrap gap-4 text-sm font-medium text-text-secondary">
+        <div className="st-row mt-3">
           {!earlier && (
-            <button
-              type="button"
-              className="underline underline-offset-4 hover:text-text-primary"
-              onClick={() => onDiscuss(item.id)}
-            >
+            <Button type="button" variant="ghost" onClick={() => onDiscuss(item.id)}>
               {t("discuss")}
-            </button>
+              <MessageSquare className="h-4 w-4" aria-hidden />
+            </Button>
           )}
-          <button
+          <Button
             type="button"
-            className="underline underline-offset-4 hover:text-text-primary"
+            variant="quiet"
             onClick={() => {
               setEditing(item.id);
               setDraft({ kind: item.kind, title: item.title, body: item.body });
@@ -124,14 +122,10 @@ export function EvidencePanel({ nodeId, roadmapId = null, onDiscuss }: EvidenceP
             }}
           >
             {t("edit")}
-          </button>
-          <button
-            type="button"
-            className="underline underline-offset-4 hover:text-text-primary"
-            onClick={() => setRemoving(item.id)}
-          >
+          </Button>
+          <Button type="button" variant="quiet" onClick={() => setRemoving(item.id)}>
             {t("remove")}
-          </button>
+          </Button>
         </div>
         {removing === item.id && (
           <InlineConfirm
@@ -147,11 +141,8 @@ export function EvidencePanel({ nodeId, roadmapId = null, onDiscuss }: EvidenceP
   );
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-semibold text-text-primary">{t("evidenceTitle")}</h2>
-        <p className="mt-2 text-sm leading-6 text-text-secondary">{t("evidenceNote")}</p>
-      </div>
+    <div className="st-stack">
+      <p className="st-lead">{t("evidenceNote")}</p>
 
       {items.length > 0 && (
         <ul className="space-y-3" data-testid="evidence-list">
@@ -160,16 +151,15 @@ export function EvidencePanel({ nodeId, roadmapId = null, onDiscuss }: EvidenceP
       )}
 
       <form
-        className="space-y-4"
+        className="st-stack"
         onSubmit={(event) => {
           event.preventDefault();
           void save();
         }}
       >
-        <label className="block text-sm text-text-secondary">
+        <label className="st-field">
           {t("kind")}
           <select
-            className={FIELD}
             value={draft.kind}
             onChange={(event) =>
               setDraft({ ...draft, kind: event.target.value as EvidenceKind })
@@ -182,16 +172,15 @@ export function EvidencePanel({ nodeId, roadmapId = null, onDiscuss }: EvidenceP
             ))}
           </select>
         </label>
-        <label className="block text-sm text-text-secondary">
+        <label className="st-field">
           {t("evidenceName")}
           <input
-            className={FIELD}
             maxLength={160}
             value={draft.title}
             onChange={(event) => setDraft({ ...draft, title: event.target.value })}
           />
         </label>
-        <label className="block text-sm text-text-secondary">
+        <label className="st-field">
           {t(draft.kind === "link" ? "evidenceLink" : "evidenceBody")}
           {draft.kind === "link" ? (
             <input
@@ -199,7 +188,6 @@ export function EvidencePanel({ nodeId, roadmapId = null, onDiscuss }: EvidenceP
               required
               pattern="https?://.+"
               placeholder="https://"
-              className={FIELD}
               value={draft.body}
               onChange={(event) => setDraft({ ...draft, body: event.target.value })}
               data-testid="evidence-body"
@@ -209,19 +197,20 @@ export function EvidencePanel({ nodeId, roadmapId = null, onDiscuss }: EvidenceP
               required
               rows={7}
               maxLength={20000}
-              className={`${FIELD} ${draft.kind === "explanation" ? "" : "font-mono"}`}
+              className={draft.kind === "explanation" ? "" : "font-mono"}
               value={draft.body}
               onChange={(event) => setDraft({ ...draft, body: event.target.value })}
               data-testid="evidence-body"
             />
           )}
         </label>
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={busy || !draft.body.trim()} data-testid="evidence-save">
+        <div className="st-row">
+          <Button type="submit" variant={quiet ? "ghost" : "primary"} disabled={busy || !draft.body.trim()} data-testid="evidence-save">
             {busy ? t("saving") : t(editing ? "saveEdit" : "save")}
+            <Check className="h-4 w-4" aria-hidden />
           </Button>
           {editing && (
-            <Button type="button" variant="ghost" onClick={reset}>
+            <Button type="button" variant="quiet" onClick={reset}>
               {t("cancel")}
             </Button>
           )}
@@ -238,8 +227,8 @@ export function EvidencePanel({ nodeId, roadmapId = null, onDiscuss }: EvidenceP
 
       {previous.length > 0 && (
         <section data-testid="evidence-previous">
-          <h2 className="text-lg font-semibold text-text-primary">{t("evidenceEarlier")}</h2>
-          <p className="mt-1 text-sm text-text-secondary">{t("evidenceEarlierNote")}</p>
+          <h2>{t("evidenceEarlier")}</h2>
+          <p className="mt-1">{t("evidenceEarlierNote")}</p>
           <ul className="mt-3 space-y-3">{previous.map((item) => card(item, true))}</ul>
         </section>
       )}

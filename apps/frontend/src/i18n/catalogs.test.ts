@@ -45,8 +45,8 @@ describe("learner catalogs", () => {
     expect(pt.assess.practice.name).toBe("Simulado");
     expect(pt.assistant.help.solution).toBe("Solução comentada");
     expect(pt.study.focusOn).toBe("Modo foco");
-    expect(pt.report.eyebrow).toBe("Relatório Borderless");
-    expect(pt.report.title).toBe("Evidências de aprendizado");
+    expect(pt.report.eyebrow).toBe("Relatório");
+    expect(pt.report.title).toBe("Sua evolução");
     expect(pt.paywall.eyebrow).toBe("Forge incluído esgotado");
     expect(pt.paywall.body).toBe(
       "Seu forge incluído acabou. USD $7/mês continua o Career Forge.",

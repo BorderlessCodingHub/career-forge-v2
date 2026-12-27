@@ -1,13 +1,13 @@
 "use client";
 
+import { ArrowRight, Sparkles, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
-import { PageHeading } from "@/components/studio";
+import { BackLink, ProgressBar, SplitPage } from "@/components/studio";
 import { AssistantDrawer, type AssistantRole } from "@/components/assistant";
-import { Button } from "@/components/ui";
+import { BrandLockup, Button, InlineConfirm } from "@/components/ui";
 import { storeAdaptiveSession } from "@/lib/adaptive-session";
 import {
   AttemptEndedError,
@@ -17,6 +17,7 @@ import {
   submitMockInterview,
   submitValidation,
 } from "@/lib/api-client";
+import { nodePath } from "@/lib/study-path";
 import type {
   MockInterviewQuestion,
   PlanUpdateResponse,
@@ -92,6 +93,7 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
     subtitle: t(`${mode}.purpose`),
     footer: t(`${mode}.effect`),
   };
+  const answerNote = mode === "challenge" ? null : t("enterHint");
   const loadError = t("loadError");
   const router = useRouter();
   const trailHref = `/roadmap?node=${encodeURIComponent(nodeId)}`;
@@ -111,6 +113,7 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
   const [attemptId, setAttemptId] = useState<string | null>(null);
   const [ended, setEnded] = useState(false);
   const [assistant, setAssistant] = useState<AssistantRole | null>(null);
+  const [leaving, setLeaving] = useState(false);
 
   const loadQuestions = useCallback(async () => {
     setPhase("loading");
@@ -148,6 +151,13 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
     void loadQuestions();
   }, [loadQuestions]);
 
+  // The attempt has the whole screen, with its own way out.
+  const immersive = phase !== "result";
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-studio-immersive", immersive);
+    return () => document.documentElement.removeAttribute("data-studio-immersive");
+  }, [immersive]);
+
   const currentQuestion = questions[currentIndex];
   const totalQuestions = questions.length;
   const isMcq = mode === "practice" && hasMcqOptions(currentQuestion);
@@ -160,13 +170,22 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
     const nextAnswers = { ...answers, [currentQuestion.id]: answer };
     setAnswers(nextAnswers);
 
-    if (currentIndex < questions.length - 1) {
-      setDraft("");
-      setCurrentIndex((index) => index + 1);
+    const next = questions[currentIndex + 1];
+    if (next) {
+      setDraft(nextAnswers[next.id] ?? "");
+      setCurrentIndex(currentIndex + 1);
       return;
     }
 
     void submitAll(nextAnswers);
+  };
+
+  const goBack = () => {
+    const previous = questions[currentIndex - 1];
+    if (!currentQuestion || !previous) return;
+    setAnswers({ ...answers, [currentQuestion.id]: draft });
+    setDraft(answers[previous.id] ?? "");
+    setCurrentIndex(currentIndex - 1);
   };
 
   const submitAll = async (finalAnswers: Record<string, string>) => {
@@ -234,6 +253,9 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
     router.push(trailHref);
   };
 
+  const written = draft.trim() !== "" || Object.values(answers).some((answer) => answer.trim());
+  const askToLeave = () => (written ? setLeaving(true) : void leave());
+
   const handleAnswerKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
     // Code and test output have line breaks, so a challenge only moves on by the button.
     if (event.key === "Enter" && !event.shiftKey && mode !== "challenge") {
@@ -256,6 +278,7 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
         data-testid="assessment-assistant"
       >
         {t("askTutor")}
+        <Sparkles className="h-4 w-4" aria-hidden />
       </Button>
       <AssistantDrawer
         role={assistant}
@@ -272,12 +295,14 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
       <ValidationResult
         help={help}
         nodeTitle={nodeTitle}
+        mode={mode}
         result={outcome.result}
-        official={official}
         threshold={threshold}
         masteryScore={outcome.masteryScore}
         reviewRecommended={outcome.reviewRecommended}
-        practiceHref={`${trailHref}&from=practice`}
+        trailHref={trailHref}
+        studyHref={nodePath("/study", nodeId, startedOn)}
+        chooserHref={nodePath("/validate", nodeId, startedOn)}
         planUpdate={planUpdate}
         onRetry={() => {
           void loadQuestions();
@@ -286,184 +311,207 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
     );
   }
 
+  const bar = (
+    <header className="va-bar">
+      <BrandLockup markSize={32} />
+      <p className="studio-tag max-[600px]:hidden">{t(official ? "aloneTag" : "practiceTag")}</p>
+      <Button
+        variant="quiet"
+        disabled={phase === "submitting"}
+        onClick={askToLeave}
+        data-testid="assessment-leave"
+      >
+        {t("giveUp")}
+        <X className="h-4 w-4" aria-hidden />
+      </Button>
+    </header>
+  );
+
   if (phase === "loading") {
-    return <p className="py-20 text-center text-sm text-text-muted animate-pulse">{t("loading")}</p>;
+    return (
+      <>
+        {bar}
+        <main className="studio-page">
+          <p role="status">{t("loading")}</p>
+        </main>
+      </>
+    );
   }
 
   if (error && !currentQuestion) {
     return (
-      <div className="mx-auto max-w-lg py-20 text-center">
-        <p className="text-sm text-danger">{error}</p>
-        <Link href={trailHref} className="mt-4 inline-block">
-          <Button variant="ghost">{t("backToTrail")}</Button>
-        </Link>
-      </div>
+      <>
+        {bar}
+        <main className="studio-page">
+          <p role="alert" className="text-danger">
+            {error}
+          </p>
+          <BackLink href={trailHref} className="mt-4">
+            {t("backToTrail")}
+          </BackLink>
+        </main>
+      </>
     );
   }
 
   return (
-    <main className="studio-page" data-width="text" data-screen={copy.screen}>
-      <div>
-        <PageHeading title={copy.title} lead={copy.subtitle} />
-        {official && (
-          <p className="mt-2 text-sm font-medium text-text-primary" data-testid="assessment-cutoff">
-            {t("cutoff", { threshold })}
-          </p>
-        )}
-        <p className="mt-2 text-sm text-text-secondary" data-testid="assessment-assistance">
-          {t(official ? "assistPaused" : "assistOpen")}
-        </p>
-      </div>
-
-      {currentQuestion && (
-        <>
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-md border border-border bg-surface px-4 py-3">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-md bg-accent/20 text-sm font-semibold text-accent-ink">
-                <ModeIcon className="h-5 w-5" aria-hidden />
-              </div>
-              <p className="font-medium text-text-primary">{nodeTitle}</p>
-            </div>
-            <div className="flex items-center gap-2 text-xs text-text-muted">
-              <span>
-                {t("questionOf", {
-                  current: currentIndex + 1,
-                  total: totalQuestions,
-                })}
-              </span>
-              {questions.map((question, index) => (
-                <span
-                  key={question.id}
-                  className={`h-2 w-2 rounded-full ${
-                    index < currentIndex
-                      ? "bg-success"
-                      : index === currentIndex
-                        ? "bg-accent"
-                        : "bg-border"
-                  }`}
-                />
-              ))}
-            </div>
-          </div>
-
-          {brief && (
-            <p className="mt-6 text-sm text-text-secondary" data-testid="challenge-brief">
-              {t("challengeBrief", { brief })}
-            </p>
-          )}
-
-          <div className="mt-6 rounded-md border border-border bg-surface-elevated p-6">
-            <p className="text-xs uppercase tracking-widest text-text-muted">
-              {t("questionIndex", {
-                index: String(currentIndex + 1).padStart(2, "0"),
-                label: questionLabel(currentQuestion.label),
-              })}
-              {isMockQuestion(currentQuestion) && currentQuestion.phase !== "base" && (
-                <span className="ml-2 rounded bg-accent/20 px-1.5 py-0.5 text-accent-ink">
-                  {currentQuestion.phase === "gap_probe" ? t("phaseGap") : t("phaseScenario")}
-                </span>
+    <>
+      {bar}
+      <SplitPage
+        className="va-wrap va-exam"
+        data-screen={copy.screen}
+        eyebrow={copy.title}
+        title={nodeTitle}
+        lead={copy.subtitle}
+        aside={
+          <>
+            <div className="mt-4 space-y-1">
+              {official && (
+                <p className="va-note" data-testid="assessment-cutoff">
+                  {t("cutoff", { threshold })}
+                </p>
               )}
-            </p>
-            <p className="mt-3 text-lg text-text-primary">{currentQuestion.prompt}</p>
-            {official && (
-              <p className="mt-3 text-sm text-text-secondary" data-testid="question-criterion">
-                {t("criterion", { criterion: currentQuestion.rubric_criterion })}
+              <p className="va-note" data-testid="assessment-assistance">
+                {t(official ? "assistPaused" : "assistOpen")}{" "}
+                {official ? null : copy.footer}
+              </p>
+            </div>
+            {brief && (
+              <p className="va-file mt-4" data-testid="challenge-brief">
+                {t("challengeBrief", { brief })}
               </p>
             )}
-            {currentQuestion.hint && (
-              <p className="mt-2 text-sm text-text-muted">
-                {t("hint", { hint: currentQuestion.hint })}
-              </p>
+            {currentQuestion && (
+              <div className="va-step">
+                <div className="st-between">
+                  <p className="studio-tag">
+                    {t("questionOf", { current: currentIndex + 1, total: totalQuestions })}
+                  </p>
+                  <ModeIcon className="h-[19px] w-[19px]" aria-hidden />
+                </div>
+                <ProgressBar
+                  value={currentIndex + 1}
+                  max={totalQuestions}
+                  label={t("questionProgress")}
+                />
+              </div>
             )}
-          </div>
-
-          <div className="mt-4">
-            {isMcq && currentQuestion.options ? (
-              <div className="space-y-3" data-testid={copy.answerTestId}>
-                {currentQuestion.options.map((option) => {
-                  const selected = draft.toUpperCase() === option.letter;
-                  return (
+            {!official && <div className="mt-6">{help}</div>}
+          </>
+        }
+      >
+        <div className="st-stack">
+          {leaving && (
+            <InlineConfirm
+              prompt={t(official ? "leavePrompt" : "leavePracticePrompt")}
+              cancelLabel={t("leaveCancel")}
+              confirmLabel={t("leaveConfirm")}
+              busy={false}
+              onCancel={() => setLeaving(false)}
+              onConfirm={() => void leave()}
+            />
+          )}
+          {currentQuestion && (
+            <div className="st-panel st-form">
+              <p className="studio-tag">
+                {t("questionIndex", {
+                  index: String(currentIndex + 1).padStart(2, "0"),
+                  label: questionLabel(currentQuestion.label),
+                })}
+                {isMockQuestion(currentQuestion) &&
+                  currentQuestion.phase !== "base" &&
+                  ` · ${t(currentQuestion.phase === "gap_probe" ? "phaseGap" : "phaseScenario")}`}
+              </p>
+              <h2 aria-live="polite" className="[overflow-wrap:anywhere]">
+                {currentQuestion.prompt}
+              </h2>
+              {official && (
+                <p className="va-note" data-testid="question-criterion">
+                  {t("criterion", { criterion: currentQuestion.rubric_criterion })}
+                </p>
+              )}
+              {currentQuestion.hint && (
+                <p className="va-note">{t("hint", { hint: currentQuestion.hint })}</p>
+              )}
+              {isMcq && currentQuestion.options ? (
+                <div className="va-options" data-testid={copy.answerTestId}>
+                  {currentQuestion.options.map((option) => (
                     <button
                       key={option.letter}
                       type="button"
+                      aria-pressed={draft.toUpperCase() === option.letter}
                       disabled={phase === "submitting"}
                       onClick={() => setDraft(option.letter)}
-                      className={`flex w-full items-start gap-3 rounded-md border px-4 py-3 text-left text-sm transition ${
-                        selected
-                          ? "border-accent bg-accent/10 text-text-primary"
-                          : "border-border bg-surface text-text-secondary hover:border-accent/60"
-                      }`}
                       data-testid={`mock-interview-option-${option.letter}`}
                     >
-                      <span className="font-mono font-semibold text-accent-ink">{option.letter}</span>
+                      <b>{option.letter}</b>
                       <span>{option.text}</span>
                     </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <>
-                <textarea
-                  value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
-                  onKeyDown={handleAnswerKeyDown}
-                  aria-label={currentQuestion.prompt}
-                  placeholder={t("answerPlaceholder")}
-                  disabled={phase === "submitting"}
-                  className="min-h-[160px] w-full resize-none rounded-md border border-border bg-surface px-4 py-3 text-sm text-text-primary placeholder:text-text-muted"
-                  data-testid={copy.answerTestId}
-                />
-                <div className="mt-2 flex justify-between text-xs text-text-muted">
-                  <span>{t("charCount", { count: draft.length })}</span>
-                  <span>{mode === "challenge" ? null : t("enterHint")}</span>
+                  ))}
                 </div>
-              </>
-            )}
-          </div>
-        </>
-      )}
-
-      {error && (
-        <p className="mt-4 rounded-md border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
-          {error}
-          {ended && (
-            <button
-              type="button"
-              onClick={() => void reopen()}
-              className="mt-2 block font-medium text-text-primary underline underline-offset-4"
-              data-testid="assessment-reopen"
-            >
-              {t("attemptReopen")}
-            </button>
+              ) : (
+                <div>
+                  <textarea
+                    value={draft}
+                    onChange={(event) => setDraft(event.target.value)}
+                    onKeyDown={handleAnswerKeyDown}
+                    aria-label={currentQuestion.prompt}
+                    placeholder={t("answerPlaceholder")}
+                    disabled={phase === "submitting"}
+                    rows={mode === "challenge" ? 10 : 6}
+                    data-testid={copy.answerTestId}
+                  />
+                  <p className="mt-2 flex flex-wrap justify-between gap-x-4 text-xs">
+                    <span>{t("charCount", { count: draft.length })}</span>
+                    <span>{answerNote}</span>
+                  </p>
+                </div>
+              )}
+              {error && (
+                <div role="alert" className="st-notice text-danger">
+                  {error}
+                  {ended && (
+                    <Button
+                      variant="ghost"
+                      className="mt-3"
+                      onClick={() => void reopen()}
+                      data-testid="assessment-reopen"
+                    >
+                      {t("attemptReopen")}
+                    </Button>
+                  )}
+                </div>
+              )}
+              <div className="st-between">
+                {currentIndex > 0 ? (
+                  <Button
+                    variant="quiet"
+                    disabled={phase === "submitting"}
+                    onClick={goBack}
+                    data-testid="assessment-previous"
+                  >
+                    {t("previousQuestion")}
+                  </Button>
+                ) : (
+                  <span />
+                )}
+                <Button
+                  disabled={!canAdvance || ended}
+                  onClick={goNext}
+                  data-testid={copy.submitTestId}
+                >
+                  {phase === "submitting"
+                    ? t("evaluating")
+                    : currentIndex === questions.length - 1
+                      ? t("submitAnswers")
+                      : t("nextQuestion")}
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </Button>
+              </div>
+            </div>
           )}
-        </p>
-      )}
-
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-text-muted">{copy.footer}</p>
-        <div className="flex gap-2">
-          <Button
-            variant="ghost"
-            disabled={phase === "submitting"}
-            onClick={() => void leave()}
-            data-testid="assessment-leave"
-          >
-            {t("giveUp")}
-          </Button>
-          {!official && help}
-          <Button
-            disabled={!canAdvance || ended}
-            onClick={goNext}
-            data-testid={copy.submitTestId}
-          >
-            {phase === "submitting"
-              ? t("evaluating")
-              : currentIndex === questions.length - 1
-                ? t("submitAnswers")
-                : t("nextQuestion")}
-          </Button>
         </div>
-      </div>
-    </main>
+      </SplitPage>
+    </>
   );
 }

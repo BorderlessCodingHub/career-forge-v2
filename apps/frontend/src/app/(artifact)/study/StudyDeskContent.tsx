@@ -1,14 +1,27 @@
 "use client";
 
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  Check,
+  Download,
+  Focus,
+  PanelLeft,
+  PenLine,
+  Sparkles,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AssistantDrawer, type AssistantRole } from "@/components/assistant";
-import { ChecklistProgress } from "@/components/roadmap";
+import { MiniBench } from "@/components/bench";
+import { BackLink, ProgressBar } from "@/components/studio";
 import { EvidencePanel } from "@/components/study/EvidencePanel";
-import { Button } from "@/components/ui";
+import { Button, ButtonLink } from "@/components/ui";
 import {
   downloadFundamentalsLab,
   getStudyDesk,
@@ -17,6 +30,7 @@ import {
 } from "@/lib/api-client";
 import { fundamentalsPath } from "@/lib/fundamentals";
 import { buildReferenceViewerHref } from "@/lib/reference-viewer";
+import { machineOf } from "@/lib/studio-art";
 import { nodePath, nodeQuery } from "@/lib/study-path";
 import { useTrailTitle } from "@/lib/trail-title";
 import type {
@@ -28,7 +42,11 @@ import type {
 
 const SECTIONS: StudySection[] = ["practice", "concepts", "references", "evidence"];
 const START: StudyPosition = { section: "practice", reference_id: null, focus: false };
-const LINK = "font-medium text-text-primary underline underline-offset-4";
+
+const two = (value: number) => String(value).padStart(2, "0");
+
+/** Letters belong to what she writes, never to a shortcut. */
+const WRITING = "input:not([type=checkbox],[type=radio]),textarea,select,[contenteditable]";
 
 /** Without this, a reload would go back to the section of the link she came by. */
 function forgetSection() {
@@ -40,6 +58,7 @@ function forgetSection() {
 
 export default function StudyDeskContent() {
   const t = useTranslations("study");
+  const tBench = useTranslations("bench");
   const trailTitle = useTrailTitle();
   const params = useSearchParams();
   const nodeParam = params.get("node");
@@ -53,6 +72,9 @@ export default function StudyDeskContent() {
   const [discussed, setDiscussed] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [unsaved, setUnsaved] = useState(false);
+  const [outline, setOutline] = useState(true);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const turned = useRef(false);
 
   const nodeId = desk?.node.node_id;
   const roadmapId = desk?.roadmap_id ?? null;
@@ -115,16 +137,38 @@ export default function StudyDeskContent() {
     return () => document.documentElement.removeAttribute("data-study-focus");
   }, [position.focus]);
 
+  // F enters and leaves focus mode. Escape only leaves it.
+  useEffect(() => {
+    if (!nodeId) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+      const leave = event.key === "Escape" && position.focus;
+      if (!leave && event.key.toLowerCase() !== "f") return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest(`${WRITING},[data-inline-confirm],[aria-modal]`)) return;
+      event.preventDefault();
+      keep({ node_id: nodeId, roadmap_id: roadmapId }, { ...position, focus: !position.focus });
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [keep, nodeId, position, roadmapId]);
+
+  // The buttons are at the foot of the text. The next step starts at its top.
+  useEffect(() => {
+    if (!turned.current) return;
+    turned.current = false;
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.scrollIntoView?.({ block: "center" });
+  }, [position.section]);
+
   if (failed || !desk) {
     return (
       <main className="studio-page" data-width="text" data-screen="study">
-        <p role={failed ? "alert" : "status"} className="text-sm text-text-secondary">
-          {t(failed ? "loadFailed" : "loading")}
-        </p>
+        <p role={failed ? "alert" : "status"}>{t(failed ? "loadFailed" : "loading")}</p>
         {failed && (
-          <Link href="/roadmap" className={`mt-4 inline-block text-sm ${LINK}`}>
+          <BackLink href="/roadmap" className="mt-4">
             {t("backToTrail")}
-          </Link>
+          </BackLink>
         )}
       </main>
     );
@@ -135,6 +179,21 @@ export default function StudyDeskContent() {
   const elsewhere = roadmapId !== null && !desk.active;
   const where = { node_id: node.node_id, roadmap_id: roadmapId };
   const go = (section: StudySection) => keep(where, { ...position, section });
+  const turn = (section: StudySection) => {
+    turned.current = true;
+    go(section);
+  };
+  const step = SECTIONS.indexOf(position.section);
+  const previous = SECTIONS[step - 1];
+  const next = SECTIONS[step + 1];
+  const beside = assistant !== null;
+  const validate = nodePath("/validate", node.node_id, roadmapId);
+  const headings: Record<StudySection, string> = {
+    practice: node.title,
+    concepts: t("conceptsTitle", { title: node.title }),
+    references: t("referencesTitle"),
+    evidence: t("evidenceTitle"),
+  };
 
   async function toggle(type: "task" | "reference", item: RoadmapChecklistItem, done: boolean) {
     const updated = await patchRoadmapChecklist(node.node_id, {
@@ -148,109 +207,166 @@ export default function StudyDeskContent() {
   }
 
   return (
-    <main className="studio-page" data-screen="study">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href={elsewhere ? "/forges" : `/roadmap?node=${encodeURIComponent(node.node_id)}`}
-          className="text-sm font-medium text-text-secondary hover:text-text-primary"
-        >
-          {t(elsewhere ? "backToTrails" : "backToTrail")}
-        </Link>
-        <div className="flex flex-wrap gap-2">
+    <main
+      className={`studio-page st-desk ${beside ? "has-assistant" : ""} ${outline ? "has-outline" : ""}`}
+      data-width="wide"
+      data-screen="study"
+    >
+      <div className="st-between st-desk-top">
+        <div className="st-row min-w-0">
           <Button
             variant="ghost"
+            className="st-icon"
+            aria-label={t("outline")}
+            aria-pressed={outline}
+            onClick={() => setOutline((shown) => !shown)}
+            data-testid="study-outline"
+          >
+            <PanelLeft className="h-[18px] w-[18px]" aria-hidden />
+          </Button>
+          <BackLink
+            href={elsewhere ? "/forges" : `/roadmap?node=${encodeURIComponent(node.node_id)}`}
+          >
+            {elsewhere ? t("backToTrails") : trailTitle(desk.roadmap_title)}
+          </BackLink>
+        </div>
+        <div className="st-row">
+          <Button
+            variant="quiet"
             aria-pressed={position.focus}
+            aria-keyshortcuts="F"
+            title={t("focusHint")}
             onClick={() => keep(where, { ...position, focus: !position.focus })}
             data-testid="study-focus"
           >
             {t(position.focus ? "focusOff" : "focusOn")}
+            <Focus className="h-4 w-4" aria-hidden />
           </Button>
-          <Button variant="ghost" onClick={() => setAssistant("tutor")} data-testid="study-assistant">
-            {t("assistant")}
-          </Button>
-        </div>
-      </div>
-
-      <header className="mt-6 max-w-2xl">
-        <p className="studio-tag">{trailTitle(desk.roadmap_title)}</p>
-        <h1 className="mt-3 text-[clamp(2rem,3.6vw,3.25rem)] text-text-primary [overflow-wrap:anywhere]">
-          {node.title}
-        </h1>
-        <div className="mt-4">
-          <ChecklistProgress variant="full" node={node} />
-        </div>
-      </header>
-
-      {desk.paused_by && (
-        <p className="mt-4 rounded-md border border-border bg-surface p-3 text-sm text-text-secondary">
-          {t("paused", { title: desk.paused_by.node_title })}
-        </p>
-      )}
-      {node.status === "bloqueado" && (
-        <p className="mt-4 text-sm text-text-secondary">{t("locked")}</p>
-      )}
-      {unsaved && (
-        <p role="status" className="mt-4 text-sm text-warning">
-          {t("positionFailed")}
-        </p>
-      )}
-
-      <nav
-        aria-label={t("sections")}
-        className="mt-6 grid grid-cols-2 gap-2 border-b border-border pb-4 sm:flex"
-      >
-        {SECTIONS.map((section) => (
-          <button
-            key={section}
-            type="button"
-            aria-current={position.section === section ? "true" : undefined}
-            onClick={() => go(section)}
-            className={`rounded-md border px-4 py-2 text-sm font-medium ${
-              position.section === section
-                ? "border-accent text-text-primary"
-                : "border-transparent text-text-secondary hover:text-text-primary"
-            }`}
-            data-testid={`study-tab-${section}`}
+          <Button
+            variant="ghost"
+            aria-pressed={beside}
+            onClick={() => setAssistant(beside ? null : "tutor")}
+            data-testid="study-assistant"
           >
-            {t(section)}
-          </button>
-        ))}
-      </nav>
-
-      <div className="mt-6 max-w-2xl" data-testid={`study-${position.section}`}>
-        {position.section === "practice" && (
-          <Practice desk={desk} onToggle={toggle} onRecord={() => go("evidence")} />
-        )}
-        {position.section === "concepts" && <Concepts desk={desk} />}
-        {position.section === "references" && (
-          <References desk={desk} last={position.reference_id} onToggle={toggle} />
-        )}
-        {/* Stays mounted, so an unsaved draft survives a look at another section. */}
-        <div hidden={position.section !== "evidence"}>
-          <EvidencePanel
-            key={`${roadmapId}/${node.node_id}`}
-            nodeId={node.node_id}
-            roadmapId={roadmapId}
-            onDiscuss={(id) => {
-              setDiscussed(id);
-              setAssistant("tutor");
-            }}
-          />
+            {t("assistant")}
+            <Sparkles className="h-4 w-4" aria-hidden />
+          </Button>
         </div>
       </div>
 
-      <AssistantDrawer
-        role={assistant}
-        onRole={setAssistant}
-        onClose={() => {
-          setAssistant(null);
-          setDiscussed(null);
-        }}
-        node={node}
-        roadmapId={roadmapId}
-        roadmapTitle={trailTitle(desk.roadmap_title)}
-        evidenceId={discussed}
-      />
+      <div className="st-station">
+        {outline && (
+          <aside className="st-outline st-stack" aria-label={t("sections")}>
+            <p className="studio-tag">{tBench(`short.${machineOf(desk.goal_id)}`)}</p>
+            <h2 className="[overflow-wrap:anywhere]">{node.title}</h2>
+            {node.checklist_total > 0 && (
+              <>
+                <ProgressBar
+                  value={node.checklist_completed}
+                  max={node.checklist_total}
+                  label={t("itemsLabel")}
+                />
+                <p>{t("items", { done: node.checklist_completed, total: node.checklist_total })}</p>
+              </>
+            )}
+            <nav aria-label={t("sections")} className="st-navsteps">
+              {SECTIONS.map((section, index) => (
+                <button
+                  key={section}
+                  type="button"
+                  aria-current={position.section === section ? "step" : undefined}
+                  onClick={() => go(section)}
+                  data-testid={`study-tab-${section}`}
+                >
+                  <span aria-hidden>{two(index + 1)}</span>
+                  {t(section)}
+                </button>
+              ))}
+            </nav>
+            {position.section !== "evidence" && (
+              <ButtonLink href={validate} variant={beside ? "ghost" : "primary"}>
+                {t("assess")}
+                <Sparkles className="h-4 w-4" aria-hidden />
+              </ButtonLink>
+            )}
+          </aside>
+        )}
+
+        <article className="st-reading st-stack">
+          {desk.paused_by && (
+            <p className="st-notice">{t("paused", { title: desk.paused_by.node_title })}</p>
+          )}
+          {node.status === "bloqueado" && <p className="st-notice">{t("locked")}</p>}
+          {unsaved && (
+            <p role="status" className="st-notice text-warning">
+              {t("positionFailed")}
+            </p>
+          )}
+          <p className="studio-tag">
+            {two(step + 1)} / {t(position.section)}
+          </p>
+          <h1 ref={heading} tabIndex={-1} className="outline-none [overflow-wrap:anywhere]">
+            {headings[position.section]}
+          </h1>
+          <div className="st-stack" data-testid={`study-${position.section}`}>
+            {position.section === "practice" && (
+              <Practice desk={desk} onToggle={toggle} onRecord={() => turn("evidence")} />
+            )}
+            {position.section === "concepts" && <Concepts desk={desk} />}
+            {position.section === "references" && (
+              <References desk={desk} last={position.reference_id} onToggle={toggle} />
+            )}
+            {/* Stays mounted, so an unsaved draft survives a look at another section. */}
+            <div hidden={position.section !== "evidence"}>
+              <EvidencePanel
+                key={`${roadmapId}/${node.node_id}`}
+                nodeId={node.node_id}
+                roadmapId={roadmapId}
+                quiet={beside}
+                onDiscuss={(id) => {
+                  setDiscussed(id);
+                  setAssistant("tutor");
+                }}
+              />
+            </div>
+          </div>
+          <div className="st-between st-bottom">
+            {previous ? (
+              <Button variant="quiet" onClick={() => turn(previous)} data-testid="study-previous">
+                <ArrowLeft className="h-4 w-4" aria-hidden />
+                {t("previous", { section: t(previous) })}
+              </Button>
+            ) : (
+              <span />
+            )}
+            {next ? (
+              <Button variant="ghost" onClick={() => turn(next)} data-testid="study-next">
+                {t("next", { section: t(next) })}
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </Button>
+            ) : (
+              <ButtonLink href={validate} variant="ghost">
+                {t("assess")}
+                <Sparkles className="h-4 w-4" aria-hidden />
+              </ButtonLink>
+            )}
+          </div>
+        </article>
+
+        <AssistantDrawer
+          docked
+          role={assistant}
+          onRole={setAssistant}
+          onClose={() => {
+            setAssistant(null);
+            setDiscussed(null);
+          }}
+          node={node}
+          roadmapId={roadmapId}
+          roadmapTitle={trailTitle(desk.roadmap_title)}
+          evidenceId={discussed}
+        />
+      </div>
     </main>
   );
 }
@@ -274,20 +390,22 @@ function DoneBox({
 }) {
   const [pending, setPending] = useState(false);
   return (
-    <input
-      type="checkbox"
-      aria-label={`${label}: ${item.title ?? item.outcome ?? ""}`}
-      className="mt-1 h-4 w-4 shrink-0 accent-accent-mint"
-      checked={item.done}
-      disabled={pending}
-      onChange={(event) => {
-        setPending(true);
-        void onToggle(type, item, event.target.checked)
-          .catch(() => undefined)
-          .finally(() => setPending(false));
-      }}
-      data-testid={`study-done-${item.id}`}
-    />
+    <span className="st-tick">
+      <input
+        type="checkbox"
+        aria-label={`${label}: ${item.title ?? item.outcome ?? ""}`}
+        checked={item.done}
+        disabled={pending}
+        onChange={(event) => {
+          setPending(true);
+          void onToggle(type, item, event.target.checked)
+            .catch(() => undefined)
+            .finally(() => setPending(false));
+        }}
+        data-testid={`study-done-${item.id}`}
+      />
+      <Check className="h-4 w-4" aria-hidden />
+    </span>
   );
 }
 
@@ -309,51 +427,42 @@ function Practice({
   const prompt = t("editorPrompt", { node: node.node_id });
 
   return (
-    <div className="space-y-8">
-      {situation && (
-        <section>
-          <h2 className="text-xl font-semibold text-text-primary">{t("situation")}</h2>
-          <p className="mt-2 leading-7 text-text-secondary">{situation}</p>
-        </section>
-      )}
-      <section>
-        <h2 className="text-xl font-semibold text-text-primary">{t("tasks")}</h2>
-        {node.tasks.length === 0 && (
-          <p className="mt-2 text-sm leading-6 text-text-secondary" data-testid="study-own-exercise">
-            {t("ownExercise", { goal: node.outcomes[0] ?? node.title })}
-          </p>
-        )}
-        <ul className="mt-3 space-y-4">
+    <>
+      {situation && <p className="st-lead">{situation}</p>}
+      {desk.goal_id && <MiniBench goalId={desk.goal_id} />}
+      <h2>{t("tasks")}</h2>
+      {node.tasks.length === 0 ? (
+        <p data-testid="study-own-exercise">
+          {t("ownExercise", { goal: node.outcomes[0] ?? node.title })}
+        </p>
+      ) : (
+        <ul>
           {node.tasks.map((task) => (
-            <li key={task.id} className="flex gap-3">
+            <li key={task.id} className="st-check">
               <DoneBox type="task" item={task} label={t("taskDone")} onToggle={onToggle} />
-              <div className="min-w-0 text-sm leading-6 text-text-secondary [overflow-wrap:anywhere]">
-                <p className="font-medium text-text-primary">{task.title ?? task.outcome}</p>
-                {task.title && task.outcome && <p>{task.outcome}</p>}
+              <div>
+                <strong>{task.title ?? task.outcome}</strong>
+                {task.title && task.outcome && task.outcome !== task.title && <p>{task.outcome}</p>}
                 {task.evidence_prompt && <p>{t("taskShow", { prompt: task.evidence_prompt })}</p>}
               </div>
             </li>
           ))}
         </ul>
-        <div className="mt-5 flex flex-wrap gap-2">
-          <Button onClick={onRecord}>{t("record")}</Button>
-          <Link
-            href={nodePath("/validate", node.node_id, desk.roadmap_id)}
-            className="rounded-md border border-border bg-surface px-4 py-2 text-sm font-medium text-text-secondary hover:text-text-primary"
-          >
-            {t("assess")}
-          </Link>
-        </div>
-      </section>
+      )}
+      <div className="st-row">
+        <Button variant="ghost" onClick={onRecord}>
+          {t("record")}
+          <PenLine className="h-4 w-4" aria-hidden />
+        </Button>
+      </div>
       {lab && (
-        <section data-testid="study-lab">
-          <h2 className="text-lg font-semibold text-text-primary">
-            {t("lab", { title: lab.title })}
-          </h2>
-          <p className="mt-1 text-sm text-text-secondary">{t("labNote")}</p>
-          <button
-            type="button"
-            className={`mt-2 text-sm ${LINK}`}
+        <section className="st-panel st-stack items-start" data-testid="study-lab">
+          <div>
+            <h2>{t("lab", { title: lab.title })}</h2>
+            <p className="mt-1">{t("labNote")}</p>
+          </div>
+          <Button
+            variant="ghost"
             onClick={() => {
               setLabFailed(false);
               void downloadFundamentalsLab(lab.goal_id, lab.section_id).catch(() =>
@@ -362,9 +471,10 @@ function Practice({
             }}
           >
             {t("labDownload")}
-          </button>
+            <Download className="h-4 w-4" aria-hidden />
+          </Button>
           {labFailed && (
-            <p role="alert" className="mt-2 text-sm text-danger">
+            <p role="alert" className="text-danger">
               {t("labFailed")}
             </p>
           )}
@@ -372,17 +482,14 @@ function Practice({
       )}
       {desk.active && node.status !== "bloqueado" && node.tasks.length > 0 && (
         <details data-testid="study-editor">
-          <summary className="cursor-pointer text-sm font-medium text-text-primary">
-            {t("editor")}
-          </summary>
-          <p className="mt-2 text-sm text-text-secondary">{t("editorNote")}</p>
-          <p className="mt-2 rounded-md border border-border bg-surface p-3 font-mono text-xs leading-5 text-text-primary [overflow-wrap:anywhere]">
+          <summary className="cursor-pointer text-[15px] font-medium">{t("editor")}</summary>
+          <p className="mt-3">{t("editorNote")}</p>
+          <p className="mt-3 rounded-md border border-border bg-surface p-3 text-sm text-text-primary">
             {prompt}
           </p>
-          <div className="mt-2 flex flex-wrap gap-4 text-sm">
-            <button
-              type="button"
-              className={LINK}
+          <div className="st-row mt-3">
+            <Button
+              variant="ghost"
               onClick={() =>
                 void navigator.clipboard
                   .writeText(prompt)
@@ -391,14 +498,14 @@ function Practice({
               }
             >
               {t(copied ? "copied" : "copy")}
-            </button>
-            <Link href="/coding-agent" className={LINK}>
+            </Button>
+            <ButtonLink href="/coding-agent" variant="quiet">
               {t("editorManage")}
-            </Link>
+            </ButtonLink>
           </div>
         </details>
       )}
-    </div>
+    </>
   );
 }
 
@@ -408,46 +515,47 @@ function Concepts({ desk }: { desk: StudyDesk }) {
   const back = nodeQuery(node.node_id, desk.roadmap_id);
   const goalId = desk.goal_id ?? chapters[0]?.goal_id;
   return (
-    <div className="space-y-8">
-      {node.description && <p className="leading-7 text-text-secondary">{node.description}</p>}
+    <>
+      {node.description && <p className="st-lead">{node.description}</p>}
       {node.outcomes.length > 0 && (
-        <section>
-          <h2 className="text-xl font-semibold text-text-primary">{t("outcomes")}</h2>
-          <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-text-secondary">
+        <>
+          <h2>{t("outcomes")}</h2>
+          <ul className="list-disc space-y-2 pl-5 leading-7 text-text-secondary">
             {node.outcomes.map((outcome) => (
               <li key={outcome}>{outcome}</li>
             ))}
           </ul>
-        </section>
+        </>
       )}
-      <section>
-        <h2 className="text-xl font-semibold text-text-primary">{t("chapters")}</h2>
-        {chapters.length === 0 ? (
-          <p className="mt-2 text-sm text-text-secondary">{t("noChapters")}</p>
-        ) : (
-          <ul className="mt-3 space-y-3 text-sm" data-testid="study-chapters">
-            {chapters.map((chapter) => (
-              <li key={chapter.section_id}>
-                <Link
-                  href={`${fundamentalsPath(chapter.goal_id)}?${back}#${chapter.section_id}`}
-                  className={LINK}
-                >
-                  {chapter.title}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-        {goalId && (
-          <Link
-            href={`${fundamentalsPath(goalId)}?${back}`}
-            className="mt-4 inline-block text-sm font-medium text-text-secondary underline underline-offset-4"
-          >
-            {t("fullGuide")}
-          </Link>
-        )}
-      </section>
-    </div>
+      <h2>{t("chapters")}</h2>
+      {chapters.length === 0 ? (
+        <p>{t("noChapters")}</p>
+      ) : (
+        <ul data-testid="study-chapters">
+          {chapters.map((chapter) => (
+            <li key={chapter.section_id} className="st-check">
+              <Link
+                href={`${fundamentalsPath(chapter.goal_id)}?${back}#${chapter.section_id}`}
+                className="st-check-link"
+              >
+                {chapter.title}
+                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {goalId && (
+        <ButtonLink
+          href={`${fundamentalsPath(goalId)}?${back}`}
+          variant="ghost"
+          className="self-start"
+        >
+          {t("fullGuide")}
+          <BookOpen className="h-4 w-4" aria-hidden />
+        </ButtonLink>
+      )}
+    </>
   );
 }
 
@@ -462,39 +570,36 @@ function References({
 }) {
   const t = useTranslations("study");
   const { node } = desk;
-  if (node.references.length === 0) {
-    return <p className="text-sm text-text-secondary">{t("noReferences")}</p>;
-  }
+  if (node.references.length === 0) return <p>{t("noReferences")}</p>;
   return (
     <>
-      <p className="text-sm text-text-secondary">{t("referencesNote")}</p>
-      <ul className="mt-4 space-y-4">
+      <p className="st-lead">{t("referencesNote")}</p>
+      <ul>
         {node.references.map((reference) => (
-          <li key={reference.id} className="flex gap-3 text-sm">
+          <li key={reference.id} className="st-check">
             <DoneBox
               type="reference"
               item={reference}
               label={t("markStudied")}
               onToggle={onToggle}
             />
-            <div className="min-w-0 [overflow-wrap:anywhere]">
+            <div>
               {reference.url ? (
                 <Link
                   href={buildReferenceViewerHref(node.node_id, reference.id, {
                     roadmapId: desk.roadmap_id,
                     fromStudy: true,
                   })}
-                  className={LINK}
+                  className="st-check-link"
                 >
                   {reference.title ?? reference.url}
+                  <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden />
                 </Link>
               ) : (
-                <span className="text-text-primary">{reference.title}</span>
+                <strong>{reference.title}</strong>
               )}
               {reference.id === last && (
-                <p className="mt-1 text-text-secondary" data-testid="study-last-reference">
-                  {t("lastReference")}
-                </p>
+                <p data-testid="study-last-reference">{t("lastReference")}</p>
               )}
             </div>
           </li>

@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { EvidenceBody } from "@/components/study/EvidenceBody";
@@ -11,22 +12,27 @@ export function SharedCopy({ copy }: { copy: SharedRoadmap }) {
   const tk = useTranslations("study.kinds");
   return (
     <>
-      <ol className="space-y-3" data-testid="share-node-list">
+      <ol data-testid="share-node-list">
         {copy.nodes.map((node) => (
-          <li key={node.node_id} className="rounded-md border border-border bg-surface px-4 py-3">
-            <p className="break-words font-medium text-text-primary">{node.title}</p>
+          <li key={node.node_id} className="ac-row">
+            <div>
+              <strong>{node.title}</strong>
+            </div>
             {node.status === "aprovado" ? (
-              <p className="mt-1 text-sm text-accent-mint">{t("approved")}</p>
+              <span className="ac-status">
+                <CircleCheck className="h-[15px] w-[15px]" aria-hidden />
+                {t("approved")}
+              </span>
             ) : null}
           </li>
         ))}
       </ol>
       {copy.evidence.length > 0 ? (
         <section className="mt-6" data-testid="share-evidence">
-          <h2 className="text-base font-semibold text-text-primary">{t("evidence")}</h2>
+          <h2 className="text-lg">{t("evidence")}</h2>
           <ul className="mt-3 space-y-3">
             {copy.evidence.map((item, index) => (
-              <li key={index} className="rounded-md border border-border bg-surface px-4 py-3">
+              <li key={index} className="va-file">
                 <p className="text-xs text-text-secondary [overflow-wrap:anywhere]">
                   {tk(item.kind)} · {item.node_title}
                 </p>

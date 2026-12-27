@@ -4,6 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
+import { SplitPage } from "@/components/studio";
 import { Button, ButtonLink } from "@/components/ui";
 import { BrandLockup } from "@/components/ui/BrandLockup";
 import {
@@ -100,34 +101,31 @@ export default function ResumeForgePage() {
     router.replace("/forges");
   }
 
+  const failed = phase.status === "failed";
+  const conflict = phase.status === "conflict";
   return (
-    <main
-      className="studio-page grid min-h-[70vh] place-content-center"
-      data-screen="resume-consume"
-    >
-      <div className="mx-auto max-w-md space-y-4 text-center">
-        <div className="flex justify-center pb-2">
-          <BrandLockup />
-        </div>
-        {phase.status === "working" ? (
-          <p className="text-text-secondary" data-testid="resume-working">
-            {t("restoring")}
-          </p>
-        ) : null}
-
-        {phase.status === "conflict" ? (
-          <div className="space-y-4 text-left" data-testid="resume-conflict">
-            <h1 className="text-2xl font-semibold text-text-primary text-center">
-              {t("conflict")}
-            </h1>
-            <p className="text-text-secondary text-center">
-              {t("conflictNote", { count: phase.localCount })}
-            </p>
-            <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
-              <Button
-                data-testid="resume-keep-local"
-                onClick={() => void handleKeepLocal()}
-              >
+    <>
+      <header className="va-bar">
+        <BrandLockup markSize={32} />
+      </header>
+      <SplitPage
+        data-screen="resume-consume"
+        eyebrow={t("eyebrow")}
+        title={t(conflict ? "conflict" : failed ? "unavailable" : "title")}
+        lead={
+          conflict ? (
+            t("conflictNote", { count: phase.localCount })
+          ) : failed ? (
+            <span role="alert" data-testid="resume-error">
+              {t(phase.reason === "switch" ? "switchFailed" : "unavailableNote")}
+            </span>
+          ) : null
+        }
+      >
+        <div className="st-panel st-stack items-start">
+          {conflict ? (
+            <div className="st-stack w-full" data-testid="resume-conflict">
+              <Button data-testid="resume-keep-local" onClick={() => void handleKeepLocal()}>
                 {t("keepLocal")}
               </Button>
               <Button
@@ -138,26 +136,17 @@ export default function ResumeForgePage() {
                 {t("switchToLink")}
               </Button>
             </div>
-          </div>
-        ) : null}
-
-        {phase.status === "failed" ? (
-          <>
-            <h1 className="text-2xl font-semibold text-text-primary">
-              {t("unavailable")}
-            </h1>
-            <p className="text-text-secondary" data-testid="resume-error">
-              {t(phase.reason === "switch" ? "switchFailed" : "unavailableNote")}
-            </p>
-            <ButtonLink
-              href="/"
-              data-testid="resume-home"
-            >
+          ) : failed ? (
+            <ButtonLink href="/" data-testid="resume-home">
               {t("goHome")}
             </ButtonLink>
-          </>
-        ) : null}
-      </div>
-    </main>
+          ) : (
+            <p role="status" data-testid="resume-working">
+              {t("restoring")}
+            </p>
+          )}
+        </div>
+      </SplitPage>
+    </>
   );
 }

@@ -267,3 +267,17 @@ it("reads the evidence again when a message is refused, because it may have chan
   await type("one");
   await waitFor(() => expect(api.listStudyEvidence).toHaveBeenCalledTimes(2));
 });
+
+it("sits beside the page without taking it over, and Escape closes it only from inside", async () => {
+  onClose.mockReset();
+  render(
+    <AssistantDrawer docked role="tutor" onRole={vi.fn()} onClose={onClose} node={{ node_id: "a", title: "A" }} />,
+  );
+  const panel = await screen.findByRole("complementary", { name: "Assistant" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByTestId("assistant-backdrop")).toBeNull();
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  expect(onClose).not.toHaveBeenCalled();
+  fireEvent.keyDown(panel, { key: "Escape" });
+  expect(onClose).toHaveBeenCalledTimes(1);
+});

@@ -12,6 +12,7 @@ const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/lib/api-client", () => ({
   AttemptEndedError: class AttemptEndedError extends Error {},
+  getStudyDesk: vi.fn(),
   getTutorConversation: vi.fn(async () => ({ messages: [] })),
   listStudyEvidence: vi.fn(async () => ({ evidence: [], previous: [] })),
   getMockInterviewQuestions: vi.fn(),
@@ -82,14 +83,52 @@ afterEach(() => {
 });
 
 describe("choosing an assessment", () => {
+  const desk = (completed: number, paused_by: unknown = null) =>
+    ({
+      roadmap_id: "trail-1",
+      node: { title: "HTTP", status: "em_estudo", checklist_completed: completed, checklist_total: 2 },
+      paused_by,
+    }) as never;
+
   it("says which attempts count before one starts", () => {
-    render(<AssessmentChooser backHref="/roadmap" hrefFor={(mode) => `/go/${mode}`} />);
+    vi.mocked(api.getStudyDesk).mockRejectedValue(new Error("down"));
+    render(<AssessmentChooser nodeId="http" roadmapId="trail-1" />);
     expect(screen.getByTestId("assessment-practice").textContent).toContain("does not count");
     for (const mode of ["interview", "challenge"]) {
       const link = screen.getByTestId(`assessment-${mode}`);
       expect(link.textContent).toContain("Counts toward mastery");
-      expect(link.getAttribute("href")).toBe(`/go/${mode}`);
+      expect(link.getAttribute("href")).toBe(`/validate?node=http&roadmap=trail-1&mode=${mode}`);
     }
+  });
+
+  it("suggests practice before the study, the interview after it, and the challenge with work to show", async () => {
+    const suggested = async (mode: string) =>
+      vi.waitFor(() =>
+        expect(screen.getByTestId(`assessment-${mode}`).textContent).toContain("Studio suggestion"),
+      );
+    vi.mocked(api.getStudyDesk).mockResolvedValue(desk(0));
+    render(<AssessmentChooser nodeId="http" />);
+    await suggested("practice");
+    cleanup();
+    vi.mocked(api.getStudyDesk).mockResolvedValue(desk(2));
+    render(<AssessmentChooser nodeId="http" />);
+    await suggested("interview");
+    cleanup();
+    vi.mocked(api.listStudyEvidence).mockResolvedValueOnce({ evidence: [{}], previous: [] } as never);
+    render(<AssessmentChooser nodeId="http" />);
+    await suggested("challenge");
+  });
+
+  it("offers to resume only an attempt open on this skill and this roadmap", async () => {
+    const paused = { node_id: "http", node_title: "HTTP", modality: "challenge", opened_at: "" };
+    vi.mocked(api.getStudyDesk).mockResolvedValue(desk(0, { ...paused, roadmap_id: "trail-1" }));
+    render(<AssessmentChooser nodeId="http" />);
+    expect(await screen.findByText("Resume attempt")).toBeTruthy();
+    cleanup();
+    vi.mocked(api.getStudyDesk).mockResolvedValue(desk(0, { ...paused, roadmap_id: "other" }));
+    render(<AssessmentChooser nodeId="http" />);
+    await screen.findByText("Studio suggestion");
+    expect(screen.queryByText("Resume attempt")).toBeNull();
   });
 });
 
@@ -120,6 +159,30 @@ describe("official assessment", () => {
       expect(criteria.textContent).toContain(score);
     }
     expect(screen.getByTestId("result-meaning").textContent).toContain("stays validated at 90/100");
+  });
+
+  it("goes back to an answer without losing either one", async () => {
+    render(<InterviewLoop nodeId="http" mode="interview" />);
+    await screen.findByText("Prompt 1");
+    const box = () => screen.getByRole<HTMLTextAreaElement>("textbox");
+    fireEvent.change(box(), { target: { value: "the first answer" } });
+    fireEvent.click(screen.getByTestId("validation-submit"));
+    fireEvent.change(box(), { target: { value: "half of the" } });
+    fireEvent.click(screen.getByTestId("assessment-previous"));
+    expect(box().value).toBe("the first answer");
+    fireEvent.click(screen.getByTestId("validation-submit"));
+    expect(box().value).toBe("half of the");
+  });
+
+  it("asks before leaving throws written answers away", async () => {
+    vi.mocked(api.leaveAssessment).mockResolvedValue();
+    render(<InterviewLoop nodeId="http" mode="interview" roadmapId="trail-1" />);
+    await screen.findByText("Prompt 1");
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "something" } });
+    fireEvent.click(screen.getByTestId("assessment-leave"));
+    expect(api.leaveAssessment).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Leave the attempt" }));
+    await vi.waitFor(() => expect(api.leaveAssessment).toHaveBeenCalledTimes(1));
   });
 
   it("keeps the answers when grading fails", async () => {
@@ -171,7 +234,8 @@ describe("mock interview", () => {
     expect((await screen.findByTestId("result-meaning")).textContent).toContain(
       "did not change",
     );
-    expect(screen.queryByText("Passed")).toBeNull();
+    expect(screen.queryByText("Skill validated")).toBeNull();
+    expect(document.documentElement.hasAttribute("data-studio-immersive")).toBe(false);
     expect(screen.queryByTestId("view-adaptive-roadmap")).toBeNull();
   });
 });

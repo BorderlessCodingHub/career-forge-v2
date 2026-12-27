@@ -96,9 +96,9 @@ body:has([data-area="studio"]) {
   }
 }
 
-/* Study focus mode hides the product bar. The page keeps its own way out. */
-:root[data-study-focus] [data-testid="studio-topbar"],
-:root[data-study-focus] [data-testid="studio-nav-mobile"] {
+/* Study focus mode and an attempt hide the product bar. The page keeps its own way out. */
+:root:is([data-study-focus], [data-studio-immersive]) [data-testid="studio-topbar"],
+:root:is([data-study-focus], [data-studio-immersive]) [data-testid="studio-nav-mobile"] {
   display: none;
 }
 

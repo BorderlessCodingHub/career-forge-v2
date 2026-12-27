@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -246,8 +246,13 @@ describe("Fundamentals guide", () => {
     );
     expect(guide.querySelector("table")?.textContent).toContain("Why this problem exists");
     expect(guide.querySelector("#rag\\.m01\\.c01") || guide.querySelector('[id="rag.m01.c01"]')).toBeTruthy();
-    expect(guide.querySelectorAll('[data-testid="fundamentals-chapter"]')).toHaveLength(2);
+    expect(guide.querySelectorAll('[data-testid="fundamentals-chapter"]')).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "What RAG Solves—and What It Does Not",
+    );
     expect(screen.getAllByTestId("fundamentals-lab-download")).toHaveLength(1);
+    expect(guide.textContent).not.toContain("Second chapter.");
+    expect(screen.getByTestId("fundamentals-next").getAttribute("href")).toBe("#rag.m01.c02");
 
     const sections = screen.getByTestId("fundamentals-sections");
     const links = Array.from(sections.querySelectorAll("a")).map((link) => ({
@@ -264,6 +269,18 @@ describe("Fundamentals guide", () => {
         href: "#rag.m01.c02",
       },
     ]);
+
+    // An address keeps working, for a chapter and for a heading inside one.
+    const open = (hash: string) =>
+      act(() => {
+        window.location.hash = hash;
+        window.dispatchEvent(new HashChangeEvent("hashchange"));
+      });
+    open("#rag.m01.c02");
+    expect(screen.getByTestId("fundamentals-guide").textContent).toContain("Second chapter.");
+    open("#learning-objectives");
+    expect(screen.getByTestId("fundamentals-guide").textContent).toContain("Explain the distinction");
+    open("");
   });
 
   it("lists published Goals in catalog order and opening another leaves the Roadmap Goal", async () => {

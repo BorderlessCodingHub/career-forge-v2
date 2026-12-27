@@ -1,11 +1,12 @@
 "use client";
 
-import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
-import { PageHeading } from "@/components/studio";
+import { SplitPage } from "@/components/studio";
+import { ButtonLink } from "@/components/ui";
 import { SharedCopy } from "@/components/share/SharedCopy";
 import { fetchSharedForge } from "@/lib/api-client";
 import { useTrailTitle } from "@/lib/trail-title";
@@ -83,35 +84,28 @@ export default function ShareForgePage() {
   }, [token]);
 
   return (
-    <main
-      className="studio-page"
-      data-width="text"
+    <SplitPage
+      className="is-long"
       data-screen="share-readonly"
+      eyebrow={t("readOnly")}
+      title={roadmap ? trailTitle(roadmap.track.title) : t("untitled")}
+      lead={t("readOnlyLead")}
+      aside={
+        <ButtonLink href="/" variant="ghost" className="mt-7">
+          {t("home")}
+          <ArrowRight className="h-4 w-4" aria-hidden />
+        </ButtonLink>
+      }
     >
-      <div className="space-y-6">
-        <PageHeading
-          eyebrow={t("readOnly")}
-          title={roadmap ? trailTitle(roadmap.track.title) : t("untitled")}
-          lead={t("readOnlyLead")}
-        />
-
-        {state === "loading" || state === "retrying" ? (
-          <p role="status" className="text-text-secondary">{t(state)}</p>
-        ) : null}
+      <div className="st-panel">
+        {state === "loading" || state === "retrying" ? <p role="status">{t(state)}</p> : null}
         {state === "refused" ? (
-          <p className="text-sm text-danger" data-testid="share-error">
+          <p className="text-danger" data-testid="share-error">
             {t("unavailable")}
           </p>
         ) : null}
-
-        {roadmap ? (
-          <SharedCopy copy={roadmap} />
-        ) : null}
-
-        <Link href="/" className="inline-block text-sm text-accent-ink">
-          {t("home")}
-        </Link>
+        {roadmap ? <SharedCopy copy={roadmap} /> : null}
       </div>
-    </main>
+    </SplitPage>
   );
 }

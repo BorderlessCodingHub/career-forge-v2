@@ -1161,13 +1161,13 @@
     padding: 13px;
     gap: 9px;
   }
-  .st-navsteps, .st-reader aside {
+  .st-navsteps, .st-reader aside nav {
     display: flex;
     flex-direction: column;
     align-items: stretch;
     gap: 5px;
   }
-  .st-navsteps button, .st-reader aside button {
+  .st-navsteps button, .st-reader aside a {
     padding: 13px 11px;
     border-radius: 6px;
     text-align: left;
@@ -1178,7 +1178,7 @@
     font-size: 15px;
     font-weight: 510;
   }
-  .st-navsteps button:hover, .st-reader aside button:hover {
+  .st-navsteps button:hover, .st-reader aside a:hover {
     color: var(--text);
     background: var(--surface-elevated);
   }
@@ -1186,7 +1186,7 @@
     font-weight: 500;
     font-size: 11px;
   }
-  .st-navsteps button[aria-current], .st-reader aside button[aria-pressed=true] {
+  .st-navsteps button[aria-current], .st-reader aside a[aria-current] {
     background: var(--surface-selected);
     color: var(--accent-ink);
   }
@@ -1198,11 +1198,23 @@
     margin-top: 0;
     gap: 19px;
   }
-  .st-reading h2 {
+  .st-reading h1 {
     font-size: clamp(31px, 3.1vw, 50px);
     letter-spacing: -0.052em;
+    line-height: 1.13;
+    text-wrap: balance;
   }
-  .st-reading>p, .st-reader article>p {
+  .st-reading h2 {
+    font-size: 18px;
+  }
+  .st-notice {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    padding: 13px 16px;
+    font-size: 14px;
+  }
+  .st-lead, .st-reader article p:not(.studio-tag) {
     font-size: 18px;
     line-height: 1.64;
     color: var(--text-2);
@@ -1241,31 +1253,57 @@
   .st-check:last-child {
     border-bottom: 1px solid var(--border);
   }
-  .st-check>button:first-child {
+  .st-check>div {
+    flex: 1;
+  }
+  .st-check :is(strong, .st-check-link) {
+    line-height: 1.5;
+    letter-spacing: -0.016em;
+    font-size: 16px;
+    font-weight: 500;
+  }
+  .st-check-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+  }
+  .st-check-link:hover {
+    color: var(--accent-ink);
+  }
+  .st-check p {
+    font-size: 14px;
+    margin-top: 4px;
+  }
+  .st-tick {
+    position: relative;
     flex: none;
     display: grid;
     place-items: center;
-    border-radius: 5px;
     width: 23px;
     height: 23px;
-    border: 1px solid var(--text-2);
-  }
-  .st-check>button[aria-pressed=true] {
-    border-color: var(--accent-mint);
-    background: var(--accent-mint);
     color: var(--bg);
   }
-  .st-check>button:last-child {
-    line-height: 1.5;
-    text-align: left;
-    letter-spacing: -0.016em;
-    font-size: 16px;
+  .st-tick input {
+    appearance: none;
+    position: absolute;
+    inset: 0;
+    border-radius: 5px;
+    border: 1px solid var(--text-2);
+    cursor: pointer;
   }
-  .st-check>button:last-child:hover {
-    color: var(--accent-ink);
+  .st-tick input:checked {
+    border-color: var(--accent-mint);
+    background: var(--accent-mint);
   }
-  .st-check>button[aria-pressed=true]+button {
-    color: var(--text-2);
+  .st-tick svg {
+    position: relative;
+    pointer-events: none;
+    visibility: hidden;
+  }
+  .st-tick input:checked+svg {
+    visibility: visible;
   }
   .st-bottom {
     padding: 17px 0;
@@ -1276,7 +1314,22 @@
     top: 18px;
     gap: 14px;
     max-height: calc(100dvh - 36px);
+    overflow: auto;
     padding: 20px;
+  }
+  .st-side.is-drawer {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 50;
+    width: min(28rem, 100%);
+    height: 100dvh;
+    max-height: none;
+    border-width: 0 0 0 1px;
+    border-radius: 0;
+  }
+  .st-side.is-drawer .st-thread {
+    flex: 1 0 auto;
+    max-height: none;
   }
   .st-side [data-button].st-icon {
     min-height: 32px;
@@ -1299,12 +1352,19 @@
   .st-thread p {
     color: var(--text);
   }
-  .st-thread>div {
+  .st-messages {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .st-messages p {
+    white-space: pre-wrap;
+  }
+  .st-messages [data-from=user] {
     padding: 9px 13px;
     border-radius: 12px 12px 0 12px;
     background: var(--surface-elevated);
     align-self: end;
-    white-space: pre-wrap;
   }
   .st-quick, .st-chat-bar {
     display: flex;
@@ -1314,11 +1374,29 @@
   .st-quick {
     flex-wrap: wrap;
   }
-  .st-quick [data-button] {
+  .st-quick label {
+    display: grid;
+    place-items: center;
     font-size: 13px;
+    font-weight: 540;
     padding: 8px;
     min-height: 35px;
     flex: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .st-quick label:hover {
+    background: var(--surface-elevated);
+  }
+  .st-quick label:has(:checked) {
+    border-color: var(--accent-ink);
+    background: var(--surface-selected);
+    color: var(--accent-ink);
+  }
+  .st-quick label:has(:focus-visible) {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 2px;
   }
   .st-chat-bar [data-button] {
     padding: 10px;
@@ -1337,6 +1415,34 @@
   }
   .st-reader aside .studio-tag {
     padding: 0 11px 16px;
+  }
+  .st-chapters nav {
+    counter-reset: chapter;
+  }
+  .st-chapters nav a {
+    align-items: baseline;
+  }
+  .st-chapters nav a::before {
+    counter-increment: chapter;
+    content: counter(chapter, decimal-leading-zero) / "";
+    font-size: 13px;
+  }
+  .st-share {
+    min-width: 0;
+    border-top: 1px solid var(--border);
+    padding-top: 20px;
+    font-size: 14px;
+  }
+  .st-share>legend {
+    float: left;
+    width: 100%;
+    margin-bottom: 16px;
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.04em;
+  }
+  .st-share>.ac-grid {
+    clear: both;
   }
   .st-reader .st-title {
     font-size: clamp(38px, 3.7vw, 64px);
@@ -1427,26 +1533,17 @@
     .st-navsteps span {
       display: none;
     }
-    .st-reading>p, .st-reader article>p {
+    .st-lead, .st-reader article p:not(.studio-tag) {
       font-size: 16px;
     }
-    .st-side {
-      position: fixed;
-      inset: 0;
-      z-index: 25;
-      overflow: auto;
-      height: 100dvh;
-      max-height: 100dvh;
-      border-radius: 0;
+    .st-side.is-drawer {
+      width: 100%;
+      border: none;
       background: var(--bg);
       padding: 24px 6% max(20px, env(safe-area-inset-bottom));
       gap: 20px;
     }
-    .st-thread {
-      flex: 1;
-      max-height: none;
-    }
-    .st-reader aside {
+    .st-reader aside nav {
       display: grid;
       grid-template-columns: 1fr 1fr;
     }
@@ -1454,7 +1551,7 @@
       grid-column: 1/-1;
       padding-bottom: 4px;
     }
-    .st-reader aside button {
+    .st-reader aside a {
       font-size: 14px;
       padding: 9px;
     }
@@ -1488,7 +1585,7 @@
     .st-mini p {
       min-height: 0;
     }
-    .st-check>button:last-child {
+    .st-check :is(strong, .st-check-link) {
       font-size: 15px;
     }
     .st-navsteps button {
@@ -1507,6 +1604,15 @@
   }
   .va-wrap {
     max-width: 1136px;
+  }
+  .va-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    height: 78px;
+    padding-inline: max(5%, calc(50% - 660px));
+    border-bottom: 1px solid var(--border);
   }
   .va-note, .va-file p {
     font-size: 14px;

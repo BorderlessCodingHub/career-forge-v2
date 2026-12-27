@@ -56,17 +56,21 @@ const report: MentorReportResponse = {
 it("keeps every attempt, even with equal grades", () => {
   render(<MentorReportView report={report} />);
   expect(screen.getAllByTestId("mentor-report-entry-http")).toHaveLength(2);
-  expect(screen.getAllByText("Practical challenge")).toHaveLength(2);
+  const skill = within(screen.getByTestId("report-skill-http"));
+  expect(skill.getAllByText(/Practical challenge/)).toHaveLength(2);
   expect(screen.queryByTestId("report-previous-history")).toBeNull();
 });
 
 it("tells finished activities from validated mastery", () => {
   render(<MentorReportView report={report} />);
-  const [http, sql] = within(screen.getByTestId("report-skills")).getAllByRole("listitem");
-  expect(http.textContent).toContain("0/3 activities done");
-  expect(http.textContent).toContain("Validated · Review recommended · 90/100");
-  expect(sql.textContent).toContain("3/3 activities done");
-  expect(sql.textContent).toContain("Mastery not validated");
+  const http = screen.getByTestId("report-skill-http");
+  const sql = screen.getByTestId("report-skill-sql");
+  expect(http.textContent).toContain("0 of 3 activities");
+  expect(http.textContent).toContain("Validated · Review");
+  expect(http.textContent).toContain("90 / 100");
+  expect(sql.textContent).toContain("3 of 3 activities");
+  expect(sql.textContent).toContain("Not validated");
+  expect(sql.textContent).toContain("— / 100");
 });
 
 it("sets apart history that fits more than one trail", () => {
@@ -82,4 +86,29 @@ it("sets apart history that fits more than one trail", () => {
   const previous = screen.getByTestId("report-previous-history");
   expect(previous.textContent).toContain("88/100");
   expect(previous.textContent).toContain("Timeouts");
+});
+
+it("shows the newest attempt first and the first pass as the milestone", () => {
+  render(
+    <MentorReportView
+      report={{
+        ...report,
+        validations: [
+          { ...attempt("1", 75), validated_at: "2026-11-01T10:00:00Z" },
+          { ...attempt("2", 95), validated_at: "2026-11-09T10:00:00Z" },
+          { ...attempt("3", 40), validated_at: "2026-11-20T10:00:00Z" },
+        ],
+      }}
+    />,
+  );
+  const grades = screen.getAllByTestId("mentor-report-entry-http").map((item) => item.querySelector("summary > span")?.textContent);
+  expect(grades).toEqual(["40/100 Needs review", "95/100 Passed", "75/100 Passed"]);
+  expect(screen.getByTestId("report-milestones").textContent).toContain("75/100");
+});
+
+it("does not hide an attempt on a skill that left the roadmap", () => {
+  render(
+    <MentorReportView report={{ ...report, validations: [{ ...attempt("9", 81), node_id: "gone", node_title: "Gone" }] }} />,
+  );
+  expect(screen.getByTestId("report-other-attempts").textContent).toContain("81/100");
 });

@@ -1,11 +1,11 @@
 "use client";
 
+import { Send, Sparkles, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { SensitiveNotice } from "@/components/privacy/SensitiveNotice";
-import { Button, DismissButton } from "@/components/ui";
+import { Button, ButtonLink } from "@/components/ui";
 import { ConfirmAction } from "@/components/ui/ConfirmAction";
 import {
   deleteConversations,
@@ -20,6 +20,7 @@ import {
 } from "@/lib/api-client";
 import { evidenceName } from "@/lib/evidence-name";
 import { formatDateTime } from "@/lib/format-date";
+import { NARROW, useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import { nodePath } from "@/lib/study-path";
 import type {
   ChatMessage,
@@ -41,6 +42,8 @@ type AssistantDrawerProps = {
   roadmapTitle?: string;
   /** Evidence she chose to discuss before opening the Tutor. */
   evidenceId?: string | null;
+  /** Sits beside the page instead of over it. Narrow screens always get the panel over it. */
+  docked?: boolean;
 };
 
 const HELP: HelpLevel[] = ["hint", "example", "solution"];
@@ -54,20 +57,25 @@ export function AssistantDrawer({
   roadmapId = null,
   roadmapTitle = "",
   evidenceId = null,
+  docked = false,
 }: AssistantDrawerProps) {
   const t = useTranslations("assistant");
   const panel = useRef<HTMLElement>(null);
   const open = role !== null;
+  const narrow = useMediaQuery(NARROW);
+  const beside = docked && !narrow;
 
   useEffect(() => {
     if (!open) return;
     const opener = document.activeElement;
-    panel.current?.focus();
+    panel.current?.focus({ preventScroll: true });
     // Capture, so that Escape closes this panel and not also the one under it.
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       // A question inside the panel closes first.
       if (event.target instanceof Element && event.target.closest("[data-inline-confirm]")) return;
+      // Beside the page, Escape belongs to the panel only while she is in it.
+      if (beside && !panel.current?.contains(event.target as Node)) return;
       event.stopImmediatePropagation();
       onClose();
     };
@@ -77,59 +85,67 @@ export function AssistantDrawer({
       if (opener instanceof HTMLElement) opener.focus();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- onClose is new on every render
-  }, [open]);
+  }, [open, beside]);
 
   if (role === null) return null;
   const about = role === "tutor" ? (node?.title ?? "") : roadmapTitle;
 
   return (
     <>
-      <button
-        type="button"
-        aria-label={t("close")}
-        tabIndex={-1}
-        className="fixed inset-0 z-40 bg-black/40"
-        onClick={onClose}
-        data-testid="assistant-backdrop"
-      />
+      {beside ? null : (
+        <button
+          type="button"
+          aria-label={t("close")}
+          tabIndex={-1}
+          className="fixed inset-0 z-40 bg-black/40"
+          onClick={onClose}
+          data-testid="assistant-backdrop"
+        />
+      )}
       <aside
         ref={panel}
         tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
+        role={beside ? undefined : "dialog"}
+        aria-modal={beside ? undefined : true}
         aria-label={t("title")}
-        className="fixed right-0 top-0 z-50 flex h-full w-full max-w-md flex-col border-l border-border bg-surface-elevated shadow-xl outline-none"
+        className={`st-side st-panel st-stack outline-none ${beside ? "" : "is-drawer"}`}
         data-testid="assistant-drawer"
       >
-        <div className="border-b border-border px-5 py-4">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex gap-2" role="group" aria-label={t("choose")}>
-              {(["tutor", "mentor"] as const).map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  aria-pressed={role === option}
-                  disabled={option === "tutor" && !node}
-                  onClick={() => onRole(option)}
-                  className={`rounded-md border px-3 py-1.5 text-sm font-medium disabled:opacity-45 ${
-                    role === option
-                      ? "border-accent text-text-primary"
-                      : "border-border text-text-secondary hover:text-text-primary"
-                  }`}
-                  data-testid={`assistant-role-${option}`}
-                >
-                  {t(option)}
-                </button>
-              ))}
-            </div>
-            <DismissButton label={t("close")} onClick={onClose} />
-          </div>
-          <p className="mt-2 text-sm text-text-secondary">
-            {about
-              ? t(role === "tutor" ? "tutorAbout" : "mentorAbout", { title: about })
-              : t("mentorAboutTrail")}
+        <div className="st-between flex-nowrap">
+          <p className="studio-tag flex items-center gap-2">
+            <Sparkles className="h-4 w-4" aria-hidden />
+            {t("title")}
           </p>
+          <button
+            type="button"
+            data-button="quiet"
+            className="st-icon"
+            aria-label={t("close")}
+            onClick={onClose}
+          >
+            <X className="h-[18px] w-[18px]" aria-hidden />
+          </button>
         </div>
+        <div className="st-picks" role="group" aria-label={t("choose")}>
+          {(["tutor", "mentor"] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={role === option}
+              disabled={option === "tutor" && !node}
+              onClick={() => onRole(option)}
+              className="disabled:opacity-45"
+              data-testid={`assistant-role-${option}`}
+            >
+              {t(option)}
+            </button>
+          ))}
+        </div>
+        <strong className="text-[15px] [overflow-wrap:anywhere]">
+          {about
+            ? t(role === "tutor" ? "tutorAbout" : "mentorAbout", { title: about })
+            : t("mentorAboutTrail")}
+        </strong>
         {/* A new context is a new conversation, so nothing of the last one carries over. */}
         <Thread
           key={[role, roadmapId, role === "tutor" ? node?.node_id : "", evidenceId].join("/")}
@@ -321,7 +337,7 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
 
   return (
     <>
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-5">
+      <div className="st-thread">
         {context?.suggestions.map((item) => (
           <Suggestion
             key={item.key}
@@ -332,28 +348,19 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
           />
         ))}
         {ready && messages.length === 0 && (
-          <div className="rounded-md border border-border bg-surface px-4 py-3 text-sm text-text-secondary">
+          <>
             <p>{empty}</p>
-            {context?.next_title && (
-              <p className="mt-2">{t("nextSkill", { title: context.next_title })}</p>
-            )}
-          </div>
+            {context?.next_title && <p>{t("nextSkill", { title: context.next_title })}</p>}
+          </>
         )}
-        <div role="log" aria-live="polite" className="space-y-3" data-testid="assistant-messages">
+        <div role="log" aria-live="polite" className="st-messages" data-testid="assistant-messages">
           {messages.map((message, index) => (
-            <div
-              key={index}
-              className={`max-w-[90%] whitespace-pre-wrap rounded-md px-4 py-3 text-sm [overflow-wrap:anywhere] ${
-                message.role === "user"
-                  ? "ml-auto bg-accent/20 text-text-primary"
-                  : "mr-auto border border-border bg-surface text-text-secondary"
-              }`}
-            >
+            <p key={index} data-from={message.role}>
               <span className="sr-only">{message.role === "user" ? t("you") : t(role)}: </span>
               {message.content}
-            </div>
+            </p>
           ))}
-          {sending && <p className="text-sm text-text-secondary">{t("thinking")}</p>}
+          {sending && <p className="text-text-secondary">{t("thinking")}</p>}
         </div>
         {conversationId && messages.length > 0 && !sending && (
           <ConfirmAction
@@ -369,12 +376,12 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
       </div>
 
       {error && (
-        <p role="alert" className="px-5 pb-2 text-sm text-danger">
+        <p role="alert" className="text-sm text-danger">
           {t(error)}
         </p>
       )}
 
-      <div className="max-h-[60%] overflow-y-auto border-t border-border px-5 py-4">
+      <div>
         {paused ? (
           <div data-testid="assistant-paused">
             <p className="text-sm font-semibold text-text-primary">{t("pausedTitle")}</p>
@@ -382,13 +389,13 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
               {t("pausedBody", { title: paused.node_title })}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <Link
+              <ButtonLink
                 href={nodePath("/validate", paused.node_id, paused.roadmap_id, { mode: paused.modality })}
-                className="rounded-md border border-border px-4 py-2 text-sm font-medium text-text-primary hover:border-accent"
+                variant="ghost"
               >
                 {t("pausedReturn")}
-              </Link>
-              <Button type="button" variant="ghost" onClick={() => void leave()}>
+              </ButtonLink>
+              <Button type="button" variant="quiet" onClick={() => void leave()}>
                 {t("pausedLeave")}
               </Button>
             </div>
@@ -403,17 +410,14 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
           >
             {role === "tutor" && (
               <fieldset>
-                <legend className="text-xs text-text-secondary">{t("helpLabel")}</legend>
-                <div className="mt-2 flex flex-wrap gap-2">
+                <legend className="mb-2 text-xs text-text-secondary">{t("helpLabel")}</legend>
+                <div className="st-quick">
                   {HELP.map((level) => (
-                    <label
-                      key={level}
-                      className="flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm text-text-primary has-[:checked]:border-accent"
-                    >
+                    <label key={level}>
                       <input
                         type="radio"
                         name="assistant-help"
-                        className="accent-accent"
+                        className="sr-only"
                         checked={help === level}
                         onChange={() => setHelp(level)}
                         data-testid={`assistant-help-${level}`}
@@ -475,7 +479,7 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
                 </div>
               </details>
             )}
-            <div className="flex gap-2">
+            <div className="st-chat-bar">
               <input
                 ref={input}
                 value={draft}
@@ -483,15 +487,16 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
                 maxLength={4000}
                 aria-label={t("placeholder")}
                 placeholder={t("placeholder")}
-                className="min-w-0 flex-1 rounded-md border border-border bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted"
+                className="st-input flex-1"
                 data-testid="assistant-input"
               />
               <Button
                 type="submit"
+                aria-label={t("send")}
                 disabled={!draft.trim() || sending || deleting || !ready}
                 data-testid="assistant-send"
               >
-                {t("send")}
+                <Send className="h-[18px] w-[18px]" aria-hidden />
               </Button>
             </div>
           </form>
@@ -516,7 +521,7 @@ function Suggestion({
   const locale = useLocale();
   return (
     <section
-      className="rounded-md border border-warning/40 bg-surface px-4 py-3 text-sm text-text-secondary"
+      className="rounded-lg border border-warning/40 bg-surface-elevated p-4 text-sm"
       data-testid="mentor-suggestion"
     >
       <h3 className="font-semibold text-text-primary">
@@ -532,20 +537,12 @@ function Suggestion({
       </p>
       {item.gaps[0] && <p className="mt-1">{t("suggestionGap", { gap: item.gaps[0] })}</p>}
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <Link
-          href={nodePath("/study", item.node_id, roadmapId)}
-          onClick={onOpen}
-          className="font-medium text-text-primary underline underline-offset-4"
-        >
+        <ButtonLink href={nodePath("/study", item.node_id, roadmapId)} onClick={onOpen} variant="ghost">
           {t("suggestionOpen")}
-        </Link>
-        <button
-          type="button"
-          onClick={onIgnore}
-          className="font-medium underline underline-offset-4 hover:text-text-primary"
-        >
+        </ButtonLink>
+        <Button type="button" variant="quiet" onClick={onIgnore}>
           {t("suggestionIgnore")}
-        </button>
+        </Button>
       </div>
       <p className="mt-2 text-xs">{t("suggestionNote")}</p>
     </section>

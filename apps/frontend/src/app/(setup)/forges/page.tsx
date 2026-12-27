@@ -188,6 +188,13 @@ function ForgesListPageContent() {
         ]);
         if (!cancelled) {
           setItems(res.items);
+          // The report sends her here to share the active one.
+          const url = new URL(window.location.href);
+          if (url.searchParams.get("share") === "active") {
+            url.searchParams.delete("share");
+            window.history.replaceState(window.history.state, "", url);
+            setReviewId(res.items.find((item) => item.is_active)?.public_id ?? null);
+          }
           setHasDiagnosis(Boolean(profile?.has_diagnosis));
         }
       } catch (err) {

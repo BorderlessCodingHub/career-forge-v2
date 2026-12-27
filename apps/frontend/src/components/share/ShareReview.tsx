@@ -112,13 +112,15 @@ export function ShareReview({ publicId, onCancel, onCreated }: ShareReviewProps)
 
   return (
     <fieldset
-      className="mt-4 min-w-0 space-y-3 rounded-md border border-border px-4 pb-4 text-sm text-text-secondary"
+      className="st-share"
       disabled={busy}
       onKeyDown={(event) => {
         if (event.key === "Escape" && !busy) onCancel();
       }}
     >
-      <legend className="px-1 font-medium text-text-primary">{t("heading")}</legend>
+      <legend>{t("heading")}</legend>
+      <div className="ac-grid">
+      <div className="ac-stack">
       <p>{t("visible")}</p>
       {evidence.length > 0 ? (
         <fieldset className="min-w-0 space-y-2" data-testid="share-evidence-pick">
@@ -163,34 +165,11 @@ export function ShareReview({ publicId, onCancel, onCreated }: ShareReviewProps)
       ) : evidenceFailed ? (
         <p role="status">{t("pickFailed")}</p>
       ) : null}
-      {preview ? (
-        <div
-          className="max-h-72 overflow-y-auto rounded-md border border-border bg-bg p-3"
-          role="region"
-          aria-label={t("previewLabel")}
-          tabIndex={0}
-        >
-          <p className="mb-3 break-words text-base font-semibold text-text-primary">
-            {trailTitle(preview.track.title)}
-          </p>
-          <SharedCopy copy={preview} />
-        </div>
-      ) : previewFailed ? (
-        <div>
-          <p role="alert" className="text-warning">{t("previewFailed")}</p>
-          <Button type="button" variant="ghost" className="mt-2" onClick={() => setRetry((n) => n + 1)}>
-            {t("retry")}
-          </Button>
-        </div>
-      ) : (
-        <p role="status">{t("previewLoading")}</p>
-      )}
       <p>{t("private")}</p>
-      <label className="flex flex-wrap items-center gap-2 py-1 text-text-primary">
+      <label className="ac-field">
         {t("expiry")}
         <select
           ref={expiryRef}
-          className="rounded-md border border-border bg-bg px-3 py-2"
           value={days}
           onChange={(event) => setDays(Number(event.target.value) as ShareExpiryDays)}
         >
@@ -207,11 +186,38 @@ export function ShareReview({ publicId, onCancel, onCreated }: ShareReviewProps)
           <Link href="/privacy" className="underline">{t("checkLinks")}</Link>
         </p>
       ) : null}
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="ghost" onClick={onCancel}>{t("cancel")}</Button>
+      <div className="ac-actions">
         <Button type="button" disabled={!preview || previewed !== pick || busy} onClick={() => void create()}>
           {t("confirm")}
         </Button>
+        <Button type="button" variant="quiet" onClick={onCancel}>{t("cancel")}</Button>
+      </div>
+      </div>
+      <div className="ac-stack">
+      {preview ? (
+        <div
+          className="max-h-[34rem] overflow-y-auto rounded-lg border border-border bg-bg p-5"
+          role="region"
+          aria-label={t("previewLabel")}
+          tabIndex={0}
+        >
+          <p className="studio-tag">{t("previewTag")}</p>
+          <p className="my-3 break-words text-lg font-semibold text-text-primary">
+            {trailTitle(preview.track.title)}
+          </p>
+          <SharedCopy copy={preview} />
+        </div>
+      ) : previewFailed ? (
+        <div>
+          <p role="alert" className="text-warning">{t("previewFailed")}</p>
+          <Button type="button" variant="ghost" className="mt-2" onClick={() => setRetry((n) => n + 1)}>
+            {t("retry")}
+          </Button>
+        </div>
+      ) : (
+        <p role="status">{t("previewLoading")}</p>
+      )}
+      </div>
       </div>
     </fieldset>
   );

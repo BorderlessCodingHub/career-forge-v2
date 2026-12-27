@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowLeft, ArrowRight, Download } from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -18,7 +19,8 @@ import { fundamentalsPath } from "@/lib/fundamentals";
 import { parseFundamentalsMarkdown } from "@/lib/fundamentals-markdown";
 import { trackMessageKey } from "@/lib/goal-copy";
 import { renderInlineMarkdown } from "@/lib/inline-markdown";
-import { PageHeading } from "@/components/studio";
+import { BackLink } from "@/components/studio";
+import { Button, ButtonLink } from "@/components/ui";
 import { nodePath } from "@/lib/study-path";
 import type { Locale } from "@/lib/locale";
 import type {
@@ -47,8 +49,8 @@ function renderCanonicalBlock(block: CanonicalBlock, key: string): ReactNode {
         id={id}
         className={
           block.level === 1
-            ? "text-2xl font-semibold leading-snug text-text-primary"
-            : "text-xl font-semibold leading-snug text-text-primary"
+            ? "pt-3 text-2xl"
+            : "pt-3 text-xl"
         }
       >
         {renderInlineMarkdown(block.text)}
@@ -149,6 +151,19 @@ function renderCanonicalBlock(block: CanonicalBlock, key: string): ReactNode {
   return <p key={key}>{renderInlineMarkdown(block.text)}</p>;
 }
 
+/** Where the address points: a chapter, or a heading inside one. The first one otherwise. */
+function chapterAt(sections: FundamentalsGuideSection[], hash: string): number {
+  if (!hash) return 0;
+  const direct = sections.findIndex((section) => section.id === hash);
+  if (direct >= 0) return direct;
+  const inside = sections.findIndex((section) =>
+    parseCanonicalMarkdown(section.body_markdown).some(
+      (block) => block.type === "heading" && block.level > 1 && headingId(block.text) === hash,
+    ),
+  );
+  return Math.max(0, inside);
+}
+
 function ChapterArticle({
   goalId,
   section,
@@ -158,7 +173,10 @@ function ChapterArticle({
 }) {
   const t = useTranslations("fundamentals");
   const [downloading, setDownloading] = useState(false);
-  const blocks = parseCanonicalMarkdown(section.body_markdown);
+  const parsed = parseCanonicalMarkdown(section.body_markdown);
+  // The page already has the chapter's title.
+  const first = parsed[0];
+  const blocks = first?.type === "heading" && first.level === 1 ? parsed.slice(1) : parsed;
 
   async function onDownloadLab() {
     if (downloading) return;
@@ -174,27 +192,28 @@ function ChapterArticle({
 
   return (
     <section
-      id={section.id}
-      className="scroll-mt-8 space-y-4"
+      className="st-stack"
       data-testid="fundamentals-chapter"
       data-chapter-id={section.id}
     >
-      {section.lab_available ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={() => void onDownloadLab()}
-            disabled={downloading}
-            data-testid="fundamentals-lab-download"
-            className="rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium text-text-primary hover:border-accent disabled:opacity-60"
-          >
-            {downloading ? t("downloadingLab") : t("downloadLab")}
-          </button>
-        </div>
-      ) : null}
       {blocks.map((block, index) =>
         renderCanonicalBlock(block, `${section.id}-${index}`),
       )}
+      {section.lab_available ? (
+        <div className="st-panel st-stack items-start">
+          <p className="studio-tag">{t("lab")}</p>
+          <p>{t("labNote")}</p>
+          <Button
+            variant="ghost"
+            onClick={() => void onDownloadLab()}
+            disabled={downloading}
+            data-testid="fundamentals-lab-download"
+          >
+            {downloading ? t("downloadingLab") : t("downloadLab")}
+            <Download className="h-4 w-4" aria-hidden />
+          </Button>
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -210,7 +229,7 @@ function LocaleArticle({ body }: { body: string }) {
             <Tag
               key={block.id}
               id={block.id}
-              className="text-xl font-semibold leading-snug text-text-primary"
+              className="pt-3 text-xl"
             >
               {block.text}
             </Tag>
@@ -244,9 +263,12 @@ export default function FundamentalsGuide() {
   const t = useTranslations("fundamentals");
   const [page, setPage] = useState<FundamentalsGuidePage | null>(null);
   const [catalog, setCatalog] = useState<FundamentalsCatalog | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [hash, setHash] = useState("");
 
   useEffect(() => {
     let cancelled = false;
+    setFailed(false);
     void (async () => {
       try {
         const guide = await getFundamentalsGuide(goalId, locale);
@@ -256,13 +278,19 @@ export default function FundamentalsGuide() {
           const index = await listFundamentals();
           const first = index.goals[0]?.goal_id;
           if (!first || first === goalId) {
-            if (!cancelled) setPage(null);
+            if (!cancelled) {
+              setPage(null);
+              setFailed(true);
+            }
             return;
           }
           const guide = await getFundamentalsGuide(first, locale);
           if (!cancelled) setPage(guide);
         } catch {
-          if (!cancelled) setPage(null);
+          if (!cancelled) {
+              setPage(null);
+              setFailed(true);
+            }
         }
       }
     })();
@@ -285,14 +313,25 @@ export default function FundamentalsGuide() {
     };
   }, []);
 
-  // The chapters arrive after the browser looked for the address's anchor.
   useEffect(() => {
-    if (!page) return;
-    const id = decodeURIComponent(window.location.hash.slice(1));
-    if (id) document.getElementById(id)?.scrollIntoView?.();
-  }, [page]);
+    const read = () => setHash(decodeURIComponent(window.location.hash.slice(1)));
+    read();
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, []);
 
-  if (!page) return null;
+  // The chapter arrives after the browser looked for the address's anchor.
+  useEffect(() => {
+    if (page && hash) document.getElementById(hash)?.scrollIntoView?.();
+  }, [hash, page]);
+
+  if (!page) {
+    return (
+      <main className="studio-page" data-screen="fundamentals">
+        <p role={failed ? "alert" : "status"}>{t(failed ? "unavailable" : "loading")}</p>
+      </main>
+    );
+  }
 
   const chapterSections = page.sections ?? [];
   const useChapters = chapterSections.length > 0;
@@ -308,94 +347,105 @@ export default function FundamentalsGuide() {
         )
         .map((block) => ({ id: block.id, text: block.text }));
 
+  const at = chapterAt(chapterSections, hash);
+  const chapter = chapterSections[at];
+  const previous = chapterSections[at - 1];
+  const following = chapterSections[at + 1];
   const goalKey = trackMessageKey(page.goal_id);
+  const goalTitle = goalKey ? tGoal(goalKey) : page.goal_id;
+  const studyHref = studyNode
+    ? nodePath("/study", studyNode, search.get("roadmap"), { section: "concepts" })
+    : null;
 
   return (
     <main
-      className="studio-page"
+      className="studio-page st-reader"
       data-width="wide"
       data-screen="fundamentals"
       data-testid="fundamentals"
     >
-      <PageHeading
-        eyebrow={t("eyebrow")}
-        title={goalKey ? tGoal(goalKey) : page.goal_id}
-        lead={t("lead")}
-      />
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[13rem_minmax(0,1fr)_14rem] lg:items-start">
-      <aside className="lg:sticky lg:top-8">
+      <aside>
+        <p className="studio-tag">{t("eyebrow")}</p>
         {catalog ? (
           <nav data-testid="fundamentals-goals" aria-label={t("goals")}>
-            <ol className="space-y-2">
-              {catalog.goals.map((goal) => {
-                const titleKey = trackMessageKey(goal.goal_id);
-                const title = titleKey ? tGoal(titleKey) : goal.goal_id;
-                const open = goal.goal_id === page.goal_id;
-                return (
-                  <li key={goal.goal_id}>
-                    <Link
-                      href={fundamentalsPath(goal.goal_id)}
-                      aria-current={open ? "page" : undefined}
-                      data-testid={open ? "fundamentals-goal" : undefined}
-                      className={
-                        open
-                          ? "text-sm font-semibold text-text-primary"
-                          : "text-sm text-text-secondary hover:text-text-primary"
-                      }
-                    >
-                      {title}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ol>
+            {catalog.goals.map((goal) => {
+              const titleKey = trackMessageKey(goal.goal_id);
+              const open = goal.goal_id === page.goal_id;
+              return (
+                <Link
+                  key={goal.goal_id}
+                  href={fundamentalsPath(goal.goal_id)}
+                  aria-current={open ? "page" : undefined}
+                  data-testid={open ? "fundamentals-goal" : undefined}
+                >
+                  {titleKey ? tGoal(titleKey) : goal.goal_id}
+                </Link>
+              );
+            })}
           </nav>
         ) : null}
       </aside>
+
       <article
-        className="min-w-0 space-y-8 break-words text-base leading-7 text-text-secondary"
+        className="st-stack min-w-0 break-words leading-7 text-text-secondary"
         data-testid="fundamentals-guide"
       >
-        {studyNode ? (
-          <Link
-            href={nodePath("/study", studyNode, search.get("roadmap"), { section: "concepts" })}
-            className="text-sm font-medium text-text-primary underline underline-offset-4"
-            data-testid="fundamentals-back-to-study"
-          >
+        {studyHref ? (
+          <BackLink href={studyHref} data-testid="fundamentals-back-to-study">
             {t("backToStudy")}
-          </Link>
+          </BackLink>
         ) : null}
-        {useChapters ? (
-          chapterSections.map((section) => (
-            <ChapterArticle
-              key={section.id}
-              goalId={page.goal_id}
-              section={section}
-            />
-          ))
+        <p className="studio-tag">
+          {chapter
+            ? t("chapterOf", {
+                current: String(at + 1).padStart(2, "0"),
+                total: String(chapterSections.length).padStart(2, "0"),
+              })
+            : t("guide")}
+        </p>
+        <h1 id={chapter?.id} className="st-title scroll-mt-20 text-text-primary">{chapter?.title ?? goalTitle}</h1>
+        {chapter ? (
+          <ChapterArticle key={chapter.id} goalId={page.goal_id} section={chapter} />
         ) : (
           <LocaleArticle body={page.body_markdown} />
         )}
+        <div className="st-between st-bottom">
+          {previous ? (
+            <a href={`#${previous.id}`} data-button="quiet">
+              <ArrowLeft className="h-4 w-4" aria-hidden />
+              {t("previousChapter")}
+            </a>
+          ) : (
+            <span />
+          )}
+          {following ? (
+            <a href={`#${following.id}`} data-button="primary" data-testid="fundamentals-next">
+              {t("nextChapter")}
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </a>
+          ) : (
+            <ButtonLink href={studyHref ?? "/"}>
+              {t(studyHref ? "backToStudy" : "home")}
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </ButtonLink>
+          )}
+        </div>
       </article>
-      <nav
-        className="text-sm lg:sticky lg:top-8 lg:max-h-[calc(100vh-4rem)] lg:overflow-y-auto"
-        data-testid="fundamentals-sections"
-        aria-label={t("sections")}
-      >
-        <ol className="space-y-2">
+
+      <aside className="st-chapters">
+        <p className="studio-tag">{t("inThisGuide")}</p>
+        <nav data-testid="fundamentals-sections" aria-label={t("sections")}>
           {toc.map((section) => (
-            <li key={section.id}>
-              <a
-                href={`#${section.id}`}
-                className="text-text-secondary hover:text-text-primary"
-              >
-                {section.text}
-              </a>
-            </li>
+            <a
+              key={section.id}
+              href={`#${section.id}`}
+              aria-current={section.id === chapter?.id ? "true" : undefined}
+            >
+              {section.text}
+            </a>
           ))}
-        </ol>
-      </nav>
-      </div>
+        </nav>
+      </aside>
     </main>
   );
 }

@@ -1,12 +1,11 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
 import { ProductEntryGate } from "@/components/auth";
-import { PageHeading } from "@/components/studio";
+import { BackLink, PageHeading } from "@/components/studio";
 import {
   AssessmentChooser,
   InterviewLoop,
@@ -33,27 +32,13 @@ function ValidatePageContent() {
     return (
       <main className="studio-page" data-width="text">
         <PageHeading title={t("chooseTitle")} lead={t("selectNode")} />
-        <Link
-          href="/roadmap"
-          className="mt-4 inline-block text-sm font-medium text-accent-ink hover:underline"
-        >
-          {t("backToTrail")}
-        </Link>
+        <BackLink href="/roadmap">{t("backToTrail")}</BackLink>
       </main>
     );
   }
 
   if (!mode) {
-    return (
-      <AssessmentChooser
-        backHref={`/roadmap?node=${encodeURIComponent(nodeId)}`}
-        hrefFor={(next) => {
-          const params = new URLSearchParams({ node: nodeId, mode: next });
-          if (roadmapId) params.set("roadmap", roadmapId);
-          return `/validate?${params.toString()}`;
-        }}
-      />
-    );
+    return <AssessmentChooser nodeId={nodeId} roadmapId={roadmapId} />;
   }
 
   return <InterviewLoop key={mode} nodeId={nodeId} mode={mode} roadmapId={roadmapId} />;

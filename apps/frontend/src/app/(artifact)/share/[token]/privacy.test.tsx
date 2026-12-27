@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import ShareForgePage from "./page";
 
 vi.mock("next/navigation", () => ({ useParams: () => ({ token: "synthetic" }) }));
-vi.mock("@/components/studio", () => ({ PageHeading: () => null }));
+vi.mock("@/components/studio", () => ({
+  SplitPage: ({ children }: { children: ReactNode }) => children,
+}));
 const read = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api-client", () => ({ fetchSharedForge: read }));
 
