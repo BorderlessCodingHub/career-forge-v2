@@ -51,6 +51,15 @@ export function apiPrefixRewrites(internal) {
   ];
 }
 
+/** `/study` is the App Router page. Only its API children go to the backend. */
+export function studyApiRewrites(internal) {
+  const base = String(internal).replace(/\/$/, "");
+  return ["desk", "position", "evidence", "evidence/:id"].map((path) => ({
+    source: `/study/${path}`,
+    destination: `${base}/study/${path}`,
+  }));
+}
+
 /** JSON only. `/fundamentals/:goalId` is the App Router page, so it stays out of this list. */
 export function fundamentalsJsonRewrites(internal) {
   const base = String(internal).replace(/\/$/, "");

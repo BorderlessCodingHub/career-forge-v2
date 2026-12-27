@@ -20,6 +20,7 @@ const navigation = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
   useParams: () => ({ goalId: navigation.goalId }),
   usePathname: () => `/fundamentals/${navigation.goalId}`,
   useRouter: () => ({ push: navigation.push, refresh: navigation.refresh }),

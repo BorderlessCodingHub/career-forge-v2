@@ -1,0 +1,121 @@
+// @vitest-environment jsdom
+
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+import * as api from "@/lib/api-client";
+import type { StudyDesk } from "@/types/contracts";
+
+import StudyDeskContent from "./StudyDeskContent";
+
+const navigation = vi.hoisted(() => ({ search: new URLSearchParams() }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => navigation.search }));
+vi.mock("@/lib/api-client", () => ({
+  deleteStudyEvidence: vi.fn(),
+  downloadFundamentalsLab: vi.fn(),
+  getStudyDesk: vi.fn(),
+  listStudyEvidence: vi.fn(),
+  patchRoadmapChecklist: vi.fn(),
+  saveStudyEvidence: vi.fn(),
+  saveStudyPosition: vi.fn(),
+}));
+
+const desk: StudyDesk = {
+  roadmap_id: "trail",
+  roadmap_title: "RAG",
+  goal_id: "rag-engineer",
+  active: true,
+  node: {
+    node_id: "rag-chunking", title: "Chunking", category: "", description: "", icon: "",
+    side: "left", sort_order: 0, prerequisites: [], outcomes: [], rubric: [],
+    status: "em_estudo", mastery_score: 0, rationale: "Why it matters",
+    tasks: [{ id: "t1", title: "Split a manual", evidence_prompt: "the chunks", done: false }],
+    references: [{ id: "r1", title: "Doc", url: "https://example.com", done: false }],
+    checklist_completed: 0, checklist_total: 2,
+  },
+  position: { section: "references", reference_id: "r1", focus: true },
+  chapters: [
+    { goal_id: "rag-engineer", section_id: "rag.m01.c04", title: "Chunking", lab_available: true },
+  ],
+};
+
+beforeEach(() => {
+  navigation.search = new URLSearchParams();
+  vi.mocked(api.getStudyDesk).mockResolvedValue(desk);
+  vi.mocked(api.listStudyEvidence).mockResolvedValue([]);
+  vi.mocked(api.downloadFundamentalsLab).mockResolvedValue();
+  vi.mocked(api.saveStudyPosition).mockImplementation(async (_where, position) => position);
+});
+
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+});
+
+it("reopens the section, the Reference and focus mode where she stopped", async () => {
+  const { unmount } = render(<StudyDeskContent />);
+  expect(await screen.findByTestId("study-last-reference")).toBeTruthy();
+  expect(document.documentElement.hasAttribute("data-study-focus")).toBe(true);
+  const box = screen.getByTestId("study-done-r1") as HTMLInputElement;
+  expect(box.checked).toBe(false);
+  expect(api.patchRoadmapChecklist).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByTestId("study-tab-concepts"));
+  await waitFor(() =>
+    expect(api.saveStudyPosition).toHaveBeenLastCalledWith(
+      { node_id: "rag-chunking", roadmap_id: "trail" },
+      { section: "concepts", reference_id: "r1", focus: true },
+    ),
+  );
+  expect(screen.getByTestId("study-chapters").querySelector("a")?.getAttribute("href")).toBe(
+    "/fundamentals/rag-engineer?node=rag-chunking&roadmap=trail#rag.m01.c04",
+  );
+  unmount();
+  expect(document.documentElement.hasAttribute("data-study-focus")).toBe(false);
+});
+
+it("offers the exercise, the lab of the skill and the request for her editor", async () => {
+  navigation.search = new URLSearchParams({ section: "practice" });
+  render(<StudyDeskContent />);
+  expect(await screen.findByText("Split a manual")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Download lab" }));
+  expect(api.downloadFundamentalsLab).toHaveBeenCalledWith("rag-engineer", "rag.m01.c04");
+  expect(screen.getByTestId("study-editor").textContent).toContain('node_id "rag-chunking"');
+});
+
+it("shows what the Coding agent ticked when she comes back to the tab", async () => {
+  navigation.search = new URLSearchParams({ section: "practice" });
+  render(<StudyDeskContent />);
+  await screen.findByText("Split a manual");
+  vi.mocked(api.getStudyDesk).mockResolvedValue({
+    ...desk,
+    node: { ...desk.node, tasks: [{ ...desk.node.tasks[0], done: true }] },
+  });
+  fireEvent.focus(window);
+  await waitFor(() =>
+    expect((screen.getByTestId("study-done-t1") as HTMLInputElement).checked).toBe(true),
+  );
+});
+
+it("keeps an unsaved evidence draft while she looks at another section", async () => {
+  navigation.search = new URLSearchParams({ section: "evidence" });
+  render(<StudyDeskContent />);
+  fireEvent.change(await screen.findByTestId("evidence-body"), { target: { value: "my notes" } });
+  fireEvent.click(screen.getByTestId("study-tab-practice"));
+  fireEvent.click(screen.getByTestId("study-tab-evidence"));
+  expect((screen.getByTestId("evidence-body") as HTMLTextAreaElement).value).toBe("my notes");
+
+  vi.mocked(api.saveStudyEvidence).mockResolvedValue({
+    id: "e1", kind: "explanation", title: "", body: "my notes", updated_at: "",
+  });
+  fireEvent.click(screen.getByTestId("evidence-save"));
+  await waitFor(() =>
+    expect(screen.getByTestId("evidence-list").textContent).toContain("my notes"),
+  );
+});
+
+it("says so when the place where she stopped was not saved", async () => {
+  vi.mocked(api.saveStudyPosition).mockRejectedValue(new Error("down"));
+  render(<StudyDeskContent />);
+  expect(await screen.findByText("We could not save where you stopped.")).toBeTruthy();
+});

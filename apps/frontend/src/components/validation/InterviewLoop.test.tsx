@@ -8,9 +8,12 @@ import * as api from "@/lib/api-client";
 import { AssessmentChooser } from "./AssessmentChooser";
 import { InterviewLoop } from "./InterviewLoop";
 
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/lib/api-client", () => ({
   getMockInterviewQuestions: vi.fn(),
   getValidationQuestions: vi.fn(),
+  leaveAssessment: vi.fn(),
   submitMockInterview: vi.fn(),
   submitValidation: vi.fn(),
 }));
@@ -167,4 +170,15 @@ describe("mock interview", () => {
     expect(screen.queryByText("Passed")).toBeNull();
     expect(screen.queryByTestId("view-adaptive-roadmap")).toBeNull();
   });
+});
+
+it("says the assistants are paused, and leaving ends the attempt", async () => {
+  vi.mocked(api.leaveAssessment).mockResolvedValue();
+  render(<InterviewLoop nodeId="http" mode="interview" roadmapId="trail-1" />);
+  await screen.findByText("Prompt 1");
+  expect(screen.getByTestId("assessment-assistance").textContent).toContain("paused");
+  fireEvent.click(screen.getByTestId("assessment-leave"));
+  await vi.waitFor(() => expect(router.push).toHaveBeenCalledWith("/roadmap?node=http"));
+  expect(api.leaveAssessment).toHaveBeenCalledWith("http", "interview", "trail-1");
+  expect(api.submitValidation).not.toHaveBeenCalled();
 });

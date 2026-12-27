@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui";
@@ -9,6 +10,7 @@ import { storeAdaptiveSession } from "@/lib/adaptive-session";
 import {
   getMockInterviewQuestions,
   getValidationQuestions,
+  leaveAssessment,
   submitMockInterview,
   submitValidation,
 } from "@/lib/api-client";
@@ -88,6 +90,7 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
     footer: t(`${mode}.effect`),
   };
   const loadError = t("loadError");
+  const router = useRouter();
   const trailHref = `/roadmap?node=${encodeURIComponent(nodeId)}`;
   const [phase, setPhase] = useState<Phase>("loading");
   const [questions, setQuestions] = useState<InterviewQuestion[]>([]);
@@ -195,6 +198,14 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
     }
   };
 
+  // Leaving brings Tutor and Mentor back. Closing the tab does it hours later.
+  const leave = async () => {
+    if (mode !== "practice") {
+      await leaveAssessment(nodeId, mode, startedOn).catch(() => undefined);
+    }
+    router.push(trailHref);
+  };
+
   const handleAnswerKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
     // Code and test output have line breaks, so a challenge only moves on by the button.
     if (event.key === "Enter" && !event.shiftKey && mode !== "challenge") {
@@ -251,6 +262,9 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
             {t("cutoff", { threshold })}
           </p>
         )}
+        <p className="mt-2 text-sm text-text-secondary" data-testid="assessment-assistance">
+          {t(official ? "assistPaused" : "assistOpen")}
+        </p>
       </div>
 
       {currentQuestion && (
@@ -370,9 +384,14 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-text-muted">{copy.footer}</p>
         <div className="flex gap-2">
-          <Link href={trailHref}>
-            <Button variant="ghost">{t("giveUp")}</Button>
-          </Link>
+          <Button
+            variant="ghost"
+            disabled={phase === "submitting"}
+            onClick={() => void leave()}
+            data-testid="assessment-leave"
+          >
+            {t("giveUp")}
+          </Button>
           <Button
             disabled={!canAdvance}
             onClick={goNext}

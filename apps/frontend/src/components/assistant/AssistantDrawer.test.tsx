@@ -1,0 +1,185 @@
+// @vitest-environment jsdom
+
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+import * as api from "@/lib/api-client";
+import type { Conversation, TutorRunResponse } from "@/types/contracts";
+
+import { AssistantDrawer, type AssistantRole } from "./AssistantDrawer";
+
+vi.mock("@/lib/api-client", () => ({
+  dismissMentorSuggestion: vi.fn(),
+  getMentorContext: vi.fn(),
+  getMentorConversation: vi.fn(),
+  getTutorConversation: vi.fn(),
+  leaveAssessment: vi.fn(),
+  listStudyEvidence: vi.fn(),
+  sendMentorMessage: vi.fn(),
+  sendTutorMessage: vi.fn(),
+}));
+
+const review = {
+  key: "review:b:1",
+  node_id: "b",
+  node_title: "Chunking",
+  score: 55,
+  attempted_at: "2026-12-20T10:00:00Z",
+  gaps: ["overlap"],
+};
+
+const answer = (reply: string): TutorRunResponse => ({
+  run_id: "run",
+  status: "completed",
+  tutor: { reply, help: "hint", references: [], used_concepts: [] },
+});
+
+beforeEach(() => {
+  vi.mocked(api.getTutorConversation).mockResolvedValue({ messages: [], paused_by: null });
+  vi.mocked(api.getMentorConversation).mockResolvedValue({ messages: [], paused_by: null });
+  vi.mocked(api.listStudyEvidence).mockResolvedValue([]);
+  vi.mocked(api.getMentorContext).mockResolvedValue({
+    roadmap_title: "RAG",
+    next_title: "Retrieval",
+    recent_gaps: [],
+    recent_strengths: [],
+    validation_count: 1,
+    suggestions: [review],
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+});
+
+function drawer(role: AssistantRole, node = "a", evidenceId: string | null = null) {
+  return (
+    <AssistantDrawer
+      role={role}
+      onRole={vi.fn()}
+      onClose={vi.fn()}
+      node={{ node_id: node, title: `Node ${node}` }}
+      roadmapId="trail"
+      roadmapTitle="RAG"
+      evidenceId={evidenceId}
+    />
+  );
+}
+
+async function type(text: string) {
+  const input = await screen.findByTestId("assistant-input");
+  fireEvent.change(input, { target: { value: text } });
+  await waitFor(() =>
+    expect((screen.getByTestId("assistant-send") as HTMLButtonElement).disabled).toBe(false),
+  );
+  fireEvent.click(screen.getByTestId("assistant-send"));
+}
+
+it("opens the conversation the server kept for this Node", async () => {
+  vi.mocked(api.getTutorConversation).mockResolvedValue({
+    messages: [
+      { role: "user", content: "earlier question" },
+      { role: "assistant", content: "earlier answer" },
+    ],
+  });
+  render(drawer("tutor"));
+  expect(await screen.findByText("earlier answer")).toBeTruthy();
+  expect(api.getTutorConversation).toHaveBeenCalledWith("a", "trail");
+});
+
+it("sends a hint request unless she picks another level, one message at a time", async () => {
+  vi.mocked(api.sendTutorMessage).mockResolvedValue(answer("ok"));
+  render(drawer("tutor"));
+  await type("first");
+  await screen.findByText("ok");
+  fireEvent.click(screen.getByTestId("assistant-help-solution"));
+  await type("second");
+  await waitFor(() => expect(api.sendTutorMessage).toHaveBeenCalledTimes(2));
+  const levels = vi.mocked(api.sendTutorMessage).mock.calls.map(([payload]) => payload.help);
+  expect(levels).toEqual(["hint", "solution"]);
+  await waitFor(() =>
+    expect((screen.getByTestId("assistant-help-hint") as HTMLInputElement).checked).toBe(true),
+  );
+});
+
+it("sends only the evidence she ticked", async () => {
+  vi.mocked(api.sendTutorMessage).mockResolvedValue(answer("ok"));
+  vi.mocked(api.listStudyEvidence).mockResolvedValue([
+    { id: "e1", kind: "code", title: "Mine", body: "x", updated_at: "" },
+    { id: "e2", kind: "code", title: "Other", body: "y", updated_at: "" },
+  ]);
+  const { rerender } = render(drawer("tutor"));
+  await screen.findByText("Mine");
+  await type("plain");
+  await screen.findByText("ok");
+  expect(vi.mocked(api.sendTutorMessage).mock.calls[0][0].evidence_ids).toEqual([]);
+
+  rerender(drawer("tutor", "a", "e1"));
+  await type("look at it");
+  await waitFor(() => expect(api.sendTutorMessage).toHaveBeenCalledTimes(2));
+  expect(vi.mocked(api.sendTutorMessage).mock.calls[1][0].evidence_ids).toEqual(["e1"]);
+});
+
+it("keeps the question when it could not be sent", async () => {
+  vi.mocked(api.sendTutorMessage).mockRejectedValue(new Error("down"));
+  render(drawer("tutor"));
+  await type("my question");
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect((screen.getByTestId("assistant-input") as HTMLInputElement).value).toBe("my question");
+});
+
+it("drops what arrives late for another Node", async () => {
+  let finishLoad!: (value: Conversation) => void;
+  let finishReply!: (value: TutorRunResponse) => void;
+  vi.mocked(api.sendTutorMessage).mockReturnValue(
+    new Promise((resolve) => {
+      finishReply = resolve;
+    }),
+  );
+  const { rerender } = render(drawer("tutor", "a"));
+  await type("question about a");
+  vi.mocked(api.getTutorConversation).mockReturnValueOnce(
+    new Promise((resolve) => {
+      finishLoad = resolve;
+    }),
+  );
+  rerender(drawer("tutor", "b"));
+  rerender(drawer("tutor", "c"));
+  await act(async () => {
+    finishReply(answer("late answer"));
+    finishLoad({ messages: [{ role: "user", content: "from b" }] });
+  });
+  expect(screen.queryByText("late answer")).toBeNull();
+  expect(screen.queryByText("from b")).toBeNull();
+  expect(screen.queryByText("question about a")).toBeNull();
+});
+
+it("explains the pause of an official assessment and lets her leave it", async () => {
+  const paused = {
+    node_id: "b", node_title: "Chunking", modality: "interview" as const, opened_at: "",
+  };
+  vi.mocked(api.getTutorConversation).mockResolvedValueOnce({ messages: [], paused_by: paused });
+  vi.mocked(api.leaveAssessment).mockResolvedValue();
+  render(drawer("tutor"));
+  const notice = await screen.findByTestId("assistant-paused");
+  expect(notice.textContent).toContain("Chunking");
+  expect(screen.queryByTestId("assistant-input")).toBeNull();
+  expect(screen.getByRole("link", { name: "Back to the assessment" }).getAttribute("href")).toBe(
+    "/validate?node=b&roadmap=trail&mode=interview",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Leave without handing in" }));
+  expect(await screen.findByTestId("assistant-input")).toBeTruthy();
+  expect(api.leaveAssessment).toHaveBeenCalledWith("b", "interview", "trail");
+});
+
+it("shows why the Mentor suggests a review and lets her ignore it", async () => {
+  vi.mocked(api.dismissMentorSuggestion).mockResolvedValue();
+  render(drawer("mentor"));
+  const card = await screen.findByTestId("mentor-suggestion");
+  expect(card.textContent).toContain("55/100");
+  expect(card.textContent).toContain("overlap");
+  fireEvent.click(screen.getByRole("button", { name: "Ignore" }));
+  await waitFor(() => expect(screen.queryByTestId("mentor-suggestion")).toBeNull());
+  expect(api.dismissMentorSuggestion).toHaveBeenCalledWith("review:b:1", "trail");
+});

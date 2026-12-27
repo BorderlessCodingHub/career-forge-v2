@@ -9,6 +9,7 @@ import { useNodeStatusLabel } from "@/components/roadmap/node-status";
 import { Button } from "@/components/ui";
 import { getKnowledgeGaps } from "@/lib/api-client";
 import { buildReferenceViewerHref } from "@/lib/reference-viewer";
+import { nodePath } from "@/lib/study-path";
 import type { KnowledgeGapItem, RoadmapCategory, RoadmapChecklistItem, RoadmapNode } from "@/types/contracts";
 
 type NodeDrawerProps = {
@@ -16,7 +17,6 @@ type NodeDrawerProps = {
   roadmapId?: string | null;
   categories?: RoadmapCategory[];
   onClose: () => void;
-  onOpenMentor: () => void;
   onOpenTutor?: () => void;
   onChecklistToggle?: (
     nodeId: string,
@@ -60,7 +60,6 @@ export function NodeDrawer({
   roadmapId,
   categories,
   onClose,
-  onOpenMentor,
   onOpenTutor,
   onChecklistToggle,
 }: NodeDrawerProps) {
@@ -102,8 +101,6 @@ export function NodeDrawer({
 
   const nodeId = node.node_id;
   const validated = node.status === "aprovado";
-  const assessParams = new URLSearchParams({ node: nodeId });
-  if (roadmapId) assessParams.set("roadmap", roadmapId);
   const { total: checklistTotal } = getChecklistProgress(node);
   const showChecklistProgress = checklistTotal > 0;
 
@@ -285,7 +282,7 @@ export function NodeDrawer({
                       <span className={reference.done ? "opacity-70" : undefined}>
                         {reference.url ? (
                           <Link
-                            href={buildReferenceViewerHref(nodeId, reference.id)}
+                            href={buildReferenceViewerHref(nodeId, reference.id, { roadmapId })}
                             className="font-medium text-text-primary underline-offset-2 hover:underline"
                             onClick={(event) => event.stopPropagation()}
                             data-testid={`open-reference-${reference.id}`}
@@ -328,11 +325,22 @@ export function NodeDrawer({
         </div>
 
         <div className="shrink-0 border-t border-border bg-surface-elevated px-6 py-4">
-          <Link href={`/validate?${assessParams.toString()}`}>
-            <Button className="w-full" data-testid="validate-node-cta">
+          <div className="flex flex-col gap-2">
+            <Link
+              href={nodePath("/study", nodeId, roadmapId)}
+              className="rounded-md bg-accent px-4 py-2 text-center text-sm font-medium text-white transition hover:opacity-90"
+              data-testid="study-node-cta"
+            >
+              {t("study")}
+            </Link>
+            <Link
+              href={nodePath("/validate", nodeId, roadmapId)}
+              className="rounded-md border border-border bg-surface px-4 py-2 text-center text-sm font-medium text-text-secondary hover:text-text-primary"
+              data-testid="validate-node-cta"
+            >
               {t("assessCta")}
-            </Button>
-          </Link>
+            </Link>
+          </div>
           {node.status === "bloqueado" && (
             <p className="mt-2 text-xs text-text-muted" data-testid="early-mastery-note">
               {t("earlyMastery")}

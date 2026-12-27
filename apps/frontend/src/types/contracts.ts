@@ -296,6 +296,7 @@ export type LearnerAgentCredentialSummary = {
   id: string;
   name: string;
   created_at: string;
+  last_used_at?: string | null;
 };
 
 export type CodingAgentConnectVisit = {
@@ -405,73 +406,96 @@ export type PlanUpdateResponse = {
   next_mission: string;
 };
 
-export type MentorMessage = {
+export type ChatMessage = {
   role: "user" | "assistant";
   content: string;
 };
 
-export type MentorContextSnapshot = {
-  recent_gaps: string[];
-  recent_strengths: string[];
-  failed_nodes: string[];
-  current_node_status?: string | null;
-  current_node_mastery?: number | null;
-  validation_count: number;
-  last_validation_feedback?: string | null;
+/** The open official attempt that pauses both assistants on its Roadmap. */
+export type PausedBy = {
+  node_id: string;
+  node_title: string;
+  modality: Modality;
+  opened_at: string;
 };
 
-export type MentorResponse = {
-  reply: string;
-  references: string[];
-  context_snapshot: MentorContextSnapshot;
+export type Conversation = {
+  messages: ChatMessage[];
+  paused_by?: PausedBy | null;
+};
+
+export type ReviewSuggestion = {
+  key: string;
+  node_id: string;
+  node_title: string;
+  score?: number | null;
+  attempted_at?: string | null;
+  gaps: string[];
+};
+
+export type MentorContextSnapshot = {
+  roadmap_title: string;
+  next_title?: string | null;
+  recent_gaps: string[];
+  recent_strengths: string[];
+  validation_count: number;
+  last_validation_feedback?: string | null;
+  suggestions: ReviewSuggestion[];
 };
 
 export type MentorRunResponse = {
   run_id: string;
   status: string;
-  events: Array<Record<string, unknown>>;
-  mentor: MentorResponse;
+  mentor: { reply: string; context_snapshot: MentorContextSnapshot };
 };
 
-export type TutorMessage = {
-  role: "user" | "assistant";
-  content: string;
-};
-
-export type TutorReference = {
-  title: string;
-  url?: string | null;
-};
-
-export type TutorContext = {
-  node_id?: string | null;
-  node_title?: string | null;
-  key_concepts: string[];
-  references: TutorReference[];
-  open_gaps: string[];
-};
+export type HelpLevel = "hint" | "example" | "solution";
 
 export type TutorRequest = {
-  user_id?: string;
   message: string;
-  node_id?: string | null;
-  node_title?: string | null;
-  history?: TutorMessage[];
-};
-
-export type TutorResponse = {
-  reply: string;
-  references: string[];
-  used_concepts: string[];
-  context: TutorContext;
+  node_id: string;
+  roadmap_id?: string | null;
+  help: HelpLevel;
+  evidence_ids?: string[];
 };
 
 export type TutorRunResponse = {
   run_id: string;
   status: string;
-  events: Array<Record<string, unknown>>;
-  tutor: TutorResponse;
+  tutor: { reply: string; help: HelpLevel; references: string[]; used_concepts: string[] };
 };
+
+export type StudySection = "practice" | "concepts" | "references" | "evidence";
+
+export type StudyPosition = {
+  section: StudySection;
+  reference_id?: string | null;
+  focus: boolean;
+};
+
+export type FundamentalsChapterLink = {
+  goal_id: string;
+  section_id: string;
+  title: string;
+  lab_available: boolean;
+};
+
+export type StudyDesk = {
+  roadmap_id?: string | null;
+  roadmap_title: string;
+  goal_id?: string | null;
+  active: boolean;
+  node: RoadmapNode;
+  position?: StudyPosition | null;
+  chapters: FundamentalsChapterLink[];
+  paused_by?: PausedBy | null;
+};
+
+export type EvidenceKind = "explanation" | "code" | "result" | "link";
+
+export type EvidenceDraft = { kind: EvidenceKind; title: string; body: string };
+
+export type StudyEvidence = EvidenceDraft & { id: string; updated_at: string };
 
 export type MentorReportValidationEntry = {
   attempt_id?: string | null;
@@ -644,12 +668,4 @@ export type ValidationRequest = {
   modality?: Modality;
   rubric?: string[];
   answers: ValidationAnswer[];
-};
-
-export type MentorRequest = {
-  user_id?: string;
-  message: string;
-  node_id?: string | null;
-  node_title?: string | null;
-  history?: MentorMessage[];
 };

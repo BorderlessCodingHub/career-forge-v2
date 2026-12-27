@@ -11,6 +11,7 @@ import {
   getRoadmap,
   patchRoadmapChecklist,
   recordRoadmapPresence,
+  saveStudyPosition,
 } from "@/lib/api-client";
 import {
   buildReferenceViewerHref,
@@ -21,6 +22,7 @@ import {
   referencePreviewSrc,
   resolveReferenceViewer,
 } from "@/lib/reference-viewer";
+import { nodePath } from "@/lib/study-path";
 import type { RoadmapResponse } from "@/types/contracts";
 
 export default function ReferenceViewerContent() {
@@ -29,6 +31,8 @@ export default function ReferenceViewerContent() {
   const searchParams = useSearchParams();
   const nodeId = searchParams.get("node");
   const itemId = searchParams.get("item");
+  const roadmapId = searchParams.get("roadmap");
+  const fromStudy = searchParams.get("from") === "study";
 
   const [roadmap, setRoadmap] = useState<RoadmapResponse | null>(null);
   const [allowedDomains, setAllowedDomains] = useState<string[]>([]);
@@ -52,7 +56,7 @@ export default function ReferenceViewerContent() {
     setError(null);
 
     void Promise.all([
-      getRoadmap(),
+      getRoadmap(roadmapId),
       getReferenceEmbedHosts().catch(() => []),
     ])
       .then(([data, liveAllowedDomains]) => {
@@ -64,6 +68,13 @@ export default function ReferenceViewerContent() {
         setRoadmap(data);
         setAllowedDomains(liveAllowedDomains);
         void recordRoadmapPresence();
+        if (fromStudy) {
+          // Where she resumes. It does not mark the Reference as studied.
+          void saveStudyPosition(
+            { node_id: nodeId, roadmap_id: roadmapId },
+            { section: "references", reference_id: itemId, focus: false },
+          ).catch(() => undefined);
+        }
       })
       .catch(() => {
         if (!cancelled) {
@@ -77,7 +88,7 @@ export default function ReferenceViewerContent() {
     return () => {
       cancelled = true;
     };
-  }, [itemId, nodeId, router]);
+  }, [fromStudy, itemId, nodeId, roadmapId, router]);
 
   async function toggleDone(done: boolean) {
     if (!resolved) return;
@@ -151,11 +162,15 @@ export default function ReferenceViewerContent() {
       <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
         <div>
           <Link
-            href={`/roadmap?node=${encodeURIComponent(node.node_id)}`}
+            href={
+              fromStudy
+                ? nodePath("/study", node.node_id, roadmapId, { section: "references" })
+                : `/roadmap?node=${encodeURIComponent(node.node_id)}`
+            }
             className="text-xs font-semibold uppercase tracking-widest text-accent-mint hover:underline"
             data-testid="reference-return-to-node"
           >
-            {t("returnToRoadmap")}
+            {t(fromStudy ? "returnToStudy" : "returnToRoadmap")}
           </Link>
           <p className="mt-4 text-xs uppercase tracking-widest text-text-muted">
             {node.title}
@@ -252,7 +267,10 @@ export default function ReferenceViewerContent() {
                 <li key={candidate.id}>
                   {candidate.url ? (
                     <Link
-                      href={buildReferenceViewerHref(node.node_id, candidate.id)}
+                      href={buildReferenceViewerHref(node.node_id, candidate.id, {
+                        roadmapId,
+                        fromStudy,
+                      })}
                       aria-current={active ? "page" : undefined}
                       className={`block rounded-lg border px-3 py-3 text-sm transition ${
                         active

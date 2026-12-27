@@ -406,3 +406,8 @@ body {
     transform: translateY(100%);
   }
 }
+
+/* Study focus mode hides the product bar. The page keeps its own way out. */
+:root[data-study-focus] [data-testid="artifact-topbar"] {
+  display: none;
+}

@@ -80,10 +80,9 @@ function connectCommands(app: string, secret: string): ConnectCommand[] {
   ];
 }
 
-function formatAllowedAt(iso: string): string {
-  const date = new Date(iso);
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())} UTC`;
+/** To the second, since two authorizations may share the minute. */
+function formatInstant(iso: string): string {
+  return `${new Date(iso).toISOString().slice(0, 19).replace("T", " ")} UTC`;
 }
 
 export function CodingAgentPage() {
@@ -321,19 +320,29 @@ export function CodingAgentPage() {
                   className="flex items-center justify-between gap-4 py-3"
                   data-testid="coding-agent-credential"
                 >
-                  <span className="min-w-0">
+                  <span className="min-w-0" id={`credential-${row.id}`}>
                     <span className="block text-sm text-text-primary">{row.name}</span>
+                    {/* The same client can appear twice. The code and the dates tell them apart. */}
+                    <span className="mt-1 block text-xs text-text-secondary">
+                      {t("authorization", { code: row.id.slice(0, 8) })}
+                    </span>
                     <time
                       dateTime={row.created_at}
-                      className="mt-1 block text-xs text-text-secondary"
+                      className="block text-xs text-text-secondary"
                     >
-                      {formatAllowedAt(row.created_at)}
+                      {t("allowedAt", { date: formatInstant(row.created_at) })}
                     </time>
+                    <span className="block text-xs text-text-secondary">
+                      {row.last_used_at
+                        ? t("lastUsed", { date: formatInstant(row.last_used_at) })
+                        : t("neverUsed")}
+                    </span>
                   </span>
                   <button
                     type="button"
                     disabled={revokingId === row.id || confirming}
                     data-testid={`coding-agent-revoke-${row.id}`}
+                    aria-describedby={`credential-${row.id}`}
                     className="text-sm font-medium text-text-secondary hover:text-text-primary disabled:opacity-50"
                     onClick={() => void revoke(row.id)}
                   >

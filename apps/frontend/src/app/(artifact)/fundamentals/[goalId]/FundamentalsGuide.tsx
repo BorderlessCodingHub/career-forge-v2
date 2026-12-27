@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
 
@@ -18,6 +18,7 @@ import { fundamentalsPath } from "@/lib/fundamentals";
 import { parseFundamentalsMarkdown } from "@/lib/fundamentals-markdown";
 import { trackMessageKey } from "@/lib/goal-copy";
 import { renderInlineMarkdown } from "@/lib/inline-markdown";
+import { nodePath } from "@/lib/study-path";
 import type { Locale } from "@/lib/locale";
 import type {
   FundamentalsCatalog,
@@ -235,6 +236,8 @@ function LocaleArticle({ body }: { body: string }) {
 export default function FundamentalsGuide() {
   const params = useParams<{ goalId: string }>();
   const goalId = params.goalId;
+  const search = useSearchParams();
+  const studyNode = search.get("node");
   const locale = useLocale() as Locale;
   const tGoal = useTranslations("goal");
   const t = useTranslations("fundamentals");
@@ -280,6 +283,13 @@ export default function FundamentalsGuide() {
       cancelled = true;
     };
   }, []);
+
+  // The chapters arrive after the browser looked for the address's anchor.
+  useEffect(() => {
+    if (!page) return;
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if (id) document.getElementById(id)?.scrollIntoView?.();
+  }, [page]);
 
   if (!page) return null;
 
@@ -336,6 +346,15 @@ export default function FundamentalsGuide() {
         className="min-w-0 space-y-8 text-base leading-7 text-text-secondary"
         data-testid="fundamentals-guide"
       >
+        {studyNode ? (
+          <Link
+            href={nodePath("/study", studyNode, search.get("roadmap"), { section: "concepts" })}
+            className="text-sm font-medium text-text-primary underline underline-offset-4"
+            data-testid="fundamentals-back-to-study"
+          >
+            {t("backToStudy")}
+          </Link>
+        ) : null}
         {useChapters ? (
           chapterSections.map((section) => (
             <ChapterArticle

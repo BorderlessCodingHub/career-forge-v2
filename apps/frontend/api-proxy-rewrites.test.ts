@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { apiPrefixRewrites, fundamentalsJsonRewrites } from "./api-proxy-rewrites.mjs";
+import { apiPrefixRewrites, fundamentalsJsonRewrites, studyApiRewrites } from "./api-proxy-rewrites.mjs";
 
 describe("apiPrefixRewrites", () => {
   it("sends billing calls, including the Stripe webhook, to the backend", () => {
@@ -76,6 +76,18 @@ describe("fundamentalsJsonRewrites", () => {
         source: "/fundamentals/:goalId/sections/:sectionId/lab",
         destination: "http://backend:8000/fundamentals/:goalId/sections/:sectionId/lab",
       },
+    ]);
+  });
+});
+
+describe("studyApiRewrites", () => {
+  it("proxies the API under /study and leaves the page path alone", () => {
+    const sources = studyApiRewrites("http://backend:8000/").map((rewrite) => rewrite.source);
+    expect(sources).toEqual([
+      "/study/desk",
+      "/study/position",
+      "/study/evidence",
+      "/study/evidence/:id",
     ]);
   });
 });

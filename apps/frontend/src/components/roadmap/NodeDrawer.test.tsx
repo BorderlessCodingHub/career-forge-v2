@@ -45,7 +45,6 @@ describe("NodeDrawer References", () => {
       <NodeDrawer
         node={node}
         onClose={() => undefined}
-        onOpenMentor={() => undefined}
       />,
     );
 
@@ -64,7 +63,6 @@ describe("NodeDrawer References", () => {
           canonical: { skill_id: "http-basics", title: "HTTP deep-dive" },
         }}
         onClose={() => undefined}
-        onOpenMentor={() => undefined}
       />,
     );
 
@@ -87,7 +85,6 @@ describe("NodeDrawer mastery", () => {
         node={{ ...node, ...changes }}
         roadmapId="trail-1"
         onClose={() => undefined}
-        onOpenMentor={() => undefined}
       />,
     );
 

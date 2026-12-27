@@ -5,17 +5,17 @@ import type {
   DiagnosisResponse,
   DiagnosisStreamEvent,
   ForgeRunResponse,
+  Conversation,
+  EvidenceDraft,
   InterviewTurnRequest,
   InterviewTurnResponse,
   KnowledgeGapItem,
   MentorContextSnapshot,
   MentorReportResponse,
-  MentorRequest,
   MentorRunResponse,
   MockInterviewQuestionsResponse,
   MockInterviewRequest,
   MockInterviewRunResponse,
-  TutorContext,
   TutorRequest,
   TutorRunResponse,
   ChecklistToggleRequest,
@@ -40,6 +40,9 @@ import type {
   RoadmapResponse,
   RoadmapForgeEvent,
   RoadmapSyncNode,
+  StudyDesk,
+  StudyEvidence,
+  StudyPosition,
   CanonicalPage,
   FundamentalsCatalog,
   FundamentalsGuide,
@@ -143,7 +146,8 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   if (!res.ok) {
     throw await readApiError(res);
   }
-  return res.json() as Promise<T>;
+  // 204 has no body.
+  return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
 function parseDiagnosisStreamEvent(raw: Record<string, unknown>): DiagnosisStreamEvent | null {
@@ -325,12 +329,16 @@ export async function recordRoadmapPresence(): Promise<void> {
   await apiFetch<{ recorded: boolean }>("/roadmap/presence", { method: "POST" });
 }
 
-export async function getRoadmap(userId?: string): Promise<RoadmapResponse> {
-  const resolvedUserId = userId ?? getUserId();
+/** One of the learner's Roadmaps. The active one when none is named. */
+export async function getRoadmap(roadmapId?: string | null): Promise<RoadmapResponse> {
   // /roadmap/current avoids App Router page collision on Labs (CAR-30 / CAR-20 pattern).
-  return apiFetch<RoadmapResponse>(
-    `/roadmap/current?user_id=${encodeURIComponent(resolvedUserId)}`,
-  );
+  return apiFetch<RoadmapResponse>(`/roadmap/current?${onRoadmap(roadmapId)}`);
+}
+
+function onRoadmap(roadmapId?: string | null, more: Record<string, string> = {}): string {
+  const params = new URLSearchParams({ user_id: getUserId(), ...more });
+  if (roadmapId) params.set("roadmap_id", roadmapId);
+  return params.toString();
 }
 
 export async function getReferenceEmbedHosts(): Promise<string[]> {
@@ -470,47 +478,113 @@ export async function submitMockInterview(
   });
 }
 
-export async function getMentorContext(
-  nodeId?: string | null,
-  userId?: string,
-): Promise<MentorContextSnapshot> {
-  const resolvedUserId = userId ?? getUserId();
-  const params = new URLSearchParams({ user_id: resolvedUserId });
-  if (nodeId) params.set("node_id", nodeId);
-  return apiFetch<MentorContextSnapshot>(`/mentor/context?${params.toString()}`);
+/** Leave an official attempt without handing it in. The assistants come back. */
+export async function leaveAssessment(
+  nodeId: string,
+  modality: Modality,
+  roadmapId?: string | null,
+): Promise<void> {
+  const query = onRoadmap(roadmapId, { node_id: nodeId, modality });
+  return apiFetch<void>(`/validation/attempt?${query}`, { method: "DELETE" });
 }
 
-export async function sendMentorMessage(
-  payload: MentorRequest,
-  userId?: string,
-): Promise<MentorRunResponse> {
-  const resolvedUserId = userId ?? getUserId();
+export async function getMentorContext(
+  roadmapId?: string | null,
+): Promise<MentorContextSnapshot> {
+  return apiFetch<MentorContextSnapshot>(`/mentor/context?${onRoadmap(roadmapId)}`);
+}
+
+export async function getMentorConversation(roadmapId?: string | null): Promise<Conversation> {
+  return apiFetch<Conversation>(`/mentor/conversation?${onRoadmap(roadmapId)}`);
+}
+
+export async function sendMentorMessage(payload: {
+  message: string;
+  roadmap_id?: string | null;
+}): Promise<MentorRunResponse> {
   return apiFetch<MentorRunResponse>("/mentor", {
     method: "POST",
-    body: JSON.stringify({ user_id: resolvedUserId, ...payload }),
+    body: JSON.stringify({ user_id: getUserId(), ...payload }),
   });
 }
 
-export async function getTutorContext(
-  nodeId?: string | null,
-  nodeTitle?: string | null,
-  userId?: string,
-): Promise<TutorContext> {
-  const resolvedUserId = userId ?? getUserId();
-  const params = new URLSearchParams({ user_id: resolvedUserId });
-  if (nodeId) params.set("node_id", nodeId);
-  if (nodeTitle) params.set("node_title", nodeTitle);
-  return apiFetch<TutorContext>(`/tutor/context?${params.toString()}`);
+export async function dismissMentorSuggestion(
+  key: string,
+  roadmapId?: string | null,
+): Promise<void> {
+  return apiFetch<void>("/mentor/suggestions/dismiss", {
+    method: "POST",
+    body: JSON.stringify({ user_id: getUserId(), roadmap_id: roadmapId, key }),
+  });
 }
 
-export async function sendTutorMessage(
-  payload: TutorRequest,
-  userId?: string,
-): Promise<TutorRunResponse> {
-  const resolvedUserId = userId ?? getUserId();
+export async function getTutorConversation(
+  nodeId: string,
+  roadmapId?: string | null,
+): Promise<Conversation> {
+  return apiFetch<Conversation>(
+    `/tutor/conversation?${onRoadmap(roadmapId, { node_id: nodeId })}`,
+  );
+}
+
+export async function sendTutorMessage(payload: TutorRequest): Promise<TutorRunResponse> {
   return apiFetch<TutorRunResponse>("/tutor", {
     method: "POST",
-    body: JSON.stringify({ user_id: resolvedUserId, ...payload }),
+    body: JSON.stringify({ user_id: getUserId(), ...payload }),
+  });
+}
+
+/** One Node to study. Without a Node, the one where she stopped. */
+export async function getStudyDesk(
+  nodeId?: string | null,
+  roadmapId?: string | null,
+): Promise<StudyDesk> {
+  return apiFetch<StudyDesk>(
+    `/study/desk?${onRoadmap(roadmapId, nodeId ? { node_id: nodeId } : {})}`,
+  );
+}
+
+export async function saveStudyPosition(
+  where: { node_id: string; roadmap_id?: string | null },
+  position: StudyPosition,
+): Promise<StudyPosition> {
+  return apiFetch<StudyPosition>("/study/position", {
+    method: "PUT",
+    body: JSON.stringify({ user_id: getUserId(), ...where, ...position }),
+  });
+}
+
+export async function listStudyEvidence(
+  nodeId: string,
+  roadmapId?: string | null,
+): Promise<StudyEvidence[]> {
+  const payload = await apiFetch<{ evidence: StudyEvidence[] }>(
+    `/study/evidence?${onRoadmap(roadmapId, { node_id: nodeId })}`,
+  );
+  return payload.evidence;
+}
+
+/** Create, or replace the one with this id. */
+export async function saveStudyEvidence(
+  where: { node_id: string; roadmap_id?: string | null },
+  draft: EvidenceDraft,
+  id?: string | null,
+): Promise<StudyEvidence> {
+  const query = onRoadmap();
+  return id
+    ? apiFetch<StudyEvidence>(`/study/evidence/${encodeURIComponent(id)}?${query}`, {
+        method: "PUT",
+        body: JSON.stringify(draft),
+      })
+    : apiFetch<StudyEvidence>("/study/evidence", {
+        method: "POST",
+        body: JSON.stringify({ user_id: getUserId(), ...where, ...draft }),
+      });
+}
+
+export async function deleteStudyEvidence(id: string): Promise<void> {
+  return apiFetch<void>(`/study/evidence/${encodeURIComponent(id)}?${onRoadmap()}`, {
+    method: "DELETE",
   });
 }
 

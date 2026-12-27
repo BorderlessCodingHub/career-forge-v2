@@ -2,13 +2,13 @@
 
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
+import { AssistantDrawer, type AssistantRole } from "@/components/assistant";
 import {
   getTrailChecklistProgressPct,
-  MentorDrawer,
   NodeDrawer,
-  TutorDrawer,
   VerticalSpine,
   VerticalSpineShell,
   VerticalSpineSkeleton,
@@ -18,6 +18,7 @@ import { clearAdaptiveSession, getAdaptiveSession } from "@/lib/adaptive-session
 import { continuityOpenNodeId } from "@/lib/continuity-landing";
 import {
   getRoadmap,
+  getStudyDesk,
   patchRoadmapChecklist,
   recordRoadmapPresence,
   syncRoadmap,
@@ -29,11 +30,13 @@ import {
   VIDEO_REFERENCES_PENDING_KEY,
   videoReferencesPending,
 } from "@/lib/video-reference-watch";
+import { nodePath } from "@/lib/study-path";
 import type {
   ForgeGraphNode,
   RoadmapNode,
   RoadmapResponse,
   RoadmapSyncNode,
+  StudyDesk,
 } from "@/types/contracts";
 
 function forgeGraphToSyncNodes(graph: ForgeGraphNode[]): RoadmapSyncNode[] {
@@ -56,21 +59,13 @@ export default function RoadmapArtifactPageContent() {
   const [roadmap, setRoadmap] = useState<RoadmapResponse | null>(null);
   const [highlightNodeId, setHighlightNodeId] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
-  const [mentorOpen, setMentorOpen] = useState(false);
-  const [tutorOpen, setTutorOpen] = useState(false);
+  const [assistant, setAssistant] = useState<AssistantRole | null>(null);
+  const [stopped, setStopped] = useState<StudyDesk | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [adaptiveSessionMissing, setAdaptiveSessionMissing] = useState(false);
 
   const showingAdaptiveView = adaptiveMode && !adaptiveSessionMissing;
-
-  const openMentor = useCallback(() => {
-    setMentorOpen(true);
-  }, []);
-
-  const openTutor = useCallback(() => {
-    setTutorOpen(true);
-  }, []);
 
   const closeDrawer = useCallback(() => {
     const closingNodeId = selectedNodeId;
@@ -151,7 +146,20 @@ export default function RoadmapArtifactPageContent() {
     void loadRoadmap();
   }, [loadRoadmap]);
 
-  const refreshForVideoReferences = useCallback(async () => {
+  // Where she stopped, which may not be the recommendation.
+  useEffect(() => {
+    let cancelled = false;
+    void getStudyDesk()
+      .then((desk) => {
+        if (!cancelled) setStopped(desk.position ? desk : null);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const refreshRoadmap = useCallback(async () => {
     try {
       const data = await getRoadmap();
       setRoadmap(data);
@@ -162,6 +170,13 @@ export default function RoadmapArtifactPageContent() {
       /* keep the roadmap already on screen */
     }
   }, []);
+
+  // Her Coding agent may have ticked an item while this tab was behind the editor.
+  useEffect(() => {
+    const refresh = () => void refreshRoadmap();
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [refreshRoadmap]);
 
   useEffect(() => {
     let cancelled = false;
@@ -177,7 +192,7 @@ export default function RoadmapArtifactPageContent() {
         timers.push(
           setTimeout(() => {
             if (cancelled || !videoReferencesPending()) return;
-            void refreshForVideoReferences().finally(() => {
+            void refreshRoadmap().finally(() => {
               if (index === refreshAt.length - 1) clearVideoReferencesPending();
             });
           }, ms),
@@ -197,7 +212,7 @@ export default function RoadmapArtifactPageContent() {
       timers.forEach(clearTimeout);
       window.removeEventListener("storage", onStorage);
     };
-  }, [refreshForVideoReferences]);
+  }, [refreshRoadmap]);
 
   // After a mock interview the gap classifier still runs, so the
   // remediation tasks + focos land server-side a few seconds later. Poll briefly
@@ -308,6 +323,28 @@ export default function RoadmapArtifactPageContent() {
         )}
 
         {roadmap && !loading && (
+          <div className="mx-auto mt-4 flex w-[calc(100%-2rem)] max-w-xl flex-wrap gap-x-6 gap-y-2 text-sm font-medium">
+            {stopped && (
+              <Link
+                href={nodePath("/study", stopped.node.node_id, stopped.roadmap_id)}
+                className="text-text-primary underline underline-offset-4"
+                data-testid="roadmap-resume"
+              >
+                {t("resume", { title: stopped.node.title })}
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={() => setAssistant("mentor")}
+              className="text-text-secondary underline underline-offset-4 hover:text-text-primary"
+              data-testid="open-mentor"
+            >
+              {t("mentorOpen")}
+            </button>
+          </div>
+        )}
+
+        {roadmap && !loading && (
           <VerticalSpine
             categories={roadmap.categories}
             nodes={roadmap.nodes}
@@ -322,21 +359,17 @@ export default function RoadmapArtifactPageContent() {
           roadmapId={roadmapId}
           categories={roadmap?.categories}
           onClose={closeDrawer}
-          onOpenMentor={openMentor}
-          onOpenTutor={openTutor}
+          onOpenTutor={() => setAssistant("tutor")}
           onChecklistToggle={handleChecklistToggle}
         />
 
-        <MentorDrawer
-          open={mentorOpen}
-          onClose={() => setMentorOpen(false)}
+        <AssistantDrawer
+          role={assistant}
+          onRole={setAssistant}
+          onClose={() => setAssistant(null)}
           node={selectedNode}
-        />
-
-        <TutorDrawer
-          open={tutorOpen}
-          onClose={() => setTutorOpen(false)}
-          node={selectedNode}
+          roadmapId={roadmapId}
+          roadmapTitle={roadmap?.track.title}
         />
       </main>
     </VerticalSpineShell>

@@ -7,6 +7,7 @@ import {
   getReferenceEmbedHosts,
   getRoadmap,
   patchRoadmapChecklist,
+  saveStudyPosition,
 } from "@/lib/api-client";
 import {
   REFERENCE_PREVIEW_REFERRER_POLICY,
@@ -31,6 +32,7 @@ vi.mock("@/lib/api-client", () => ({
   getRoadmap: vi.fn(),
   patchRoadmapChecklist: vi.fn(),
   recordRoadmapPresence: vi.fn(),
+  saveStudyPosition: vi.fn(),
 }));
 
 const watchUrl = "https://www.youtube.com/watch?v=abcdefghijk";
@@ -210,6 +212,27 @@ describe("ReferenceViewerContent", () => {
       }),
     );
     await waitFor(() => expect((checkbox as HTMLInputElement).checked).toBe(true));
+  });
+
+  it("remembers the Reference she opened from her study, on that Roadmap", async () => {
+    navigation.searchParams = new URLSearchParams({
+      node: "http-basics", item: "mdn", roadmap: "trail-2", from: "study",
+    });
+    vi.mocked(getRoadmap).mockResolvedValue(roadmap);
+    vi.mocked(saveStudyPosition).mockImplementation(async (_where, position) => position);
+
+    render(<ReferenceViewerContent />);
+
+    const back = await screen.findByTestId("reference-return-to-node");
+    expect(back.getAttribute("href")).toBe(
+      "/study?node=http-basics&roadmap=trail-2&section=references",
+    );
+    expect(getRoadmap).toHaveBeenCalledWith("trail-2");
+    expect(saveStudyPosition).toHaveBeenCalledWith(
+      { node_id: "http-basics", roadmap_id: "trail-2" },
+      { section: "references", reference_id: "mdn", focus: false },
+    );
+    expect(patchRoadmapChecklist).not.toHaveBeenCalled();
   });
 
   it("opens the YouTube host until the embed is allowed", async () => {
