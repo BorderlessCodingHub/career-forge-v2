@@ -2,7 +2,6 @@
 
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { ClipboardCheck, Dumbbell, Wrench } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui";
@@ -20,7 +19,7 @@ import type {
   ValidationResponse,
 } from "@/types/contracts";
 
-import type { AssessmentMode } from "./AssessmentChooser";
+import { MODE_ICONS, type AssessmentMode } from "./AssessmentChooser";
 import { ValidationResult } from "./ValidationResult";
 
 type InterviewLoopProps = {
@@ -49,26 +48,22 @@ const MODE_CHROME: Record<
   AssessmentMode,
   {
     screen: string;
-    badge: React.ReactNode;
     answerTestId: string;
     submitTestId: string;
   }
 > = {
   practice: {
     screen: "mock-interview-loop",
-    badge: <Dumbbell className="h-5 w-5" />,
     answerTestId: "mock-interview-answer",
     submitTestId: "mock-interview-submit",
   },
   interview: {
     screen: "validation",
-    badge: <ClipboardCheck className="h-5 w-5" />,
     answerTestId: "validation-answer",
     submitTestId: "validation-submit",
   },
   challenge: {
     screen: "validation-challenge",
-    badge: <Wrench className="h-5 w-5" />,
     answerTestId: "validation-answer",
     submitTestId: "validation-submit",
   },
@@ -84,6 +79,7 @@ function hasMcqOptions(question: InterviewQuestion | undefined): question is Moc
 
 export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopProps) {
   const t = useTranslations("assess");
+  const ModeIcon = MODE_ICONS[mode];
   const official = mode !== "practice";
   const copy = {
     ...MODE_CHROME[mode],
@@ -262,7 +258,7 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
           <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-md border border-border bg-surface px-4 py-3">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-md bg-accent/20 text-sm font-semibold text-accent">
-                {copy.badge}
+                <ModeIcon className="h-5 w-5" aria-hidden />
               </div>
               <p className="font-medium text-text-primary">{nodeTitle}</p>
             </div>

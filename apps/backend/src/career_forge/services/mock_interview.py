@@ -12,10 +12,9 @@ from career_forge.schemas.mock_interview import (
     MockInterviewQuestionsResponse,
     MockInterviewRequest,
 )
-from career_forge.schemas.validation import ValidationResponse
+from career_forge.schemas.validation import PASS_THRESHOLD, ValidationResponse
 from career_forge.services.forge_locale import is_portuguese
 from career_forge.services.assessment_rubric import (
-    PASS_THRESHOLD,
     QUESTION_LABELS,
     RUBRIC_GAPS,
     question_shells,

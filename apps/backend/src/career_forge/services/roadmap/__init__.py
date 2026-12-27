@@ -35,9 +35,10 @@ from career_forge.services.roadmap.commands import (
 from career_forge.services.roadmap.repository import (
     _delete_stale_generated_rows,
     _ensure_skill_node,
-    _ensure_user_row_for_catalog_node,
-    _user_state_map,
+    ensure_catalog_row,
+    user_state_map,
     find_artifact,
+    scope_id,
 )
 
 __all__ = [
@@ -50,6 +51,7 @@ __all__ = [
     "get_user_roadmap",
     "load_roadmap_catalog",
     "resolve_skill_node_catalog_entry",
+    "scope_id",
     "sync_user_graph",
     "toggle_checklist_item",
 ]

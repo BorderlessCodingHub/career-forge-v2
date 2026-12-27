@@ -30,7 +30,12 @@ def find_artifact(
     return artifact
 
 
-def _user_state_map(
+def scope_id(artifact: ForgeArtifact | None) -> int | None:
+    """What learner records carry: the Roadmap, or nothing when there is none."""
+    return artifact.id if artifact else None
+
+
+def user_state_map(
     session: Session, user: User, artifact: ForgeArtifact | None,
 ) -> dict[str, UserSkillNodeRow]:
     """State on one Roadmap. Without one, the rows that belong to none."""
@@ -38,7 +43,7 @@ def _user_state_map(
         select(UserSkillNodeRow).where(
             UserSkillNodeRow.user_id == user.id,
             # Renders IS NULL when there is no Roadmap.
-            UserSkillNodeRow.artifact_id == (artifact.id if artifact else None),
+            UserSkillNodeRow.artifact_id == scope_id(artifact),
         ),
     ).all()
     return {row.skill_node_id: row for row in rows}
@@ -96,7 +101,7 @@ def _ensure_skill_node(session: Session, node: UserSkillNode, *, sort_order: int
     )
 
 
-def _ensure_user_row_for_catalog_node(
+def ensure_catalog_row(
     session: Session,
     user: User,
     node_id: str,
@@ -126,7 +131,7 @@ def _ensure_user_row_for_catalog_node(
     row = UserSkillNodeRow(
         user_id=user.id,
         skill_node_id=node_id,
-        artifact_id=artifact.id if artifact else None,
+        artifact_id=scope_id(artifact),
         status=node.status.value if isinstance(node.status, SkillStatus) else node.status,
         mastery_score=node.mastery_score,
         priority=node.priority.value if node.priority else None,

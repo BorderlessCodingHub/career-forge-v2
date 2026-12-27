@@ -14,7 +14,7 @@ from career_forge.db.models.forge_artifact import ForgeArtifact
 from career_forge.db.models.user import User
 from career_forge.db.models.user_skill_node import UserSkillNode
 from career_forge.db.models.validation import Validation
-from career_forge.services.roadmap import read_evidence
+from career_forge.services.roadmap import read_evidence, scope_id
 
 
 @dataclass(frozen=True)
@@ -70,7 +70,7 @@ def list_attempts(
             select(Validation)
             .where(
                 Validation.user_id == user.id,
-                Validation.artifact_id == (artifact.id if artifact else None),
+                Validation.artifact_id == scope_id(artifact),
             )
             .order_by(Validation.created_at),
         ),

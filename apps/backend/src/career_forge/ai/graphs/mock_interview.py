@@ -14,7 +14,6 @@ from career_forge.ai.streaming.langchain_events import (
 )
 from career_forge.services.assessment_rubric import (
     NEXT_ACTIONS,
-    PASS_THRESHOLD,
     RUBRIC_GAPS,
     RUBRIC_STRENGTHS,
     keywords_for,
@@ -22,7 +21,7 @@ from career_forge.services.assessment_rubric import (
 )
 from career_forge.schemas.common import ValidationStatus
 from career_forge.schemas.mock_interview import MockInterviewRequest
-from career_forge.schemas.validation import ValidationResponse
+from career_forge.schemas.validation import PASS_THRESHOLD, ValidationResponse
 
 
 def _outcome_keywords(criterion: str) -> tuple[str, ...]:

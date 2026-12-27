@@ -90,7 +90,7 @@ def update_checklist_item(
 ) -> RoadmapResponse:
     """Mark or unmark one item on the active Roadmap. A locked Node stays as it is."""
     roadmap = read_active_roadmap(session, external_id)
-    node = next((item for item in roadmap.nodes if item.node_id == node_id), None)
+    node = roadmap.find(node_id)
     if node is None:
         raise NodeNotFoundError(f"Node {node_id} not found")
     if node.status == SkillStatus.BLOQUEADO:

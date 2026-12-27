@@ -12,9 +12,10 @@ from career_forge.errors import NotFoundError
 from career_forge.schemas.common import SkillStatus, ValidationStatus
 from career_forge.schemas.validation import AssessmentInput, ValidationResponse
 from career_forge.services.roadmap import (
-    _ensure_user_row_for_catalog_node,
+    ensure_catalog_row,
     ensure_state_rows,
     get_user_roadmap,
+    scope_id,
 )
 from career_forge.services.validation import AssessmentTarget
 
@@ -38,7 +39,7 @@ def record_official_attempt(
     artifact = target.artifact
     row = ensure_state_rows(session, user, artifact).get(attempt.node_id)
     if row is None:
-        row = _ensure_user_row_for_catalog_node(
+        row = ensure_catalog_row(
             session, user, attempt.node_id, target.roadmap, artifact,
         )
     session.refresh(row)
@@ -60,7 +61,7 @@ def record_official_attempt(
             user_id=user.id,
             skill_node_id=attempt.node_id,
             user_skill_node_id=row.id,
-            artifact_id=artifact.id if artifact else None,
+            artifact_id=scope_id(artifact),
             modality=attempt.modality,
             score=result.score,
             passed=result.status == ValidationStatus.APROVADO,

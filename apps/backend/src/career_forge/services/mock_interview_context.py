@@ -53,7 +53,7 @@ def build_mock_interview_context(
     user = get_by_external_id(session, user_id)
     artifact = find_artifact(session, user, roadmap_id) if user is not None else None
     roadmap = get_user_roadmap(session, user_id, artifact=artifact)
-    roadmap_node = next((item for item in roadmap.nodes if item.node_id == node_id), None)
+    roadmap_node = roadmap.find(node_id)
     tasks = _strip_checklist_fields(roadmap_node.tasks if roadmap_node else [])
     references = _strip_checklist_fields(roadmap_node.references if roadmap_node else [])
 

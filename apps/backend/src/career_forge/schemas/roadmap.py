@@ -79,6 +79,9 @@ class RoadmapResponse(BaseModel):
     nodes: list[RoadmapNode]
     recommendation: RoadmapRecommendation | None = None
 
+    def find(self, node_id: str | None) -> RoadmapNode | None:
+        return next((node for node in self.nodes if node.node_id == node_id), None)
+
 
 class RoadmapSyncRequest(BaseModel):
     user_id: str = Field(default="demo-ana")

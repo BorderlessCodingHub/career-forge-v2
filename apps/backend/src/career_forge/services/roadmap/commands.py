@@ -32,9 +32,10 @@ from career_forge.services.roadmap.progression import open_eligible, recommend
 from career_forge.services.roadmap.repository import (
     _delete_stale_generated_rows,
     _ensure_skill_node,
-    _ensure_user_row_for_catalog_node,
-    _user_state_map,
+    ensure_catalog_row,
+    user_state_map,
     find_artifact,
+    scope_id,
 )
 
 
@@ -60,7 +61,7 @@ def _new_row(
     return UserSkillNodeRow(
         user_id=user.id,
         skill_node_id=node.node_id,
-        artifact_id=artifact.id if artifact else None,
+        artifact_id=scope_id(artifact),
         status=node.status.value,
         mastery_score=node.mastery_score,
         review_recommended=False,
@@ -75,7 +76,7 @@ def ensure_state_rows(
     session: Session, user: User, artifact: ForgeArtifact | None,
 ) -> dict[str, UserSkillNodeRow]:
     """State rows of a Roadmap, creating from its snapshot the ones not stored yet."""
-    rows = _user_state_map(session, user, artifact)
+    rows = user_state_map(session, user, artifact)
     for index, node in enumerate(_snapshot_nodes(artifact)):
         if node.node_id in rows:
             continue
@@ -121,7 +122,7 @@ def get_user_roadmap(
     track_id = profile.track_id if profile is not None else None
     if artifact is not None and artifact.goal_id:
         track_id = artifact.goal_id
-    state_by_node = _user_state_map(session, user, artifact) if user is not None else {}
+    state_by_node = user_state_map(session, user, artifact) if user is not None else {}
     planned = _snapshot_nodes(artifact)
     if user is not None:
         for index, node in enumerate(planned):
@@ -185,11 +186,11 @@ def sync_user_graph(
     if artifact is None:
         artifact = find_artifact(session, user)
 
-    existing = _user_state_map(session, user, artifact)
+    existing = user_state_map(session, user, artifact)
     incoming_ids = {node.node_id for node in nodes}
     if artifact is None and any(node.node_id not in existing for node in nodes):
         _delete_stale_generated_rows(session, existing, incoming_ids)
-        existing = _user_state_map(session, user, artifact)
+        existing = user_state_map(session, user, artifact)
     for index, node in enumerate(nodes, start=len(existing)):
         _ensure_skill_node(session, node, sort_order=index)
         row = existing.get(node.node_id)
@@ -229,7 +230,7 @@ def toggle_checklist_item(
     artifact = find_artifact(session, user, roadmap_id)
 
     roadmap = get_user_roadmap(session, user_id, artifact=artifact)
-    node = next((item for item in roadmap.nodes if item.node_id == node_id), None)
+    node = roadmap.find(node_id)
     if node is None:
         raise NodeNotFoundError(f"Node {node_id} not found")
 
@@ -241,7 +242,7 @@ def toggle_checklist_item(
 
     row = ensure_state_rows(session, user, artifact).get(node_id)
     if row is None:
-        row = _ensure_user_row_for_catalog_node(session, user, node_id, roadmap, artifact)
+        row = ensure_catalog_row(session, user, node_id, roadmap, artifact)
 
     progress = dict(row.checklist_progress or {})
     bucket_key = "tasks" if item_type == "task" else "references"

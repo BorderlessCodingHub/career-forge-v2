@@ -93,14 +93,14 @@ def load_mentor_context(
     concepts = [item.concept for item in ledger]
     gaps = concepts + [gap for gap in gaps if gap not in concepts]
 
-    nodes = get_user_roadmap(session, user_id, artifact=artifact).nodes
-    current = next((node for node in nodes if node.node_id == node_id), None)
+    roadmap = get_user_roadmap(session, user_id, artifact=artifact)
+    current = roadmap.find(node_id)
     return MentorContextSnapshot(
         recent_gaps=gaps[:4],
         recent_strengths=strengths[:4],
         failed_nodes=sorted(
             node.node_id
-            for node in nodes
+            for node in roadmap.nodes
             if node.status == SkillStatus.REVISAR or node.review_recommended
         ),
         current_node_status=current.status.value if current else None,

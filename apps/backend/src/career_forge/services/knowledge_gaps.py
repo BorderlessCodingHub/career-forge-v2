@@ -30,7 +30,7 @@ from career_forge.schemas.knowledge_gap import (
 from career_forge.schemas.mock_interview import MockInterviewRequest
 from career_forge.services.forge_locale import forge_output_locale
 from career_forge.services.mock_interview_session import MockInterviewSessionRecord
-from career_forge.services.roadmap import ensure_state_rows, find_artifact
+from career_forge.services.roadmap import ensure_state_rows, find_artifact, scope_id
 from career_forge.services.roadmap.evidence import REMEDIATION_PREFIX, read_evidence
 
 REMEDIATION_SEVERITY = "high"
@@ -162,7 +162,7 @@ def list_open_gaps(
     artifact = find_artifact(session, user, roadmap_id)
     query = select(KnowledgeGap).where(
         KnowledgeGap.user_id == user.id,
-        KnowledgeGap.artifact_id == (artifact.id if artifact else None),
+        KnowledgeGap.artifact_id == scope_id(artifact),
         KnowledgeGap.status == "open",
     )
     if skill_node_id is not None:
@@ -284,7 +284,7 @@ def classify_and_store_gaps(
             if user is None:
                 return
             artifact = find_artifact(session, user, roadmap_id)
-            artifact_id = artifact.id if artifact else None
+            artifact_id = scope_id(artifact)
             ensure_state_rows(session, user, artifact)
 
             mark_gaps_resolved_for_concepts(

@@ -22,7 +22,7 @@ from career_forge.db.session import SessionLocal
 from career_forge.schemas.common import UserSkillNode
 from career_forge.services.roadmap import sync_user_graph
 from career_forge.services.roadmap.evidence import read_evidence
-from career_forge.services.roadmap.repository import _user_state_map, find_artifact
+from career_forge.services.roadmap.repository import user_state_map, find_artifact
 
 logger = logging.getLogger(__name__)
 _TASKS: set[asyncio.Task[None]] = set()
@@ -146,7 +146,7 @@ def merge_stored_video_references(
     user = get_by_external_id(session, external_user_id)
     if user is None:
         return nodes
-    rows = _user_state_map(session, user, artifact or find_artifact(session, user))
+    rows = user_state_map(session, user, artifact or find_artifact(session, user))
     merged: list[UserSkillNode] = []
     for node in nodes:
         row = rows.get(node.node_id)

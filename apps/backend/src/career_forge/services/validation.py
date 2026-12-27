@@ -179,7 +179,7 @@ def find_target(
     user = ensure_user(session, user_id)
     artifact = find_artifact(session, user, roadmap_id)
     roadmap = get_user_roadmap(session, user_id, artifact=artifact)
-    node = next((item for item in roadmap.nodes if item.node_id == node_id), None)
+    node = roadmap.find(node_id)
     if node is None:
         raise NodeNotFoundError(f"Unknown skill node: {node_id}")
     return AssessmentTarget(artifact=artifact, roadmap=roadmap, node=node)

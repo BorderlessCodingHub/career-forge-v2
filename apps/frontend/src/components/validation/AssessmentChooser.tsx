@@ -6,11 +6,13 @@ import { ClipboardCheck, Dumbbell, Wrench, type LucideIcon } from "lucide-react"
 
 export type AssessmentMode = "practice" | "interview" | "challenge";
 
-const MODES: Array<{ mode: AssessmentMode; Icon: LucideIcon }> = [
-  { mode: "practice", Icon: Dumbbell },
-  { mode: "interview", Icon: ClipboardCheck },
-  { mode: "challenge", Icon: Wrench },
-];
+export const MODE_ICONS: Record<AssessmentMode, LucideIcon> = {
+  practice: Dumbbell,
+  interview: ClipboardCheck,
+  challenge: Wrench,
+};
+
+const MODES: AssessmentMode[] = ["practice", "interview", "challenge"];
 
 type AssessmentChooserProps = {
   hrefFor: (mode: AssessmentMode) => string;
@@ -25,7 +27,9 @@ export function AssessmentChooser({ hrefFor, backHref }: AssessmentChooserProps)
       <h1 className="text-3xl font-semibold text-text-primary">{t("chooseTitle")}</h1>
       <p className="mt-2 max-w-2xl text-sm text-text-secondary">{t("chooseLead")}</p>
       <ul className="mt-8 grid gap-4 md:grid-cols-3">
-        {MODES.map(({ mode, Icon }) => (
+        {MODES.map((mode) => {
+          const Icon = MODE_ICONS[mode];
+          return (
           <li key={mode} className="flex">
             <Link
               href={hrefFor(mode)}
@@ -38,7 +42,8 @@ export function AssessmentChooser({ hrefFor, backHref }: AssessmentChooserProps)
               <p className="mt-3 text-sm text-text-secondary">{t(`${mode}.purpose`)}</p>
             </Link>
           </li>
-        ))}
+          );
+        })}
       </ul>
       <p className="mt-6 text-sm text-text-secondary">{t("cutoffNote")}</p>
       <Link href={backHref} className="mt-6 inline-block text-sm text-accent hover:underline">
