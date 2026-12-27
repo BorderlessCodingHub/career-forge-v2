@@ -708,10 +708,16 @@
     "openingAccount": "Abrindo sua conta…",
     "couldNotOpenAccount": "Não foi possível abrir a conta. Tente de novo.",
     "couldNotSavePassword": "Não foi possível salvar a nova senha. Tente de novo.",
-    "tryAgain": "Tentar de novo"
+    "tryAgain": "Tentar de novo",
+    "gateTitle": "Entre no Estúdio",
+    "gateLead": "Continue de onde parou ou crie sua primeira trilha.",
+    "confirmTitle": "Confirme o e-mail",
+    "confirmLead": "O link da mensagem conclui o cadastro e abre sua conta.",
+    "resetTitle": "Recupere o acesso",
+    "resetLead": "A nova senha vale para o Career Forge."
   },
   "goal": {
-    "step": "Passo 1 de 3",
+    "step": "Diagnóstico",
     "title": "Para onde você quer ir?",
     "why": "O que você quer conseguir fazer?",
     "motivationPlaceholder": "Com suas palavras, o que motiva você neste caminho…",
@@ -737,8 +743,7 @@
     "cvTooLarge": "Arquivo grande demais. Máximo de 5 MB.",
     "cvFailed": "Não foi possível anexar o currículo.",
     "lead": "Suas respostas formam um perfil proposto. Você revisa e corrige antes de a trilha ser criada.",
-    "specialization": "Especialização",
-    "pace": "Como você quer fazer o diagnóstico?",
+    "pace": "Escolha o ritmo",
     "hours": "Horas por semana",
     "hoursOptional": "Horas por semana (opcional)",
     "hoursOption": "{count, plural, one {# hora} other {# horas}}",
@@ -760,7 +765,9 @@
         "note": "Uma entrevista guiada, em até duas rodadas.",
         "start": "Começar entrevista"
       }
-    }
+    },
+    "back": "Bancada",
+    "startTitle": "Seu ponto de partida"
   },
   "diagnosis": {
     "intro": {
@@ -770,7 +777,7 @@
     "processing": "Processando respostas…",
     "updatingMap": "A IA está atualizando seu mapa de competências.",
     "questionsInRound": "{count, plural, one {# pergunta} other {# perguntas}} nesta rodada. Responda para continuar.",
-    "nextRound": "Próxima rodada →",
+    "nextRound": "Próxima rodada",
     "generateDiagnosis": "Ver meu perfil",
     "yourGoal": "Seu objetivo",
     "mapping": "O que a IA está mapeando",
@@ -792,10 +799,9 @@
     "dimConstraintsHint": "Horas por semana, idioma, orçamento, como você estuda hoje",
     "yourDiagnosis": "Seu diagnóstico",
     "diagnosisLead": "Ajuste forças, lacunas e prioridades antes de forjar sua trilha. Este é o retrato de hoje — ele se recalibra depois de cada validação.",
-    "profile": "Perfil:",
-    "strengths": "Forças",
-    "gaps": "Lacunas",
-    "priorities": "Prioridades iniciais",
+    "strengths": "O que já conheço",
+    "gaps": "O que preciso praticar",
+    "priorities": "Prioridade de estudo",
     "addStrength": "Adicionar força",
     "addGap": "Adicionar lacuna",
     "reorderHint": "Arraste para reordenar prioridades",
@@ -806,7 +812,7 @@
     "evidenceBody": "O Career Forge não deixa você marcar um tópico como concluído sem provar entendimento numa entrevista com IA.",
     "redo": "Refazer diagnóstico",
     "savingForge": "Salvando e criando sua trilha…",
-    "generateRoadmap": "Gerar trilha →",
+    "generateRoadmap": "Gerar minha trilha",
     "phaseIdle": "Analisando seu perfil…",
     "phaseIntake": "Lendo seu objetivo e sua motivação…",
     "phaseCv": "Analisando o currículo…",
@@ -831,22 +837,21 @@
     "edit": "Editar {item}",
     "remove": "Remover {item}",
     "emptyList": "Mantenha pelo menos uma força e uma lacuna.",
-    "reorder": "Reordenar {item}"
+    "reorder": "Reordenar {item}",
+    "roundOf": "Rodada {round} de {total}",
+    "profileLabel": "Perfil proposto",
+    "editItem": "Editar item"
   },
   "forge": {
     "eyebrow": "Forge ao vivo",
     "title": "Forjando sua trilha",
-    "timelineNote": "Linha do tempo ao vivo — sem prévia do grafo durante o stream.",
-    "stepsCompleted": "{count} passos concluídos",
-    "planReady": "Plano pronto — revise o resultado e continue quando quiser.",
     "backToDiagnosis": "Voltar ao diagnóstico",
     "tryAgain": "Tentar novamente",
-    "seeRoadmap": "Ver trilha →",
     "connecting": "Conectando ao stream…",
     "leanRoadmap": "Trilha enxuta",
     "revealTitle": "Sua trilha está pronta",
-    "revealLead": "Cada habilidade do seu plano aparece abaixo. Abra o mapa quando terminar.",
-    "exploreTrail": "Abrir meu mapa →",
+    "revealLead": "Seu plano foi salvo. Abra o mapa ou escolha uma habilidade.",
+    "exploreTrail": "Explorar mapa",
     "saveResume": "Guarde um link para retomar",
     "resumeHint": "Uso único · expira em cerca de 7 dias. Copie agora — você não verá este link de novo nesta tela.",
     "copied": "Copiado",
@@ -868,7 +873,32 @@
     "statusStarting": "Iniciando",
     "statusStreaming": "Ao vivo",
     "statusDone": "Pronto",
-    "statusError": "Erro"
+    "statusError": "Erro",
+    "stage": {
+      "count": "{done} / {total}",
+      "progress": "Etapas concluídas",
+      "diagnosis": "Lendo o diagnóstico",
+      "skills": "Definindo competências",
+      "materials": "Selecionando materiais",
+      "connect": "Conectando habilidades",
+      "save": "Salvando a trilha",
+      "sources": "{count, plural, one {# fonte encontrada} other {# fontes encontradas}}",
+      "nodes": "{count, plural, one {# habilidade} other {# habilidades}}"
+    },
+    "log": "Acompanhar cada passo",
+    "doneTitle": "Tudo pronto",
+    "pausedTitle": "Geração interrompida",
+    "reveal": "Revelar trilha",
+    "revealEyebrow": "Live Forge / Plano pronto",
+    "logEvidence": "evidência",
+    "logNode": "habilidade",
+    "logDone": "concluído",
+    "logReady": "pronto",
+    "logError": "erro",
+    "logStep": "Etapa {step} finalizada",
+    "logGraph": "{count, plural, one {Trilha pronta com # habilidade} other {Trilha pronta com # habilidades}}",
+    "logMastery": "{score}% de domínio",
+    "liveLead": "Você acompanha cada etapa enquanto o plano é montado."
   },
   "assess": {
     "answerPlaceholder": "Comece pela sua intuição...",
@@ -962,7 +992,6 @@
     "completedCount": "{completed}/{total} concluídos",
     "checklistNote": "Marcar leitura e prática ajuda a acompanhar o estudo. O domínio só é validado na entrevista técnica ou no desafio prático.",
     "artifactEyebrow": "Sua trilha",
-    "clickNode": "Escolha uma habilidade para ver o status, as referências e como comprovar o domínio.",
     "adaptiveTrail": "A trilha reagiu ao seu desempenho — revise o nó destacado antes de seguir.",
     "studyItems": "{title}. {completed} de {total} itens de estudo concluídos.",
     "loadFailed": "Não foi possível carregar a trilha",
@@ -982,14 +1011,28 @@
     "earlyMastery": "Você pode comprovar que já sabe isto. Vale só para esta habilidade, e os pré-requisitos continuam pendentes.",
     "statusValidatedReview": "Validado · Revisão recomendada",
     "study": "Estudar este módulo",
-    "mentorOpen": "Conversar com o Mentor",
+    "mentorOpen": "Mentor",
     "needs": "Depende de {skills}",
     "eyebrow": "Trilha ativa / {validated} de {total} validadas",
     "allTrails": "Minhas trilhas",
     "resumeTitle": "Onde você parou",
     "resumeStudy": "Continuar estudando",
-    "details": "Ver detalhes",
-    "forgedZone": "Seu plano"
+    "stage": "Etapa",
+    "skillCount": "{count, plural, one {# habilidade} other {# habilidades}}",
+    "legendValidated": "Validado",
+    "legendOpen": "Disponível",
+    "legendLocked": "Com pré-requisitos",
+    "legendReview": "Para revisar",
+    "module": "Módulo {number}",
+    "studied": "Itens estudados",
+    "nextSkill": "Próxima habilidade",
+    "goNext": "Ir à próxima habilidade",
+    "before": "Antes de estudar, valide",
+    "validateEarly": "Validar antecipadamente",
+    "validateSkill": "Validar domínio",
+    "open": "Abrir módulo",
+    "revisit": "Revisitar módulo",
+    "selected": "Habilidade escolhida"
   },
   "report": {
     "eyebrow": "Relatório Borderless",
@@ -1366,5 +1409,190 @@
     "unavailableNote": "Este link pode já ter sido usado ou ter expirado, depois de cerca de 7 dias.",
     "goHome": "Ir para o Início",
     "switchFailed": "Não foi possível trocar de sessão. Abra o link de novo."
+  },
+  "bench": {
+    "labs": {
+      "rag-engineer": {
+        "title": "Calibre a busca",
+        "name": "Índice vetorial",
+        "control": "Trechos por consulta",
+        "prompt": "O assistente errou o prazo de devolução. Encontre a fonte certa sem trazer contexto em excesso.",
+        "labels": {
+          "1": "Precisão",
+          "2": "Custo",
+          "3": "Tempo"
+        },
+        "readings": {
+          "1": {
+            "1": "0%",
+            "2": "120 tokens",
+            "3": "14 ms"
+          },
+          "2": {
+            "1": "50%",
+            "2": "240 tokens",
+            "3": "23 ms"
+          },
+          "3": {
+            "1": "67%",
+            "2": "360 tokens",
+            "3": "31 ms"
+          },
+          "4": {
+            "1": "50%",
+            "2": "480 tokens",
+            "3": "45 ms"
+          }
+        },
+        "notes": {
+          "1": "Só a política de frete apareceu. Falta a fonte do prazo.",
+          "2": "Achamos o prazo geral. A exceção para itens abertos ficou de fora.",
+          "3": "Prazo e exceção recuperados com o menor custo possível.",
+          "4": "A resposta tem as duas fontes, mas inclui um trecho repetido."
+        }
+      },
+      "agent-engineer": {
+        "title": "Interrompa o ciclo",
+        "name": "Orquestrador",
+        "control": "Limite de chamadas",
+        "prompt": "O agente consulta o estoque, reserva uma peça e repete a última ação. Evite reservas duplicadas.",
+        "labels": {
+          "1": "Consultas",
+          "2": "Reservas",
+          "3": "Tempo"
+        },
+        "readings": {
+          "1": {
+            "1": "1",
+            "2": "0",
+            "3": "80 ms"
+          },
+          "2": {
+            "1": "1",
+            "2": "1",
+            "3": "160 ms"
+          },
+          "3": {
+            "1": "1",
+            "2": "2",
+            "3": "240 ms"
+          },
+          "4": {
+            "1": "1",
+            "2": "3",
+            "3": "320 ms"
+          }
+        },
+        "notes": {
+          "1": "O agente conferiu o estoque, mas ainda não reservou.",
+          "2": "Uma consulta e uma reserva. O agente parou a tempo.",
+          "3": "O agente fez a mesma reserva duas vezes.",
+          "4": "Três reservas para um único pedido."
+        }
+      },
+      "llm-evals": {
+        "title": "Ajuste o critério",
+        "name": "Monitor de qualidade",
+        "control": "Nota mínima de aprovação",
+        "prompt": "Uma versão nova aceita respostas incorretas. Ajuste a nota de corte até separar os oito casos de teste.",
+        "labels": {
+          "1": "Aceitas",
+          "2": "Erros",
+          "3": "Precisão"
+        },
+        "readings": {
+          "1": {
+            "1": "8",
+            "2": "4",
+            "3": "50%"
+          },
+          "2": {
+            "1": "7",
+            "2": "3",
+            "3": "57%"
+          },
+          "3": {
+            "1": "6",
+            "2": "2",
+            "3": "67%"
+          },
+          "4": {
+            "1": "4",
+            "2": "0",
+            "3": "100%"
+          }
+        },
+        "notes": {
+          "1": "Todas passam, inclusive as quatro respostas incorretas.",
+          "2": "Três erros continuam entre as respostas aceitas.",
+          "3": "Duas respostas incorretas ainda passam pelo filtro.",
+          "4": "Apenas as quatro respostas corretas foram aceitas."
+        }
+      },
+      "fine-tuning": {
+        "title": "Acerte a parada",
+        "name": "Rede neural",
+        "control": "Épocas de treino",
+        "prompt": "O modelo se ajusta aos exemplos de treino. Escolha o ponto em que ele funciona melhor em dados novos.",
+        "labels": {
+          "1": "Treino",
+          "2": "Validação",
+          "3": "Tempo"
+        },
+        "readings": {
+          "1": {
+            "1": "0,81",
+            "2": "0,86",
+            "3": "2 min"
+          },
+          "2": {
+            "1": "0,53",
+            "2": "0,59",
+            "3": "4 min"
+          },
+          "3": {
+            "1": "0,28",
+            "2": "0,32",
+            "3": "6 min"
+          },
+          "4": {
+            "1": "0,13",
+            "2": "0,61",
+            "3": "8 min"
+          }
+        },
+        "notes": {
+          "1": "O erro de validação ainda está alto.",
+          "2": "O modelo melhora nos dois conjuntos. Explore mais uma época.",
+          "3": "Menor erro de validação entre as épocas disponíveis.",
+          "4": "O treino melhorou, mas a validação piorou. Há sinais de sobreajuste."
+        }
+      }
+    },
+    "eyebrow": "Bancada / {track}",
+    "figure": "Fig. {number} / {name}",
+    "short": {
+      "rag-engineer": "RAG",
+      "agent-engineer": "Agentes",
+      "llm-evals": "Avaliações",
+      "fine-tuning": "Fine-tuning"
+    },
+    "track": {
+      "rag-engineer": "RAG em produção",
+      "agent-engineer": "Engenharia de agentes",
+      "llm-evals": "Avaliação de LLMs",
+      "fine-tuning": "Fine-tuning"
+    },
+    "fold": "Compactar",
+    "unfold": "Expandir",
+    "readings": "Medições do exemplo",
+    "dial": "Girar o seletor, valor {value}",
+    "ideal": "Ajuste ideal",
+    "adjust": "Continue ajustando",
+    "first": "Teste inicial",
+    "illustrative": "Exemplo ilustrativo. Não dá nota e não entra no seu diagnóstico.",
+    "experiment": "Experimento / Exemplo ilustrativo",
+    "create": "Criar minha trilha",
+    "skip": "Pular desafio"
   }
 }

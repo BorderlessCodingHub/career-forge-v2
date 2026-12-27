@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, MessageSquare } from "lucide-react";
+import { MessageSquare, Target } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -15,7 +15,6 @@ import { continuityOpenNodeId } from "@/lib/continuity-landing";
 import {
   getRoadmap,
   getStudyDesk,
-  patchRoadmapChecklist,
   recordRoadmapPresence,
   syncRoadmap,
 } from "@/lib/api-client";
@@ -26,7 +25,6 @@ import {
   VIDEO_REFERENCES_PENDING_KEY,
   videoReferencesPending,
 } from "@/lib/video-reference-watch";
-import { nodePath } from "@/lib/study-path";
 import { trailProgress } from "@/lib/trail-progress";
 import { useTrailTitle } from "@/lib/trail-title";
 import type {
@@ -243,39 +241,34 @@ export default function RoadmapArtifactPageContent() {
     prevAdaptiveMode.current = adaptiveMode;
   }, [adaptiveMode]);
 
-  const selectedNode: RoadmapNode | null =
-    roadmap?.nodes.find((node) => node.node_id === selectedNodeId) ?? null;
-
   const roadmapId = roadmap?.roadmap_id ?? null;
   const recommendation = roadmap?.recommendation ?? null;
   const recommendedNode = roadmap?.nodes.find(
     (node) => node.node_id === recommendation?.node_id,
   );
 
-  const handleChecklistToggle = useCallback(
-    async (
-      nodeId: string,
-      itemType: "task" | "reference",
-      itemId: string,
-      done: boolean,
-    ) => {
-      const updated = await patchRoadmapChecklist(nodeId, {
-        item_type: itemType,
-        item_id: itemId,
-        done,
-        roadmap_id: roadmapId,
-      });
-      setRoadmap(updated);
-    },
-    [roadmapId],
-  );
-
   const reasonText = ({ reason, prerequisites }: RoadmapRecommendation) =>
     t(`nextReason.${reason}`, { skills: prerequisites.join(", ") });
 
   const progress = roadmap ? trailProgress(roadmap.nodes) : null;
-  // Where she stopped comes before the recommendation: she chose it.
-  const focus = stopped?.node ?? recommendedNode ?? null;
+  const find = (nodeId?: string | null) => roadmap?.nodes.find((node) => node.node_id === nodeId);
+  const stoppedNode = find(stopped?.node?.node_id);
+  // Her choice, then where she stopped, then the recommendation.
+  const shown =
+    find(selectedNodeId ?? highlightNodeId) ??
+    stoppedNode ??
+    recommendedNode ??
+    roadmap?.nodes[0] ??
+    null;
+  const isNext = shown !== null && shown === recommendedNode;
+  const reason =
+    isNext && recommendation
+      ? { title: t("nextTitle"), text: reasonText(recommendation) }
+      : shown && shown === stoppedNode
+        ? { title: t("resumeTitle") }
+        : null;
+  const goNext =
+    recommendedNode && !isNext ? () => setSelectedNodeId(recommendedNode.node_id) : undefined;
 
   return (
     <main
@@ -291,7 +284,7 @@ export default function RoadmapArtifactPageContent() {
             : t("artifactEyebrow")
         }
         title={roadmap ? trailTitle(roadmap.track.title) : t("artifactEyebrow")}
-        lead={showingAdaptiveView ? t("adaptiveTrail") : t("clickNode")}
+        lead={showingAdaptiveView ? t("adaptiveTrail") : undefined}
         actions={
           <>
             <ButtonLink href="/forges" variant="ghost">
@@ -301,6 +294,16 @@ export default function RoadmapArtifactPageContent() {
               <MessageSquare className="h-4 w-4 text-accent-ink" aria-hidden />
               {t("mentorOpen")}
             </Button>
+            {recommendedNode ? (
+              <Button
+                variant="ghost"
+                onClick={() => setSelectedNodeId(recommendedNode.node_id)}
+                data-testid="roadmap-recommendation"
+              >
+                {t("nextSkill")}
+                <Target className="h-4 w-4 text-accent-ink" aria-hidden />
+              </Button>
+            ) : null}
           </>
         }
       />
@@ -317,76 +320,36 @@ export default function RoadmapArtifactPageContent() {
       {loading && <SkillMapSkeleton label={t("loadingTrail")} />}
 
       {roadmap && !loading && (
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.9fr)_minmax(290px,1fr)]">
-          <aside className="space-y-5 lg:sticky lg:top-6 lg:order-2" data-testid="roadmap-focus">
-            {focus && (
-              <section className="rounded-card border border-border bg-surface p-6">
-                <p className="studio-tag">{t(stopped ? "resumeTitle" : "nextTitle")}</p>
-                <h2 className="mt-3 text-[clamp(1.5rem,2.2vw,2.25rem)] leading-tight tracking-tight text-text-primary [overflow-wrap:anywhere]">
-                  {focus.title}
-                </h2>
-                {!stopped && recommendation && (
-                  <p className="mt-3 text-sm leading-6 text-text-secondary">
-                    {reasonText(recommendation)}
-                  </p>
-                )}
-                {stopped && focus.description && (
-                  <p className="mt-3 text-sm leading-6 text-text-secondary">{focus.description}</p>
-                )}
-                <div className="mt-5 flex flex-col gap-2">
-                  <ButtonLink
-                    href={nodePath("/study", focus.node_id, roadmapId)}
-                    data-testid="roadmap-resume"
-                  >
-                    {t(stopped ? "resumeStudy" : "study")}
-                    <ArrowRight className="h-4 w-4" aria-hidden />
-                  </ButtonLink>
-                  <Button variant="ghost" onClick={() => setSelectedNodeId(focus.node_id)}>
-                    {t("details")}
-                  </Button>
-                </div>
-              </section>
-            )}
-            {stopped && recommendation && recommendedNode && recommendedNode.node_id !== focus?.node_id && (
-              <button
-                type="button"
-                onClick={() => setSelectedNodeId(recommendedNode.node_id)}
-                className="block w-full rounded-card border border-border p-5 text-left transition hover:border-accent-ink"
-                data-testid="roadmap-recommendation"
-              >
-                <span className="block text-xs text-text-muted">{t("nextTitle")}</span>
-                <span className="mt-1 block font-bold text-text-primary">{recommendedNode.title}</span>
-                <span className="mt-1 block text-sm leading-6 text-text-secondary">
-                  {reasonText(recommendation)}
-                </span>
-              </button>
-            )}
-          </aside>
-
+        <div className="st-map-grid">
           <SkillMap
             categories={roadmap.categories}
             nodes={roadmap.nodes}
-            selectedNodeId={selectedNodeId ?? highlightNodeId}
+            selectedNodeId={shown?.node_id}
             recommendation={recommendation}
             onSelectNode={setSelectedNodeId}
           />
+          <NodeDrawer
+            node={shown}
+            roadmapId={roadmapId}
+            missing={shown?.prerequisites.flatMap((id) => {
+              const before = find(id);
+              return before && before.status !== "aprovado" ? [before] : [];
+            })}
+            reason={reason}
+            open={selectedNodeId !== null}
+            onClose={closeDrawer}
+            onSelect={setSelectedNodeId}
+            onOpenTutor={() => setAssistant("tutor")}
+            onNext={goNext}
+          />
         </div>
       )}
-
-      <NodeDrawer
-        node={selectedNode}
-        roadmapId={roadmapId}
-        categories={roadmap?.categories}
-        onClose={closeDrawer}
-        onOpenTutor={() => setAssistant("tutor")}
-        onChecklistToggle={handleChecklistToggle}
-      />
 
       <AssistantDrawer
         role={assistant}
         onRole={setAssistant}
         onClose={() => setAssistant(null)}
-        node={selectedNode}
+        node={shown}
         roadmapId={roadmapId}
         roadmapTitle={roadmap ? trailTitle(roadmap.track.title) : undefined}
       />

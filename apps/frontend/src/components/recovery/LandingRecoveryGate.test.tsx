@@ -170,6 +170,6 @@ describe("Início", () => {
       ReturnType<typeof getMyProfile>
     >);
     render(<LandingRecoveryGate />);
-    expect(await screen.findByTestId("goal-picker")).toBeTruthy();
+    expect(await screen.findByTestId("bench")).toBeTruthy();
   });
 });

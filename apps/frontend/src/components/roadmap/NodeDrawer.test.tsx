@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { RoadmapNode } from "@/types/contracts";
@@ -39,25 +39,25 @@ const node: RoadmapNode = {
   checklist_total: 1,
 };
 
-describe("NodeDrawer References", () => {
-  it("opens a Reference through its in-product Node + item address", () => {
+describe("NodeDrawer", () => {
+  it("leaves the activity lists to the study screen", () => {
     render(
       <NodeDrawer
+        open
         node={node}
         onClose={() => undefined}
       />,
     );
 
-    const link = screen.getByTestId("open-reference-mdn-http");
-    expect(link.getAttribute("href")).toBe(
-      "/reference?node=http-basics&item=mdn-http",
-    );
-    expect(link.getAttribute("target")).toBeNull();
+    expect(screen.queryByText("MDN HTTP")).toBeNull();
+    expect(screen.getByText("0 / 1")).toBeTruthy();
+    expect(screen.getByTestId("study-node-cta").getAttribute("href")).toBe("/study?node=http-basics");
   });
 
   it("does not offer the skill lesson", () => {
     render(
       <NodeDrawer
+        open
         node={{
           ...node,
           canonical: { skill_id: "http-basics", title: "HTTP deep-dive" },
@@ -82,6 +82,7 @@ describe("NodeDrawer mastery", () => {
   const show = (changes: Partial<RoadmapNode>) =>
     render(
       <NodeDrawer
+        open
         node={{ ...node, ...changes }}
         roadmapId="trail-1"
         onClose={() => undefined}
@@ -96,7 +97,7 @@ describe("NodeDrawer mastery", () => {
   it("keeps the mastery when a review is recommended", () => {
     show({ status: "aprovado", mastery_score: 90, review_recommended: true });
     expect(screen.getByTestId("node-mastery").textContent).toBe("Validated at 90/100");
-    expect(screen.getByText("Validated · Review recommended")).toBeTruthy();
+    expect(screen.getByText(/Validated · Review recommended/)).toBeTruthy();
   });
 
   it("offers early mastery on a locked skill, on the trail being shown", () => {
@@ -105,5 +106,21 @@ describe("NodeDrawer mastery", () => {
     expect(
       screen.getByTestId("validate-node-cta").closest("a")?.getAttribute("href"),
     ).toBe("/validate?node=http-basics&roadmap=trail-1");
+  });
+
+  it("names what a locked skill waits for and leads to it", () => {
+    const onSelect = vi.fn();
+    render(
+      <NodeDrawer
+        open
+        node={{ ...node, status: "bloqueado" }}
+        missing={[{ node_id: "tcp", title: "TCP" }]}
+        onClose={() => undefined}
+        onSelect={onSelect}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "TCP" }));
+    expect(onSelect).toHaveBeenCalledWith("tcp");
+    expect(screen.getByTestId("study-node-cta")).toBeTruthy();
   });
 });

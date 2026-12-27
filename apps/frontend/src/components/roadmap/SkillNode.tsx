@@ -1,15 +1,16 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { ArrowUpRight, CircleCheck, Lock, Pencil, RotateCcw, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, CircleCheck, Lock, RotateCcw } from "lucide-react";
 
-import { ChecklistProgress, getChecklistProgress } from "@/components/roadmap/ChecklistProgress";
+import { getChecklistProgress } from "@/components/roadmap/ChecklistProgress";
 import type { RoadmapNode } from "@/types/contracts";
 
 import { useNodeStatusLabel } from "./node-status";
 
 type SkillNodeProps = {
   node: RoadmapNode;
+  number: number;
   /** Titles of the Nodes this one waits for. */
   needs?: string[];
   selected?: boolean;
@@ -17,16 +18,16 @@ type SkillNodeProps = {
   onSelect?: (nodeId: string) => void;
 };
 
-const STATUS: Record<string, { icon: LucideIcon; tone: string }> = {
-  aprovado: { icon: CircleCheck, tone: "text-success" },
-  bloqueado: { icon: Lock, tone: "text-text-muted" },
-  revisar: { icon: RotateCcw, tone: "text-warning" },
-  em_estudo: { icon: Pencil, tone: "text-accent-ink" },
-};
-const OPEN = { icon: ArrowUpRight, tone: "text-text-secondary" };
+function look(node: RoadmapNode) {
+  if (node.review_recommended || node.status === "revisar") return { icon: RotateCcw, tone: "review" };
+  if (node.status === "aprovado") return { icon: CircleCheck, tone: "done" };
+  if (node.status === "bloqueado") return { icon: Lock, tone: "locked" };
+  return { icon: ArrowUpRight, tone: "" };
+}
 
 export function SkillNode({
   node,
+  number,
   needs = [],
   selected = false,
   recommended = false,
@@ -37,7 +38,7 @@ export function SkillNode({
   const { total, completed } = getChecklistProgress(node);
   const next = recommended && !node.review_recommended;
   const status = next ? t("nextBadge") : statusLabel(node);
-  const { icon: Icon, tone } = STATUS[node.review_recommended ? "revisar" : node.status] ?? OPEN;
+  const { icon: Icon, tone } = look(node);
 
   const title =
     total > 0 ? t("studyItems", { title: node.title, completed, total }) : node.title;
@@ -49,40 +50,21 @@ export function SkillNode({
       data-testid={`roadmap-node-${node.node_id}`}
       data-status={node.status}
       aria-label={[title, status, waits].filter(Boolean).join(". ")}
+      aria-pressed={selected}
       onClick={() => onSelect?.(node.node_id)}
-      className={`flex min-h-28 w-full min-w-0 flex-col rounded-node border p-3.5 text-left transition [overflow-wrap:anywhere] ${
-        selected
-          ? "border-accent-ink bg-surface-selected"
-          : next
-            ? "border-accent bg-surface-node hover:border-accent-ink"
-            : node.status === "bloqueado"
-              ? "border-border bg-surface hover:border-text-muted"
-              : "border-border bg-surface-node hover:border-text-muted"
-      }`}
+      className={`st-tile ${tone}`}
+      style={{ "--delay": `${(number - 1) * 65}ms` } as React.CSSProperties}
     >
-      <span
-        className={`flex items-center gap-1.5 text-xs font-medium ${next && node.status !== "revisar" ? "text-accent-ink" : tone}`}
-        data-testid={`roadmap-node-${node.node_id}-status`}
-      >
-        <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
+      <span className="st-between">
+        {String(number).padStart(2, "0")}
+        <Icon className="h-4 w-4 shrink-0" aria-hidden />
+      </span>
+      <strong className="[overflow-wrap:anywhere]">{node.title}</strong>
+      <small data-testid={`roadmap-node-${node.node_id}-status`}>
         {status}
-      </span>
-      <span
-        className={`mt-2 text-base font-bold leading-snug ${
-          node.status === "bloqueado" ? "text-text-secondary" : "text-text-primary"
-        }`}
-      >
-        {node.title}
-      </span>
-      {waits && <span className="mt-1.5 text-xs leading-5 text-text-muted">{waits}</span>}
-      {total > 0 && (
-        <span
-          className="mt-auto block pt-3"
-          data-testid={`roadmap-node-${node.node_id}-checklist-progress`}
-        >
-          <ChecklistProgress variant="compact" node={node} />
-        </span>
-      )}
+        {/* The lines show this on a wide screen. */}
+        {waits ? <span className="mt-1 block min-[901px]:hidden">{waits}</span> : null}
+      </small>
     </button>
   );
 }

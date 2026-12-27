@@ -155,12 +155,13 @@ export function IdentityGate({
 
   return (
     <IdentityGateShell>
-      <div className="mx-auto max-w-md rounded-md border border-border bg-surface px-6 py-8">
-        <h1 className="text-2xl font-semibold text-text-primary">{resolvedTitle}</h1>
-        <p className="mt-2 text-sm text-text-secondary">{resolvedDescription}</p>
+        <div>
+          <h2>{resolvedTitle}</h2>
+          <p className="mt-2 text-sm text-text-secondary">{resolvedDescription}</p>
+        </div>
 
         {otpPhase.status === "conflict" ? (
-          <div className="mt-6 space-y-3" data-testid="identity-gate-conflict">
+          <div className="st-stack" data-testid="identity-gate-conflict">
             <p className="text-sm text-text-secondary">
               <span className="text-text-primary">{otpPhase.email}</span>{" "}
               {t("alreadyHasAccount")}
@@ -179,11 +180,12 @@ export function IdentityGate({
             </div>
           </div>
         ) : (
-          <div className="mt-6 space-y-3">
+          <div className="st-stack">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <input
                 type="email"
-                className="min-w-0 flex-1 rounded-md border border-border bg-bg px-3 py-2 text-sm text-text-primary"
+                className="min-w-0 flex-1"
+                aria-label={t("email")}
                 placeholder="you@example.com"
                 value={email}
                 disabled={otpBusy || otpPhase.status === "code_sent"}
@@ -216,14 +218,15 @@ export function IdentityGate({
             {emailOtpRequired &&
               (otpPhase.status === "code_sent" ||
                 otpPhase.status === "verifying") && (
-              <div className="space-y-2">
+              <div className="st-stack">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                   <input
                     type="text"
                     inputMode="numeric"
                     autoComplete="one-time-code"
                     maxLength={6}
-                    className="min-w-0 flex-1 rounded-md border border-border bg-bg px-3 py-2 text-sm tracking-widest text-text-primary"
+                    className="min-w-0 flex-1 tabular-nums"
+                    aria-label={t("codePlaceholder")}
                     placeholder={t("codePlaceholder")}
                     value={code}
                     disabled={otpBusy}
@@ -242,7 +245,7 @@ export function IdentityGate({
                 </div>
                 <button
                   type="button"
-                  className="text-sm text-accent-ink underline-offset-2 hover:underline"
+                  className="w-fit text-sm font-semibold text-accent-ink underline-offset-2 hover:underline"
                   data-testid="identity-gate-change-email"
                   onClick={() => {
                     setOtpPhase({ status: "idle" });
@@ -258,11 +261,10 @@ export function IdentityGate({
         )}
 
         {otpError ? (
-          <p className="mt-3 text-sm text-danger" data-testid="identity-gate-error">
+          <p className="text-sm text-danger" data-testid="identity-gate-error">
             {otpError}
           </p>
         ) : null}
-      </div>
     </IdentityGateShell>
   );
 }

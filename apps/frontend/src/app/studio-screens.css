@@ -225,7 +225,8 @@
     font-size: 14px;
     color: var(--text-2);
   }
-  .st-stage h3, .st-stage p {
+  .st-stage h2 {
+    font-size: 18px;
   }
   .st-stage p {
     margin-top: 9px;
@@ -237,7 +238,7 @@
   .st-finished {
     color: var(--accent-mint);
   }
-  .st-finished h3 {
+  .st-finished h2 {
     color: var(--text);
   }
   .st-live .st-draft {
@@ -418,7 +419,7 @@
   .st-signal .studio-tag {
     color: inherit;
   }
-  .st-signal p {
+  .st-signal p:not(.studio-tag) {
     margin-top: 6px;
     font-size: 15px;
     color: var(--text);
@@ -628,6 +629,26 @@
       padding-inline: 10px;
     }
   }
+  @media (min-width: 901px) {
+    .st-split.is-long {
+      align-items: start;
+    }
+  }
+  .st-recap {
+    margin-top: 22px;
+  }
+  /* The mark at the end of a title. Screen readers do not say it. */
+  .st-title::after {
+    content: ".";
+    content: "." / "";
+  }
+  .st-heading {
+    margin-bottom: 34px;
+    gap: 24px;
+  }
+  .st-heading .st-title {
+    margin-bottom: 0;
+  }
   .st-home-grid, .st-map-grid {
     display: grid;
     grid-template-columns: minmax(0, 1.9fr) minmax(330px, 1fr);
@@ -701,6 +722,9 @@
   .st-library .st-panel {
     gap: 17px;
   }
+  .st-library .st-row {
+    margin-top: auto;
+  }
   .st-library .studio-art {
     height: 215px;
   }
@@ -751,8 +775,7 @@
   }
   .st-tiles {
     display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
     position: relative;
     gap: 12px;
   }
@@ -884,10 +907,6 @@
     .st-zone-title {
       font-size: 10px;
     }
-    .st-tiles:has(.st-tile:nth-child(4)) {
-      grid-auto-flow: row;
-      grid-template-columns: 1fr 1fr;
-    }
     .st-resume {
       padding: 20px;
       grid-template-columns: 1.2fr 0.9fr;
@@ -897,6 +916,17 @@
     .st-home-grid, .st-map-grid {
       grid-template-columns: 1fr;
       gap: 20px;
+    }
+    .st-heading {
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+    .st-heading .st-row {
+      gap: 10px;
+    }
+    .st-heading [data-button] {
+      font-size: 14px;
+      padding: 11px 13px;
     }
     .st-further {
       grid-template-columns: 1fr;
@@ -923,6 +953,12 @@
       animation: st-arrive 0.25s ease-out both;
       gap: 15px;
     }
+    .st-shade {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background: rgb(9 11 15 / 0.7);
+    }
     .st-zone {
       display: block;
       padding: 12px 16px 16px;
@@ -938,8 +974,7 @@
       order: 0;
     }
     .st-tiles {
-      grid-auto-flow: row;
-      grid-auto-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 10px;
       padding-left: 16px;
       border-left: 1px solid var(--border);
@@ -1068,7 +1103,7 @@
       min-height: 58px;
       gap: 9px;
     }
-    .st-signal p {
+    .st-signal p:not(.studio-tag) {
       font-size: 14px;
       line-height: 1.35;
     }
@@ -1643,10 +1678,10 @@
     line-height: 1.5;
     letter-spacing: 0.05em;
     text-transform: uppercase;
-    color: var(--signal));
+    color: var(--signal, var(--text-2));
   }
   .va-test svg, .va-check svg {
-    color: var(--signal));
+    color: var(--signal, var(--text-2));
   }
   .va-ok {
     --signal: var(--accent-mint);
@@ -1778,13 +1813,13 @@
   .va-skill>summary>span, .va-skill>summary>strong, .va-attempt span {
     font-weight: 520;
     font-size: 15px;
-    color: var(--signal));
+    color: var(--signal, var(--text-2));
   }
   .va-skill>summary>strong {
     text-align: right;
   }
   .va-skill>summary>div small {
-    color: var(--signal));
+    color: var(--signal, var(--text-2));
   }
   .va-skill .va-items small {
     color: var(--text-2);
@@ -1794,7 +1829,7 @@
     height: 4px;
   }
   .va-items .st-bar i {
-    background: var(--signal));
+    background: var(--signal, var(--accent-ink));
   }
   .va-status {
     display: flex;

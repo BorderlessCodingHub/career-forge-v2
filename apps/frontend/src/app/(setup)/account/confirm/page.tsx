@@ -44,8 +44,11 @@ export default function ConfirmCareerForgeAccountPage() {
   }, []);
 
   return (
-    <IdentityGateShell screen="account-confirm">
-      <div className="mx-auto max-w-md rounded-md border border-border bg-surface px-6 py-8">
+    <IdentityGateShell
+      screen="account-confirm"
+      title={t("confirmTitle")}
+      lead={t("confirmLead")}
+    >
         {phase === "expired" ? (
           <>
             <p className="text-sm text-text-primary" data-testid="account-link-expired">
@@ -53,7 +56,7 @@ export default function ConfirmCareerForgeAccountPage() {
             </p>
             <Link
               href="/?account=signup"
-              className="mt-4 inline-block text-sm text-accent-ink underline-offset-2 hover:underline"
+              className="w-fit text-sm font-semibold text-accent-ink underline-offset-2 hover:underline"
               data-testid="account-link-again"
             >
               {t("createAccountAgain")}
@@ -66,7 +69,7 @@ export default function ConfirmCareerForgeAccountPage() {
             </p>
             <Button
               type="button"
-              className="mt-4 w-full"
+              className="w-full"
               data-testid="account-link-retry"
               onClick={() => void openAccount(tokenRef.current)}
             >
@@ -78,7 +81,6 @@ export default function ConfirmCareerForgeAccountPage() {
             {t("openingAccount")}
           </p>
         )}
-      </div>
     </IdentityGateShell>
   );
 }

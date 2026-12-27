@@ -1,14 +1,15 @@
 "use client";
 
+import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useCallback } from "react";
 
 import { ProductEntryGate } from "@/components/auth";
-import { ForgeEventLine, ForgeTimeline } from "@/components/forge";
+import { ForgeEventLine, ForgeStages, ForgeTimeline } from "@/components/forge";
 import { PaywallPanel } from "@/components/billing/PaywallPanel";
 import { SoftGateWarningBanner } from "@/components/diagnosis/SoftGateWarningBanner";
-import { PageHeading } from "@/components/studio";
+import { ProgressBar, Sheet, SplitPage, StudioArt } from "@/components/studio";
 import { Button, ButtonLink } from "@/components/ui";
 import { startForgeRunFromProfile, streamForgeRun } from "@/lib/api-client";
 import {
@@ -18,10 +19,19 @@ import {
   setForgeRunId,
   clearForgeSession,
 } from "@/lib/forge-session";
+import { FORGE_STAGES, forgeProgress } from "@/lib/forge-stages";
 import { markVideoReferencesPending } from "@/lib/video-reference-watch";
-import { getStoredDiagnosis } from "@/lib/onboarding-session";
+import { getMotivation, getSelectedGoal, getStoredDiagnosis } from "@/lib/onboarding-session";
 import { isPaywallError, type PaywallError } from "@/lib/paywall";
-import type { RoadmapForgeEvent } from "@/types/contracts";
+import type { DiagnosisResponse, RoadmapForgeEvent } from "@/types/contracts";
+
+const STATUS_LABEL = {
+  idle: "statusIdle",
+  starting: "statusStarting",
+  streaming: "statusStreaming",
+  done: "statusDone",
+  error: "statusError",
+} as const;
 
 function ForgePageContent() {
   const t = useTranslations("forge");
@@ -33,34 +43,12 @@ function ForgePageContent() {
   const [error, setError] = useState<string | null>(null);
   const [paywall, setPaywall] = useState<PaywallError | null>(null);
   const [elapsedSec, setElapsedSec] = useState(0);
-  const softGateWarning = (() => {
-    const stored = getStoredDiagnosis();
-    if (stored?.soft_gated && stored.soft_gate_warning) {
-      return stored.soft_gate_warning;
-    }
-    return null;
-  })();
+  // The browser session is only there after the first render.
+  const [stored, setStored] = useState<DiagnosisResponse | null>(null);
+  useEffect(() => setStored(getStoredDiagnosis()), []);
+  const softGateWarning = stored?.soft_gated ? stored.soft_gate_warning : null;
   const startedRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const sentinelRef = useRef<HTMLDivElement>(null);
-  const autoScrollRef = useRef(true);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      const { scrollHeight, scrollTop, clientHeight } = document.documentElement;
-      autoScrollRef.current = scrollHeight - scrollTop - clientHeight < 150;
-    };
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  useEffect(() => {
-    if (events.length === 0) return;
-    if (!autoScrollRef.current) return;
-    requestAnimationFrame(() => {
-      sentinelRef.current?.scrollIntoView({ behavior: "smooth" });
-    });
-  }, [events.length]);
 
   const finishForge = useCallback(
     (collected: RoadmapForgeEvent[]) => {
@@ -156,76 +144,57 @@ function ForgePageContent() {
     };
   }, [startForge]);
 
-  const completedSteps = events.filter(
-    (e) => e.type === "step_complete" || e.type === "graph_ready",
-  ).length;
+  const progress = forgeProgress(events);
+  const done = status === "done";
+  const title = done ? "doneTitle" : status === "error" ? "pausedTitle" : "title";
 
   return (
-    <main
-      className="studio-page"
-      data-width="text"
+    <SplitPage
+      className="st-live is-long"
       data-screen="forge-stream"
+      eyebrow={
+        <>
+          {t("eyebrow")} / {t(STATUS_LABEL[status])} / <span className="tabular-nums">{elapsedSec}s</span>
+        </>
+      }
+      title={t(title)}
+      lead={done || status === "error" ? undefined : t("liveLead")}
+      aside={
+        <Sheet>
+        <StudioArt
+          goalId={getSelectedGoal()}
+          value={Math.min(progress.done + 1, 4)}
+          compact={done}
+        />
+        </Sheet>
+      }
     >
-      <div>
-        <div className="mb-8">
-          <PageHeading eyebrow={t("eyebrow")} title={t("title")} lead={t("timelineNote")} />
-          {softGateWarning ? (
-            <div className="mt-4">
-              <SoftGateWarningBanner
-                warning={softGateWarning}
-                testId="soft-gate-warning-forge"
-              />
-            </div>
-          ) : null}
-          <div className="mt-4 flex gap-4 text-xs text-text-muted">
-            <span>{elapsedSec}s</span>
-            <span>{t("stepsCompleted", { count: completedSteps })}</span>
-            <span>
-              {t(
-                status === "starting"
-                  ? "statusStarting"
-                  : status === "streaming"
-                    ? "statusStreaming"
-                    : status === "done"
-                      ? "statusDone"
-                      : status === "error"
-                        ? "statusError"
-                        : "statusIdle",
-              )}
-            </span>
-          </div>
-          {status === "done" && (
-            <p className="mt-3 text-sm text-accent-mint">
-              {t("planReady")}
-            </p>
-          )}
-        </div>
-
-        {paywall ? (
-          <div className="mb-4">
-            <PaywallPanel checkoutAvailable={paywall.checkoutAvailable} />
-          </div>
+      <div className="st-stack">
+        <p className="studio-tag" role="status">
+          {t("stage.count", {
+            done: String(progress.done).padStart(2, "0"),
+            total: String(FORGE_STAGES.length).padStart(2, "0"),
+          })}
+        </p>
+        <ProgressBar value={progress.done} max={FORGE_STAGES.length} label={t("stage.progress")} />
+        {softGateWarning ? (
+          <SoftGateWarningBanner warning={softGateWarning} testId="soft-gate-warning-forge" />
         ) : null}
+        <ForgeStages
+          progress={progress}
+          aim={getMotivation()}
+          priority={stored?.starting_priorities[0]}
+        />
+
+        {paywall ? <PaywallPanel checkoutAvailable={paywall.checkoutAvailable} /> : null}
         {error && (
-          <p role="alert" className="mb-4 rounded-md border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
+          <p role="alert" className="text-sm text-danger">
             {error}
           </p>
         )}
 
-        <ForgeTimeline>
-          {events.map((event, index) => (
-            <ForgeEventLine key={`${event.type}-${index}`} event={event} index={index} />
-          ))}
-          {(status === "starting" || status === "streaming") && events.length === 0 && (
-            <li className="font-mono text-sm text-accent-mint animate-pulse">
-              {t("connecting")}
-            </li>
-          )}
-        </ForgeTimeline>
-        <div ref={sentinelRef} />
-
         {status === "error" && !paywall && (
-          <div className="mt-8 flex gap-4">
+          <div className="st-row">
             <Button
               onClick={() => {
                 clearForgeSession();
@@ -234,24 +203,33 @@ function ForgePageContent() {
             >
               {t("tryAgain")}
             </Button>
-            <ButtonLink href="/onboarding/edit" variant="ghost">
+            <ButtonLink href="/onboarding/edit" variant="quiet">
               {t("backToDiagnosis")}
             </ButtonLink>
           </div>
+        )}
+        {done && (
+          <ButtonLink href="/forge/complete">
+            {t("reveal")}
+            <ArrowRight className="h-4 w-4" aria-hidden />
+          </ButtonLink>
         )}
 
-        {status === "done" && (
-          <div className="mt-8 flex flex-wrap gap-4">
-            <ButtonLink href="/forge/complete">
-              {t("seeRoadmap")}
-            </ButtonLink>
-            <ButtonLink href="/onboarding/edit" variant="ghost">
-              {t("backToDiagnosis")}
-            </ButtonLink>
+        <details>
+          <summary className="text-sm font-bold text-text-primary">{t("log")}</summary>
+          <div className="mt-4">
+            <ForgeTimeline>
+              {events.map((event, index) => (
+                <ForgeEventLine key={`${event.type}-${index}`} event={event} index={index} />
+              ))}
+              {(status === "starting" || status === "streaming") && events.length === 0 && (
+                <li className="text-sm text-text-secondary">{t("connecting")}</li>
+              )}
+            </ForgeTimeline>
           </div>
-        )}
+        </details>
       </div>
-    </main>
+    </SplitPage>
   );
 }
 

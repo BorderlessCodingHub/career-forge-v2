@@ -26,6 +26,11 @@ afterEach(() => {
   push.mockClear();
 });
 
+function open() {
+  render(<GoalPicker />);
+  fireEvent.click(screen.getByTestId("bench-create"));
+}
+
 function fill({ hours }: { hours?: string } = {}) {
   fireEvent.change(screen.getByLabelText(/^What do you want to be able to do/), {
     target: { value: "Build an assistant over the team documents." },
@@ -34,9 +39,31 @@ function fill({ hours }: { hours?: string } = {}) {
   if (hours) fireEvent.change(screen.getByLabelText(/^Hours per week/), { target: { value: hours } });
 }
 
+describe("bench", () => {
+  it("changes the readings with the dial, says it is an example, and keeps nothing", () => {
+    render(<GoalPicker />);
+    expect(screen.getByRole("status").textContent).toContain("First test");
+    fireEvent.click(screen.getByRole("button", { name: "3" }));
+    expect(screen.getByRole("status").textContent).toContain("Ideal setting");
+    expect(screen.getByText("67%")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Turn the dial/ }));
+    expect(screen.getByRole("status").textContent).toContain("Keep adjusting");
+    expect(screen.getByText(/gives no grade/)).toBeTruthy();
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it("carries only the specialization to the form", () => {
+    render(<GoalPicker />);
+    fireEvent.click(screen.getByTestId("goal-fine-tuning"));
+    fireEvent.click(screen.getByRole("button", { name: "Skip the challenge" }));
+    expect(document.activeElement?.textContent).toBe("Your starting point");
+    expect(screen.getByText("Fine-tuning & alignment", { exact: false })).toBeTruthy();
+  });
+});
+
 describe("goal and diagnosis choice", () => {
   it("asks for the hours in Express and says what is missing", () => {
-    render(<GoalPicker />);
+    open();
     fireEvent.click(screen.getByTestId("mode-express"));
     fill();
     fireEvent.click(screen.getByRole("button", { name: "Propose my profile" }));
@@ -52,7 +79,7 @@ describe("goal and diagnosis choice", () => {
   });
 
   it("keeps the interview without hours", () => {
-    render(<GoalPicker />);
+    open();
     fill();
     fireEvent.click(screen.getByRole("button", { name: "Start the interview" }));
     expect(push).toHaveBeenCalledWith("/onboarding");
@@ -60,7 +87,7 @@ describe("goal and diagnosis choice", () => {
   });
 
   it("starts over when the intake changed, and goes on when it did not", () => {
-    render(<GoalPicker />);
+    open();
     fill({ hours: "6" });
     fireEvent.click(screen.getByRole("button", { name: "Start the interview" }));
 
@@ -69,14 +96,16 @@ describe("goal and diagnosis choice", () => {
     expect(getDiagnosisSessionId()).toBe("open-interview");
 
     setAnswers({ q: "an answer" });
+    fireEvent.click(screen.getByRole("button", { name: "Bench" }));
     fireEvent.click(screen.getByTestId("goal-llm-evals"));
+    fireEvent.click(screen.getByRole("button", { name: "Skip the challenge" }));
     fireEvent.click(screen.getByRole("button", { name: "Start the interview" }));
     expect(getDiagnosisSessionId()).toBeNull();
     expect(getAnswers()).toEqual({});
   });
 
   it("does not show an old finished profile as the new one", () => {
-    render(<GoalPicker />);
+    open();
     fill();
     fireEvent.click(screen.getByRole("button", { name: "Start the interview" }));
     setStoredDiagnosis({ profile: { label: "Old", track_id: "x" } } as never);

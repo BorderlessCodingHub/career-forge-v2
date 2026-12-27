@@ -60,8 +60,17 @@ body:has([data-area="studio"]) {
 
 [data-area="studio"] :is(h2, h3) {
   font-weight: 800;
+  line-height: 1.13;
   letter-spacing: -0.026em;
   text-wrap: balance;
+}
+
+[data-area="studio"] h2 {
+  font-size: clamp(22px, 1.9vw, 31px);
+}
+
+[data-area="studio"] h3 {
+  font-size: 1.17em;
 }
 
 [data-area="studio"] :focus-visible {

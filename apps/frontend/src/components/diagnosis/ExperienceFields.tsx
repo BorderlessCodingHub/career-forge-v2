@@ -7,9 +7,6 @@ import { yearMessageKey, YEARS_XP_OPTIONS } from "@/lib/years-xp";
 
 const HOURS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 30, 40];
 
-const field =
-  "mt-2 h-12 w-full rounded-md border border-border bg-bg px-3 text-sm font-normal text-text-primary";
-
 type ExperienceFieldsProps = {
   yearsXp: YearsXpRange | "";
   weeklyHours: number | null;
@@ -35,15 +32,14 @@ export function ExperienceFields({
   const hours = weeklyHours && !HOURS.includes(weeklyHours) ? [weeklyHours, ...HOURS] : HOURS;
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      <div>
-        <label htmlFor="years-xp" className="text-sm font-bold text-text-primary">
+    <div className="st-picks">
+      <div className="st-field">
+        <label htmlFor="years-xp">
           {t("years")}
         </label>
         <select
           id="years-xp"
           data-testid="years-xp-select"
-          className={field}
           value={yearsXp}
           aria-invalid={yearsMissing}
           aria-describedby={yearsMissing ? "years-error" : undefined}
@@ -60,19 +56,18 @@ export function ExperienceFields({
           })}
         </select>
         {yearsMissing && (
-          <p id="years-error" className="mt-2 text-sm text-warning">
+          <p id="years-error" className="text-sm text-warning">
             {t("yearsRequired")}
           </p>
         )}
       </div>
-      <div>
-        <label htmlFor="weekly-hours" className="text-sm font-bold text-text-primary">
+      <div className="st-field">
+        <label htmlFor="weekly-hours">
           {t(hoursOptional ? "hoursOptional" : "hours")}
         </label>
         <select
           id="weekly-hours"
           data-testid="weekly-hours-select"
-          className={field}
           value={weeklyHours ?? ""}
           aria-invalid={hoursMissing}
           aria-describedby={hoursMissing ? "hours-error" : undefined}
@@ -86,7 +81,7 @@ export function ExperienceFields({
           ))}
         </select>
         {hoursMissing && (
-          <p id="hours-error" className="mt-2 text-sm text-warning">
+          <p id="hours-error" className="text-sm text-warning">
             {t("hoursRequired")}
           </p>
         )}

@@ -49,17 +49,20 @@ export default function ResetCareerForgePasswordPage() {
   }
 
   return (
-    <IdentityGateShell screen="account-reset">
-      <div className="mx-auto max-w-md rounded-md border border-border bg-surface px-6 py-8">
-        <h1 className="text-2xl font-semibold text-text-primary">{t("chooseNewPassword")}</h1>
+    <IdentityGateShell
+      screen="account-reset"
+      title={t("resetTitle")}
+      lead={t("resetLead")}
+    >
+        <h2>{t("chooseNewPassword")}</h2>
         {expired ? (
           <>
-            <p className="mt-4 text-sm text-text-primary" data-testid="account-link-expired">
+            <p className="text-sm text-text-primary" data-testid="account-link-expired">
               {t("linkExpired")}
             </p>
             <Link
               href="/?account=forgot"
-              className="mt-4 inline-block text-sm text-accent-ink underline-offset-2 hover:underline"
+              className="w-fit text-sm font-semibold text-accent-ink underline-offset-2 hover:underline"
               data-testid="account-link-again"
             >
               {t("requestAnotherLink")}
@@ -67,30 +70,28 @@ export default function ResetCareerForgePasswordPage() {
           </>
         ) : (
           <form
-            className="mt-6 space-y-4"
+            className="st-stack"
             onSubmit={(event) => {
               event.preventDefault();
               void handleSubmit();
             }}
           >
-            <label className="block space-y-1">
-              <span className="text-sm text-text-secondary">{t("password")}</span>
+            <label className="st-field">
+              <span>{t("password")}</span>
               <input
                 type="password"
                 autoComplete="new-password"
-                className="w-full rounded-md border border-border bg-bg px-3 py-2 text-sm text-text-primary"
                 value={password}
                 disabled={busy}
                 data-testid="account-reset-password"
                 onChange={(event) => setPassword(event.target.value)}
               />
             </label>
-            <label className="block space-y-1">
-              <span className="text-sm text-text-secondary">{t("confirmPassword")}</span>
+            <label className="st-field">
+              <span>{t("confirmPassword")}</span>
               <input
                 type="password"
                 autoComplete="new-password"
-                className="w-full rounded-md border border-border bg-bg px-3 py-2 text-sm text-text-primary"
                 value={confirmPassword}
                 disabled={busy}
                 data-testid="account-reset-confirm"
@@ -107,7 +108,6 @@ export default function ResetCareerForgePasswordPage() {
             ) : null}
           </form>
         )}
-      </div>
     </IdentityGateShell>
   );
 }

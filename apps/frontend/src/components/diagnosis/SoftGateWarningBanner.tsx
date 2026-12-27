@@ -20,7 +20,7 @@ export function SoftGateWarningBanner({
       data-testid={testId}
       role="status"
     >
-      <p className="text-xs font-semibold uppercase tracking-widest text-warning">
+      <p className="text-sm font-bold text-warning">
         {t("leanRoadmap")}
       </p>
       <p className="mt-1 text-text-primary">{warning}</p>

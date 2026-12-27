@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowUpRight, ChevronDown, ChevronUp, CircleCheck, Lock, RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -7,8 +8,6 @@ import { mapZones } from "@/lib/roadmap-map";
 import type { RoadmapCategory, RoadmapNode, RoadmapRecommendation } from "@/types/contracts";
 
 import { SkillNode } from "./SkillNode";
-
-const FORGED_ZONE = "ai_generated";
 
 type SkillMapProps = {
   categories: RoadmapCategory[];
@@ -30,61 +29,101 @@ export function SkillMap({
   const zones = useMemo(() => mapZones(categories, nodes), [categories, nodes]);
   const titles = useMemo(() => new Map(nodes.map((node) => [node.node_id, node.title])), [nodes]);
 
+  const [folded, setFolded] = useState<string[]>([]);
+  // The tiles are numbered in the order they appear.
+  const order = useMemo(
+    () => new Map(zones.flatMap((zone) => zone.nodes).map((node, index) => [node.node_id, index + 1])),
+    [zones],
+  );
+
   useEffect(() => {
     if (!selectedNodeId) return;
+    // Her choice may come from outside the map, and be in a folded zone.
+    const zone = zones.find((item) => item.nodes.some((node) => node.node_id === selectedNodeId));
+    if (zone) setFolded((current) => current.filter((id) => id !== zone.id));
     tiles.current.get(selectedNodeId)?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
-  }, [selectedNodeId]);
+  }, [selectedNodeId, zones]);
 
   return (
-    <div
-      className="relative rounded-card border border-border bg-surface-well"
-      data-testid="skill-map"
-    >
-      <Connections nodes={nodes} tiles={tiles} selectedNodeId={selectedNodeId} />
-      {zones.map((zone, index) => (
-        <section
-          key={zone.id}
-          className="border-t border-border p-4 first-of-type:border-t-0 sm:p-5"
-          aria-labelledby={`zone-${zone.id}`}
-        >
-          <h2
-            id={`zone-${zone.id}`}
-            className="mb-4 flex items-center gap-2 text-[11px] uppercase tracking-[0.06em] text-text-secondary"
-          >
-            <span className="font-mono text-text-muted">{String(index + 1).padStart(2, "0")}</span>
-            {/* A forged Roadmap has one group, and the server names it in one language. */}
-            {zone.id === FORGED_ZONE ? t("forgedZone") : zone.label}
-          </h2>
-          <div className="space-y-4 sm:space-y-9">
-            {zone.levels.map((level) => (
-              <ul
-                key={level[0].node_id}
-                className="grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(170px,1fr))]"
-                data-testid="map-level"
-              >
-                {level.map((node) => (
-                  <li
-                    key={node.node_id}
-                    ref={(element) => {
-                      if (element) tiles.current.set(node.node_id, element);
-                      else tiles.current.delete(node.node_id);
-                    }}
-                    className="relative flex min-w-0"
-                  >
-                    <SkillNode
-                      node={node}
-                      needs={node.prerequisites.flatMap((id) => titles.get(id) ?? [])}
-                      selected={selectedNodeId === node.node_id}
-                      recommended={recommendation?.node_id === node.node_id}
-                      onSelect={onSelectNode}
-                    />
-                  </li>
-                ))}
-              </ul>
-            ))}
-          </div>
-        </section>
-      ))}
+    <div className="min-w-0">
+      <div className="st-schematic relative" data-testid="skill-map">
+        <Connections nodes={nodes} tiles={tiles} selectedNodeId={selectedNodeId} />
+        {zones.map((zone, index) => {
+          const open = !folded.includes(zone.id);
+          const Chevron = open ? ChevronUp : ChevronDown;
+          return (
+            <section key={zone.id} className="st-zone relative">
+              <h2>
+                <button
+                  type="button"
+                  className="st-zone-title"
+                  aria-expanded={open}
+                  aria-controls={`zone-${zone.id}`}
+                  onClick={() =>
+                    setFolded((current) =>
+                      open ? [...current, zone.id] : current.filter((id) => id !== zone.id),
+                    )
+                  }
+                >
+                  {String(index + 1).padStart(2, "0")}
+                  <span>{zone.label ?? t("stage")}</span>
+                  <Chevron className="h-3.5 w-3.5" aria-hidden />
+                </button>
+              </h2>
+              <div id={`zone-${zone.id}`} className="min-w-0">
+                {open ? (
+                  <ul className="st-tiles" data-testid="map-level">
+                    {zone.nodes.map((node) => (
+                      <li
+                        key={node.node_id}
+                        ref={(element) => {
+                          if (element) tiles.current.set(node.node_id, element);
+                          else tiles.current.delete(node.node_id);
+                        }}
+                        className="grid min-w-0"
+                      >
+                        <SkillNode
+                          node={node}
+                          number={order.get(node.node_id) ?? 0}
+                          needs={node.prerequisites.flatMap((id) => titles.get(id) ?? [])}
+                          selected={selectedNodeId === node.node_id}
+                          recommended={recommendation?.node_id === node.node_id}
+                          onSelect={onSelectNode}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <small>{t("skillCount", { count: zone.nodes.length })}</small>
+                )}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+      <Legend review={nodes.some((node) => node.review_recommended || node.status === "revisar")} />
+    </div>
+  );
+}
+
+function Legend({ review }: { review: boolean }) {
+  const t = useTranslations("roadmap");
+  return (
+    <div className="st-row st-legend">
+      <span>
+        <CircleCheck className="h-[15px] w-[15px]" aria-hidden /> {t("legendValidated")}
+      </span>
+      <span>
+        <ArrowUpRight className="h-[15px] w-[15px]" aria-hidden /> {t("legendOpen")}
+      </span>
+      <span>
+        <Lock className="h-[15px] w-[15px]" aria-hidden /> {t("legendLocked")}
+      </span>
+      {review ? (
+        <span>
+          <RotateCcw className="h-[15px] w-[15px]" aria-hidden /> {t("legendReview")}
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -152,7 +191,7 @@ function Connections({
   return (
     <svg
       ref={svg}
-      className="pointer-events-none absolute inset-0 hidden h-full w-full sm:block"
+      className="pointer-events-none absolute inset-0 hidden h-full w-full min-[901px]:block"
       fill="none"
       aria-hidden
     >
@@ -163,7 +202,7 @@ function Connections({
             key={edge.id}
             d={edge.path}
             strokeWidth={edge.lit ? 2 : 1.5}
-            className={edge.lit ? "stroke-accent-ink" : "stroke-connector"}
+            className={edge.lit ? "stroke-accent-ink" : "stroke-border"}
           />
         ))}
     </svg>

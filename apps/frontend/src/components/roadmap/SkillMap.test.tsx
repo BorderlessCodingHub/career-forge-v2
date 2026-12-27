@@ -81,17 +81,30 @@ describe("skill map", () => {
         nodes={[node("a", "A", ["b"]), node("b", "B", ["a"])]}
       />,
     );
-    expect(screen.getAllByRole("button")).toHaveLength(2);
+    expect(screen.getAllByTestId(/^roadmap-node-.$/)).toHaveLength(2);
   });
 
-  it("names the group of a forged Roadmap in her language", () => {
+  it("numbers the zones of a forged Roadmap and folds them", () => {
     render(
       <SkillMap
         categories={[{ id: "ai_generated", label: "Plano gerado por IA" }]}
         nodes={DIAMOND.map((item) => ({ ...item, category: "ai_generated" }))}
       />,
     );
-    expect(screen.getByRole("heading").textContent).toContain("Your plan");
+    const zones = screen.getAllByRole("heading").map((heading) => heading.textContent);
+    expect(zones).toEqual(["01Stage", "02Stage", "03Stage"]);
+    fireEvent.click(screen.getByRole("button", { name: /^02/ }));
+    expect(screen.queryByTestId("roadmap-node-search")).toBeNull();
+    expect(screen.getByTestId("roadmap-node-hybrid")).toBeTruthy();
+  });
+
+  it("opens the zone of a Node chosen outside the map", () => {
+    const props = { categories: [], nodes: DIAMOND };
+    const { rerender } = render(<SkillMap {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: /^03/ }));
+    expect(screen.queryByTestId("roadmap-node-hybrid")).toBeNull();
+    rerender(<SkillMap {...props} selectedNodeId="hybrid" />);
+    expect(screen.getByTestId("roadmap-node-hybrid").getAttribute("aria-pressed")).toBe("true");
   });
 
   it("opens the Node she picks", () => {

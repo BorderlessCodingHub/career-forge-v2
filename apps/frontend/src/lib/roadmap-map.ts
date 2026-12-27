@@ -1,6 +1,14 @@
 import type { RoadmapCategory, RoadmapNode } from "@/types/contracts";
 
-export type MapZone = { id: string; label: string; levels: RoadmapNode[][] };
+/** The group the server gives to every Node of a forged Roadmap. */
+const FORGED = "ai_generated";
+
+export type MapZone = {
+  id: string;
+  /** The group all its Nodes share, when the Roadmap has more than one. */
+  label: string | null;
+  nodes: RoadmapNode[];
+};
 
 /** How many steps of prerequisites come before each Node. Nodes in a circle stop at the count. */
 function depths(nodes: RoadmapNode[]): Map<string, number> {
@@ -20,24 +28,16 @@ function depths(nodes: RoadmapNode[]): Map<string, number> {
   return level;
 }
 
-/** The Roadmap as she sees it: Nodes on one level do not depend on each other. */
+/** The Roadmap as she sees it: one zone for each level of prerequisites. */
 export function mapZones(categories: RoadmapCategory[], nodes: RoadmapNode[]): MapZone[] {
   const level = depths(nodes);
-  const listed = new Set(categories.map((category) => category.id));
-  const unlisted = Array.from(new Set(nodes.map((node) => node.category)))
-    .filter((id) => !listed.has(id))
-    .map((id) => ({ id, label: id }));
+  const labels = new Map(categories.map((category) => [category.id, category.label]));
+  const steps = Array.from(new Set(level.values())).sort((a, b) => a - b);
 
-  return [...categories, ...unlisted].flatMap(({ id, label }) => {
-    const own = nodes.filter((node) => node.category === id);
-    if (own.length === 0) return [];
-    const steps = Array.from(new Set(own.map((node) => level.get(node.node_id) ?? 0))).sort((a, b) => a - b);
-    return [
-      {
-        id,
-        label,
-        levels: steps.map((step) => own.filter((node) => (level.get(node.node_id) ?? 0) === step)),
-      },
-    ];
+  return steps.map((step) => {
+    const own = nodes.filter((node) => level.get(node.node_id) === step);
+    const [{ category }] = own;
+    const shared = category !== FORGED && own.every((node) => node.category === category);
+    return { id: `step-${step}`, label: shared ? (labels.get(category) ?? null) : null, nodes: own };
   });
 }

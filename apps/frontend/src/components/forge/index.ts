@@ -1,4 +1,3 @@
 export { ForgeEventLine } from "./ForgeEventLine";
-export { ForgeStep } from "./ForgeStep";
+export { ForgeStages } from "./ForgeStages";
 export { ForgeTimeline } from "./ForgeTimeline";
-export { StreamReveal } from "./StreamReveal";

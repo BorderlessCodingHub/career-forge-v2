@@ -708,10 +708,16 @@
     "openingAccount": "Opening your account…",
     "couldNotOpenAccount": "Could not open the account. Try again.",
     "couldNotSavePassword": "Could not save the new password. Try again.",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "gateTitle": "Enter the Studio",
+    "gateLead": "Pick up where you stopped or create your first roadmap.",
+    "confirmTitle": "Confirm your email",
+    "confirmLead": "The link in the message completes your sign-up and opens your account.",
+    "resetTitle": "Recover your access",
+    "resetLead": "The new password is for Career Forge."
   },
   "goal": {
-    "step": "Step 1 of 3",
+    "step": "Diagnosis",
     "title": "Where do you want to go?",
     "why": "What do you want to be able to do?",
     "motivationPlaceholder": "In your own words, what motivates you on this path…",
@@ -737,8 +743,7 @@
     "cvTooLarge": "File too large. Maximum 5 MB.",
     "cvFailed": "Could not attach the resume.",
     "lead": "Your answers build a proposed profile. You review and correct it before your roadmap is created.",
-    "specialization": "Specialization",
-    "pace": "How do you want to be diagnosed?",
+    "pace": "Choose your pace",
     "hours": "Hours per week",
     "hoursOptional": "Hours per week (optional)",
     "hoursOption": "{count, plural, one {# hour} other {# hours}}",
@@ -760,7 +765,9 @@
         "note": "A guided interview of up to two rounds.",
         "start": "Start the interview"
       }
-    }
+    },
+    "back": "Bench",
+    "startTitle": "Your starting point"
   },
   "diagnosis": {
     "intro": {
@@ -770,7 +777,7 @@
     "processing": "Processing answers…",
     "updatingMap": "AI is updating your competency map.",
     "questionsInRound": "{count, plural, one {# question} other {# questions}} in this round. Answer to continue.",
-    "nextRound": "Next round →",
+    "nextRound": "Next round",
     "generateDiagnosis": "See my profile",
     "yourGoal": "Your goal",
     "mapping": "What AI is mapping",
@@ -792,10 +799,9 @@
     "dimConstraintsHint": "Hours/week, language, budget, how you study today",
     "yourDiagnosis": "Your diagnosis",
     "diagnosisLead": "Adjust strengths, gaps, and priorities before forging your roadmap. This is the snapshot for today — it recalibrates after each validation.",
-    "profile": "Profile:",
-    "strengths": "Strengths",
-    "gaps": "Gaps",
-    "priorities": "Initial priorities",
+    "strengths": "What I already know",
+    "gaps": "What I need to practise",
+    "priorities": "Study priority",
     "addStrength": "Add strength",
     "addGap": "Add gap",
     "reorderHint": "Drag to reorder priorities",
@@ -806,7 +812,7 @@
     "evidenceBody": "Career Forge does not let you mark topics complete without proving understanding in an AI interview.",
     "redo": "Redo diagnosis",
     "savingForge": "Saving and creating your roadmap…",
-    "generateRoadmap": "Generate roadmap →",
+    "generateRoadmap": "Create my roadmap",
     "phaseIdle": "Analyzing your profile…",
     "phaseIntake": "Reading your goal and motivation…",
     "phaseCv": "Analyzing resume…",
@@ -831,22 +837,21 @@
     "edit": "Edit {item}",
     "remove": "Remove {item}",
     "emptyList": "Keep at least one strength and one gap.",
-    "reorder": "Reorder {item}"
+    "reorder": "Reorder {item}",
+    "roundOf": "Round {round} of {total}",
+    "profileLabel": "Proposed profile",
+    "editItem": "Edit item"
   },
   "forge": {
     "eyebrow": "Live Roadmap Forge",
-    "title": "Forging your personalized roadmap",
-    "timelineNote": "Live timeline — no graph preview during the stream.",
-    "stepsCompleted": "{count} steps completed",
-    "planReady": "Plan ready — review the result and continue when you want.",
+    "title": "Forging your roadmap",
     "backToDiagnosis": "Back to diagnosis",
     "tryAgain": "Try again",
-    "seeRoadmap": "See roadmap →",
     "connecting": "Connecting to the SSE stream…",
     "leanRoadmap": "Lean roadmap",
     "revealTitle": "Your roadmap is ready",
-    "revealLead": "Each skill of your plan appears below. Open the map when it finishes.",
-    "exploreTrail": "Open my map →",
+    "revealLead": "Your plan is saved. Open the map or choose a skill.",
+    "exploreTrail": "Explore the map",
     "saveResume": "Save a resume link",
     "resumeHint": "Single-use · expires in ~7 days. Copy it now — you will not see this link again on this screen.",
     "copied": "Copied",
@@ -868,7 +873,32 @@
     "statusStarting": "Starting",
     "statusStreaming": "Streaming",
     "statusDone": "Done",
-    "statusError": "Error"
+    "statusError": "Error",
+    "stage": {
+      "count": "{done} / {total}",
+      "progress": "Stages done",
+      "diagnosis": "Reading the diagnosis",
+      "skills": "Choosing the skills",
+      "materials": "Selecting materials",
+      "connect": "Connecting the skills",
+      "save": "Saving the roadmap",
+      "sources": "{count, plural, one {# source found} other {# sources found}}",
+      "nodes": "{count, plural, one {# skill} other {# skills}}"
+    },
+    "log": "Follow every step",
+    "doneTitle": "All set",
+    "pausedTitle": "Creation interrupted",
+    "reveal": "Reveal roadmap",
+    "revealEyebrow": "Live Forge / Plan ready",
+    "logEvidence": "evidence",
+    "logNode": "skill",
+    "logDone": "done",
+    "logReady": "ready",
+    "logError": "error",
+    "logStep": "Step {step} finished",
+    "logGraph": "{count, plural, one {Roadmap ready with # skill} other {Roadmap ready with # skills}}",
+    "logMastery": "{score}% mastery",
+    "liveLead": "You follow each stage while the plan is built."
   },
   "assess": {
     "answerPlaceholder": "Start with your intuition...",
@@ -952,7 +982,7 @@
     "outcomes": "Expected outcomes",
     "tasks": "Practice tasks",
     "practiceTask": "Practice task",
-    "adaptation": "Adaptation",
+    "adaptation": "Adjusted",
     "evidence": "Evidence: {prompt}",
     "references": "References",
     "referenceFallback": "Reference",
@@ -962,7 +992,6 @@
     "completedCount": "{completed}/{total} completed",
     "checklistNote": "Ticking reading and practice helps you follow your study. Mastery is validated only by the technical interview or the practical challenge.",
     "artifactEyebrow": "Your roadmap",
-    "clickNode": "Pick a skill to see its status, its references and how to prove it.",
     "adaptiveTrail": "The roadmap reacted to your performance — review the highlighted node before moving on.",
     "studyItems": "{title}. {completed} of {total} study items completed.",
     "loadFailed": "Failed to load roadmap",
@@ -982,14 +1011,28 @@
     "earlyMastery": "You can prove you already know this. It validates only this skill, and its prerequisites stay pending.",
     "statusValidatedReview": "Validated · Review recommended",
     "study": "Study this skill",
-    "mentorOpen": "Talk to the Mentor",
+    "mentorOpen": "Mentor",
     "needs": "Needs {skills}",
     "eyebrow": "Active roadmap / {validated} of {total} validated",
     "allTrails": "My roadmaps",
     "resumeTitle": "Where you stopped",
     "resumeStudy": "Continue studying",
-    "details": "See details",
-    "forgedZone": "Your plan"
+    "stage": "Stage",
+    "skillCount": "{count, plural, one {# skill} other {# skills}}",
+    "legendValidated": "Validated",
+    "legendOpen": "Available",
+    "legendLocked": "With prerequisites",
+    "legendReview": "To review",
+    "module": "Module {number}",
+    "studied": "Items studied",
+    "nextSkill": "Next skill",
+    "goNext": "Go to the next skill",
+    "before": "Validate before you study",
+    "validateEarly": "Validate early",
+    "validateSkill": "Validate mastery",
+    "open": "Open module",
+    "revisit": "Revisit module",
+    "selected": "Chosen skill"
   },
   "report": {
     "eyebrow": "Borderless report",
@@ -1366,5 +1409,190 @@
     "unavailableNote": "This link may have been used already, or expired after about 7 days.",
     "goHome": "Go to Home",
     "switchFailed": "It was not possible to switch sessions. Open the link again."
+  },
+  "bench": {
+    "labs": {
+      "rag-engineer": {
+        "title": "Tune the search",
+        "name": "Vector index",
+        "control": "Chunks per query",
+        "prompt": "The assistant got the return deadline wrong. Find the right source without bringing in too much context.",
+        "labels": {
+          "1": "Precision",
+          "2": "Cost",
+          "3": "Time"
+        },
+        "readings": {
+          "1": {
+            "1": "0%",
+            "2": "120 tokens",
+            "3": "14 ms"
+          },
+          "2": {
+            "1": "50%",
+            "2": "240 tokens",
+            "3": "23 ms"
+          },
+          "3": {
+            "1": "67%",
+            "2": "360 tokens",
+            "3": "31 ms"
+          },
+          "4": {
+            "1": "50%",
+            "2": "480 tokens",
+            "3": "45 ms"
+          }
+        },
+        "notes": {
+          "1": "Only the shipping policy came up. The source for the deadline is missing.",
+          "2": "We found the general deadline. The exception for opened items was left out.",
+          "3": "Deadline and exception, retrieved at the lowest possible cost.",
+          "4": "The answer has both sources, but includes a repeated chunk."
+        }
+      },
+      "agent-engineer": {
+        "title": "Break the loop",
+        "name": "Orchestrator",
+        "control": "Call limit",
+        "prompt": "The agent checks the stock, reserves a part and repeats the last action. Avoid duplicate reservations.",
+        "labels": {
+          "1": "Lookups",
+          "2": "Bookings",
+          "3": "Time"
+        },
+        "readings": {
+          "1": {
+            "1": "1",
+            "2": "0",
+            "3": "80 ms"
+          },
+          "2": {
+            "1": "1",
+            "2": "1",
+            "3": "160 ms"
+          },
+          "3": {
+            "1": "1",
+            "2": "2",
+            "3": "240 ms"
+          },
+          "4": {
+            "1": "1",
+            "2": "3",
+            "3": "320 ms"
+          }
+        },
+        "notes": {
+          "1": "The agent checked the stock, but has not reserved yet.",
+          "2": "One lookup and one reservation. The agent stopped in time.",
+          "3": "The agent made the same reservation twice.",
+          "4": "Three reservations for a single order."
+        }
+      },
+      "llm-evals": {
+        "title": "Set the bar",
+        "name": "Quality monitor",
+        "control": "Minimum passing score",
+        "prompt": "A new version accepts wrong answers. Adjust the cutoff until it separates the eight test cases.",
+        "labels": {
+          "1": "Accepted",
+          "2": "Errors",
+          "3": "Precision"
+        },
+        "readings": {
+          "1": {
+            "1": "8",
+            "2": "4",
+            "3": "50%"
+          },
+          "2": {
+            "1": "7",
+            "2": "3",
+            "3": "57%"
+          },
+          "3": {
+            "1": "6",
+            "2": "2",
+            "3": "67%"
+          },
+          "4": {
+            "1": "4",
+            "2": "0",
+            "3": "100%"
+          }
+        },
+        "notes": {
+          "1": "Everything passes, including the four wrong answers.",
+          "2": "Three errors remain among the accepted answers.",
+          "3": "Two wrong answers still get through.",
+          "4": "Only the four correct answers were accepted."
+        }
+      },
+      "fine-tuning": {
+        "title": "Stop in time",
+        "name": "Neural network",
+        "control": "Training epochs",
+        "prompt": "The model fits the training examples. Choose the point where it works best on new data.",
+        "labels": {
+          "1": "Training",
+          "2": "Validation",
+          "3": "Time"
+        },
+        "readings": {
+          "1": {
+            "1": "0.81",
+            "2": "0.86",
+            "3": "2 min"
+          },
+          "2": {
+            "1": "0.53",
+            "2": "0.59",
+            "3": "4 min"
+          },
+          "3": {
+            "1": "0.28",
+            "2": "0.32",
+            "3": "6 min"
+          },
+          "4": {
+            "1": "0.13",
+            "2": "0.61",
+            "3": "8 min"
+          }
+        },
+        "notes": {
+          "1": "The validation error is still high.",
+          "2": "The model improves on both sets. Try one more epoch.",
+          "3": "Lowest validation error among the available epochs.",
+          "4": "Training improved, but validation got worse. There are signs of overfitting."
+        }
+      }
+    },
+    "eyebrow": "Bench / {track}",
+    "figure": "Fig. {number} / {name}",
+    "short": {
+      "rag-engineer": "RAG",
+      "agent-engineer": "Agents",
+      "llm-evals": "Evals",
+      "fine-tuning": "Fine-tuning"
+    },
+    "track": {
+      "rag-engineer": "Production RAG",
+      "agent-engineer": "Agent engineering",
+      "llm-evals": "LLM evaluation",
+      "fine-tuning": "Fine-tuning"
+    },
+    "fold": "Close up",
+    "unfold": "Expand",
+    "readings": "Example readings",
+    "dial": "Turn the dial, value {value}",
+    "ideal": "Ideal setting",
+    "adjust": "Keep adjusting",
+    "first": "First test",
+    "illustrative": "Illustrative example. It gives no grade and does not enter your diagnosis.",
+    "experiment": "Experiment / Illustrative example",
+    "create": "Create my roadmap",
+    "skip": "Skip the challenge"
   }
 }
