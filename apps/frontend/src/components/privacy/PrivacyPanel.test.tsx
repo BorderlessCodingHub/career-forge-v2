@@ -275,3 +275,41 @@ it("shows a receipt instead of pending controls once the data was erased", async
   expect(screen.queryByRole("switch")).toBeNull();
   expect(screen.queryByRole("button", { name: "Request account deletion" })).toBeNull();
 });
+
+it("keeps a new review when she removes a detail of the old résumé", async () => {
+  const old = { skills: ["Python", "Excel"], roles: [], years_hint: null, education: [], evidence_snippets: [] };
+  const newer = { ...old, skills: ["Kotlin"] };
+  setCvSignals(newer);
+  api((path, init) => {
+    if (path !== "/me/privacy/cv") return null;
+    const confirmed = init.method === "PUT" ? { ...old, skills: ["Python"] } : old;
+    return Response.json({ confirmed, waiting: newer });
+  });
+  render(<PrivacyPanel />);
+  fireEvent.click(await screen.findByRole("button", { name: "Remove Excel" }));
+  await waitFor(() => expect(screen.queryByText("Excel")).toBeNull());
+  expect(getCvSignals()).toEqual(newer);
+});
+
+it("lets her read an old conversation before deciding to delete it", async () => {
+  api((path) => {
+    if (path === "/me/conversations") {
+      return Response.json({ items: [{
+        id: "tutor.archive.r1", assistant: "tutor", archived: true, node_id: "rag", node_title: "Chunking",
+        messages: 2, last_at: "2026-11-26T15:00:00Z",
+      }] });
+    }
+    if (path === "/me/conversations/tutor.archive.r1") {
+      return Response.json({ messages: [
+        { role: "user", content: "old question" }, { role: "assistant", content: "old answer" },
+      ] });
+    }
+    return null;
+  });
+  render(<PrivacyPanel />);
+  expect(await screen.findByText("From before conversations were kept by roadmap")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Read conversation with Tutor Chunking" }));
+  expect(await screen.findByText("old answer")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Close conversation with Tutor Chunking" }));
+  expect(screen.queryByText("old answer")).toBeNull();
+});

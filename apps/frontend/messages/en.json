@@ -1080,7 +1080,8 @@
     "pickNote": "Nothing is included unless you tick it. If you delete the evidence later, it leaves this link.",
     "pickFailed": "Your evidence did not load. The link can be created without it.",
     "evidence": "Evidence",
-    "changed": "The content changed after the preview, so no link was created. Check the new copy and confirm again."
+    "changed": "The content changed after the preview, so no link was created. Check the new copy and confirm again.",
+    "retrying": "We could not check this link just now. We are trying again."
   },
   "recovery": {
     "checking": "Opening your studio…",
@@ -1272,7 +1273,16 @@
     "deleteAllConfirm": "Delete all",
     "deleted": "Conversation deleted.",
     "allDeleted": "All conversations were deleted.",
-    "deleteFailed": "Could not delete. Please try again."
+    "deleteFailed": "Could not delete. Please try again.",
+    "archived": "From before conversations were kept by roadmap",
+    "read": "Read",
+    "close": "Close",
+    "readLabel": "Read conversation with {assistant} {about}",
+    "closeLabel": "Close conversation with {assistant} {about}",
+    "reading": "Loading the conversation…",
+    "readFailed": "Could not show this conversation. If you have an official assessment open, submit or leave it first.",
+    "you": "You",
+    "answer": "Answer"
   },
   "dataExport": {
     "title": "Copy my data",
@@ -1296,7 +1306,7 @@
     "eraseTerm": "This is finished within {days, plural, one {# day} other {# days}} of the request.",
     "completed": "Your learner data was erased on {date}.",
     "receipt": "Deletion completed",
-    "retained": "The request dates, account identifier, access audit and financial records may remain. Retention periods for these records are not yet defined. This request does not cancel a subscription.",
+    "retained": "The request dates, account identifier, access audits and financial records may remain. Your email may also remain in the team's access list and in the records of who changed it. Retention periods for these records are not yet defined. This request does not cancel a subscription.",
     "eraseTermUnset": "The term is not set yet.",
     "outside": "May remain for longer",
     "outsideBody": "Backups, payment records at Stripe if you ever paid, and texts that outside AI services already processed.",
@@ -1305,7 +1315,9 @@
     "request": "Request account deletion",
     "prompt": "Request the deletion of your account? Links, agents and reminders stop now, and the request cannot be undone here.",
     "confirm": "Confirm deletion request",
-    "failed": "Could not register the request. Please try again."
+    "failed": "Could not register the request. Please try again.",
+    "closedTitle": "Account deleted",
+    "startOver": "To use Career Forge again, sign out and create a new account. It starts empty."
   },
   "sensitive": {
     "heading": "Check before you send",

@@ -191,23 +191,30 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
     }
   }, [nodeId, roadmapId, role]);
 
+  // An extra. The conversation works without it.
+  const loadEvidence = useCallback(async () => {
+    if (role !== "tutor" || !nodeId) return;
+    try {
+      const next = await listStudyEvidence(nodeId, roadmapId);
+      if (mounted.current) setEvidence(next.evidence);
+    } catch {
+      // Keep what is listed.
+    }
+  }, [nodeId, roadmapId, role]);
+
   useEffect(() => {
     mounted.current = true;
     void load();
-    // Both are extras. The conversation works without them.
+    void loadEvidence();
     if (role === "mentor") {
       void getMentorContext(roadmapId)
         .then((next) => mounted.current && setContext(next))
-        .catch(() => undefined);
-    } else if (nodeId) {
-      void listStudyEvidence(nodeId, roadmapId)
-        .then((next) => mounted.current && setEvidence(next.evidence))
         .catch(() => undefined);
     }
     return () => {
       mounted.current = false;
     };
-  }, [load, nodeId, roadmapId, role]);
+  }, [load, loadEvidence, roadmapId, role]);
 
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: "end" });
@@ -251,8 +258,9 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
       setMessages((current) => current.slice(0, -1));
       setDraft(message);
       setError("failed");
-      // An assessment may have been opened in another tab.
+      // In another tab an assessment may have been opened, or the evidence edited.
       void load();
+      void loadEvidence();
     } finally {
       if (mounted.current) setSending(false);
     }

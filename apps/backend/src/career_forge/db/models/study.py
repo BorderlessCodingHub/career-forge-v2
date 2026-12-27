@@ -100,6 +100,8 @@ class ConversationMessage(_OnRoadmap, Base):
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
     assistant: Mapped[str] = mapped_column(String(16), nullable=False)
     skill_node_id: Mapped[str | None] = mapped_column(String(64))
+    # The run an old exchange came from. Hers to read, never the memory of an assistant.
+    archived_run_id: Mapped[str | None] = mapped_column(String(64))
     role: Mapped[str] = mapped_column(String(16), nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(

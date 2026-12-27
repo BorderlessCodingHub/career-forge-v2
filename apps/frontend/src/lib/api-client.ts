@@ -1,4 +1,5 @@
 import type {
+  ChatMessage,
   ConversationSummary,
   CvAttachment,
   CvData,
@@ -1225,6 +1226,13 @@ export async function listConversations(): Promise<ConversationSummary[]> {
     cache: "no-store",
   });
   return body.items;
+}
+
+export async function readSavedConversation(id: string): Promise<ChatMessage[]> {
+  const body = await apiFetch<Conversation>(`/me/conversations/${encodeURIComponent(id)}`, {
+    cache: "no-store",
+  });
+  return body.messages;
 }
 
 /** One conversation, or every one of them. One already gone counts as deleted. */

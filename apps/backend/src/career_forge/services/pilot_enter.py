@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from career_forge.identity_method import PILOT_ENTER, raise_if_learner_otp_gone
 from career_forge.config import settings
 from career_forge.db.models.user import User
-from career_forge.db.repositories.user import ensure_user, get_by_external_id
+from career_forge.db.repositories.user import ensure_user, user_for_sign_in
 from career_forge.errors import (
     NOT_ALLOWED_CODE,
     NOT_ALLOWED_MESSAGE,
@@ -46,9 +46,7 @@ def _token_for(user: User) -> OtpPromoteResult:
 
 
 def _bindable_session_user(session: Session, external_id: str) -> User:
-    existing = get_by_external_id(session, external_id)
-    if existing is None:
-        return ensure_user(session, external_id)
+    existing = user_for_sign_in(session, external_id)
     if _is_placeholder_email(existing.email):
         return existing
     return ensure_user(session, _fresh_external_id())

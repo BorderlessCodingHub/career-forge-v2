@@ -1,15 +1,37 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { PrivacySection, type Notice } from "@/components/privacy/PrivacySection";
 import { usePrivateData } from "@/components/privacy/usePrivateData";
 import { ConfirmAction } from "@/components/ui/ConfirmAction";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
-import { deleteConversations, listConversations } from "@/lib/api-client";
+import { deleteConversations, listConversations, readSavedConversation } from "@/lib/api-client";
 import { formatDateTime } from "@/lib/format-date";
 import { useTrailTitle } from "@/lib/trail-title";
+
+const actionClass =
+  "py-1 text-sm font-medium text-text-secondary hover:text-text-primary disabled:opacity-50";
+
+/** What was said, so she can decide what to keep. */
+function SavedMessages({ id }: { id: string }) {
+  const t = useTranslations("conversations");
+  const read = useCallback(() => readSavedConversation(id), [id]);
+  const { data, failed } = usePrivateData(read);
+  if (failed) return <p role="alert" className="mt-2 text-sm text-warning">{t("readFailed")}</p>;
+  if (!data) return <p role="status" className="mt-2 text-sm text-text-secondary">{t("reading")}</p>;
+  return (
+    <ol className="mt-3 max-h-80 space-y-3 overflow-y-auto border-l border-border pl-3" tabIndex={0}>
+      {data.map((message, index) => (
+        <li key={index} className="text-sm leading-6 text-text-secondary">
+          <p className="text-xs font-semibold text-text-primary">{t(message.role === "user" ? "you" : "answer")}</p>
+          <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{message.content}</p>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 export function ConversationHistory() {
   const t = useTranslations("conversations");
@@ -18,6 +40,7 @@ export function ConversationHistory() {
   const locale = useLocale();
   const heading = useRef<HTMLHeadingElement>(null);
   const { data, failed, setData, retry } = usePrivateData(listConversations);
+  const [reading, setReading] = useState<string | null>(null);
   const [asking, setAsking] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
@@ -68,7 +91,7 @@ export function ConversationHistory() {
                       <p className="text-sm text-text-primary [overflow-wrap:anywhere]">
                         {item.node_title ? t("named", { assistant: name, about: item.node_title }) : name}
                       </p>
-                      <p className="[overflow-wrap:anywhere]">{trail ?? t("earlier")}</p>
+                      <p className="[overflow-wrap:anywhere]">{trail ?? t(item.archived ? "archived" : "earlier")}</p>
                       <p>
                         {t("detail", {
                           count: item.messages,
@@ -76,21 +99,35 @@ export function ConversationHistory() {
                         })}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      id={`delete-conversation-${item.id}`}
-                      aria-label={t("deleteLabel", { assistant: name, about: about ?? "" })}
-                      aria-expanded={asking === item.id}
-                      disabled={busy}
-                      className="shrink-0 py-1 text-sm font-medium text-text-secondary hover:text-text-primary disabled:opacity-50"
-                      onClick={() => {
-                        setNotice(null);
-                        setAsking(asking === item.id ? null : item.id);
-                      }}
-                    >
-                      {t("delete")}
-                    </button>
+                    <div className="flex shrink-0 gap-4">
+                      <button
+                        type="button"
+                        aria-label={t(reading === item.id ? "closeLabel" : "readLabel", {
+                          assistant: name, about: about ?? "",
+                        })}
+                        aria-expanded={reading === item.id}
+                        className={actionClass}
+                        onClick={() => setReading(reading === item.id ? null : item.id)}
+                      >
+                        {t(reading === item.id ? "close" : "read")}
+                      </button>
+                      <button
+                        type="button"
+                        id={`delete-conversation-${item.id}`}
+                        aria-label={t("deleteLabel", { assistant: name, about: about ?? "" })}
+                        aria-expanded={asking === item.id}
+                        disabled={busy}
+                        className={actionClass}
+                        onClick={() => {
+                          setNotice(null);
+                          setAsking(asking === item.id ? null : item.id);
+                        }}
+                      >
+                        {t("delete")}
+                      </button>
+                    </div>
                   </div>
+                  {reading === item.id && <SavedMessages id={item.id} />}
                   {asking === item.id && (
                     <InlineConfirm
                       prompt={t("deletePrompt")}

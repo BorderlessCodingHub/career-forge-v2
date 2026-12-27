@@ -6,6 +6,8 @@ demo-user upsert that was repeated in roadmap/validation/mock-interview.
 
 from __future__ import annotations
 
+import uuid
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -43,3 +45,15 @@ def ensure_user(
     session.add(user)
     session.flush()
     return user
+
+
+def user_for_sign_in(session: Session, external_id: str) -> User:
+    """The learner a new session may belong to.
+
+    A browser can still hold the id of an account that was erased. That account
+    stays closed, and she starts with a new one.
+    """
+    user = ensure_user(session, external_id)
+    if user.deletion_completed_at is None:
+        return user
+    return ensure_user(session, f"user-{uuid.uuid4()}")

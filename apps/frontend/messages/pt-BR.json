@@ -1080,7 +1080,8 @@
     "pickNote": "Nada entra sem você marcar. Se você excluir uma evidência depois, ela sai deste link.",
     "pickFailed": "Suas evidências não carregaram. O link pode ser criado sem elas.",
     "evidence": "Evidências",
-    "changed": "O conteúdo mudou depois da prévia, e o link não foi criado. Confira a nova cópia e confirme de novo."
+    "changed": "O conteúdo mudou depois da prévia, e o link não foi criado. Confira a nova cópia e confirme de novo.",
+    "retrying": "Não foi possível verificar este link agora. Estamos tentando de novo."
   },
   "recovery": {
     "checking": "Abrindo seu estúdio…",
@@ -1272,7 +1273,16 @@
     "deleteAllConfirm": "Apagar todas",
     "deleted": "Conversa apagada.",
     "allDeleted": "Todas as conversas foram apagadas.",
-    "deleteFailed": "Não foi possível apagar. Tente novamente."
+    "deleteFailed": "Não foi possível apagar. Tente novamente.",
+    "archived": "De antes de as conversas serem separadas por trilha",
+    "read": "Ler",
+    "close": "Fechar",
+    "readLabel": "Ler conversa com {assistant} {about}",
+    "closeLabel": "Fechar conversa com {assistant} {about}",
+    "reading": "Carregando a conversa…",
+    "readFailed": "Não foi possível mostrar esta conversa. Se você tem uma avaliação oficial aberta, envie ou saia dela primeiro.",
+    "you": "Você",
+    "answer": "Resposta"
   },
   "dataExport": {
     "title": "Copiar meus dados",
@@ -1296,7 +1306,7 @@
     "eraseTerm": "A exclusão termina em até {days, plural, one {# dia} other {# dias}} após o pedido.",
     "completed": "Seus dados de aprendizagem foram apagados em {date}.",
     "receipt": "Exclusão concluída",
-    "retained": "Podem permanecer as datas do pedido, o identificador da conta, registros de auditoria de acesso e registros financeiros. Os prazos de retenção desses registros ainda não foram definidos. O pedido não cancela uma assinatura.",
+    "retained": "Podem permanecer as datas do pedido, o identificador da conta, registros de auditoria de acesso e registros financeiros. Seu e-mail também pode permanecer na lista de acesso da equipe e nos registros de quem a alterou. Os prazos de retenção desses registros ainda não foram definidos. O pedido não cancela uma assinatura.",
     "eraseTermUnset": "O prazo ainda não foi definido.",
     "outside": "Pode permanecer por mais tempo",
     "outsideBody": "Cópias de segurança, registros de pagamento na Stripe, se você já pagou, e textos que serviços externos de IA já processaram.",
@@ -1305,7 +1315,9 @@
     "request": "Pedir exclusão da conta",
     "prompt": "Pedir a exclusão da sua conta? Links, agentes e lembretes param agora, e não é possível desfazer o pedido por aqui.",
     "confirm": "Confirmar pedido de exclusão",
-    "failed": "Não foi possível registrar o pedido. Tente novamente."
+    "failed": "Não foi possível registrar o pedido. Tente novamente.",
+    "closedTitle": "Conta excluída",
+    "startOver": "Para usar o Career Forge de novo, saia e crie uma nova conta. Ela começa vazia."
   },
   "sensitive": {
     "heading": "Confira antes de enviar",

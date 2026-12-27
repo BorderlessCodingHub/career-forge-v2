@@ -259,3 +259,11 @@ it("keeps the new messages when an older read of the conversation arrives late",
   await act(async () => late.forEach((resolve) => resolve({ messages: [] })));
   expect(screen.getByText("the answer")).toBeTruthy();
 });
+
+it("reads the evidence again when a message is refused, because it may have changed", async () => {
+  vi.mocked(api.sendTutorMessage).mockRejectedValueOnce(new Error("changed"));
+  render(drawer("tutor"));
+  await waitFor(() => expect(api.listStudyEvidence).toHaveBeenCalledTimes(1));
+  await type("one");
+  await waitFor(() => expect(api.listStudyEvidence).toHaveBeenCalledTimes(2));
+});

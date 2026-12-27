@@ -5,11 +5,11 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
-from career_forge.api.deps import EmailExternalId
+from career_forge.api.deps import EmailExternalId, ReceiptExternalId
 from career_forge.config import settings
 from career_forge.db.models.user import User
 from career_forge.db.session import get_db
-from career_forge.schemas.assistant import ConversationList
+from career_forge.schemas.assistant import Conversation, ConversationList
 from career_forge.schemas.diagnosis_interview import CvSignals
 from career_forge.schemas.privacy import (
     CvData,
@@ -33,7 +33,7 @@ def _settings(user: User) -> PrivacySettings:
 
 
 @router.get("/privacy")
-def read_privacy(external_id: EmailExternalId, db: Session = Depends(get_db)) -> PrivacySettings:
+def read_privacy(external_id: ReceiptExternalId, db: Session = Depends(get_db)) -> PrivacySettings:
     return _settings(privacy.get_owner(db, external_id))
 
 
@@ -81,6 +81,13 @@ def delete_all_conversations(
     external_id: EmailExternalId, db: Session = Depends(get_db),
 ) -> None:
     conversations.delete_conversations(db, external_id)
+
+
+@router.get("/conversations/{conversation_id}")
+def read_conversation(
+    conversation_id: str, external_id: EmailExternalId, db: Session = Depends(get_db),
+) -> Conversation:
+    return conversations.read_saved(db, external_id, conversation_id)
 
 
 @router.delete("/conversations/{conversation_id}", status_code=204)

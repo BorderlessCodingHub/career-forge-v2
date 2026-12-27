@@ -191,6 +191,8 @@ export function useDiagnosisInterview() {
             return;
           }
 
+          if (response.status === "complete") throw new Error("This interview has no profile left");
+
           const hydrated = hydrateInterviewResponse(response);
           setSessionId(response.session_id);
           setStreamUi({
@@ -219,15 +221,15 @@ export function useDiagnosisInterview() {
       clearStoredDiagnosis();
 
       try {
-        const attachment = getCvAttachment();
-        clearCvAttachment();
         const response = await streamDiagnosisInterviewStart(
-          buildInterviewIntake({ ...readyIntake, cv: attachment }),
+          buildInterviewIntake({ ...readyIntake, cv: getCvAttachment() }),
           (event) => {
             if (cancelled) return;
             dispatchStreamEvent(event);
           },
         );
+        // The server has read the file and does not keep it. Neither does this browser.
+        clearCvAttachment();
         if (cancelled) return;
 
         const completed = applyTurnResponse(response);

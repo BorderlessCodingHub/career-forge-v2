@@ -36,6 +36,32 @@ from career_forge.db.models.validation import Validation
 from career_forge.errors import ConflictError
 
 
+_BY_CREDENTIAL = (LearnerAgentAccess, CodingAgentConnect)
+_BY_USER = (
+    LearnerAgentCredential, OAuthAuthorization, LearnerFeedbackNote,
+    ConversationMessage, DismissedSuggestion, OpenAssessment, StudyEvidence,
+    StudyPosition, Validation, KnowledgeGap, UserSkillNode, ForgeArtifact, Profile,
+)
+_BY_EXTERNAL_ID = (GraphRunRecord, DiagnosisSessionRecord, UsageMonthly)
+# A test compares this with the tables that name a learner.
+ERASED_TABLES = {
+    model.__tablename__
+    for model in (*_BY_CREDENTIAL, *_BY_USER, *_BY_EXTERNAL_ID, PendingEmailAdopt)
+}
+
+
+def waiting_requests(session: Session) -> list[tuple[UUID, datetime]]:
+    """Confirmed requests nobody processed yet, oldest first. No contact data."""
+    return [
+        (user_id, requested_at)
+        for user_id, requested_at in session.execute(
+            select(User.id, User.deletion_requested_at)
+            .where(User.deletion_requested_at.is_not(None), User.deletion_completed_at.is_(None))
+            .order_by(User.deletion_requested_at),
+        )
+    ]
+
+
 def complete_request(session: Session, user_id: UUID, requested_at: datetime) -> datetime:
     """Match the exact request under lock. The caller owns commit or rollback."""
     user = session.get(User, user_id, with_for_update=True, populate_existing=True)
@@ -48,15 +74,11 @@ def complete_request(session: Session, user_id: UUID, requested_at: datetime) ->
         return user.deletion_completed_at
 
     credentials = select(LearnerAgentCredential.id).where(LearnerAgentCredential.user_id == user_id)
-    for model in (LearnerAgentAccess, CodingAgentConnect):
+    for model in _BY_CREDENTIAL:
         session.execute(delete(model).where(model.credential_id.in_(credentials)))
-    for owned in (
-        LearnerAgentCredential, OAuthAuthorization, LearnerFeedbackNote,
-        ConversationMessage, DismissedSuggestion, OpenAssessment, StudyEvidence,
-        StudyPosition, Validation, KnowledgeGap, UserSkillNode, ForgeArtifact, Profile,
-    ):
+    for owned in _BY_USER:
         session.execute(delete(owned).where(owned.user_id == user_id))
-    for record in (GraphRunRecord, DiagnosisSessionRecord, UsageMonthly):
+    for record in _BY_EXTERNAL_ID:
         session.execute(delete(record).where(record.user_id == user.external_id))
     session.execute(delete(PendingEmailAdopt).where(
         PendingEmailAdopt.external_id == user.external_id,

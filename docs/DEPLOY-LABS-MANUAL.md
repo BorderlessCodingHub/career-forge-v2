@@ -372,9 +372,7 @@ Health response must be:
 
 ## 7. Rollback
 
-Migration `045_discard_private_text` moves recognized Tutor and Mentor messages to private history before removing technical copies and résumé files. It stops before cleanup if an exchange has an unknown owner or format. Reconcile the records without guessing ownership. **The cleanup cannot be undone.** Earlier deployments that already discarded messages cannot recover them from this migration. Old backups can still contain private text.
-
-Migration `046_deletion_receipt` protects completed requests against rollback. The operator must review retention and external obligations before processing a confirmed request. The offline processor in `apps/backend/scripts/complete_deletion.py` requires a matching account identifier, the exact request timestamp and an explicit commitment. Stop application and background writers before an erasure. The operation is irreversible. No scheduled job processes the queue. See [ADR-015](./decisions/ADR-015-learner-data-control.md) for the data that can remain.
+Read [DEPLOY-VPS §7](./engineering/DEPLOY-VPS.md#7-rollback) before a deploy or a rollback that crosses migrations `045_discard_private_text` or `046_deletion_receipt`. 045 cannot be undone and can stop the deploy. After the first processed account deletion, the downgrades below no longer work.
 
 Migration `044_study_assistance` adds study positions, evidence, conversations and open attempts. Before rolling back past it, run `alembic downgrade 043_roadmap_history` with the current image. The tables are parked as `*_parked_044`, and the next upgrade puts them back. An older image does not pause the assistants during an official attempt.
 

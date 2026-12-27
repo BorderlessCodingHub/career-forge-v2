@@ -11,6 +11,15 @@ import { fetchSharedForge } from "@/lib/api-client";
 import { useTrailTitle } from "@/lib/trail-title";
 import type { SharedRoadmap } from "@/types/contracts";
 
+const CHECK_EVERY = 15000;
+const RETRY_AFTER = 5000;
+
+/** The server answered that this link is not valid. Anything else can be the connection. */
+function isRefusal(error: unknown): boolean {
+  const status = (error as { status?: number }).status ?? 0;
+  return status >= 400 && status < 500 && status !== 408 && status !== 429;
+}
+
 export default function ShareForgePage() {
   const t = useTranslations("sharePrivacy");
   const trailTitle = useTrailTitle();
@@ -18,8 +27,7 @@ export default function ShareForgePage() {
   const token = params.token;
   const [copy, setCopy] = useState<{ token: string; data: SharedRoadmap } | null>(null);
   const roadmap = copy?.token === token ? copy.data : null;
-  const [failed, setFailed] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [state, setState] = useState<"loading" | "ready" | "retrying" | "refused">("loading");
 
   useEffect(() => {
     if (!token) return;
@@ -38,15 +46,20 @@ export default function ShareForgePage() {
         const data = await fetchSharedForge(token);
         if (request !== version) return;
         setCopy({ token, data });
-        setFailed(false);
-        timer = window.setTimeout(verify, 15000);
-      } catch {
+        setState("ready");
+        timer = window.setTimeout(verify, CHECK_EVERY);
+      } catch (error) {
         if (request !== version) return;
+        // The copy leaves the screen either way: it may have been withdrawn.
         setCopy(null);
-        setFailed(true);
-      } finally {
-        if (request === version) setLoading(false);
+        if (isRefusal(error)) return setState("refused");
+        setState("retrying");
+        timer = window.setTimeout(verify, RETRY_AFTER);
       }
+    }
+    function disconnect() {
+      hide();
+      setState("retrying");
     }
     function refresh() {
       hide();
@@ -56,7 +69,7 @@ export default function ShareForgePage() {
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("pageshow", refresh);
     window.addEventListener("pagehide", hide);
-    window.addEventListener("offline", hide);
+    window.addEventListener("offline", disconnect);
     window.addEventListener("online", refresh);
     return () => {
       version++;
@@ -64,7 +77,7 @@ export default function ShareForgePage() {
       document.removeEventListener("visibilitychange", refresh);
       window.removeEventListener("pageshow", refresh);
       window.removeEventListener("pagehide", hide);
-      window.removeEventListener("offline", hide);
+      window.removeEventListener("offline", disconnect);
       window.removeEventListener("online", refresh);
     };
   }, [token]);
@@ -82,8 +95,10 @@ export default function ShareForgePage() {
           lead={t("readOnlyLead")}
         />
 
-        {loading ? <p className="text-text-secondary">{t("loading")}</p> : null}
-        {failed ? (
+        {state === "loading" || state === "retrying" ? (
+          <p role="status" className="text-text-secondary">{t(state)}</p>
+        ) : null}
+        {state === "refused" ? (
           <p className="text-sm text-danger" data-testid="share-error">
             {t("unavailable")}
           </p>

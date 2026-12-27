@@ -195,9 +195,31 @@ curl -N -H "Accept: text/event-stream" "https://$API_DOMAIN/forge/<run_id>/strea
 
 ## 7) Rollback
 
-Migration `045_discard_private_text` moves recognized Tutor and Mentor messages to private history before removing technical copies and résumé files. It stops before cleanup if an exchange has an unknown owner or format. Reconcile the records without guessing ownership. **The cleanup cannot be undone.** Earlier deployments that already discarded messages cannot recover them from this migration. Old backups can still contain private text.
+**Account deletions stop the rollback.** After the first processed deletion, `alembic downgrade` refuses to go below 046, so the steps below no longer apply. Do not start an image from before 046 either: it treats a closed account as an open one. Correct the problem in a new release.
 
-Migration `046_deletion_receipt` protects completed requests against rollback. The operator must review retention and external obligations before processing a confirmed request. The offline processor in `apps/backend/scripts/complete_deletion.py` requires a matching account identifier, the exact request timestamp and an explicit commitment. Stop application and background writers before an erasure. The operation is irreversible. No scheduled job processes the queue. See [ADR-015](../decisions/ADR-015-learner-data-control.md) for the data that can remain.
+Migration `046_deletion_receipt` keeps the receipt of each processed deletion. Nothing is processed on a schedule. To process a request, run these in `apps/backend`:
+
+1. `python -m scripts.complete_deletion --list` shows the requests that wait.
+2. Review retention and external obligations ([ADR-015](../decisions/ADR-015-learner-data-control.md) lists what can remain).
+3. Stop the backend and background writers.
+4. Run the command again with the `--user-id` and `--requested-at` of the request, and `--commit-reviewed-request`. **It cannot be undone.**
+
+Migration `045_discard_private_text` moves old Tutor and Mentor messages to the private history of their owner, with their Node, and then removes the technical copies and the résumé files. **The cleanup cannot be undone.** An image from before 045 runs on this schema, but it stores private text again, and a new upgrade does not repeat the cleanup. Old backups can still contain private text.
+
+045 stops, and the backend does not start, if an old dialogue has no known owner or format. Count them before the deploy:
+
+```sql
+SELECT r.id FROM graph_runs r LEFT JOIN users u ON u.external_id = r.user_id
+WHERE r.graph_name IN ('mentor', 'tutor')
+  AND ((r.input - 'user_id' - 'help' - '_trace') <> '{}'
+       OR (r.output IS NOT NULL AND r.output <> 'null'::jsonb)
+       OR r.raw_events <> '[]' OR r.normalized_events <> '[]')
+  AND (u.id IS NULL OR r.input ->> 'message' IS NULL
+       OR (r.output IS NOT NULL AND r.output <> 'null'::jsonb
+           AND COALESCE(r.output #>> '{output,reply}', r.output ->> 'reply') IS NULL));
+```
+
+Reconcile the rows it returns. Do not guess an owner.
 
 Migration `044_study_assistance` adds study positions, evidence, conversations and open attempts. Before rolling back past it, run `alembic downgrade 043_roadmap_history` with the current image. The tables are parked as `*_parked_044`, and the next upgrade puts them back. An older image does not pause the assistants during an official attempt.
 

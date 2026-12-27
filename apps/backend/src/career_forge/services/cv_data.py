@@ -15,14 +15,16 @@ from sqlalchemy.orm import Session
 from career_forge.db.models.diagnosis_session import DiagnosisSessionRecord
 from career_forge.db.models.profile import Profile
 from career_forge.schemas.diagnosis import DiagnosisResponse
-from career_forge.schemas.diagnosis_interview import CvSignals
+from career_forge.schemas.diagnosis_interview import PROFILE_DIMENSION_LABELS, CvSignals
 from career_forge.schemas.privacy import CvData
 from career_forge.schemas.profile_diagnosis import PROFILE_DIAGNOSIS_VERSION
 from career_forge.services.privacy import get_owner
 
 
 def forget_analysis(row: DiagnosisSessionRecord) -> None:
-    """Drop the signals and the Judge's notes about them. The progress stays.
+    """Drop the signals, the Judge's notes and the questions written from them.
+
+    Her answers and the progress stay. Each question keeps only what it was about.
 
     Empty signals, not null: the session still knows it had a résumé, so it
     stays private, and a turn being written cannot bring the signals back.
@@ -36,6 +38,15 @@ def forget_analysis(row: DiagnosisSessionRecord) -> None:
             for key, value in (belief.get("dimensions") or {}).items()
         },
     }
+    row.transcript = [
+        {**turn, "questions": [_without_wording(item) for item in turn.get("questions") or []]}
+        for turn in row.transcript or []
+    ]
+
+
+def _without_wording(question: dict[str, Any]) -> dict[str, Any]:
+    about = PROFILE_DIMENSION_LABELS[question["rubric_key"]]
+    return {**question, "topic": about, "question": about, "example_of_answer": about}
 
 
 def was_removed(row: DiagnosisSessionRecord) -> bool:
@@ -69,6 +80,8 @@ def keep_only_confirmed(
     ]
     for row in finished:
         forget_analysis(row)
+        # An older proposal was replaced by this one.
+        row.diagnosis = None
     if finished:
         finished[0].diagnosis = confirmed.model_dump(mode="json")
 

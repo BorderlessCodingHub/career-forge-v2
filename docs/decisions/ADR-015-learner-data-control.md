@@ -26,12 +26,15 @@ Career Forge kept the résumé file and its text on the profile, on the diagnosi
 
 ## Consequences
 
-- **Deletion is reviewed offline.** The request stops links, agents and reminders immediately. Migration 046 adds a completion receipt. An operator can process a single confirmed request offline after retention review, with application writers stopped. The transaction erases learner content and contact data and marks the identity closed. The receipt can be seen in a still-authorized session. This does not change billing or remove third-party records.
+- **Deletion is reviewed offline.** The request stops links, agents and reminders immediately. An operator lists the waiting requests and processes one at a time, after retention review and with application writers stopped. One transaction erases learner content and contact data and closes the identity. Migration 046 keeps the receipt.
+- **A closed account stays closed.** Its old session can read the receipt and sign out, nothing else. Signing in again with the same email opens a new, empty account, also in the same browser. This does not change billing or remove third-party records.
+- Her email can remain in the pilot access list and its audit, and in the operator access audit. The screen says so.
 - The internal identifiers, dates, access audits, payment records, backups and records held by external processors may remain. The retention policy, review owner and external handling remain open before production. No automatic deadline is assumed.
+- When she removes résumé data, the interview questions lose their wording, because they can quote the résumé. Her answers stay. A proposed or confirmed profile stays too: she edits it in its own review.
 - Résumé data is shown and exported. It does not feed the forge.
 - The search covers evidence. It does not read messages she types, and it cannot promise to find everything.
 - A conversation may quote evidence deleted later. She deletes the conversation apart.
 - LangSmith, when tracing is on, still receives the interview without the résumé, the forge and the assessments.
 - Backups made before 045 still hold what it removed, until they expire.
-- Before clearing the old run payloads, 045 moves each recognized exchange into a separate private history entry for its owner. It has no Roadmap or active assistant memory. It can be exported or deleted. Unrecognized exchanges stop the migration. This cannot restore records already erased by a previous version of 045.
+- Before clearing the old run payloads, 045 moves each recognized exchange into the private history of its owner, with its Node and `archived_run_id`. It has no Roadmap, and no assistant remembers it. She can read, export and delete it. Unrecognized exchanges stop the migration. This cannot restore records already erased by a previous version of 045.
 - An interview she never confirms keeps its signals until she removes them on `/privacy`. An expiry for it belongs with the open terms.

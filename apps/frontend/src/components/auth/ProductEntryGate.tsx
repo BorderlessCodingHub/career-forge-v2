@@ -3,10 +3,11 @@
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { ClosedAccount } from "@/components/auth/ClosedAccount";
 import { IdentityGate } from "@/components/auth/IdentityGate";
 import { useSyncStoredLocale } from "@/components/i18n/useSyncStoredLocale";
 import { checkAuthSession, getIdentityMode } from "@/lib/api-client";
-import { loadEmailIdentitySession } from "@/lib/user-session";
+import { hasClosedAccount, loadEmailIdentitySession } from "@/lib/user-session";
 import type { IdentityMethod } from "@/types/contracts";
 
 type ProductEntryGateProps = {
@@ -24,6 +25,7 @@ type GateState =
       forgotPasswordUrl: string;
       borderlessOAuth: boolean;
     }
+  | { status: "closed" }
   | { status: "in" };
 
 export function ProductEntryGate({ children }: ProductEntryGateProps) {
@@ -37,6 +39,10 @@ export function ProductEntryGate({ children }: ProductEntryGateProps) {
       const signupUrl = mode.signup_url ?? "";
       const forgotPasswordUrl = mode.forgot_password_url ?? "";
       const externalId = await loadEmailIdentitySession();
+      if (!externalId && hasClosedAccount()) {
+        setState({ status: "closed" });
+        return;
+      }
       if (!externalId) {
         setState({
           status: "gate",
@@ -99,6 +105,8 @@ export function ProductEntryGate({ children }: ProductEntryGateProps) {
       </main>
     );
   }
+
+  if (state.status === "closed") return <ClosedAccount />;
 
   if (state.status === "gate") {
     return (

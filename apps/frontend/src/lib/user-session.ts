@@ -24,6 +24,13 @@ export function hasLogoutFailure(): boolean {
   return logoutFailed;
 }
 
+let accountClosed = false;
+
+/** The last probe found the session of an account that was erased. */
+export function hasClosedAccount(): boolean {
+  return accountClosed;
+}
+
 let memoryExternalId: string | null = null;
 let sessionLoad: Promise<string | null> | null = null;
 const listeners = new Set<() => void>();
@@ -119,10 +126,20 @@ async function probeSession(): Promise<string | null> {
     method: "GET",
     credentials: "same-origin",
   });
+  accountClosed = res.status === 403 && (await refusalCode(res)) === "account_closed";
   if (res.status === 401 || res.status === 403) return null;
   if (!res.ok) throw new Error(`Session probe failed: ${res.status}`);
   const body = (await res.json()) as { external_id?: string };
   return body.external_id || null;
+}
+
+async function refusalCode(res: Response): Promise<string | undefined> {
+  try {
+    const body = (await res.json()) as { detail?: { code?: string } };
+    return body.detail?.code;
+  } catch {
+    return undefined;
+  }
 }
 
 /** After a login Set-Cookie, record identity in memory from the JSON body. */

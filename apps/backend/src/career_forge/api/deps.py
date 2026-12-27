@@ -17,17 +17,29 @@ from career_forge.errors import NOT_ALLOWED_CODE, NOT_ALLOWED_MESSAGE, Forbidden
 from career_forge.services.billing_pilot_emails import pilot_email_is_listed
 
 
-def get_principal(request: Request, db: Session = Depends(get_db)) -> AuthPrincipal:
-    """Return principal set by :class:`BearerAuthMiddleware`."""
+def get_session_principal(request: Request) -> AuthPrincipal:
+    """Who holds the session, also when the account is closed.
+
+    Only for what a closed account still needs: its receipt, and signing out.
+    """
     principal = getattr(request.state, "principal", None)
     if principal is None:
         raise HTTPException(status_code=401, detail="Not authenticated")
-    # An old browser session may read its deletion receipt only. In particular
-    # it cannot create a new profile on top of the closed identity.
-    if request.method != "GET" or getattr(request.scope.get("route"), "name", "") != "read_privacy":
-        owner = get_by_external_id(db, principal.external_id)
-        if owner is not None and owner.deletion_completed_at is not None:
-            raise ForbiddenError("Account closed", code="account_closed")
+    return principal
+
+
+def _is_closed(db: Session, principal: AuthPrincipal) -> bool:
+    owner = get_by_external_id(db, principal.external_id)
+    return owner is not None and owner.deletion_completed_at is not None
+
+
+def get_principal(
+    principal: Annotated[AuthPrincipal, Depends(get_session_principal)],
+    db: Session = Depends(get_db),
+) -> AuthPrincipal:
+    """Return principal set by :class:`BearerAuthMiddleware`, unless the account is closed."""
+    if _is_closed(db, principal):
+        raise ForbiddenError("Account closed", code="account_closed")
     return principal
 
 
@@ -41,14 +53,7 @@ def require_email_provider(
     db: Session = Depends(get_db),
 ) -> AuthPrincipal:
     """Product-loop routes require Career Forge email identity (ADR-005 / CAR-100)."""
-    if principal.provider != EMAIL_PROVIDER:
-        raise HTTPException(
-            status_code=403,
-            detail={
-                "code": "email_identity_required",
-                "message": "Email identity required for this action",
-            },
-        )
+    _require_email(principal)
     if settings.resolved_identity_method() != PILOT_ENTER:
         return principal
     user = get_by_external_id(db, principal.external_id)
@@ -57,11 +62,34 @@ def require_email_provider(
     return principal
 
 
+def _require_email(principal: AuthPrincipal) -> None:
+    if principal.provider != EMAIL_PROVIDER:
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "code": "email_identity_required",
+                "message": "Email identity required for this action",
+            },
+        )
+
+
 def get_email_external_id(
     principal: Annotated[AuthPrincipal, Depends(require_email_provider)],
 ) -> str:
     return principal.external_id
 
 
+def get_receipt_external_id(
+    principal: Annotated[AuthPrincipal, Depends(get_session_principal)],
+    db: Session = Depends(get_db),
+) -> str:
+    """The deletion receipt opens for a closed account, which has no email left to check."""
+    if _is_closed(db, principal):
+        _require_email(principal)
+        return principal.external_id
+    return require_email_provider(principal, db).external_id
+
+
 ExternalId = Annotated[str, Depends(get_external_id)]
 EmailExternalId = Annotated[str, Depends(get_email_external_id)]
+ReceiptExternalId = Annotated[str, Depends(get_receipt_external_id)]

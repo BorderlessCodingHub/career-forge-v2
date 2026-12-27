@@ -9,10 +9,12 @@ from uuid import uuid4
 import pytest
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
+from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from career_forge.ai.run import GraphRun
+from career_forge.auth.providers import get_auth_provider
 from career_forge.db.models.diagnosis_session import DiagnosisSessionRecord
 from career_forge.db.models.graph_run import GraphRunRecord
 from career_forge.db.models.study import ConversationMessage, StudyEvidence
@@ -34,7 +36,7 @@ def test_045_preserves_owned_history_without_replaying_it(db: Session) -> None:
     owner = ensure_user(db, str(uuid4()))
     run = GraphRunRecord(
         user_id=owner.external_id, graph_name="mentor", status="completed",
-        input={"message": "legacy question"},
+        input={"message": "legacy question", "node_id": "rag-chunking"},
         output={"type": "graph_complete", "output": {"reply": "legacy answer"}},
         error="private failure",
     )
@@ -51,8 +53,63 @@ def test_045_preserves_owned_history_without_replaying_it(db: Session) -> None:
         ConversationMessage.user_id == owner.id,
     ).order_by(ConversationMessage.id)).all()
     assert [item.content for item in rows] == ["legacy question", "legacy answer"]
-    assert all(item.artifact_id is None and item.skill_node_id for item in rows)
+    assert all(item.artifact_id is None and item.skill_node_id == "rag-chunking" for item in rows)
     assert not (run.input or run.output or run.error)
+
+
+def test_an_old_exchange_can_be_read_but_is_never_remembered(raw_client: TestClient) -> None:
+    external_id = f"old-{uuid4()}"
+    with SessionLocal() as session:
+        owner = ensure_user(session, external_id)
+        for role, content in (("user", "old question"), ("assistant", "old answer")):
+            session.add(ConversationMessage(
+                user_id=owner.id, assistant="tutor", skill_node_id="rag-chunking",
+                archived_run_id="run-1", role=role, content=content,
+            ))
+            session.flush()
+        session.commit()
+    headers = {"Authorization": f"Bearer {get_auth_provider().mint_email(external_id)}"}
+    other = {"Authorization": f"Bearer {get_auth_provider().mint_email(f'other-{uuid4()}')}"}
+    (item,) = raw_client.get("/me/conversations", headers=headers).json()["items"]
+    assert item["archived"] is True and item["node_id"] == "rag-chunking"
+    address = f"/me/conversations/{item['id']}"
+    said = raw_client.get(address, headers=headers).json()["messages"]
+    assert [turn["content"] for turn in said] == ["old question", "old answer"]
+    assert raw_client.get(address, headers=other).status_code == 404
+    live = raw_client.get("/tutor/conversation?node_id=rag-chunking", headers=headers)
+    assert live.json()["messages"] == []
+    assert raw_client.delete(address, headers=headers).status_code == 204
+    assert raw_client.get("/me/conversations", headers=headers).json()["items"] == []
+
+
+def test_removing_cv_also_clears_questions_written_from_it(db: Session) -> None:
+    external_id = str(uuid4())
+    ensure_user(db, external_id)
+    row = DiagnosisSessionRecord(
+        user_id=external_id,
+        intake={"goal_id": "rag-engineer", "motivation": "Build an assistant for my team."},
+        cv_signals={"skills": ["demo"]},
+        transcript=[{
+            "questions": [{
+                "id": "q1", "topic": "ACME work", "rubric_key": "hands_on_proof",
+                "question": "What did you ship at ACME?", "example_of_answer": "At ACME I…",
+            }],
+            "answers": [{"question_id": "q1", "text": "my own words"}],
+        }],
+    )
+    db.add(row)
+    db.commit()
+    remove_cv_data(db, external_id)
+    assert "ACME" not in str(row.transcript)
+    assert row.transcript[0]["answers"] == [{"question_id": "q1", "text": "my own words"}]
+    assert row.transcript[0]["questions"][0]["question"]
+
+
+@pytest.mark.parametrize("secret", [
+    "cfag_" + "aB3-x_" * 7, "https://labs.example.com/career-forge/resume/" + "aB3-x_" * 7,
+])
+def test_our_own_keys_are_found(secret: str) -> None:
+    assert [item.kind for item in find_sensitive(f"setup {secret} end")] == ["secret"]
 
 
 def test_removing_cv_keeps_unrelated_interview_notes(db: Session) -> None:

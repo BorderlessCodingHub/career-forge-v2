@@ -44,6 +44,9 @@ class ConversationSummary(BaseModel):
     roadmap_title: str | None = Field(default=None, description="None before her first Roadmap")
     node_id: str | None = None
     node_title: str | None = None
+    archived: bool = Field(
+        default=False, description="From before conversations were kept by Roadmap",
+    )
     messages: int
     last_at: datetime
 

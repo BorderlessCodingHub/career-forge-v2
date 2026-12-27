@@ -17,7 +17,7 @@ from career_forge.auth.providers import get_auth_provider
 from career_forge.config import settings
 from career_forge.db.models.email_otp import EMAIL_OTP_PROVIDER, EmailOtp
 from career_forge.db.models.user import User
-from career_forge.db.repositories.user import ensure_user
+from career_forge.db.repositories.user import user_for_sign_in
 from career_forge.identity_method import raise_if_learner_otp_gone
 from career_forge.errors import (
     BadRequestError,
@@ -170,7 +170,7 @@ def verify_otp(
     row.consumed_at = now
     session.flush()
 
-    current = ensure_user(session, external_id)
+    current = user_for_sign_in(session, external_id)
     owner = session.scalar(
         select(User).where(User.email == email, User.id != current.id),
     )
@@ -193,7 +193,7 @@ def verify_otp(
     apply_membership_label(current, email, membership)
     session.commit()
 
-    payload = _token_payload(external_id)
+    payload = _token_payload(current.external_id)
     return {
         "status": "promoted",
         "access_token": payload["access_token"],

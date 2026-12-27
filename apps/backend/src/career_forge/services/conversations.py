@@ -25,8 +25,8 @@ from career_forge.schemas.assistant import (
     ConversationSummary,
     Memory,
 )
-from career_forge.services.open_assessments import paused_by
-from career_forge.services.roadmap import LearnerRoadmap
+from career_forge.services.open_assessments import paused_by, require_assistance
+from career_forge.services.roadmap import LearnerRoadmap, learner_roadmap
 
 _REMEMBERED = 6
 _SHOWN = 200
@@ -37,13 +37,12 @@ def _newest(
     session: Session, on: LearnerRoadmap, assistant: Assistant, node_id: str | None, limit: int,
 ) -> list[ConversationMessage]:
     """The last messages, in the order they were said."""
-    # Archived exchanges have no reliable Roadmap and never become model memory.
-    if node_id and node_id.startswith("archive:"):
-        return []
     newest = session.scalars(
         select(ConversationMessage)
         .where(
             *on.owns(ConversationMessage),
+            # An old exchange has no reliable Roadmap, so no assistant remembers it.
+            ConversationMessage.archived_run_id.is_(None),
             ConversationMessage.assistant == assistant,
             # Renders IS NULL for the Mentor, who speaks about the whole Roadmap.
             ConversationMessage.skill_node_id == node_id,
@@ -118,12 +117,17 @@ def record_exchange(
     return conversation_id
 
 
-def _public_id(assistant: str, roadmap_id: Any, node_id: str | None) -> str:
+def _public_id(
+    assistant: str, roadmap_id: Any, node_id: str | None, archived_run_id: str | None = None,
+) -> str:
+    if archived_run_id:
+        return f"{assistant}.archive.{archived_run_id}"
     return f"{assistant}.{roadmap_id or _NONE}.{node_id or _NONE}"
 
 
 _WHICH = (
-    ConversationMessage.assistant, ConversationMessage.artifact_id, ConversationMessage.skill_node_id,
+    ConversationMessage.assistant, ConversationMessage.artifact_id,
+    ConversationMessage.skill_node_id, ConversationMessage.archived_run_id,
 )
 
 
@@ -141,13 +145,14 @@ def list_conversations(session: Session, user: User) -> list[ConversationSummary
         .order_by(last_at.desc()),
     ).all()
     found: list[ConversationSummary] = []
-    for assistant, artifact_id, node_id, count, at in groups:
+    for assistant, artifact_id, node_id, archived_run_id, count, at in groups:
         artifact = artifacts.get(artifact_id)
         roadmap_id = artifact.public_id if artifact else None
         found.append(
             ConversationSummary(
-                id=_public_id(assistant, roadmap_id, node_id),
+                id=_public_id(assistant, roadmap_id, node_id, archived_run_id),
                 assistant=assistant,
+                archived=archived_run_id is not None,
                 roadmap_id=roadmap_id,
                 roadmap_title=artifact.title if artifact else None,
                 node_id=node_id,
@@ -162,7 +167,7 @@ def list_conversations(session: Session, user: User) -> list[ConversationSummary
 def _node_title(
     session: Session, artifact: ForgeArtifact | None, node_id: str | None,
 ) -> str | None:
-    if node_id is None or node_id.startswith("archive:"):
+    if node_id is None:
         return None
     for node in artifact.snapshot if artifact else []:
         if node.get("node_id") == node_id and node.get("title"):
@@ -183,9 +188,21 @@ def messages_by_conversation(session: Session, user: User) -> dict[str, list[Con
         .where(ConversationMessage.user_id == user.id)
         .order_by(ConversationMessage.id),
     ):
-        key = _public_id(row.assistant, public.get(row.artifact_id), row.skill_node_id)
+        key = _public_id(
+            row.assistant, public.get(row.artifact_id), row.skill_node_id, row.archived_run_id,
+        )
         said[key].append(row)
     return said
+
+
+def read_saved(session: Session, external_id: str, conversation_id: str) -> Conversation:
+    """One conversation of her history. Refused during an official attempt, like the rest."""
+    on = learner_roadmap(session, external_id)
+    require_assistance(session, on)
+    rows = messages_by_conversation(session, on.user).get(conversation_id)
+    if rows is None:
+        raise NotFoundError("Conversation not found")
+    return Conversation(id=conversation_id, messages=_said(rows))
 
 
 def delete_conversations(

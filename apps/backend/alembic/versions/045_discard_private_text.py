@@ -20,11 +20,13 @@ branch_labels = None
 depends_on = None
 
 # 044 parks conversation_messages across rollback. A rerun sees empty inputs
-# for migrated exchanges. Never guess an owner or attach an old run to a trail.
+# for migrated exchanges. The column marks them, so no assistant remembers them. Never guess an owner or attach an old run to a trail.
 _ARCHIVE = """
     INSERT INTO conversation_messages
-        (user_id, assistant, skill_node_id, role, content, created_at)
-    SELECT u.id, r.graph_name, 'archive:' || r.id, msg.role, msg.body, r.created_at
+        (user_id, assistant, skill_node_id, archived_run_id, role, content, created_at)
+    SELECT u.id, r.graph_name,
+        CASE WHEN length(r.input ->> 'node_id') <= 64 THEN NULLIF(r.input ->> 'node_id', '') END,
+        r.id::text, msg.role, msg.body, r.created_at
     FROM graph_runs r
     JOIN users u ON u.external_id = r.user_id
     CROSS JOIN LATERAL (VALUES
@@ -33,6 +35,20 @@ _ARCHIVE = """
     ) AS msg(seq, role, body)
     WHERE r.graph_name IN ('tutor','mentor') AND msg.body IS NOT NULL
     ORDER BY r.created_at, r.id, msg.seq
+"""
+
+# docs/engineering/DEPLOY-VPS.md has the same query, to run before a deploy.
+_UNKNOWN = """
+    SELECT r.id::text FROM graph_runs r LEFT JOIN users u ON u.external_id = r.user_id
+    WHERE r.graph_name IN ('mentor', 'tutor')
+      AND ((r.input - 'user_id' - 'help' - '_trace') <> '{}'
+           OR (r.output IS NOT NULL AND r.output <> 'null'::jsonb)
+           OR r.raw_events <> '[]'
+           OR r.normalized_events <> '[]')
+      AND (u.id IS NULL OR r.input ->> 'message' IS NULL
+           OR (r.output IS NOT NULL AND r.output <> 'null'::jsonb
+               AND COALESCE(r.output #>> '{output,reply}', r.output ->> 'reply') IS NULL))
+    ORDER BY r.created_at
 """
 
 _EMPTY_RUNS = """
@@ -70,21 +86,15 @@ def _cleaned(value: Any, *, signals: bool) -> Any:
 def upgrade() -> None:
     connection = op.get_bind()
     connection.execute(sa.text("LOCK TABLE graph_runs IN SHARE ROW EXCLUSIVE MODE"))
-    unknown = connection.scalar(sa.text("""
-        SELECT EXISTS (
-            SELECT 1 FROM graph_runs r LEFT JOIN users u ON u.external_id = r.user_id
-            WHERE r.graph_name IN ('mentor', 'tutor')
-              AND ((r.input - 'user_id' - 'help' - '_trace') <> '{}'
-                   OR (r.output IS NOT NULL AND r.output <> 'null'::jsonb)
-                   OR r.raw_events <> '[]'
-                   OR r.normalized_events <> '[]')
-              AND (u.id IS NULL OR r.input ->> 'message' IS NULL
-                   OR (r.output IS NOT NULL AND r.output <> 'null'::jsonb
-                       AND COALESCE(r.output #>> '{output,reply}', r.output ->> 'reply') IS NULL))
-        )
-    """))
+    unknown = connection.scalars(sa.text(_UNKNOWN)).all()
     if unknown:
-        raise RuntimeError("045 stopped before cleanup. Reconcile unrecognized historical dialogue.")
+        raise RuntimeError(
+            f"045 stopped before cleanup: {len(unknown)} old dialogue(s) without a known owner or "
+            f"format. Reconcile these graph_runs first: {', '.join(unknown[:20])}"
+        )
+    connection.execute(sa.text(
+        "ALTER TABLE conversation_messages ADD COLUMN IF NOT EXISTS archived_run_id VARCHAR(64)"
+    ))
     connection.execute(sa.text(_ARCHIVE))
     connection.execute(sa.text(_EMPTY_RUNS))
     for table, columns in _COLUMNS.items():
@@ -110,4 +120,4 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Nothing to restore: the files were discarded on purpose."""
+    """Nothing to restore: the files were discarded on purpose. The added column can stay."""

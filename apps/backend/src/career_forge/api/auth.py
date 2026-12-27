@@ -26,10 +26,10 @@ from career_forge.auth.email_session import (
 from career_forge.auth.jwt_tokens import ANON_PROVIDER, EMAIL_PROVIDER
 from career_forge.auth.providers import get_auth_provider
 from career_forge.auth.token_revocation import revoke_token
-from career_forge.api.deps import get_principal, require_email_provider
+from career_forge.api.deps import get_session_principal, require_email_provider
 from career_forge.auth.principal import AuthPrincipal
 from career_forge.config import settings
-from career_forge.db.repositories.user import ensure_user
+from career_forge.db.repositories.user import user_for_sign_in
 from career_forge.db.session import get_db
 from career_forge.schemas.otp import (
     AccountAckResponse,
@@ -151,7 +151,7 @@ def mint_anonymous_token(
 ) -> AnonMintResponse:
     """Mint an anonymous Bearer JWT and ensure ``users.external_id`` exists."""
     external_id = _normalize_external_id(body.external_id)
-    ensure_user(db, external_id)
+    external_id = user_for_sign_in(db, external_id).external_id
     db.commit()
     token = get_auth_provider().mint_anonymous(external_id)
     return AnonMintResponse(
@@ -435,7 +435,7 @@ def pending_adopt_switch(
 def sign_out(
     request: Request,
     db: Session = Depends(get_db),
-    _principal: AuthPrincipal = Depends(get_principal),
+    _principal: AuthPrincipal = Depends(get_session_principal),
 ) -> Response:
     """Revoke the current access token jti (this device only)."""
     token, _source = learner_token_from_request(request)

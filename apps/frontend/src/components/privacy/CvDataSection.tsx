@@ -8,7 +8,7 @@ import { PrivacySection, type Notice } from "@/components/privacy/PrivacySection
 import { usePrivateData } from "@/components/privacy/usePrivateData";
 import { ConfirmAction } from "@/components/ui/ConfirmAction";
 import { getCvData, keepCvData, removeCvData } from "@/lib/api-client";
-import { clearCvAttachment, setCvSignals } from "@/lib/onboarding-session";
+import { clearCvAttachment, getCvSignals, setCvSignals } from "@/lib/onboarding-session";
 import type { CvData } from "@/types/contracts";
 
 export function CvDataSection() {
@@ -24,8 +24,8 @@ export function CvDataSection() {
     setNotice(null);
     try {
       const result = await save();
-      clearCvAttachment();
-      setCvSignals(null);
+      // A résumé still waiting for her review is another one, and stays.
+      if (!result.waiting && getCvSignals()) setCvSignals(result.confirmed);
       setData(result);
       setNotice({ text: t("removed") });
       heading.current?.focus();
@@ -40,6 +40,7 @@ export function CvDataSection() {
 
   async function removeAll(): Promise<CvData> {
     await removeCvData();
+    clearCvAttachment();
     return { confirmed: null, waiting: null };
   }
 

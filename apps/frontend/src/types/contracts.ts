@@ -238,6 +238,8 @@ export type ConversationSummary = {
   roadmap_title?: string | null;
   node_id?: string | null;
   node_title?: string | null;
+  /** From before conversations were kept by Roadmap. */
+  archived?: boolean;
   messages: number;
   last_at: string;
 };

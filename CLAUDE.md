@@ -212,9 +212,9 @@ At the start of a session involving implementation work, read in order:
 | `/forge`, `/forge/stream`, `/forge/{run_id}/stream` | Forge run + SSE; **402 paywall** after free forge for `external` |
 | `/billing/checkout`, `/billing/sync`, `/billing/stripe/webhook` | Stripe Checkout, paid-return sync, webhook. Sync does not start a forge. |
 | `/roadmap/`, `/roadmap/sync` | Steady-state trail |
-| `/me/privacy`, `/me/privacy/deletion-request` | Reminder consent; deletion request (stops access, does not erase) |
+| `/me/privacy`, `/me/privacy/deletion-request` | Reminder consent; deletion request (stops access; an operator erases later) and its receipt |
 | `/me/privacy/cv` | GET, PUT and DELETE the résumé data she confirmed ([ADR-015](./docs/decisions/ADR-015-learner-data-control.md)) |
-| `/me/conversations`, `/me/conversations/{id}` | List and delete Tutor and Mentor conversations |
+| `/me/conversations`, `/me/conversations/{id}` | List, read and delete Tutor and Mentor conversations |
 | `/me/export` | ZIP with her data. 409 during an official attempt |
 | `/me/shares`, `/me/forges/{id}/share-preview`, `/me/forges/{id}/share` | Public links with an expiry; `evidence_ids` and `reveal_ids` choose the evidence shown |
 | `/validation/questions`, `/validation` | Official assessments (the answers carry the `attempt_id` of the questions): `modality=interview` or `challenge`, optional `roadmap_id` ([ADR-013](./docs/decisions/ADR-013-official-assessments-per-roadmap.md)) |
