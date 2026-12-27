@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { MoreHorizontal } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { CircleDot, MoreHorizontal, Plus } from "lucide-react";
+import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { ProductEntryGate } from "@/components/auth";
 import { LegacyLinksNotice } from "@/components/share/LegacyLinksNotice";
 import { ShareReceipt } from "@/components/share/ShareReceipt";
 import { ShareReview } from "@/components/share/ShareReview";
+import { PageHeading } from "@/components/studio";
 import { Button, InlineConfirm } from "@/components/ui";
 import { PaywallPanel } from "@/components/billing/PaywallPanel";
 import {
@@ -23,38 +24,12 @@ import {
   startForgeRunFromProfile,
   updateForgeTitle,
 } from "@/lib/api-client";
+import { useTrailTitle } from "@/lib/trail-title";
 import { hydrateOnboardingFromProfile } from "@/lib/profile-reuse";
 import { setForgeRunId } from "@/lib/forge-session";
 import { isPaywallError, type PaywallError } from "@/lib/paywall";
 import { useEmailIdentity } from "@/lib/use-email-identity";
 import type { ForgeArtifactSummary, ForgeShareMintResponse } from "@/types/contracts";
-
-/** Mirrors backend `artifact_title()` — default titles count as untitled. */
-function defaultArtifactTitle(goalId: string | null | undefined): string {
-  return goalId ? `Roadmap · ${goalId}` : "Roadmap";
-}
-
-function isUntitledTitle(
-  title: string,
-  goalId: string | null | undefined,
-): boolean {
-  return title === defaultArtifactTitle(goalId);
-}
-
-function forgeDisplayTitle(item: ForgeArtifactSummary): string {
-  if (isUntitledTitle(item.title, item.goal_id)) {
-    return item.goal_id ?? "Roadmap";
-  }
-  return item.title;
-}
-
-function forgeMetaLine(item: ForgeArtifactSummary): string {
-  const date = new Date(item.created_at).toLocaleString();
-  if (isUntitledTitle(item.title, item.goal_id)) {
-    return date;
-  }
-  return `${item.goal_id ?? "—"} · ${date}`;
-}
 
 type ForgeOverflowMenuProps = {
   publicId: string;
@@ -203,6 +178,8 @@ function ForgesListPageContent() {
   const router = useRouter();
   const t = useTranslations("recovery");
   const share = useTranslations("sharePrivacy");
+  const trailTitle = useTrailTitle();
+  const format = useFormatter();
   const [reviewId, setReviewId] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<{
     publicId: string;
@@ -257,6 +234,16 @@ function ForgesListPageContent() {
       cancelled = true;
     };
   }, [t]);
+
+  /** Only for a trail she named: otherwise the goal is already the title. */
+  function goalName(item: ForgeArtifactSummary): string | null {
+    const name = item.goal_id ? trailTitle(item.goal_id) : null;
+    return name === trailTitle(item.title) ? null : name;
+  }
+
+  function createdOn(item: ForgeArtifactSummary): string {
+    return format.dateTime(new Date(item.created_at), { dateStyle: "medium" });
+  }
 
   async function handleOpen(publicId: string) {
     setBusyId(publicId);
@@ -373,31 +360,30 @@ function ForgesListPageContent() {
 
   return (
     <main
-      className="min-h-screen grid-dots px-4 py-10"
+      className="studio-page"
       data-screen="forges-list"
     >
-      <div className="mx-auto max-w-2xl space-y-6">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-semibold text-text-primary">
-              {t("title")}
-            </h1>
-            <p className="mt-2 text-text-secondary">{t("lead")}</p>
-          </div>
-          <Link href="/" className="text-sm text-accent">
-            {t("home")}
-          </Link>
-        </div>
+      <div className="space-y-6">
+        <PageHeading
+          eyebrow={t("eyebrow")}
+          title={t("title")}
+          lead={t("lead")}
+          actions={
+            <Link href="/?new=1" data-button="ghost" className="border border-border px-4 text-sm">
+              {t("newTrail")}
+              <Plus className="h-4 w-4" aria-hidden />
+            </Link>
+          }
+        />
 
         <LegacyLinksNotice />
 
         {hasDiagnosis ? (
-          <div className="rounded-md border border-border bg-surface px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border px-5 py-4">
             <p className="text-sm text-text-secondary">
               {t("reuse")}
             </p>
             <Button
-              className="mt-2"
               variant="ghost"
               data-testid="forges-reforge-profile"
               disabled={busyId !== null}
@@ -415,14 +401,14 @@ function ForgesListPageContent() {
           <PaywallPanel checkoutAvailable={paywall.checkoutAvailable} />
         ) : null}
         {error ? (
-          <p className="text-sm text-red-400" data-testid="forges-error">
+          <p role="alert" className="text-sm text-danger" data-testid="forges-error">
             {error}
           </p>
         ) : null}
         {!loading && items.length === 0 ? (
           <p className="text-text-secondary">
             {t("empty")}{" "}
-            <Link href="/" className="text-accent">
+            <Link href="/?new=1" className="text-accent-ink">
               {t("startOne")}
             </Link>
             .
@@ -433,7 +419,7 @@ function ForgesListPageContent() {
           {items.map((item) => (
             <li
               key={item.public_id}
-              className="rounded-md border border-border bg-surface px-4 py-3"
+              className={`rounded-card border bg-surface p-5 ${item.is_active ? "border-accent" : "border-border"}`}
               data-testid={`forge-row-${item.public_id}`}
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -441,7 +427,8 @@ function ForgesListPageContent() {
                   {editingId === item.public_id ? (
                     <div className="flex flex-wrap items-center gap-2">
                       <input
-                        className="min-w-0 flex-1 rounded-md border border-border bg-bg px-2 py-1 text-sm text-text-primary"
+                        className="min-h-11 min-w-0 flex-1 basis-40 rounded-md border border-border bg-bg px-3 text-sm text-text-primary"
+                        aria-label={t("name")}
                         value={editTitle}
                         data-testid={`forge-title-input-${item.public_id}`}
                         onChange={(e) => setEditTitle(e.target.value)}
@@ -463,21 +450,25 @@ function ForgesListPageContent() {
                       </Button>
                     </div>
                   ) : (
-                    <p className="font-medium text-text-primary">
-                      <span className="truncate">{forgeDisplayTitle(item)}</span>
+                    <>
                       {item.is_active ? (
-                        <span className="ml-2 align-middle text-xs font-medium text-accent-mint">
+                        <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-accent-ink">
+                          <CircleDot className="h-3.5 w-3.5" aria-hidden />
                           {t("active")}
-                        </span>
+                        </p>
                       ) : null}
-                    </p>
+                      <h2 className="text-lg text-text-primary [overflow-wrap:anywhere]">
+                        {trailTitle(item.title)}
+                      </h2>
+                    </>
                   )}
                   <p className="mt-0.5 text-sm text-text-secondary">
-                    {forgeMetaLine(item)}
+                    {[goalName(item), t("createdOn", { date: createdOn(item) })].filter(Boolean).join(" · ")}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <Button
+                    variant={item.is_active && editingId === null ? "primary" : "ghost"}
                     data-testid={`forge-open-${item.public_id}`}
                     disabled={busyId !== null}
                     onClick={() => void handleOpen(item.public_id)}
@@ -493,7 +484,7 @@ function ForgesListPageContent() {
                         setMenuOpenId(null);
                         closeRowPanels();
                         setEditingId(item.public_id);
-                        setEditTitle(item.title);
+                        setEditTitle(trailTitle(item.title));
                       }}
                     >
                       {t("rename")}

@@ -53,7 +53,7 @@ export default function ConfirmCareerForgeAccountPage() {
             </p>
             <Link
               href="/?account=signup"
-              className="mt-4 inline-block text-sm text-accent underline-offset-2 hover:underline"
+              className="mt-4 inline-block text-sm text-accent-ink underline-offset-2 hover:underline"
               data-testid="account-link-again"
             >
               {t("createAccountAgain")}

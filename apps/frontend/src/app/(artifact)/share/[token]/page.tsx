@@ -5,12 +5,15 @@ import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
+import { PageHeading } from "@/components/studio";
 import { SharedCopy } from "@/components/share/SharedCopy";
 import { fetchSharedForge } from "@/lib/api-client";
+import { useTrailTitle } from "@/lib/trail-title";
 import type { SharedRoadmap } from "@/types/contracts";
 
 export default function ShareForgePage() {
   const t = useTranslations("sharePrivacy");
+  const trailTitle = useTrailTitle();
   const params = useParams<{ token: string }>();
   const token = params.token;
   const [roadmap, setRoadmap] = useState<SharedRoadmap | null>(null);
@@ -37,23 +40,20 @@ export default function ShareForgePage() {
 
   return (
     <main
-      className="min-h-screen grid-dots px-4 py-10"
+      className="studio-page"
+      data-width="text"
       data-screen="share-readonly"
     >
-      <div className="mx-auto max-w-2xl space-y-6">
-        <div>
-          <p className="text-sm text-text-secondary">{t("readOnly")}</p>
-          <h1 className="mt-1 text-3xl font-semibold text-text-primary">
-            {roadmap?.track.title ?? t("untitled")}
-          </h1>
-          <p className="mt-2 text-text-secondary">
-            {t("readOnlyLead")}
-          </p>
-        </div>
+      <div className="space-y-6">
+        <PageHeading
+          eyebrow={t("readOnly")}
+          title={roadmap ? trailTitle(roadmap.track.title) : t("untitled")}
+          lead={t("readOnlyLead")}
+        />
 
         {loading ? <p className="text-text-secondary">{t("loading")}</p> : null}
         {failed ? (
-          <p className="text-sm text-red-400" data-testid="share-error">
+          <p className="text-sm text-danger" data-testid="share-error">
             {t("unavailable")}
           </p>
         ) : null}
@@ -62,7 +62,7 @@ export default function ShareForgePage() {
           <SharedCopy copy={roadmap} />
         ) : null}
 
-        <Link href="/" className="inline-block text-sm text-accent">
+        <Link href="/" className="inline-block text-sm text-accent-ink">
           {t("home")}
         </Link>
       </div>

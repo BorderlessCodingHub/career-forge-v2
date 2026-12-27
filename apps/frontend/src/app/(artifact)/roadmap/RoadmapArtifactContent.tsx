@@ -1,19 +1,15 @@
 "use client";
 
+import { ArrowRight, MessageSquare } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import { AssistantDrawer, type AssistantRole } from "@/components/assistant";
-import {
-  getTrailChecklistProgressPct,
-  NodeDrawer,
-  VerticalSpine,
-  VerticalSpineShell,
-  VerticalSpineSkeleton,
-} from "@/components/roadmap";
-import { TrailProgressRing } from "@/components/ui/TrailProgressRing";
+import { NodeDrawer, SkillMap, SkillMapSkeleton } from "@/components/roadmap";
+import { PageHeading } from "@/components/studio";
+import { Button } from "@/components/ui";
 import { clearAdaptiveSession, getAdaptiveSession } from "@/lib/adaptive-session";
 import { continuityOpenNodeId } from "@/lib/continuity-landing";
 import {
@@ -31,9 +27,12 @@ import {
   videoReferencesPending,
 } from "@/lib/video-reference-watch";
 import { nodePath } from "@/lib/study-path";
+import { trailProgress } from "@/lib/trail-progress";
+import { useTrailTitle } from "@/lib/trail-title";
 import type {
   ForgeGraphNode,
   RoadmapNode,
+  RoadmapRecommendation,
   RoadmapResponse,
   RoadmapSyncNode,
   StudyDesk,
@@ -48,6 +47,7 @@ function forgeGraphToSyncNodes(graph: ForgeGraphNode[]): RoadmapSyncNode[] {
 
 export default function RoadmapArtifactPageContent() {
   const t = useTranslations("roadmap");
+  const trailTitle = useTrailTitle();
   const searchParams = useSearchParams();
   const adaptiveMode = searchParams.get("adaptive") === "1";
   const nodeFromQuery = searchParams.get("node");
@@ -243,8 +243,6 @@ export default function RoadmapArtifactPageContent() {
     prevAdaptiveMode.current = adaptiveMode;
   }, [adaptiveMode]);
 
-  const trailProgressPct = roadmap ? getTrailChecklistProgressPct(roadmap.nodes) : null;
-
   const selectedNode: RoadmapNode | null =
     roadmap?.nodes.find((node) => node.node_id === selectedNodeId) ?? null;
 
@@ -272,106 +270,128 @@ export default function RoadmapArtifactPageContent() {
     [roadmapId],
   );
 
+  const reasonText = ({ reason, prerequisites }: RoadmapRecommendation) =>
+    t(`nextReason.${reason}`, { skills: prerequisites.join(", ") });
+
+  const progress = roadmap ? trailProgress(roadmap.nodes) : null;
+  // Where she stopped comes before the recommendation: she chose it.
+  const focus = stopped?.node ?? recommendedNode ?? null;
+
   return (
-    <VerticalSpineShell>
-      <main
-        className="min-h-screen pb-16"
-        data-screen={showingAdaptiveView ? "adaptive-state" : "vertical-roadmap"}
-        data-mode="artifact"
-        data-testid="vertical-roadmap"
-      >
-        <div className="mx-auto max-w-3xl px-4 pt-6 text-center">
-          <p className="text-xs uppercase tracking-widest text-text-muted">{t("artifactEyebrow")}</p>
-          <p className="mt-2 text-sm text-text-secondary">
-            {showingAdaptiveView ? t("adaptiveTrail") : t("clickNode")}
-          </p>
-          {trailProgressPct != null && (
-            <div className="mt-4 flex flex-col items-center gap-1.5">
-              <TrailProgressRing percent={trailProgressPct} />
-              <p className="text-[10px] uppercase tracking-widest text-text-muted">
-                {t("studyProgress")}
-              </p>
-            </div>
-          )}
-        </div>
-
-        {loading && <VerticalSpineSkeleton />}
-
-        {error && (
-          <p className="mx-auto mt-6 max-w-lg rounded-md border border-danger/30 bg-danger/10 p-3 text-center text-sm text-danger">
-            {error}
-          </p>
-        )}
-
-        {roadmap && !loading && recommendation && recommendedNode && (
-          <button
-            type="button"
-            onClick={() => setSelectedNodeId(recommendedNode.node_id)}
-            className="mx-auto mt-6 block w-[calc(100%-2rem)] max-w-xl rounded-md border border-accent/40 bg-surface-elevated p-4 text-left hover:border-accent"
-            data-testid="roadmap-recommendation"
-          >
-            <span className="block text-xs text-text-muted">{t("nextTitle")}</span>
-            <span className="mt-1 block font-semibold text-text-primary">
-              {recommendedNode.title}
-            </span>
-            <span className="mt-1 block text-sm text-text-secondary">
-              {t(`nextReason.${recommendation.reason}`, {
-                skills: recommendation.prerequisites.join(", "),
-              })}
-            </span>
-          </button>
-        )}
-
-        {roadmap && !loading && (
-          <div className="mx-auto mt-4 flex w-[calc(100%-2rem)] max-w-xl flex-wrap gap-x-6 gap-y-2 text-sm font-medium">
-            {stopped && (
-              <Link
-                href={nodePath("/study", stopped.node.node_id, stopped.roadmap_id)}
-                className="text-text-primary underline underline-offset-4"
-                data-testid="roadmap-resume"
-              >
-                {t("resume", { title: stopped.node.title })}
-              </Link>
-            )}
-            <button
-              type="button"
-              onClick={() => setAssistant("mentor")}
-              className="text-text-secondary underline underline-offset-4 hover:text-text-primary"
-              data-testid="open-mentor"
-            >
+    <main
+      className="studio-page" data-width="wide"
+      data-screen={showingAdaptiveView ? "adaptive-state" : "roadmap"}
+      data-mode="artifact"
+      data-testid="roadmap"
+    >
+      <PageHeading
+        eyebrow={
+          progress
+            ? t("eyebrow", { validated: progress.validated, total: progress.skills })
+            : t("artifactEyebrow")
+        }
+        title={roadmap ? trailTitle(roadmap.track.title) : t("artifactEyebrow")}
+        lead={showingAdaptiveView ? t("adaptiveTrail") : t("clickNode")}
+        actions={
+          <>
+            <Link href="/forges" data-button="ghost" className="border border-border px-4 text-sm">
+              {t("allTrails")}
+            </Link>
+            <Button variant="ghost" onClick={() => setAssistant("mentor")} data-testid="open-mentor">
+              <MessageSquare className="h-4 w-4 text-accent-ink" aria-hidden />
               {t("mentorOpen")}
-            </button>
-          </div>
-        )}
+            </Button>
+          </>
+        }
+      />
 
-        {roadmap && !loading && (
-          <VerticalSpine
+      {error && (
+        <p
+          role="alert"
+          className="mb-6 max-w-xl rounded-md border border-danger/30 bg-danger/10 p-3 text-sm text-danger"
+        >
+          {error}
+        </p>
+      )}
+
+      {loading && <SkillMapSkeleton label={t("loadingTrail")} />}
+
+      {roadmap && !loading && (
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.9fr)_minmax(290px,1fr)]">
+          <aside className="space-y-5 lg:sticky lg:top-6 lg:order-2" data-testid="roadmap-focus">
+            {focus && (
+              <section className="rounded-card border border-border bg-surface p-6">
+                <p className="studio-tag">{t(stopped ? "resumeTitle" : "nextTitle")}</p>
+                <h2 className="mt-3 text-[clamp(1.5rem,2.2vw,2.25rem)] leading-tight tracking-tight text-text-primary [overflow-wrap:anywhere]">
+                  {focus.title}
+                </h2>
+                {!stopped && recommendation && (
+                  <p className="mt-3 text-sm leading-6 text-text-secondary">
+                    {reasonText(recommendation)}
+                  </p>
+                )}
+                {stopped && focus.description && (
+                  <p className="mt-3 text-sm leading-6 text-text-secondary">{focus.description}</p>
+                )}
+                <div className="mt-5 flex flex-col gap-2">
+                  <Link
+                    href={nodePath("/study", focus.node_id, roadmapId)}
+                    data-button="primary"
+                    className="bg-accent px-4 text-sm text-white"
+                    data-testid="roadmap-resume"
+                  >
+                    {t(stopped ? "resumeStudy" : "study")}
+                    <ArrowRight className="h-4 w-4" aria-hidden />
+                  </Link>
+                  <Button variant="ghost" onClick={() => setSelectedNodeId(focus.node_id)}>
+                    {t("details")}
+                  </Button>
+                </div>
+              </section>
+            )}
+            {stopped && recommendation && recommendedNode && recommendedNode.node_id !== focus?.node_id && (
+              <button
+                type="button"
+                onClick={() => setSelectedNodeId(recommendedNode.node_id)}
+                className="block w-full rounded-card border border-border p-5 text-left transition hover:border-accent-ink"
+                data-testid="roadmap-recommendation"
+              >
+                <span className="block text-xs text-text-muted">{t("nextTitle")}</span>
+                <span className="mt-1 block font-bold text-text-primary">{recommendedNode.title}</span>
+                <span className="mt-1 block text-sm leading-6 text-text-secondary">
+                  {reasonText(recommendation)}
+                </span>
+              </button>
+            )}
+          </aside>
+
+          <SkillMap
             categories={roadmap.categories}
             nodes={roadmap.nodes}
             selectedNodeId={selectedNodeId ?? highlightNodeId}
             recommendation={recommendation}
             onSelectNode={setSelectedNodeId}
           />
-        )}
+        </div>
+      )}
 
-        <NodeDrawer
-          node={selectedNode}
-          roadmapId={roadmapId}
-          categories={roadmap?.categories}
-          onClose={closeDrawer}
-          onOpenTutor={() => setAssistant("tutor")}
-          onChecklistToggle={handleChecklistToggle}
-        />
+      <NodeDrawer
+        node={selectedNode}
+        roadmapId={roadmapId}
+        categories={roadmap?.categories}
+        onClose={closeDrawer}
+        onOpenTutor={() => setAssistant("tutor")}
+        onChecklistToggle={handleChecklistToggle}
+      />
 
-        <AssistantDrawer
-          role={assistant}
-          onRole={setAssistant}
-          onClose={() => setAssistant(null)}
-          node={selectedNode}
-          roadmapId={roadmapId}
-          roadmapTitle={roadmap?.track.title}
-        />
-      </main>
-    </VerticalSpineShell>
+      <AssistantDrawer
+        role={assistant}
+        onRole={setAssistant}
+        onClose={() => setAssistant(null)}
+        node={selectedNode}
+        roadmapId={roadmapId}
+        roadmapTitle={roadmap ? trailTitle(roadmap.track.title) : undefined}
+      />
+    </main>
   );
 }

@@ -59,7 +59,7 @@ export default function ResetCareerForgePasswordPage() {
             </p>
             <Link
               href="/?account=forgot"
-              className="mt-4 inline-block text-sm text-accent underline-offset-2 hover:underline"
+              className="mt-4 inline-block text-sm text-accent-ink underline-offset-2 hover:underline"
               data-testid="account-link-again"
             >
               {t("requestAnotherLink")}
@@ -101,7 +101,7 @@ export default function ResetCareerForgePasswordPage() {
               {t("chooseNewPassword")}
             </Button>
             {error ? (
-              <p className="text-sm text-red-400" data-testid="account-reset-error">
+              <p className="text-sm text-danger" data-testid="account-reset-error">
                 {error}
               </p>
             ) : null}

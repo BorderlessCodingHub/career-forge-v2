@@ -6,9 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 
 import { FeedbackPage } from "./FeedbackPage";
-import { FeedbackLink } from "./FeedbackLink";
-import { SetupHeader } from "@/components/layout/SetupHeader";
-import { ArtifactShell } from "@/components/layout/ArtifactShell";
+import { StudioArea } from "@/components/studio";
 
 const session = vi.hoisted(() => ({
   signedIn: true,
@@ -163,37 +161,21 @@ describe("feedback page", () => {
 });
 
 describe("feedback link", () => {
-  it("sits next to sign out in both bars only when the account has an email", async () => {
-    navigation.pathname = "/onboarding";
-    renderWithLocale(<SetupHeader />);
+  it("sits before sign out in the account menu only when the account has an email", async () => {
+    navigation.pathname = "/roadmap";
+    renderWithLocale(<StudioArea>trail</StudioArea>);
+    fireEvent.click(await screen.findByRole("button", { name: "Account menu" }));
     const link = await screen.findByTestId("feedback-link");
-    expect(link.getAttribute("href")).toBe("/feedback?from=%2Fonboarding");
+    expect(link.getAttribute("href")).toBe("/feedback?from=%2Froadmap");
     expect(link.compareDocumentPosition(screen.getByTestId("sign-out-button"))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
     cleanup();
 
-    navigation.pathname = "/roadmap";
-    renderWithLocale(<ArtifactShell>trail</ArtifactShell>);
-    const artifactLink = await screen.findByTestId("feedback-link");
-    expect(artifactLink.getAttribute("href")).toBe("/feedback?from=%2Froadmap");
-    expect(
-      artifactLink.compareDocumentPosition(screen.getByTestId("sign-out-button")),
-    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    cleanup();
-
     session.email = null;
-    renderWithLocale(<SetupHeader />);
-    await waitFor(() => {
-      expect(screen.queryByTestId("feedback-link")).toBeNull();
-    });
-    expect(screen.getByTestId("sign-out-button")).toBeTruthy();
-    cleanup();
-
-    session.signedIn = false;
-    navigation.pathname = "/welcome";
-    renderWithLocale(<SetupHeader />);
+    renderWithLocale(<StudioArea>trail</StudioArea>);
+    fireEvent.click(await screen.findByRole("button", { name: "Account menu" }));
+    expect(await screen.findByTestId("sign-out-button")).toBeTruthy();
     expect(screen.queryByTestId("feedback-link")).toBeNull();
-    expect(screen.queryByTestId("setup-topbar")).toBeNull();
   });
 });

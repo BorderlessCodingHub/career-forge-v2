@@ -20,6 +20,9 @@ Onboarding screens: goal picker (screen 1), adaptive interview (screen 2), edita
 
 - Real user input only (no pre-filled motivation)
 - `CvDropzone` accepts PDF only (matches backend `CvAttachment.mime_type`)
+- Express or Personalized (`mode-*`); hours are required for Express (ADR-016)
+- `beginDiagnosis` keeps an open interview only for the same intake
+- `ExperienceFields` is shared with the review screen
 - Shared years-xp labels: `lib/years-xp.ts`
 
 ## Cursor rule

@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { ProductEntryGate } from "@/components/auth";
 import { StreamReveal } from "@/components/forge";
+import { useNodeStatusLabel } from "@/components/roadmap/node-status";
+import { PageHeading } from "@/components/studio";
 import { Button } from "@/components/ui";
 import {
   absoluteAppUrl,
@@ -18,6 +20,7 @@ import { getForgeGraph, type ForgeGraphNode } from "@/lib/forge-session";
 
 function ForgeCompleteContent() {
   const t = useTranslations("forge");
+  const statusLabel = useNodeStatusLabel();
   const [graph, setGraph] = useState<ForgeGraphNode[] | null>(null);
   const [graphChecked, setGraphChecked] = useState(false);
   const [revealed, setRevealed] = useState(0);
@@ -131,7 +134,7 @@ function ForgeCompleteContent() {
 
   if (!graphChecked) {
     return (
-      <main className="min-h-screen grid-dots p-8">
+      <main className="studio-page" data-width="text">
         <p className="text-text-secondary">{t("loadingTrail")}</p>
       </main>
     );
@@ -139,9 +142,9 @@ function ForgeCompleteContent() {
 
   if (!graph?.length) {
     return (
-      <main className="min-h-screen grid-dots p-8">
+      <main className="studio-page" data-width="text">
         <p className="text-text-secondary">{t("noGraph")}</p>
-        <Link href="/forge" className="mt-4 inline-block text-accent">
+        <Link href="/forge" className="mt-4 inline-block text-accent-ink">
           {t("backToForge")}
         </Link>
       </main>
@@ -152,14 +155,12 @@ function ForgeCompleteContent() {
 
   return (
     <main
-      className="min-h-screen grid-dots px-4 py-10"
+      className="studio-page"
+      data-width="text"
       data-screen="forge-reveal"
     >
-      <div className="mx-auto max-w-2xl">
-        <h1 className="text-3xl font-semibold text-text-primary">
-          {t("revealTitle")}
-        </h1>
-        <p className="mt-2 text-text-secondary">{t("revealLead")}</p>
+      <div>
+        <PageHeading className="" title={t("revealTitle")} lead={t("revealLead")} />
 
         <ol className="mt-10 space-y-4">
           {graph.slice(0, revealed).map((node) => (
@@ -170,7 +171,7 @@ function ForgeCompleteContent() {
             >
               <div className="rounded-md border border-border bg-surface px-4 py-3">
                 <StreamReveal
-                  text={`${node.title ?? node.node_id} · ${node.status} · ${node.mastery_score}%`}
+                  text={`${node.title ?? node.node_id} · ${statusLabel(node)}`}
                 />
               </div>
             </li>
@@ -180,10 +181,13 @@ function ForgeCompleteContent() {
 
         {done && (
           <div className="mt-10 space-y-4">
-            <Link href="/roadmap">
-              <Button data-testid="forge-to-roadmap">
-                {t("exploreTrail")}
-              </Button>
+            <Link
+              href="/roadmap"
+              data-button="primary"
+              className="bg-accent px-4 text-sm text-white"
+              data-testid="forge-to-roadmap"
+            >
+              {t("exploreTrail")}
             </Link>
 
             <div
@@ -246,7 +250,7 @@ function ForgeCompleteContent() {
                       </Button>
                       {emailSendError ? (
                         <p
-                          className="text-sm text-red-400"
+                          className="text-sm text-danger"
                           data-testid="forge-resume-email-error"
                         >
                           {emailSendError}

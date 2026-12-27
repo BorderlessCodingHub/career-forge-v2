@@ -9,6 +9,7 @@ import { OnboardingRecapSidebar } from "@/components/diagnosis/OnboardingRecapSi
 import { trackMessageKey } from "@/lib/goal-copy";
 import { interviewRoundMessageKey } from "@/lib/diagnosis-interview";
 import { getCvAttachment } from "@/lib/onboarding-session";
+import { PageHeading } from "@/components/studio";
 import { useDiagnosisInterview } from "@/lib/hooks/useDiagnosisInterview";
 
 import { PillRound } from "./PillRound";
@@ -43,18 +44,24 @@ export function DiagnosticPills() {
 
   const goalKey = trackMessageKey(intake.goalId);
   const goalTitle = goalKey ? tGoal(goalKey) : intake.goalId;
-  const roundTitle = t(interviewRoundMessageKey(roundCount));
+  const roundTitle = t(interviewRoundMessageKey(roundCount, intake.mode));
 
   return (
     <main
-      className="min-h-screen grid-dots px-4 py-8 lg:px-8"
+      className="studio-page"
       data-testid="diagnostic-pills"
     >
-      <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[320px_1fr]">
+      <PageHeading
+        eyebrow={t(`mode.${intake.mode}`)}
+        title={t(`headline.${intake.mode}`)}
+        lead={t(`intro.${intake.mode}`)}
+      />
+      <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
         <OnboardingRecapSidebar
           goalTitle={goalTitle}
           motivation={intake.motivation}
           yearsXp={intake.yearsXp}
+          weeklyHours={intake.weeklyHours}
           cvAttachment={cvAttachment}
           bootstrapping={bootstrapping}
           streaming={streaming}
@@ -66,7 +73,7 @@ export function DiagnosticPills() {
           analyzingKey={analyzingKey}
         />
 
-        <section className="rounded-md border border-border bg-surface p-6">
+        <section className="order-first rounded-card border border-border bg-surface p-5 sm:p-8 lg:order-none">
           {paywall ? (
             <PaywallPanel checkoutAvailable={paywall.checkoutAvailable} />
           ) : bootstrapping ? (
@@ -82,8 +89,6 @@ export function DiagnosticPills() {
                 <PillRound label={roundTitle} />
               </div>
 
-              <p className="mt-4 text-sm text-text-secondary">{t("intro")}</p>
-
               <div className="mt-6 grid gap-4">
                 {questions.map((question) => (
                   <div
@@ -92,11 +97,15 @@ export function DiagnosticPills() {
                   >
                     <div className="mb-3 flex flex-wrap items-center gap-2">
                       <PillRound label={question.topic} />
-                      <p className="text-sm font-medium text-text-primary">
+                      <label
+                        htmlFor={question.id}
+                        className="text-base font-bold leading-7 text-text-primary"
+                      >
                         {question.question}
-                      </p>
+                      </label>
                     </div>
                     <textarea
+                      id={question.id}
                       data-testid={`answer-${question.id}`}
                       className="min-h-[96px] w-full resize-none rounded-md border border-border bg-bg px-3 py-2 text-sm text-text-primary outline-none ring-accent focus:ring-2"
                       placeholder={question.example_of_answer}
@@ -112,6 +121,7 @@ export function DiagnosticPills() {
                 <div
                   className="mt-6 flex items-center gap-3 rounded-md border border-border-soft bg-surface-elevated p-4"
                   data-testid="diagnosis-generating"
+                  role="status"
                 >
                   <div className="h-5 w-5 animate-spin rounded-full border-2 border-accent border-t-transparent" />
                   <div className="text-sm text-text-secondary">
@@ -137,7 +147,7 @@ export function DiagnosticPills() {
           )}
 
           {error && (
-            <p className="mt-4 text-sm text-warning" data-testid="diagnosis-error">
+            <p role="alert" className="mt-4 text-sm text-warning" data-testid="diagnosis-error">
               {error}
             </p>
           )}

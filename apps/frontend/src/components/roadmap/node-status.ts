@@ -3,7 +3,9 @@ import { useTranslations } from "next-intl";
 import type { RoadmapNode } from "@/types/contracts";
 
 /** The words for a Node's status. The card and the drawer read the same ones. */
-export function useNodeStatusLabel(): (node: RoadmapNode) => string {
+export function useNodeStatusLabel(): (
+  node: Pick<RoadmapNode, "status" | "review_recommended">,
+) => string {
   const t = useTranslations("roadmap");
   const labels: Record<string, string> = {
     bloqueado: t("statusBlocked"),

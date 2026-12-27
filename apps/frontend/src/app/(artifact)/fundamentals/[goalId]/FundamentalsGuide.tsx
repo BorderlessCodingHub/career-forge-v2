@@ -18,6 +18,7 @@ import { fundamentalsPath } from "@/lib/fundamentals";
 import { parseFundamentalsMarkdown } from "@/lib/fundamentals-markdown";
 import { trackMessageKey } from "@/lib/goal-copy";
 import { renderInlineMarkdown } from "@/lib/inline-markdown";
+import { PageHeading } from "@/components/studio";
 import { nodePath } from "@/lib/study-path";
 import type { Locale } from "@/lib/locale";
 import type {
@@ -69,7 +70,7 @@ function renderCanonicalBlock(block: CanonicalBlock, key: string): ReactNode {
   }
   if (block.type === "table") {
     return (
-      <div key={key} className="overflow-x-auto">
+      <div key={key} className="relative overflow-x-auto">
         <table className="w-full border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-border">
@@ -102,7 +103,7 @@ function renderCanonicalBlock(block: CanonicalBlock, key: string): ReactNode {
     return (
       <pre
         key={key}
-        className="overflow-x-auto rounded-md border border-border bg-surface p-3 text-sm leading-6 text-text-primary"
+        className="relative overflow-x-auto rounded-md border border-border bg-surface p-3 text-sm leading-6 text-text-primary"
       >
         <code>{block.text}</code>
       </pre>
@@ -307,13 +308,22 @@ export default function FundamentalsGuide() {
         )
         .map((block) => ({ id: block.id, text: block.text }));
 
+  const goalKey = trackMessageKey(page.goal_id);
+
   return (
-    <div
-      className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-10 px-6 py-8 md:grid-cols-[12rem_minmax(0,1fr)_14rem] md:items-start"
+    <main
+      className="studio-page"
+      data-width="wide"
       data-screen="fundamentals"
       data-testid="fundamentals"
     >
-      <aside className="md:sticky md:top-8">
+      <PageHeading
+        eyebrow={t("eyebrow")}
+        title={goalKey ? tGoal(goalKey) : page.goal_id}
+        lead={t("lead")}
+      />
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[13rem_minmax(0,1fr)_14rem] lg:items-start">
+      <aside className="lg:sticky lg:top-8">
         {catalog ? (
           <nav data-testid="fundamentals-goals" aria-label={t("goals")}>
             <ol className="space-y-2">
@@ -343,7 +353,7 @@ export default function FundamentalsGuide() {
         ) : null}
       </aside>
       <article
-        className="min-w-0 space-y-8 text-base leading-7 text-text-secondary"
+        className="min-w-0 space-y-8 break-words text-base leading-7 text-text-secondary"
         data-testid="fundamentals-guide"
       >
         {studyNode ? (
@@ -368,7 +378,7 @@ export default function FundamentalsGuide() {
         )}
       </article>
       <nav
-        className="text-sm md:sticky md:top-8 md:max-h-[calc(100vh-4rem)] md:overflow-y-auto"
+        className="text-sm lg:sticky lg:top-8 lg:max-h-[calc(100vh-4rem)] lg:overflow-y-auto"
         data-testid="fundamentals-sections"
         aria-label={t("sections")}
       >
@@ -385,6 +395,7 @@ export default function FundamentalsGuide() {
           ))}
         </ol>
       </nav>
-    </div>
+      </div>
+    </main>
   );
 }

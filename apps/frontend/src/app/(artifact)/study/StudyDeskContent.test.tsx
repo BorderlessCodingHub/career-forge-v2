@@ -58,7 +58,9 @@ afterEach(() => {
 it("reopens the section, the Reference and focus mode where she stopped", async () => {
   const { unmount } = render(<StudyDeskContent />);
   expect(await screen.findByTestId("study-last-reference")).toBeTruthy();
-  expect(document.documentElement.hasAttribute("data-study-focus")).toBe(true);
+  await waitFor(() =>
+    expect(document.documentElement.hasAttribute("data-study-focus")).toBe(true),
+  );
   const box = screen.getByTestId("study-done-r1") as HTMLInputElement;
   expect(box.checked).toBe(false);
   expect(api.patchRoadmapChecklist).not.toHaveBeenCalled();

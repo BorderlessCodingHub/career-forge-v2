@@ -9,9 +9,11 @@ import { ConfirmAction } from "@/components/ui/ConfirmAction";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import { deleteConversations, listConversations } from "@/lib/api-client";
 import { formatDateTime } from "@/lib/format-date";
+import { useTrailTitle } from "@/lib/trail-title";
 
 export function ConversationHistory() {
   const t = useTranslations("conversations");
+  const trailTitle = useTrailTitle();
   const tp = useTranslations("privacyControls");
   const locale = useLocale();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -56,7 +58,8 @@ export function ConversationHistory() {
         <>
           <ul className="mt-3 divide-y divide-border border-y border-border">
             {items.map((item) => {
-              const about = item.node_title ?? item.roadmap_title;
+              const trail = item.roadmap_title ? trailTitle(item.roadmap_title) : null;
+              const about = item.node_title ?? trail;
               const name = t(item.assistant);
               return (
                 <li key={item.id} className="py-3" data-testid="conversation-row">
@@ -65,7 +68,7 @@ export function ConversationHistory() {
                       <p className="text-sm text-text-primary [overflow-wrap:anywhere]">
                         {item.node_title ? t("named", { assistant: name, about: item.node_title }) : name}
                       </p>
-                      <p className="[overflow-wrap:anywhere]">{item.roadmap_title ?? t("earlier")}</p>
+                      <p className="[overflow-wrap:anywhere]">{trail ?? t("earlier")}</p>
                       <p>
                         {t("detail", {
                           count: item.messages,

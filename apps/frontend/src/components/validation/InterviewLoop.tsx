@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
+import { PageHeading } from "@/components/studio";
 import { AssistantDrawer, type AssistantRole } from "@/components/assistant";
 import { Button } from "@/components/ui";
 import { storeAdaptiveSession } from "@/lib/adaptive-session";
@@ -301,10 +302,9 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10" data-screen={copy.screen}>
-      <div className="text-center">
-        <h1 className="text-3xl font-semibold text-text-primary">{copy.title}</h1>
-        <p className="mt-2 text-sm text-text-secondary">{copy.subtitle}</p>
+    <main className="studio-page" data-width="text" data-screen={copy.screen}>
+      <div>
+        <PageHeading className="mb-0" title={copy.title} lead={copy.subtitle} />
         {official && (
           <p className="mt-2 text-sm font-medium text-text-primary" data-testid="assessment-cutoff">
             {t("cutoff", { threshold })}
@@ -319,7 +319,7 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
         <>
           <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-md border border-border bg-surface px-4 py-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-md bg-accent/20 text-sm font-semibold text-accent">
+              <div className="flex h-10 w-10 items-center justify-center rounded-md bg-accent/20 text-sm font-semibold text-accent-ink">
                 <ModeIcon className="h-5 w-5" aria-hidden />
               </div>
               <p className="font-medium text-text-primary">{nodeTitle}</p>
@@ -359,7 +359,7 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
                 label: questionLabel(currentQuestion.label),
               })}
               {isMockQuestion(currentQuestion) && currentQuestion.phase !== "base" && (
-                <span className="ml-2 rounded bg-accent/20 px-1.5 py-0.5 text-accent">
+                <span className="ml-2 rounded bg-accent/20 px-1.5 py-0.5 text-accent-ink">
                   {currentQuestion.phase === "gap_probe" ? t("phaseGap") : t("phaseScenario")}
                 </span>
               )}
@@ -395,7 +395,7 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
                       }`}
                       data-testid={`mock-interview-option-${option.letter}`}
                     >
-                      <span className="font-mono font-semibold text-accent">{option.letter}</span>
+                      <span className="font-mono font-semibold text-accent-ink">{option.letter}</span>
                       <span>{option.text}</span>
                     </button>
                   );
@@ -464,6 +464,6 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
           </Button>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

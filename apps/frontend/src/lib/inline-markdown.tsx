@@ -105,7 +105,7 @@ function renderPieces(
         <a
           key={key}
           href={piece.href}
-          className="text-accent underline-offset-2 hover:underline"
+          className="text-accent-ink underline underline-offset-2"
           {...(external
             ? { target: "_blank", rel: "noopener noreferrer" }
             : {})}

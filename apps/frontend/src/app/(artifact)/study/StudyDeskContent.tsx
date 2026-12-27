@@ -18,6 +18,7 @@ import {
 import { fundamentalsPath } from "@/lib/fundamentals";
 import { buildReferenceViewerHref } from "@/lib/reference-viewer";
 import { nodePath, nodeQuery } from "@/lib/study-path";
+import { useTrailTitle } from "@/lib/trail-title";
 import type {
   RoadmapChecklistItem,
   StudyDesk,
@@ -39,6 +40,7 @@ function forgetSection() {
 
 export default function StudyDeskContent() {
   const t = useTranslations("study");
+  const trailTitle = useTrailTitle();
   const params = useSearchParams();
   const nodeParam = params.get("node");
   const roadmapParam = params.get("roadmap");
@@ -115,7 +117,7 @@ export default function StudyDeskContent() {
 
   if (failed || !desk) {
     return (
-      <main className="mx-auto max-w-3xl px-4 py-16 text-center" data-screen="study">
+      <main className="studio-page" data-width="text" data-screen="study">
         <p role={failed ? "alert" : "status"} className="text-sm text-text-secondary">
           {t(failed ? "loadFailed" : "loading")}
         </p>
@@ -146,7 +148,7 @@ export default function StudyDeskContent() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6" data-screen="study">
+    <main className="studio-page" data-screen="study">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href={elsewhere ? "/forges" : `/roadmap?node=${encodeURIComponent(node.node_id)}`}
@@ -170,8 +172,8 @@ export default function StudyDeskContent() {
       </div>
 
       <header className="mt-6 max-w-2xl">
-        <p className="text-sm text-text-secondary">{desk.roadmap_title}</p>
-        <h1 className="mt-1 text-2xl font-semibold text-text-primary [overflow-wrap:anywhere] sm:text-3xl">
+        <p className="studio-tag">{trailTitle(desk.roadmap_title)}</p>
+        <h1 className="mt-3 text-[clamp(2rem,3.6vw,3.25rem)] text-text-primary [overflow-wrap:anywhere]">
           {node.title}
         </h1>
         <div className="mt-4">
@@ -246,7 +248,7 @@ export default function StudyDeskContent() {
         }}
         node={node}
         roadmapId={roadmapId}
-        roadmapTitle={desk.roadmap_title}
+        roadmapTitle={trailTitle(desk.roadmap_title)}
         evidenceId={discussed}
       />
     </main>

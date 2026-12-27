@@ -14,6 +14,7 @@ import {
   type ShareExpiryDays,
 } from "@/lib/api-client";
 import { evidenceName } from "@/lib/evidence-name";
+import { useTrailTitle } from "@/lib/trail-title";
 import type {
   EvidencePick,
   ForgeShareMintResponse,
@@ -33,6 +34,7 @@ type ShareReviewProps = {
 
 export function ShareReview({ publicId, onCancel, onCreated }: ShareReviewProps) {
   const t = useTranslations("sharePrivacy");
+  const trailTitle = useTrailTitle();
   const [preview, setPreview] = useState<SharePreview | null>(null);
   const [previewed, setPreviewed] = useState<EvidencePick | null>(null);
   const [evidence, setEvidence] = useState<StudyEvidence[]>([]);
@@ -169,7 +171,7 @@ export function ShareReview({ publicId, onCancel, onCreated }: ShareReviewProps)
           tabIndex={0}
         >
           <p className="mb-3 break-words text-base font-semibold text-text-primary">
-            {preview.track.title}
+            {trailTitle(preview.track.title)}
           </p>
           <SharedCopy copy={preview} />
         </div>

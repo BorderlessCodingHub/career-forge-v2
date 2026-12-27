@@ -195,9 +195,10 @@ check grep -q '"/locale"' apps/backend/src/career_forge/api/me_profile.py
 check grep -q 'cf_locale' apps/frontend/src/lib/locale.ts
 check grep -q 'next-intl' apps/frontend/package.json
 check grep -q 'LocaleSwitch' apps/frontend/src/components/marketing/welcome/Navbar.tsx
-check grep -q 'LocaleSwitch' apps/frontend/src/components/layout/LearnerTopbarActions.tsx
-check grep -q 'LearnerTopbarActions' apps/frontend/src/components/layout/SetupHeader.tsx
-check grep -q 'LearnerTopbarActions' apps/frontend/src/components/layout/ArtifactShell.tsx
+check grep -q 'LocaleSwitch' apps/frontend/src/components/studio/AccountMenu.tsx
+check grep -q 'StudioArea' 'apps/frontend/src/app/(setup)/layout.tsx'
+check grep -q 'StudioArea' 'apps/frontend/src/app/(artifact)/layout.tsx'
+check file_lacks 'data-area="studio"' apps/frontend/src/app/globals.css
 check grep -q 'locale="en"' apps/frontend/src/app/operator/layout.tsx
 check grep -q 'updateMyLocale' apps/frontend/src/lib/api-client.ts
 check test -f apps/backend/alembic/versions/032_learner_feedback_notes.py
@@ -226,7 +227,7 @@ check grep -q '"oauth"' apps/frontend/api-proxy-rewrites.mjs
 check grep -q '"mcp"' apps/frontend/api-proxy-rewrites.mjs
 check test -f apps/frontend/src/app/\(setup\)/coding-agent/connect/page.tsx
 check test ! -d apps/frontend/src/app/\(setup\)/coding-agent/connect/\[visitId\]
-check grep -q 'codingAgent' apps/frontend/src/components/layout/LearnerTopbarActions.tsx
+check grep -q 'codingAgent' apps/frontend/src/components/studio/StudioTopbar.tsx
 check grep -q 'coding-agent' apps/frontend/src/app/\(setup\)/coding-agent/page.tsx
 check test -f apps/backend/src/career_forge/auth/email_session.py
 check test -f apps/backend/src/career_forge/auth/csrf.py

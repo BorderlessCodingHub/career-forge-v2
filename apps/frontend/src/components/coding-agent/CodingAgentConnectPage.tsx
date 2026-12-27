@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
+import { PageHeading } from "@/components/studio";
 import {
   allowCodingAgentAuthorization,
   leaveCodingAgentAuthorization,
@@ -139,8 +140,8 @@ export function CodingAgentConnectPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-xl px-6 py-10" data-testid="coding-agent-connect">
-      <h1 className="text-2xl font-semibold text-text-primary">{visit?.name ?? t("title")}</h1>
+    <main className="studio-page" data-width="text" data-testid="coding-agent-connect">
+      <PageHeading className="mb-0" title={visit?.name ?? t("title")} />
       {phase === "signed-out" ? (
         <p className="mt-6 text-sm text-text-secondary" data-testid="coding-agent-connect-signed-out">
           {t("signedOut")}

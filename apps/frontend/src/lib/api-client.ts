@@ -261,6 +261,7 @@ export async function confirmDiagnosis(payload: {
   goal_id: string;
   motivation: string;
   years_xp?: DiagnosisIntake["years_xp"];
+  weekly_hours?: number | null;
   cv_signals?: CvSignals | null;
   answers?: Record<string, string>;
 }): Promise<DiagnosisConfirmResponse> {

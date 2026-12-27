@@ -1,10 +1,14 @@
+import { Suspense } from "react";
+
 import { LandingRecoveryGate } from "@/components/recovery";
 import { ProductEntryGate } from "@/components/auth";
 
-export default function GoalPage() {
+export default function HomePage() {
   return (
     <ProductEntryGate>
-      <LandingRecoveryGate />
+      <Suspense>
+        <LandingRecoveryGate />
+      </Suspense>
     </ProductEntryGate>
   );
 }

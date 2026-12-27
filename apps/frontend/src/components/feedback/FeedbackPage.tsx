@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useState, type FormEvent } from "react";
 
+import { PageHeading } from "@/components/studio";
 import {
   FeedbackLimitError,
   getMyProfile,
@@ -78,8 +79,8 @@ export function FeedbackPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-xl px-6 py-10">
-      <h1 className="text-2xl font-semibold text-text-primary">{t("title")}</h1>
+    <main className="studio-page" data-width="text">
+      <PageHeading className="mb-0" title={t("title")} />
       <p className="mt-3 text-sm leading-6 text-text-secondary" data-testid="feedback-courtesy">
         {t("courtesy")}
       </p>

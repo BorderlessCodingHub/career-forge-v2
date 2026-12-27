@@ -93,7 +93,7 @@ export function ProductEntryGate({ children }: ProductEntryGateProps) {
   if (state.status === "error") {
     return (
       <main className="min-h-screen grid-dots flex items-center justify-center p-8">
-        <p className="text-sm text-red-400" data-testid="product-entry-error">
+        <p className="text-sm text-danger" data-testid="product-entry-error">
           {state.message}
         </p>
       </main>

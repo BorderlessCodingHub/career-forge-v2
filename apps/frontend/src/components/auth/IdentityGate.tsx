@@ -242,7 +242,7 @@ export function IdentityGate({
                 </div>
                 <button
                   type="button"
-                  className="text-sm text-accent underline-offset-2 hover:underline"
+                  className="text-sm text-accent-ink underline-offset-2 hover:underline"
                   data-testid="identity-gate-change-email"
                   onClick={() => {
                     setOtpPhase({ status: "idle" });
@@ -258,7 +258,7 @@ export function IdentityGate({
         )}
 
         {otpError ? (
-          <p className="mt-3 text-sm text-red-400" data-testid="identity-gate-error">
+          <p className="mt-3 text-sm text-danger" data-testid="identity-gate-error">
             {otpError}
           </p>
         ) : null}

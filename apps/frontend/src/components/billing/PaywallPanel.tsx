@@ -34,7 +34,7 @@ export function PaywallPanel({ checkoutAvailable }: PaywallPanelProps) {
       data-testid="paywall-panel"
       role="status"
     >
-      <p className="text-xs font-semibold uppercase tracking-widest text-accent">
+      <p className="text-xs font-semibold uppercase tracking-widest text-accent-ink">
         {t("eyebrow")}
       </p>
       <p className="mt-2 text-sm text-text-primary">{t("body")}</p>

@@ -1,5 +1,7 @@
 # Borderless theming — Career Forge
 
+> **LABS01-251:** the learner area has its own tokens and no spine. See [ADR-017](../docs/decisions/ADR-017-studio-identity.md) and [design-tokens.md](./design-tokens.md). What follows holds for Welcome, legal and operator pages; its rows on the artifact topbar and spine are history.
+
 > **Canonical visual language** for Career Forge within the Borderless ecosystem. Agents read this before UI work alongside [PRODUCT-SOURCE-OF-TRUTH.md](./PRODUCT-SOURCE-OF-TRUTH.md).
 
 **Navigation:** [design-tokens.md](./design-tokens.md) · [UI-PRINCIPLES.md](./UI-PRINCIPLES.md) · [MOCK-PROTOTYPE-PLAN.md](./MOCK-PROTOTYPE-PLAN.md) · [UI-SUGGESTIONS-BACKLOG.md](./UI-SUGGESTIONS-BACKLOG.md)

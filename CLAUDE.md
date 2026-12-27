@@ -235,15 +235,15 @@ At the start of a session involving implementation work, read in order:
 | `(setup)/welcome/plg` | Product-led exploration (Granola rhythm) |
 | `/welcome/premium-a` | CAR-41 bake-off clone A (static HTML rewrite, unlinked, `noindex`) |
 | `/welcome/premium-b` | Redirect → `/welcome` (CAR-56) |
-| `(setup)/` | Goal entry |
-| `(setup)/onboarding` | Adaptive diagnosis interview |
-| `(setup)/onboarding/edit` | Editable diagnosis |
+| `(setup)/` | Início: goes on with the active trail. `/?new=1` or no trail: specialization + Express or personalized diagnosis |
+| `(setup)/onboarding` | Diagnosis: Express (at most one question) or personalized interview |
+| `(setup)/onboarding/edit` | Proposed profile: objective, experience, hours, strengths, gaps, priorities |
 | `(setup)/forge` | Live forge timeline SSE. Does not handle Checkout return. |
 | `/billing/return` | Checkout success or cancel. Syncs a paid session, then links to `/forges`. Does not start a forge. |
 | `(setup)/forges` | Forge list. Destination after Checkout return. |
 | `(setup)/privacy` | Study reminders, public links, résumé data, conversations, export, account deletion |
 | `(setup)/forge/complete` | Post-forge transition |
-| `(artifact)/roadmap` | Vertical roadmap |
+| `(artifact)/roadmap` | Skill map with real prerequisites |
 | `(artifact)/learn/[skillId]` | Old skill-lesson address; does not present the lesson |
 | `(artifact)/reference` | CAR-85 in-product Node Reference viewer |
 | `(artifact)/study` | Study one Node: practice, concepts, references, evidence |

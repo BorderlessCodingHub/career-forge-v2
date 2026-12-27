@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
+import { PageHeading } from "@/components/studio";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import {
   createLearnerAgentCredential,
@@ -197,9 +198,8 @@ export function CodingAgentPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-xl px-6 py-10" data-testid="coding-agent">
-      <h1 className="text-2xl font-semibold text-text-primary">{t("title")}</h1>
-      <p className="mt-3 text-sm leading-6 text-text-secondary">{t("intro")}</p>
+    <main className="studio-page" data-width="text" data-testid="coding-agent">
+      <PageHeading className="mb-0" title={t("title")} lead={t("intro")} />
 
       <section className="mt-8" aria-label={t("manualTitle")} data-testid="coding-agent-manual">
         <h2 className="text-sm font-medium text-text-primary">{t("manualTitle")}</h2>

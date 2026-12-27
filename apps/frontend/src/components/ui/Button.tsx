@@ -11,6 +11,7 @@ export function Button({ variant = "primary", className = "", ...props }: Button
       : "border border-border bg-surface text-text-secondary disabled:cursor-not-allowed disabled:opacity-45";
   return (
     <button
+      data-button={variant}
       className={`rounded-md px-4 py-2 text-sm font-medium transition ${base} ${className}`}
       {...props}
     />

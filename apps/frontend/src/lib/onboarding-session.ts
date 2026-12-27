@@ -6,13 +6,21 @@ import {
   writeJson,
   writeString,
 } from "@/lib/session/storage";
-import type { CvAttachment, CvSignals, DiagnosisResponse, YearsXpRange } from "@/types/contracts";
+import type {
+  CvAttachment,
+  CvSignals,
+  DiagnosisMode,
+  DiagnosisResponse,
+  YearsXpRange,
+} from "@/types/contracts";
 
 export type { CvAttachment, YearsXpRange } from "@/types/contracts";
 
 const GOAL_KEY = "career-forge.goal";
 const MOTIVATION_KEY = "career-forge.motivation";
 const YEARS_XP_KEY = "career-forge.years-xp";
+const WEEKLY_HOURS_KEY = "career-forge.weekly-hours";
+const DIAGNOSIS_MODE_KEY = "career-forge.diagnosis-mode";
 const CV_ATTACHMENT_KEY = "career-forge.cv-attachment";
 const DIAGNOSIS_SESSION_KEY = "career-forge.diagnosis-session-id";
 const ANSWERS_KEY = "career-forge.answers";
@@ -43,6 +51,20 @@ export function getYearsXp(): YearsXpRange | null {
 
 export function setYearsXp(value: YearsXpRange) {
   writeString(YEARS_XP_KEY, value);
+}
+
+export function getWeeklyHours(): number | null {
+  const hours = Number(readString(WEEKLY_HOURS_KEY));
+  return Number.isInteger(hours) && hours > 0 ? hours : null;
+}
+
+export function setWeeklyHours(hours: number | null) {
+  if (hours) writeString(WEEKLY_HOURS_KEY, String(hours));
+  else removeItem(WEEKLY_HOURS_KEY);
+}
+
+export function getDiagnosisMode(): DiagnosisMode {
+  return readString(DIAGNOSIS_MODE_KEY) === "express" ? "express" : "personalized";
 }
 
 export function getCvAttachment(): CvAttachment | null {
@@ -97,4 +119,30 @@ export function setCvSignals(signals: CvSignals | null | undefined) {
 
 export function clearStoredDiagnosis() {
   removeItems([DIAGNOSIS_KEY, CV_SIGNALS_KEY, DIAGNOSIS_SESSION_KEY, ANSWERS_KEY]);
+}
+
+export type DiagnosisChoice = {
+  goalId: string;
+  motivation: string;
+  yearsXp: YearsXpRange;
+  weeklyHours: number | null;
+  mode: DiagnosisMode;
+};
+
+/** Keep an open interview only while it is about the same intake. A finished one is not reused. */
+export function beginDiagnosis(choice: DiagnosisChoice) {
+  const same =
+    getSelectedGoal() === choice.goalId &&
+    getMotivation() === choice.motivation &&
+    getYearsXp() === choice.yearsXp &&
+    getWeeklyHours() === choice.weeklyHours &&
+    getDiagnosisMode() === choice.mode &&
+    !getCvAttachment() &&
+    !getStoredDiagnosis();
+  if (!same) clearStoredDiagnosis();
+  setSelectedGoal(choice.goalId);
+  setMotivation(choice.motivation);
+  setYearsXp(choice.yearsXp);
+  setWeeklyHours(choice.weeklyHours);
+  writeString(DIAGNOSIS_MODE_KEY, choice.mode);
 }

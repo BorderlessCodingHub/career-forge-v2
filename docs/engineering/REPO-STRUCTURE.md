@@ -150,7 +150,8 @@ apps/frontend/
     │   ├── assistant/           # Tutor and Mentor drawer
     │   ├── study/
     │   ├── ui/
-    │   ├── layout/
+    │   ├── studio/              # Learner area: theme, navigation, headings (ADR-017)
+    │   ├── home/                # Início
     │   ├── marketing/           # welcome/ (CAR-56 B) + PlgLanding exploration
     │   ├── roadmap/
     │   ├── forge/

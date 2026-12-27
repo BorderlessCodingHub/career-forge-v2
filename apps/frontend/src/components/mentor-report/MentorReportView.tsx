@@ -3,9 +3,11 @@
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 
+import { PageHeading } from "@/components/studio";
 import { Button } from "@/components/ui";
 import { CriteriaList } from "@/components/validation/CriteriaList";
 import { trackMessageKey } from "@/lib/goal-copy";
+import { useTrailTitle } from "@/lib/trail-title";
 import type {
   MentorReportResponse,
   MentorReportSkill,
@@ -75,7 +77,7 @@ function MentorSummaryBlock({ entry }: { entry: MentorReportValidationEntry }) {
 
         {entry.recommended_intervention.trim() && (
           <div className="mt-4 rounded-md border border-accent/30 bg-accent/10 p-3">
-            <p className="text-xs font-semibold uppercase tracking-widest text-accent">
+            <p className="text-xs font-semibold uppercase tracking-widest text-accent-ink">
               {t("nextStep")}
             </p>
             <p className="mt-2 text-sm text-text-secondary">
@@ -234,21 +236,14 @@ function PreviousHistory({ report }: MentorReportViewProps) {
 
 export function MentorReportView({ report }: MentorReportViewProps) {
   const t = useTranslations("report");
+  const trailTitle = useTrailTitle();
   const tGoal = useTranslations("goal");
   const goalKey = trackMessageKey(report.goal);
   const goalLabel = goalKey ? tGoal(goalKey) : formatGoalForDisplay(report.goal);
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10" data-screen="mentor-report" data-testid="mentor-report">
-      <div className="mb-8 rounded-md border border-border bg-surface px-5 py-4">
-        <p className="text-xs font-semibold uppercase tracking-widest text-accent">
-          {t("eyebrow")}
-        </p>
-        <h1 className="mt-2 text-2xl font-semibold text-text-primary">
-          {t("title")}
-        </h1>
-        <p className="mt-2 text-sm text-text-secondary">{t("lead")}</p>
-      </div>
+    <main className="studio-page" data-screen="mentor-report" data-testid="mentor-report">
+      <PageHeading eyebrow={t("eyebrow")} title={t("title")} lead={t("lead")} />
 
       <div className="mb-8 grid gap-4 rounded-md border border-border bg-surface-elevated p-5 sm:grid-cols-2">
         <div>
@@ -261,7 +256,7 @@ export function MentorReportView({ report }: MentorReportViewProps) {
         </div>
         <div>
           <p className="text-xs uppercase tracking-widest text-text-muted">{t("trail")}</p>
-          <p className="mt-1 text-sm text-text-secondary">{report.track_title}</p>
+          <p className="mt-1 text-sm text-text-secondary">{trailTitle(report.track_title)}</p>
         </div>
         <div>
           <p className="text-xs uppercase tracking-widest text-text-muted">{t("profile")}</p>
@@ -307,10 +302,10 @@ export function MentorReportView({ report }: MentorReportViewProps) {
       <PreviousHistory report={report} />
 
       <div className="mt-8">
-        <Link href="/roadmap">
-          <Button variant="ghost">{t("backToTrail")}</Button>
+        <Link href="/roadmap" data-button="ghost" className="border border-border px-4 text-sm">
+          {t("backToTrail")}
         </Link>
       </div>
-    </div>
+    </main>
   );
 }

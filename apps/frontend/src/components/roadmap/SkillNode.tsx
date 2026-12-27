@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { CircleCheck, Lock } from "lucide-react";
+import { ArrowUpRight, CircleCheck, Lock, Pencil, RotateCcw, type LucideIcon } from "lucide-react";
 
 import { ChecklistProgress, getChecklistProgress } from "@/components/roadmap/ChecklistProgress";
 import type { RoadmapNode } from "@/types/contracts";
@@ -10,72 +10,78 @@ import { useNodeStatusLabel } from "./node-status";
 
 type SkillNodeProps = {
   node: RoadmapNode;
+  /** Titles of the Nodes this one waits for. */
+  needs?: string[];
   selected?: boolean;
   recommended?: boolean;
   onSelect?: (nodeId: string) => void;
 };
 
-export function SkillNode({ node, selected = false, recommended = false, onSelect }: SkillNodeProps) {
+const STATUS: Record<string, { icon: LucideIcon; tone: string }> = {
+  aprovado: { icon: CircleCheck, tone: "text-success" },
+  bloqueado: { icon: Lock, tone: "text-text-muted" },
+  revisar: { icon: RotateCcw, tone: "text-warning" },
+  em_estudo: { icon: Pencil, tone: "text-accent-ink" },
+};
+const OPEN = { icon: ArrowUpRight, tone: "text-text-secondary" };
+
+export function SkillNode({
+  node,
+  needs = [],
+  selected = false,
+  recommended = false,
+  onSelect,
+}: SkillNodeProps) {
   const t = useTranslations("roadmap");
-  const isReview = node.status === "revisar";
-  const { total: checklistTotal, completed: checklistCompleted } = getChecklistProgress(node);
-  const showChecklistProgress = checklistTotal > 0;
-
   const statusLabel = useNodeStatusLabel();
-  const status =
-    recommended && !node.review_recommended ? t("nextBadge") : statusLabel(node);
-  const StatusIcon =
-    node.status === "bloqueado" ? Lock : node.status === "aprovado" ? CircleCheck : null;
+  const { total, completed } = getChecklistProgress(node);
+  const next = recommended && !node.review_recommended;
+  const status = next ? t("nextBadge") : statusLabel(node);
+  const { icon: Icon, tone } = STATUS[node.review_recommended ? "revisar" : node.status] ?? OPEN;
 
-  const ariaLabel = `${
-    showChecklistProgress
-      ? t("studyItems", {
-          title: node.title,
-          completed: checklistCompleted,
-          total: checklistTotal,
-        })
-      : node.title
-  } ${status}`;
+  const title =
+    total > 0 ? t("studyItems", { title: node.title, completed, total }) : node.title;
+  const waits = needs.length > 0 ? t("needs", { skills: needs.join(", ") }) : null;
 
   return (
     <button
       type="button"
       data-testid={`roadmap-node-${node.node_id}`}
       data-status={node.status}
-      aria-label={ariaLabel}
+      aria-label={[title, status, waits].filter(Boolean).join(". ")}
       onClick={() => onSelect?.(node.node_id)}
-      className={`w-full min-w-0 max-w-[260px] rounded-node border px-3 py-3 [overflow-wrap:anywhere] sm:px-4 text-left transition-all ${
-        isReview
-          ? "border-warning bg-warning/10 shadow-[0_0_24px_rgba(245,158,11,0.25)]"
-          : selected
-            ? "border-accent bg-surface-node/90 shadow-[0_0_24px_var(--accent-glow)]"
-            : "border-accent/35 bg-surface-node/70 hover:border-accent/60"
+      className={`flex min-h-28 w-full min-w-0 flex-col rounded-node border p-3.5 text-left transition [overflow-wrap:anywhere] ${
+        selected
+          ? "border-accent-ink bg-[#251c3d]"
+          : next
+            ? "border-accent bg-surface-node hover:border-accent-ink"
+            : node.status === "bloqueado"
+              ? "border-border bg-surface hover:border-text-muted"
+              : "border-border bg-surface-node hover:border-text-muted"
       }`}
     >
-      <p className="text-sm font-semibold text-text-primary">{node.title}</p>
-      <p
-        className={`mt-1 flex items-center gap-1 text-xs font-medium ${
-          isReview || node.review_recommended
-            ? "text-warning"
-            : node.status === "aprovado"
-              ? "text-success"
-              : recommended
-                ? "text-accent-mint"
-                : "text-text-secondary"
-        }`}
+      <span
+        className={`flex items-center gap-1.5 text-xs font-medium ${next && node.status !== "revisar" ? "text-accent-ink" : tone}`}
         data-testid={`roadmap-node-${node.node_id}-status`}
       >
-        {StatusIcon && <StatusIcon className="h-3 w-3 shrink-0" aria-hidden />}
+        <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
         {status}
-      </p>
-      <p className="mt-1 line-clamp-2 text-xs text-text-secondary">{node.description}</p>
-      {showChecklistProgress && (
-        <div
-          className="mt-2"
+      </span>
+      <span
+        className={`mt-2 text-base font-bold leading-snug ${
+          node.status === "bloqueado" ? "text-text-secondary" : "text-text-primary"
+        }`}
+      >
+        {node.title}
+      </span>
+      {waits && <span className="mt-1.5 text-xs leading-5 text-text-muted">{waits}</span>}
+      {total > 0 && (
+        <span
+          className="mt-auto block pt-3"
           data-testid={`roadmap-node-${node.node_id}-checklist-progress`}
         >
           <ChecklistProgress variant="compact" node={node} />
-        </div>
+        </span>
       )}
     </button>
   );

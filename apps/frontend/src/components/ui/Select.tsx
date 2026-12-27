@@ -100,7 +100,7 @@ export function Select<T extends string>({
               data-testid={testId ? `${testId}-placeholder` : undefined}
               onClick={() => selectValue("")}
               className={`w-full px-4 py-2.5 text-left text-sm transition hover:bg-accent/10 ${
-                value === "" ? "text-accent" : "text-text-muted"
+                value === "" ? "text-accent-ink" : "text-text-muted"
               }`}
             >
               {placeholder}
@@ -116,7 +116,7 @@ export function Select<T extends string>({
                 onClick={() => selectValue(option.value)}
                 className={`w-full px-4 py-2.5 text-left text-sm transition hover:bg-accent/10 ${
                   value === option.value
-                    ? "bg-accent/10 text-accent"
+                    ? "bg-accent/10 text-accent-ink"
                     : "text-text-primary"
                 }`}
               >

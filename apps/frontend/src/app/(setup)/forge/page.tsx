@@ -9,6 +9,7 @@ import { ProductEntryGate } from "@/components/auth";
 import { ForgeEventLine, ForgeTimeline } from "@/components/forge";
 import { PaywallPanel } from "@/components/billing/PaywallPanel";
 import { SoftGateWarningBanner } from "@/components/diagnosis/SoftGateWarningBanner";
+import { PageHeading } from "@/components/studio";
 import { Button } from "@/components/ui";
 import { startForgeRunFromProfile, streamForgeRun } from "@/lib/api-client";
 import {
@@ -162,20 +163,13 @@ function ForgePageContent() {
 
   return (
     <main
-      className="min-h-screen grid-dots px-4 py-10"
+      className="studio-page"
+      data-width="text"
       data-screen="forge-stream"
     >
-      <div className="mx-auto max-w-3xl">
+      <div>
         <div className="mb-8">
-          <p className="text-xs uppercase tracking-widest text-text-muted">
-            {t("eyebrow")}
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold text-text-primary">
-            {t("title")}
-          </h1>
-          <p className="mt-2 text-sm text-text-secondary">
-            {t("timelineNote")}
-          </p>
+          <PageHeading className="" eyebrow={t("eyebrow")} title={t("title")} lead={t("timelineNote")} />
           {softGateWarning ? (
             <div className="mt-4">
               <SoftGateWarningBanner
@@ -214,7 +208,7 @@ function ForgePageContent() {
           </div>
         ) : null}
         {error && (
-          <p className="mb-4 rounded-md border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
+          <p role="alert" className="mb-4 rounded-md border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
             {error}
           </p>
         )}
@@ -241,19 +235,19 @@ function ForgePageContent() {
             >
               {t("tryAgain")}
             </Button>
-            <Link href="/onboarding/edit">
-              <Button variant="ghost">{t("backToDiagnosis")}</Button>
+            <Link href="/onboarding/edit" data-button="ghost" className="border border-border px-4 text-sm">
+              {t("backToDiagnosis")}
             </Link>
           </div>
         )}
 
         {status === "done" && (
           <div className="mt-8 flex flex-wrap gap-4">
-            <Link href="/forge/complete">
-              <Button>{t("seeRoadmap")}</Button>
+            <Link href="/forge/complete" data-button="primary" className="bg-accent px-4 text-sm text-white">
+              {t("seeRoadmap")}
             </Link>
-            <Link href="/onboarding/edit">
-              <Button variant="ghost">{t("backToDiagnosis")}</Button>
+            <Link href="/onboarding/edit" data-button="ghost" className="border border-border px-4 text-sm">
+              {t("backToDiagnosis")}
             </Link>
           </div>
         )}

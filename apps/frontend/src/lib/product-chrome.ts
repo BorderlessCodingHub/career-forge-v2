@@ -11,14 +11,3 @@ export function isResumeRoute(pathname: string): boolean {
 export function isShareRoute(pathname: string): boolean {
   return pathname.startsWith("/share/");
 }
-
-export function shouldShowSetupHeader(pathname: string, signedIn: boolean): boolean {
-  if (isMarketingRoute(pathname)) return false;
-  if (isResumeRoute(pathname)) return false;
-  return signedIn;
-}
-
-export function shouldShowArtifactShell(pathname: string, signedIn: boolean): boolean {
-  if (isShareRoute(pathname)) return true;
-  return signedIn;
-}

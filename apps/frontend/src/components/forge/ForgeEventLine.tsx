@@ -57,7 +57,7 @@ export function ForgeEventLine({ event, index }: ForgeEventLineProps) {
     return (
       <ForgeStep step={`${index + 1} · node`}>
         <p className="text-text-primary">
-          <span className="text-accent">{event.node.node_id}</span>
+          <span className="text-accent-ink">{event.node.node_id}</span>
           {event.node.mastery_score != null && (
             <span className="text-text-muted">
               {" "}

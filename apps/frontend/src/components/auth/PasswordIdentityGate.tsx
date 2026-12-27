@@ -326,7 +326,7 @@ export function PasswordIdentityGate({
               />
               <button
                 type="button"
-                className="text-sm text-accent underline-offset-2 hover:underline"
+                className="text-sm text-accent-ink underline-offset-2 hover:underline"
                 data-testid="identity-gate-career-forge-forgot"
                 onClick={() => {
                   setView("forgot");
@@ -352,7 +352,7 @@ export function PasswordIdentityGate({
                 {t("noAccount")}{" "}
                 <button
                   type="button"
-                  className="text-accent underline-offset-2 hover:underline"
+                  className="text-accent-ink underline-offset-2 hover:underline"
                   data-testid="identity-gate-career-forge-create"
                   onClick={() => {
                     setView("signup");
@@ -385,7 +385,7 @@ export function PasswordIdentityGate({
           ) : (
             <button
               type="button"
-              className="mt-4 text-sm text-accent underline-offset-2 hover:underline"
+              className="mt-4 text-sm text-accent-ink underline-offset-2 hover:underline"
               data-testid="identity-gate-career-forge-back-signin"
               onClick={() => {
                 setView("signin");
@@ -399,7 +399,7 @@ export function PasswordIdentityGate({
           {canResend ? (
             <button
               type="button"
-              className="mt-3 block text-sm text-accent underline-offset-2 hover:underline"
+              className="mt-3 block text-sm text-accent-ink underline-offset-2 hover:underline"
               data-testid="identity-gate-career-forge-resend"
               disabled={busy}
               onClick={() => void handleResend()}
@@ -413,7 +413,7 @@ export function PasswordIdentityGate({
             </p>
           ) : null}
           {error ? (
-            <p className="mt-3 text-sm text-red-400" data-testid="identity-gate-error">
+            <p className="mt-3 text-sm text-danger" data-testid="identity-gate-error">
               {error}
             </p>
           ) : null}

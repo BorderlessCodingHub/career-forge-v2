@@ -53,7 +53,7 @@ export default function BorderlessCallbackPage() {
         {message ? (
           <Link
             href="/"
-            className="mt-4 text-sm text-accent underline-offset-2 hover:underline"
+            className="mt-4 text-sm text-accent-ink underline-offset-2 hover:underline"
             data-testid="borderless-oauth-back"
           >
             {t("backToCareerForge")}

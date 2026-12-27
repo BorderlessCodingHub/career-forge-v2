@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui";
@@ -19,7 +20,7 @@ type Phase =
   | { status: "working" }
   | { status: "conflict"; localCount: number }
   | { status: "done" }
-  | { status: "failed"; message: string };
+  | { status: "failed"; reason: "unavailable" | "switch" };
 
 async function openActiveOrNewest(): Promise<void> {
   const { items } = await listForges();
@@ -33,6 +34,7 @@ export default function ResumeForgePage() {
   const params = useParams<{ token: string }>();
   const token = params.token;
   const router = useRouter();
+  const t = useTranslations("resumeLink");
   const [phase, setPhase] = useState<Phase>({ status: "working" });
   const ranRef = useRef(false);
 
@@ -65,8 +67,7 @@ export default function ResumeForgePage() {
         }
         setPhase({
           status: "failed",
-          message:
-            err instanceof Error ? err.message : "Resume link unavailable",
+          reason: "unavailable",
         });
       }
     })();
@@ -83,11 +84,10 @@ export default function ResumeForgePage() {
       await openActiveOrNewest();
       setPhase({ status: "done" });
       router.replace("/roadmap");
-    } catch (err) {
+    } catch {
       setPhase({
         status: "failed",
-        message:
-          err instanceof Error ? err.message : "Failed to switch session",
+        reason: "switch",
       });
     }
   }
@@ -103,7 +103,7 @@ export default function ResumeForgePage() {
 
   return (
     <main
-      className="min-h-screen grid-dots flex items-center justify-center px-4 py-10"
+      className="studio-page grid min-h-[70vh] place-content-center"
       data-screen="resume-consume"
     >
       <div className="mx-auto max-w-md space-y-4 text-center">
@@ -112,33 +112,31 @@ export default function ResumeForgePage() {
         </div>
         {phase.status === "working" ? (
           <p className="text-text-secondary" data-testid="resume-working">
-            Restoring your session…
+            {t("restoring")}
           </p>
         ) : null}
 
         {phase.status === "conflict" ? (
           <div className="space-y-4 text-left" data-testid="resume-conflict">
             <h1 className="text-2xl font-semibold text-text-primary text-center">
-              Session conflict
+              {t("conflict")}
             </h1>
             <p className="text-text-secondary text-center">
-              This browser already has {phase.localCount} saved forge
-              {phase.localCount === 1 ? "" : "s"} for a different account. Keep
-              your local session, or switch to the resume link owner.
+              {t("conflictNote", { count: phase.localCount })}
             </p>
             <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
               <Button
                 data-testid="resume-keep-local"
                 onClick={() => void handleKeepLocal()}
               >
-                Keep local session
+                {t("keepLocal")}
               </Button>
               <Button
                 variant="ghost"
                 data-testid="resume-switch"
                 onClick={() => void handleSwitchToResume()}
               >
-                Switch to resume
+                {t("switchToLink")}
               </Button>
             </div>
           </div>
@@ -147,14 +145,18 @@ export default function ResumeForgePage() {
         {phase.status === "failed" ? (
           <>
             <h1 className="text-2xl font-semibold text-text-primary">
-              Resume link unavailable
+              {t("unavailable")}
             </h1>
             <p className="text-text-secondary" data-testid="resume-error">
-              {phase.message ??
-                "This link may have already been used or expired (~7 days)."}
+              {t(phase.reason === "switch" ? "switchFailed" : "unavailableNote")}
             </p>
-            <Link href="/">
-              <Button data-testid="resume-home">Go home</Button>
+            <Link
+              href="/"
+              data-button="primary"
+              className="bg-accent px-4 text-sm text-white"
+              data-testid="resume-home"
+            >
+              {t("goHome")}
             </Link>
           </>
         ) : null}

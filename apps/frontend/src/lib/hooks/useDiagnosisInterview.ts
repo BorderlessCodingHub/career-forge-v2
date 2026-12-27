@@ -19,7 +19,7 @@ import {
 } from "@/lib/diagnosis-stream";
 import {
   buildInterviewIntake,
-  MAX_INTERVIEW_ROUNDS,
+  maxInterviewRounds,
   MIN_ANSWER_LENGTH,
 } from "@/lib/diagnosis-interview";
 import { buildSkeletonMappingProgress, profileCompletenessPct } from "@/lib/profile-dimensions";
@@ -28,10 +28,12 @@ import {
   clearDiagnosisSessionId,
   clearStoredDiagnosis,
   getCvAttachment,
+  getDiagnosisMode,
   getDiagnosisSessionId,
   getMotivation,
   getSelectedGoal,
   getStoredDiagnosis,
+  getWeeklyHours,
   getYearsXp,
   setAnswers,
   setCvSignals,
@@ -40,6 +42,7 @@ import {
 } from "@/lib/onboarding-session";
 import { isPaywallError, type PaywallError } from "@/lib/paywall";
 import type {
+  DiagnosisMode,
   DiagnosisStreamEvent,
   InterviewQuestion,
   InterviewTurnResponse,
@@ -51,6 +54,8 @@ type OnboardingIntake = {
   goalId: string;
   motivation: string;
   yearsXp: NonNullable<ReturnType<typeof getYearsXp>>;
+  weeklyHours: number | null;
+  mode: DiagnosisMode;
 };
 
 type InterviewPhase = "bootstrapping" | "ready" | "submitting" | "complete";
@@ -60,7 +65,13 @@ function readOnboardingIntake(): OnboardingIntake | null {
   const motivation = getMotivation().trim();
   const yearsXp = getYearsXp();
   if (!goalId || motivation.length < 20 || !yearsXp) return null;
-  return { goalId, motivation, yearsXp };
+  return {
+    goalId,
+    motivation,
+    yearsXp,
+    weeklyHours: getWeeklyHours(),
+    mode: getDiagnosisMode(),
+  };
 }
 
 function answersForQuestions(
@@ -217,12 +228,7 @@ export function useDiagnosisInterview() {
 
       try {
         const response = await streamDiagnosisInterviewStart(
-          buildInterviewIntake({
-            goalId: readyIntake.goalId,
-            motivation: readyIntake.motivation,
-            yearsXp: readyIntake.yearsXp,
-            cv: getCvAttachment(),
-          }),
+          buildInterviewIntake({ ...readyIntake, cv: getCvAttachment() }),
           (event) => {
             if (cancelled) return;
             dispatchStreamEvent(event);
@@ -356,6 +362,6 @@ export function useDiagnosisInterview() {
     progressPct,
     setAnswer,
     submitRound,
-    maxRounds: MAX_INTERVIEW_ROUNDS,
+    maxRounds: maxInterviewRounds(intake?.mode ?? "personalized"),
   };
 }

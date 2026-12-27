@@ -319,6 +319,7 @@ export type MeProfileResponse = {
     goal_id: string;
     motivation: string;
     years_xp?: YearsXpRange | null;
+    weekly_hours?: number | null;
     answers?: Record<string, string>;
     cv_signals?: CvSignals | null;
   } | null;
@@ -660,11 +661,15 @@ export type DiagnosisInterviewCvAttachment = {
   extracted_text?: string | null;
 };
 
+export type DiagnosisMode = "express" | "personalized";
+
 export type DiagnosisIntake = {
   user_id?: string;
   goal_id: string;
   motivation: string;
   years_xp?: YearsXpRange;
+  weekly_hours?: number | null;
+  mode?: DiagnosisMode;
   cv?: DiagnosisInterviewCvAttachment;
 };
 
@@ -674,6 +679,7 @@ export type InterviewTurnRequest = {
 
 export type InterviewTurnResponse = {
   session_id: string;
+  mode?: DiagnosisMode;
   status: "asking" | "complete";
   round_count: number;
   questions: InterviewQuestion[];

@@ -22,8 +22,11 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, Pencil, Plus, Trash2 } from "lucide-react";
 
+import { formatGoalForDisplay } from "@/components/mentor-report/format-node-title";
+import { PageHeading } from "@/components/studio";
 import { Button } from "@/components/ui";
 import { PaywallPanel } from "@/components/billing/PaywallPanel";
+import { ExperienceFields } from "@/components/diagnosis/ExperienceFields";
 import { SoftGateWarningBanner } from "@/components/diagnosis/SoftGateWarningBanner";
 import { CvSignalList, hasSignals } from "@/components/privacy/CvSignalList";
 import { confirmDiagnosis, startForgeRunFromProfile } from "@/lib/api-client";
@@ -37,26 +40,17 @@ import {
   getMotivation,
   getSelectedGoal,
   getStoredDiagnosis,
+  getWeeklyHours,
   getYearsXp,
   setCvSignals,
+  setMotivation,
   setStoredDiagnosis,
+  setWeeklyHours,
+  setYearsXp,
+  type YearsXpRange,
 } from "@/lib/onboarding-session";
 
 type Tone = "strength" | "gap" | "priority";
-
-const NODE_LABELS: Record<string, string> = {
-  js: "JavaScript base",
-  git: "Git and GitHub",
-  http: "HTTP basics",
-  db: "Relational database",
-  rest: "APIs REST",
-  auth: "JWT authentication",
-  final: "Project: CRUD API",
-};
-
-function resolveLabel(value: string): string {
-  return NODE_LABELS[value] ?? value;
-}
 
 const TONE_CLASSES: Record<Tone, string> = {
   strength: "border-success/20 bg-success/5",
@@ -81,25 +75,27 @@ function ViewItem({
   onEdit: () => void;
   onDelete: () => void;
 }) {
+  const t = useTranslations("diagnosis");
+  const shown = formatGoalForDisplay(value);
   return (
     <div
       className={`flex items-center justify-between gap-3 rounded-md border px-3 py-2 ${TONE_ITEM_CLASSES[tone]}`}
     >
-      <span className="text-sm text-text-primary">{value}</span>
+      <span className="min-w-0 text-sm text-text-primary [overflow-wrap:anywhere]">{shown}</span>
       <div className="flex shrink-0 items-center gap-1">
         <button
           type="button"
           onClick={onEdit}
-          className="rounded p-1 text-accent-mint transition hover:bg-accent-mint/10"
-          aria-label="Edit"
+          className="rounded p-2 text-accent-ink transition hover:bg-accent/10"
+          aria-label={t("edit", { item: shown })}
         >
           <Pencil size={14} />
         </button>
         <button
           type="button"
           onClick={onDelete}
-          className="rounded p-1 text-red-500 transition hover:bg-red-500/10"
-          aria-label="Delete"
+          className="rounded p-2 text-danger transition hover:bg-red-500/10"
+          aria-label={t("remove", { item: shown })}
         >
           <Trash2 size={14} />
         </button>
@@ -228,7 +224,7 @@ function EditableList({
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className="flex w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-accent/30 py-2 text-sm text-accent transition hover:bg-accent/5"
+            className="flex w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-accent/30 py-2 text-sm text-accent-ink transition hover:bg-accent/5"
           >
             <Plus size={14} />
             {tone === "strength" ? t("addStrength") : t("addGap")}
@@ -241,6 +237,7 @@ function EditableList({
 
 function SortableItem({ id, value }: { id: string; value: string }) {
   const t = useTranslations("diagnosis");
+  const shown = formatGoalForDisplay(value);
   const {
     attributes,
     listeners,
@@ -267,13 +264,13 @@ function SortableItem({ id, value }: { id: string; value: string }) {
       <button
         type="button"
         className="cursor-grab touch-none text-accent-mint/50 hover:text-accent-mint active:cursor-grabbing"
-        aria-label={t("dragReorder")}
+        aria-label={t("reorder", { item: shown })}
         {...attributes}
         {...listeners}
       >
         <GripVertical size={14} />
       </button>
-      <span className="text-sm text-text-primary">{resolveLabel(value)}</span>
+      <span className="min-w-0 text-sm text-text-primary [overflow-wrap:anywhere]">{shown}</span>
     </div>
   );
 }
@@ -359,6 +356,9 @@ export function EditableDiagnosis({ initialDiagnosis }: EditableDiagnosisProps) 
     () => initialDiagnosis ?? getStoredDiagnosis(),
   );
   const [cvSignals, setSignals] = useState(getCvSignals);
+  const [motivation, changeMotivation] = useState(getMotivation);
+  const [yearsXp, changeYearsXp] = useState<YearsXpRange | "">(() => getYearsXp() ?? "");
+  const [weeklyHours, changeWeeklyHours] = useState(getWeeklyHours);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [paywall, setPaywall] = useState<PaywallError | null>(null);
@@ -375,7 +375,7 @@ export function EditableDiagnosis({ initialDiagnosis }: EditableDiagnosisProps) 
 
   if (!diagnosis) {
     return (
-      <main className="min-h-screen grid-dots p-8">
+      <main className="studio-page">
         <p className="text-text-secondary">{t("loading")}</p>
       </main>
     );
@@ -392,9 +392,12 @@ export function EditableDiagnosis({ initialDiagnosis }: EditableDiagnosisProps) 
 
   const handleConfirmAndForge = async () => {
     const goalId = getSelectedGoal();
-    const motivation = getMotivation();
-    if (!goalId || !motivation) {
+    if (!goalId || !motivation.trim()) {
       setError(t("incomplete"));
+      return;
+    }
+    if (diagnosis.strengths.length === 0 || diagnosis.gaps.length === 0) {
+      setError(t("emptyList"));
       return;
     }
 
@@ -405,8 +408,9 @@ export function EditableDiagnosis({ initialDiagnosis }: EditableDiagnosisProps) 
       await confirmDiagnosis({
         diagnosis,
         goal_id: goalId,
-        motivation,
-        years_xp: getYearsXp() ?? undefined,
+        motivation: motivation.trim(),
+        years_xp: yearsXp || undefined,
+        weekly_hours: weeklyHours,
         answers: getAnswers(),
         cv_signals: cvSignals,
       });
@@ -430,22 +434,65 @@ export function EditableDiagnosis({ initialDiagnosis }: EditableDiagnosisProps) 
 
   const handleRestart = () => {
     clearStoredDiagnosis();
-    router.push("/");
+    router.push("/?new=1");
   };
 
   return (
-    <main className="min-h-screen grid-dots px-4 py-10" data-testid="editable-diagnosis">
-      <div className="mx-auto max-w-5xl">
-        <div className="mb-8">
-          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-sm text-text-secondary">
-            <span className="h-2 w-2 rounded-full bg-accent-mint" />
-            {t("profile")} <strong className="text-text-primary">{diagnosis.profile.label}</strong>
+    <main
+      className="studio-page"
+      data-testid="editable-diagnosis"
+    >
+        <PageHeading
+          eyebrow={
+            <>
+              {t("profile")} {diagnosis.profile.label}
+            </>
+          }
+          title={t("yourDiagnosis")}
+          lead={t("diagnosisLead")}
+        />
+
+        <section
+          className="mb-6 space-y-5 rounded-card border border-border bg-surface p-5 sm:p-6"
+          aria-labelledby="premises"
+          data-testid="diagnosis-premises"
+        >
+          <div>
+            <h2 id="premises" className="text-lg text-text-primary">
+              {t("premises")}
+            </h2>
+            <p className="mt-1 text-sm leading-6 text-text-secondary">{t("premisesNote")}</p>
           </div>
-          <h1 className="mt-4 text-4xl font-semibold text-text-primary">
-            {t("yourDiagnosis")}
-          </h1>
-          <p className="mt-3 max-w-3xl text-text-secondary">{t("diagnosisLead")}</p>
-        </div>
+          <div>
+            <label htmlFor="aim" className="text-sm font-bold text-text-primary">
+              {t("aim")}
+            </label>
+            <textarea
+              id="aim"
+              maxLength={280}
+              className="mt-2 min-h-20 w-full resize-y rounded-md border border-border bg-bg px-3.5 py-3 text-sm text-text-primary"
+              value={motivation}
+              disabled={confirming}
+              onChange={(event) => {
+                changeMotivation(event.target.value);
+                setMotivation(event.target.value);
+              }}
+            />
+          </div>
+          <ExperienceFields
+            yearsXp={yearsXp}
+            weeklyHours={weeklyHours}
+            hoursOptional
+            onYearsXp={(value) => {
+              changeYearsXp(value);
+              if (value) setYearsXp(value);
+            }}
+            onWeeklyHours={(value) => {
+              changeWeeklyHours(value);
+              setWeeklyHours(value);
+            }}
+          />
+        </section>
 
         {diagnosis.soft_gated && diagnosis.soft_gate_warning ? (
           <div className="mb-6">
@@ -506,15 +553,12 @@ export function EditableDiagnosis({ initialDiagnosis }: EditableDiagnosisProps) 
           </div>
         ) : null}
         {error && (
-          <p className="mt-6 rounded-md border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
+          <p role="alert" className="mt-6 rounded-md border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
             {error}
           </p>
         )}
 
         <div className="mt-8 flex flex-wrap items-center gap-4">
-          <Button variant="ghost" onClick={handleRestart} disabled={confirming}>
-            {t("redo")}
-          </Button>
           <Button
             data-testid="generate-roadmap"
             onClick={() => void handleConfirmAndForge()}
@@ -522,8 +566,10 @@ export function EditableDiagnosis({ initialDiagnosis }: EditableDiagnosisProps) 
           >
             {confirming ? t("savingForge") : t("generateRoadmap")}
           </Button>
+          <Button variant="ghost" onClick={handleRestart} disabled={confirming}>
+            {t("redo")}
+          </Button>
         </div>
-      </div>
     </main>
   );
 }

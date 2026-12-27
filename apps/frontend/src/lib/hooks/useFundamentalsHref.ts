@@ -1,22 +1,7 @@
-"use client";
-
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { listForges, listFundamentals } from "@/lib/api-client";
-import { fundamentalsPath, isRoadmapScreen } from "@/lib/fundamentals";
-
-const buttonClass =
-  "inline-flex h-9 items-center rounded-md border border-border px-3 text-xs font-medium text-text-secondary transition hover:border-accent/40 hover:bg-surface hover:text-text-primary";
-
-const quietClass =
-  "inline-flex items-center text-sm font-medium text-text-secondary transition hover:text-text-primary";
-
-type FundamentalsLinkProps = {
-  appearance?: "button" | "quiet";
-};
+import { fundamentalsPath } from "@/lib/fundamentals";
 
 /** The Roadmap Goal when that Goal has an edition; otherwise the first published guide. */
 async function entryHref(onRoadmap: boolean): Promise<string | null> {
@@ -33,10 +18,8 @@ async function entryHref(onRoadmap: boolean): Promise<string | null> {
   return first ? fundamentalsPath(first) : null;
 }
 
-export function FundamentalsLink({ appearance = "button" }: FundamentalsLinkProps) {
-  const pathname = usePathname();
-  const t = useTranslations("chrome");
-  const onRoadmap = isRoadmapScreen(pathname);
+/** Null until a published guide is known. */
+export function useFundamentalsHref(onRoadmap: boolean): string | null {
   const [href, setHref] = useState<string | null>(null);
 
   useEffect(() => {
@@ -53,15 +36,5 @@ export function FundamentalsLink({ appearance = "button" }: FundamentalsLinkProp
     };
   }, [onRoadmap]);
 
-  if (!href) return null;
-
-  return (
-    <Link
-      href={href}
-      className={appearance === "quiet" ? quietClass : buttonClass}
-      data-testid="fundamentals-link"
-    >
-      {t("fundamentals")}
-    </Link>
-  );
+  return href;
 }

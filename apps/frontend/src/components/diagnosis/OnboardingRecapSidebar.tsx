@@ -10,6 +10,7 @@ type OnboardingRecapSidebarProps = {
   goalTitle: string;
   motivation: string;
   yearsXp: YearsXpRange;
+  weeklyHours: number | null;
   cvAttachment: CvAttachment | null;
   bootstrapping: boolean;
   streaming: boolean;
@@ -25,6 +26,7 @@ export function OnboardingRecapSidebar({
   goalTitle,
   motivation,
   yearsXp,
+  weeklyHours,
   cvAttachment,
   bootstrapping,
   streaming,
@@ -40,7 +42,7 @@ export function OnboardingRecapSidebar({
   const yearKey = yearMessageKey(yearsXp);
 
   return (
-    <aside className="rounded-md border border-border bg-surface p-6">
+    <aside className="rounded-card border border-border bg-surface p-6">
       <div className="text-xs uppercase tracking-wide text-text-muted">
         {t("yourGoal")}
       </div>
@@ -52,6 +54,12 @@ export function OnboardingRecapSidebar({
           <dt className="text-text-muted">{t("experience")}</dt>
           <dd className="text-text-primary">{yearKey ? tGoal(yearKey) : yearsXp}</dd>
         </div>
+        {weeklyHours ? (
+          <div className="flex justify-between gap-3">
+            <dt className="text-text-muted">{tGoal("hours")}</dt>
+            <dd className="text-text-primary">{tGoal("hoursOption", { count: weeklyHours })}</dd>
+          </div>
+        ) : null}
         {cvAttachment && (
           <div className="flex justify-between gap-3">
             <dt className="text-text-muted">{t("resume")}</dt>
@@ -82,7 +90,7 @@ export function OnboardingRecapSidebar({
           {t("mapping")}
         </div>
         {streaming && (
-          <p className="mt-1 flex items-center gap-2 text-xs text-accent">
+          <p className="mt-1 flex items-center gap-2 text-xs text-accent-ink">
             <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
             {streamPhaseLabel}
           </p>

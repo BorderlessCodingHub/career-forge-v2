@@ -109,7 +109,7 @@ export default function ReferenceViewerContent() {
 
   if (loading || (!resolved && !error)) {
     return (
-      <main className="min-h-screen px-4 py-20 text-center" data-screen="reference-viewer">
+      <main className="studio-page" data-screen="reference-viewer">
         <p className="text-sm text-text-muted animate-pulse">{t("loading")}</p>
       </main>
     );
@@ -118,7 +118,8 @@ export default function ReferenceViewerContent() {
   if (error || !resolved) {
     return (
       <main
-        className="mx-auto min-h-screen max-w-3xl px-4 py-16"
+        className="studio-page"
+        data-width="text"
         data-screen="reference-viewer"
       >
         <div className="rounded-xl border border-danger/30 bg-danger/10 p-6">
@@ -153,7 +154,8 @@ export default function ReferenceViewerContent() {
 
   return (
     <main
-      className="mx-auto min-h-screen max-w-7xl px-4 py-6 sm:px-6"
+      className="studio-page"
+      data-width="wide"
       data-screen="reference-viewer"
       data-testid="reference-viewer"
     >
@@ -165,15 +167,13 @@ export default function ReferenceViewerContent() {
                 ? nodePath("/study", node.node_id, roadmapId, { section: "references" })
                 : `/roadmap?node=${encodeURIComponent(node.node_id)}`
             }
-            className="text-xs font-semibold uppercase tracking-widest text-accent-mint hover:underline"
+            className="text-sm font-medium text-text-secondary hover:text-text-primary"
             data-testid="reference-return-to-node"
           >
             {t(fromStudy ? "returnToStudy" : "returnToRoadmap")}
           </Link>
-          <p className="mt-4 text-xs uppercase tracking-widest text-text-muted">
-            {node.title}
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold text-text-primary">
+          <p className="studio-tag mt-5">{node.title}</p>
+          <h1 className="mt-2 max-w-3xl text-[clamp(1.75rem,3vw,2.75rem)] text-text-primary [overflow-wrap:anywhere]">
             {reference.title ?? t("fallbackTitle")}
           </h1>
         </div>

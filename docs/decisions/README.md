@@ -19,6 +19,8 @@ Immutable **business + architecture decisions** for Career Forge. Agents must re
 | [ADR-013](./ADR-013-official-assessments-per-roadmap.md) | **Accepted** | Mastery comes from official assessments, kept per Roadmap; the mock interview never counts |
 | [ADR-014](./ADR-014-study-and-assistance.md) | **Accepted** | Study page, private evidence, and assistants that pause during an official attempt |
 | [ADR-015](./ADR-015-learner-data-control.md) | **Accepted** | Learner data: résumé read once, conversations deleted, evidence checked, export, honest deletion |
+| [ADR-016](./ADR-016-express-diagnosis.md) | **Accepted** | Express diagnosis beside the interview; the learner corrects the premises |
+| [ADR-017](./ADR-017-studio-identity.md) | **Accepted** | Studio identity for the learner area only, reversible |
 
 v2 execution decisions (cost pool, auth platform, goals): [V2-PLAN.md](../V2-PLAN.md) decision log.
 

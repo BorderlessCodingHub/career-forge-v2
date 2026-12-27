@@ -39,7 +39,7 @@ Fixed bottom **deploy badge** on every screen (not in prototype): short git SHA 
 | Step numbering | Implicit in the timeline | **1–N only during generation** — does not appear in the steady state |
 | App modes | Single chrome | **`setup`** (goal → forge) vs **`artifact`** (finished roadmap) |
 | AI in the dashboard | Contextual mentor drawer (P1) | **One assistant panel** with Tutor (Node) and Mentor (Roadmap) |
-| Return visit / recovery | Fresh GoalPicker every load; lost session if localStorage cleared | **CAR-27+29:** landing gate when ≥1 artifact; rich `/forges` (rename/revoke); share + resume; resume **conflict chooser**; optional email store; re-forge from persisted diagnosis |
+| Return visit | Fresh GoalPicker every load | Início goes on with the active trail; `/forges` lists them all; share and resume; resume **conflict chooser**; new trail from the saved diagnosis |
 
 ---
 
@@ -75,14 +75,14 @@ Operator session gates the route; learner sessions never open it.
 
 ### 1. Goal Picker (`/`)
 
-The user declares their dream profession + motivation. **CAR-27/29:** returning users with ≥1 `forge_artifact` (or a saved diagnosis) see a recovery gate first.
+She chooses a specialization, says what she wants to be able to do, and picks **Express** or **Personalized** ([ADR-016](../docs/decisions/ADR-016-express-diagnosis.md)). Either way she reviews the proposed profile, with objective, experience and hours, before the trail is created. With a trail, `/` is Início instead.
 
 | | |
 |---|---|
 | **Old** | Hero + 3–4 hackathon career cards + motivation textarea |
-| **New** | Hero + **4** v2 LLM track cards (`rag-engineer`, `agent-engineer`, `llm-evals`, `fine-tuning`) + motivation; default `rag-engineer` |
-| **Return visit** | If `GET /me/forges` has items → **Continue** / **View all** (`/forges`) / **New forge** (+ optional Forge again); if zero artifacts but `GET /me/profile` has diagnosis → Welcome back (**Forge again** / **New from scratch**); if diagnosis on ready gate → **Forge again from last diagnosis** (hydrate → `/onboarding/edit` or forge from profile). Zero artifacts + no diagnosis → GoalPicker only |
-| **Route** | `/` · `data-screen="goal-picker"` or `landing-recovery` |
+| **New** | 4 specializations (hers is preselected), Express or Personalized, objective, experience, hours (required for Express), optional résumé |
+| **Return visit** | Início: the Node where she stopped, mastery and study apart, the recommendation, her trails, the last diagnosis. A saved diagnosis without a trail offers to reuse it |
+| **Route** | `/` · `studio-home`; `/?new=1` · `goal-picker`; `landing-recovery` |
 
 ---
 
@@ -192,7 +192,7 @@ Short explicit negative answers (for example, **"Nothing."**) are valid evidence
 | | |
 |---|---|
 | **Old** | Full graph appears in the right panel; MissionBanner; explore CTA |
-| **New** | Each item/phrase of the stream **animates flying** into position on the **vertical roadmap layout**. Spine + left/right nodes materialize. No confetti — premium dev-tool |
+| **New** | Each item/phrase of the stream **animates flying** into position on the the list of skills. The map opens after. No confetti — premium dev-tool |
 | **Route** | `/roadmap/forge/complete` · `data-screen="forge-reveal"` (app: `/forge/complete`) |
 | **CAR-27** | After reveal, show **resume link copy once** (single-use ~7d) beside roadmap CTA |
 | **CAR-29** | Optional **email store** (`PATCH /me/email`) — no send; for future CAR-28 delivery |
@@ -209,7 +209,7 @@ After the animation → navigates to steady state (`/roadmap`).
 |---|---|
 | **Old** | Stepper 01–07 + progress/evidence/mentor sidebar + status-colored nodes |
 | **New** | **`artifact` mode:** minimal top bar (logo + roadmap); full-width canvas; **uniform** nodes (Borderless purple); **click → right drawer** with description, practical tasks, references, Ask AI, validate |
-| **Route** | `/roadmap` · `data-screen="vertical-roadmap"` · `data-mode="artifact"` |
+| **Route** | `/roadmap` · `data-screen="roadmap"` · `data-mode="artifact"` |
 
 **References:** [roadmap-sh-reference-full.png](./references/roadmap-sh-reference-full.png) · [trail-dashboard-polluted-current.png](./references/trail-dashboard-polluted-current.png) (anti-pattern)
 
@@ -217,18 +217,15 @@ After the animation → navigates to steady state (`/roadmap`).
 
 **Canvas cards:** when there are `tasks[]` / `references[]`, a compact mint bar + `x/y` fraction on the card (no disclaimer).
 
-**Spine connectors:** a solid horizontal line (`roadmap-connector-{id}`) links each card to the central dot — `border` by default, `warning` when revisar, `accent-mint` when selected.
+**Map:** zones by category; Nodes on one level do not depend on each other; lines follow `prerequisites`, and each tile says what it needs.
 
-**Artifact topbar (`/roadmap`):**
-- Roadmap name is the title on the left of the topbar (`Sua trilha`), beside the logo — page without a duplicate `<h1>`
-- **`mentor-report-link`** is the only filled topbar button (`FileText` + label). Fundamentals, Coding agent, and Feedback are text. Locale, Privacy, and sign out sit after a divider. No progress ring in the topbar. **Coding agent** (`/coding-agent`) is available with Email identity before the first forge. The page is a manual plus the list: the learner pastes a prompt into the Coding agent, the agent opens the connect visit, and Allow grants the credential to that agent. The page has no name field, no password, and no secret. The list shows the claimed name and the time she allowed it. Revoking one leaves the others. **Revoke all** asks first and also ends a connect visit still in progress.
+**Navigation (`StudioTopbar`):**
+- Home, My trails, Fundamentals and Report; a bar at the bottom on phones. The trail is the title of the page
+- Coding agent beside them; language, privacy, feedback and sign out in the account menu. Account pages highlight no destination
 
-**Roadmap intro (canvas, below the subtitle):**
-- Compact **`trail-progress-ring`** centered — % of checklist items completed (not mastery %); hidden when there are no items
-- **Study progress** label below the ring
-- `getTrailChecklistProgressPct` feeds the ring — same math as `getChecklistProgress` per topic, summing completed/total in a pool (e.g. 11+9+5=25 items; not an average of % per topic)
+**Page heading:** the tag counts validated skills. Study progress is on Início, apart from mastery.
 
-**Mentor report (`/report`):** accessible via **`mentor-report-link`** in the topbar — human titles per topic; study progress and validated mastery side by side; every official attempt with modality, date and grade by criterion; **Previous history** apart.
+**Mentor report (`/report`):** accessible via **Report** in the navigation — human titles per topic; study progress and validated mastery side by side; every official attempt with modality, date and grade by criterion; **Previous history** apart.
 
 **Node drawer:**
 - Title in the header + red **✕** (`aria-label="Fechar detalhes"`) + **Escape** to close
@@ -308,7 +305,7 @@ Same place in the flow. Emotional peak #2.
 | | |
 |---|---|
 | **Old** | Graph diff + separate Mentor drawer |
-| **New** | Vertical roadmap updates nodes/status; adaptive signal = subtitle + spine highlight + node drawer (no `MissionBanner` on the canvas); `?adaptive=1` without a session → silent fallback to the server roadmap |
+| **New** | The map updates Nodes and status; adaptive signal = subtitle + map highlight + node drawer (no `MissionBanner` on the canvas); `?adaptive=1` without a session → silent fallback to the server roadmap |
 | **Route** | `/roadmap` · `data-screen="adaptive-state"` |
 
 ---

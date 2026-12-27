@@ -8,10 +8,12 @@ import { usePrivateData } from "@/components/privacy/usePrivateData";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import { listShareLinks, revokeOneShareLink } from "@/lib/api-client";
 import { formatDateTime } from "@/lib/format-date";
+import { useTrailTitle } from "@/lib/trail-title";
 import type { ForgeShareSummary } from "@/types/contracts";
 
 export function ShareLinks() {
   const t = useTranslations("privacyControls");
+  const trailTitle = useTrailTitle();
   const locale = useLocale();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const { data, failed, setData, retry } = usePrivateData(listShareLinks);
@@ -60,7 +62,7 @@ export function ShareLinks() {
             <li key={share.id} className="py-3" data-testid={`share-link-${share.id}`}>
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0 text-xs leading-5 text-text-secondary">
-                  <p className="break-words text-sm text-text-primary">{share.forge_title}</p>
+                  <p className="break-words text-sm text-text-primary">{trailTitle(share.forge_title)}</p>
                   <p>{t("shareCreated", { date: formatDateTime(share.created_at, locale) })}</p>
                   <p>{t("shareExpires", { date: formatDateTime(share.expires_at, locale) })}</p>
                   {share.evidence_count > 0 ? (

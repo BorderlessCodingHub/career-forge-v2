@@ -39,3 +39,43 @@ it("keeps only the résumé details she left, and never sends the file", async (
   expect(sent.cv_signals.skills).toEqual(["Python"]);
   expect(sent).not.toHaveProperty("cv");
 });
+
+it("sends the objective, experience and hours she corrected", async () => {
+  api.confirmDiagnosis.mockClear();
+  setSelectedGoal("rag-engineer");
+  setMotivation("Build an assistant.");
+  setStoredDiagnosis({
+    profile: { label: "Junior", track_id: "rag" },
+    strengths: ["a"], gaps: ["b"], starting_priorities: ["c"], estimated_mastery: {},
+  });
+  render(<EditableDiagnosis />);
+  fireEvent.change(await screen.findByLabelText("Objective"), {
+    target: { value: "Build an assistant over contracts." },
+  });
+  fireEvent.change(screen.getByLabelText("Experience"), { target: { value: "3-5" } });
+  fireEvent.change(screen.getByLabelText(/^Hours per week/), { target: { value: "8" } });
+  fireEvent.click(screen.getByTestId("generate-roadmap"));
+  await waitFor(() => expect(api.confirmDiagnosis).toHaveBeenCalledTimes(1));
+  expect(api.confirmDiagnosis.mock.calls[0][0]).toMatchObject({
+    motivation: "Build an assistant over contracts.",
+    years_xp: "3-5",
+    weekly_hours: 8,
+  });
+});
+
+it("does not send a profile without a strength or a gap", async () => {
+  api.confirmDiagnosis.mockClear();
+  setSelectedGoal("rag-engineer");
+  setMotivation("Build an assistant.");
+  setStoredDiagnosis({
+    profile: { label: "Junior", track_id: "rag" },
+    strengths: ["Python"], gaps: ["b"], starting_priorities: ["c"], estimated_mastery: {},
+  });
+  render(<EditableDiagnosis />);
+  fireEvent.click(await screen.findByRole("button", { name: "Remove Python" }));
+  fireEvent.click(screen.getByTestId("generate-roadmap"));
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "Keep at least one strength and one gap.",
+  );
+  expect(api.confirmDiagnosis).not.toHaveBeenCalled();
+});

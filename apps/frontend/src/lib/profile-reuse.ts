@@ -6,6 +6,7 @@ import {
   setMotivation,
   setSelectedGoal,
   setStoredDiagnosis,
+  setWeeklyHours,
   setYearsXp,
 } from "@/lib/onboarding-session";
 import type { MeProfileResponse, YearsXpRange } from "@/types/contracts";
@@ -32,6 +33,7 @@ export function hydrateOnboardingFromProfile(profile: MeProfileResponse): boolea
   if (isYearsXp(intake.years_xp)) {
     setYearsXp(intake.years_xp);
   }
+  setWeeklyHours(intake.weekly_hours ?? null);
   if (intake.answers && Object.keys(intake.answers).length > 0) {
     setAnswers(intake.answers);
   }

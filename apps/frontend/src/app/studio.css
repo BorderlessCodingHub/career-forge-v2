@@ -1,0 +1,167 @@
+/* Estúdio: the learner's area (LABS01-251, ADR-017). Every rule is scoped to
+   data-area="studio", so Welcome, legal pages and the operator console keep theirs. */
+
+[data-area="studio"] {
+  --bg: #0b0a10;
+  --bg-sidebar: #0b0a10;
+  --surface: #17141f;
+  --surface-elevated: #1d1927;
+  --surface-node: #1d1927;
+  --border: #2c2638;
+  --border-soft: #231e2e;
+  --text: #f4f2f8;
+  --text-2: #c3bbd2;
+  --text-3: #a59cb8;
+  --accent: #7c3aed;
+  --accent-ink: #c4b5fd;
+  --accent-mint: #44d5ad;
+  --accent-mint-bright: #44d5ad;
+  --success: #44d5ad;
+  --warning: #f87171;
+  --danger: #f87171;
+  --locked: #a59cb8;
+  --evidence: #44d5ad;
+  --accent-glow: rgba(124, 58, 237, 0.22);
+  --mint-glow: rgba(68, 213, 173, 0.18);
+  --radius-card: 12px;
+  --radius-node: 8px;
+
+  /* next/font puts the face here; the font-sans utility reads --font-sans. */
+  --font-sans: var(--font-studio);
+
+  min-height: 100dvh;
+  color: var(--text);
+}
+
+body:has([data-area="studio"]) {
+  color-scheme: dark;
+  background:
+    radial-gradient(ellipse 60% 70% at 100% 0%, #7c3aed24, transparent),
+    radial-gradient(ellipse 50% 60% at 0% 100%, #44d5ad0d, transparent),
+    #0b0a10;
+  background-attachment: fixed;
+}
+
+[data-area="studio"] .grid-dots {
+  background-image: none;
+}
+
+[data-area="studio"] h1 {
+  font-weight: 900;
+  line-height: 1.06;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+[data-area="studio"] :is(h2, h3) {
+  font-weight: 800;
+}
+
+[data-area="studio"] .studio-tag {
+  color: var(--accent-mint);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.075em;
+  line-height: 1.45;
+  text-transform: uppercase;
+}
+
+[data-area="studio"] [data-button] {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+[data-area="studio"] [data-button="primary"]:not(:disabled):hover {
+  background: #6d28d9;
+  opacity: 1;
+}
+
+[data-area="studio"] [data-button="ghost"] {
+  background: transparent;
+  color: var(--text);
+}
+
+[data-area="studio"] [data-button="ghost"]:not(:disabled):hover {
+  border-color: var(--text-3);
+  background: var(--surface-elevated);
+}
+
+[data-area="studio"] [data-button]:disabled {
+  opacity: 1;
+  border-color: var(--border);
+  background: var(--surface-elevated);
+  color: var(--text-3);
+}
+
+[data-area="studio"] :focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+
+/* The drafting sheet behind an illustration. */
+[data-area="studio"] .studio-sheet {
+  background-image:
+    linear-gradient(#292338 1px, transparent 1px),
+    linear-gradient(90deg, #292338 1px, transparent 1px);
+  background-position: center;
+  background-size: 36px 36px;
+}
+
+@keyframes studio-arrive {
+  from {
+    opacity: 0.4;
+    transform: translateY(8px);
+  }
+}
+
+[data-area="studio"] .studio-arrive {
+  animation: studio-arrive 0.45s ease-out both;
+}
+
+/* Room for the destinations at the thumb. */
+@media (width < 64rem) {
+  [data-area="studio"]:has([data-testid="studio-nav-mobile"]) {
+    padding-bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Study focus mode hides the product bar. The page keeps its own way out. */
+:root[data-study-focus] [data-testid="studio-topbar"],
+:root[data-study-focus] [data-testid="studio-nav-mobile"] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-area="studio"] *,
+  [data-area="studio"] *::before,
+  [data-area="studio"] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Screen widths. Nine tenths of the window, up to the width the screen needs. */
+.studio-page {
+  width: 90%;
+  max-width: 1136px;
+  margin-inline: auto;
+  padding-block: 2rem;
+}
+.studio-page[data-width="wide"] {
+  max-width: 1320px;
+}
+.studio-page[data-width="text"] {
+  max-width: 760px;
+}
+@media (min-width: 1024px) {
+  .studio-page {
+    padding-block: 2.75rem;
+  }
+}

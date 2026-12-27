@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { PageHeading } from "@/components/studio";
 import { ClipboardCheck, Dumbbell, Wrench, type LucideIcon } from "lucide-react";
 
 export type AssessmentMode = "practice" | "interview" | "challenge";
@@ -23,20 +24,19 @@ type AssessmentChooserProps = {
 export function AssessmentChooser({ hrefFor, backHref }: AssessmentChooserProps) {
   const t = useTranslations("assess");
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10" data-screen="assessment-chooser">
-      <h1 className="text-3xl font-semibold text-text-primary">{t("chooseTitle")}</h1>
-      <p className="mt-2 max-w-2xl text-sm text-text-secondary">{t("chooseLead")}</p>
-      <ul className="mt-8 grid gap-4 md:grid-cols-3">
+    <main className="studio-page" data-screen="assessment-chooser">
+      <PageHeading title={t("chooseTitle")} lead={t("chooseLead")} />
+      <ul className="grid gap-4 md:grid-cols-3">
         {MODES.map((mode) => {
           const Icon = MODE_ICONS[mode];
           return (
           <li key={mode} className="flex">
             <Link
               href={hrefFor(mode)}
-              className="flex w-full flex-col rounded-md border border-border bg-surface-elevated p-5 transition hover:border-accent focus-visible:border-accent"
+              className="flex w-full flex-col rounded-card border border-border bg-surface p-6 transition hover:border-accent focus-visible:border-accent"
               data-testid={`assessment-${mode}`}
             >
-              <Icon className="h-5 w-5 text-accent" aria-hidden />
+              <Icon className="h-5 w-5 text-accent-ink" aria-hidden />
               <h2 className="mt-3 font-semibold text-text-primary">{t(`${mode}.name`)}</h2>
               <p className="mt-1 text-xs font-semibold text-accent-mint">{t(`${mode}.effect`)}</p>
               <p className="mt-3 text-sm text-text-secondary">{t(`${mode}.purpose`)}</p>
@@ -46,9 +46,9 @@ export function AssessmentChooser({ hrefFor, backHref }: AssessmentChooserProps)
         })}
       </ul>
       <p className="mt-6 text-sm text-text-secondary">{t("cutoffNote")}</p>
-      <Link href={backHref} className="mt-6 inline-block text-sm text-accent hover:underline">
+      <Link href={backHref} className="mt-6 inline-block text-sm text-accent-ink hover:underline">
         {t("backToTrail")}
       </Link>
-    </div>
+    </main>
   );
 }

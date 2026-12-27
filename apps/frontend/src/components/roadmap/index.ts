@@ -4,6 +4,5 @@ export {
   getTrailChecklistProgressPct,
 } from "./ChecklistProgress";
 export { NodeDrawer } from "./NodeDrawer";
+export { SkillMap, SkillMapSkeleton } from "./SkillMap";
 export { SkillNode } from "./SkillNode";
-export { VerticalSpine, VerticalSpineShell } from "./VerticalSpine";
-export { VerticalSpineSkeleton } from "./VerticalSpineSkeleton";

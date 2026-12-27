@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
 import { ProductEntryGate } from "@/components/auth";
+import { PageHeading } from "@/components/studio";
 import {
   AssessmentChooser,
   InterviewLoop,
@@ -30,15 +31,15 @@ function ValidatePageContent() {
 
   if (!nodeId) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-20 text-center">
-        <p className="text-sm text-text-secondary">{t("selectNode")}</p>
+      <main className="studio-page" data-width="text">
+        <PageHeading className="mb-0" title={t("chooseTitle")} lead={t("selectNode")} />
         <Link
           href="/roadmap"
-          className="mt-4 inline-block text-sm font-medium text-accent hover:underline"
+          className="mt-4 inline-block text-sm font-medium text-accent-ink hover:underline"
         >
           {t("backToTrail")}
         </Link>
-      </div>
+      </main>
     );
   }
 
