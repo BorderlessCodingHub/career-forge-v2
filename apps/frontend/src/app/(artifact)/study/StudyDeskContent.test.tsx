@@ -109,12 +109,14 @@ it("keeps an unsaved evidence draft while she looks at another section", async (
   expect((screen.getByTestId("evidence-body") as HTMLTextAreaElement).value).toBe("my notes");
 
   vi.mocked(api.saveStudyEvidence).mockResolvedValue({
-    id: "e1", kind: "explanation", title: "", body: "my notes", updated_at: "",
+    id: "e1", kind: "explanation", title: "", body: "my notes", updated_at: "", node_id: "rag-chunking",
+    sensitive: [{ kind: "email", text: "a@b.co" }],
   });
   fireEvent.click(screen.getByTestId("evidence-save"));
   await waitFor(() =>
     expect(screen.getByTestId("evidence-list").textContent).toContain("my notes"),
   );
+  expect(screen.getByTestId("sensitive-notice").textContent).toContain("Email: a@b.co");
 });
 
 it("says so when the place where she stopped was not saved", async () => {
@@ -154,7 +156,7 @@ it("lets her delete evidence from before her first trail, and not discuss it", a
   navigation.search = new URLSearchParams({ section: "evidence" });
   vi.mocked(api.listStudyEvidence).mockResolvedValue({
     evidence: [],
-    previous: [{ id: "old", kind: "code", title: "", body: "old notes", updated_at: "" }],
+    previous: [{ id: "old", kind: "code", title: "", body: "old notes", updated_at: "", node_id: "x", sensitive: [] }],
   });
   vi.mocked(api.deleteStudyEvidence).mockResolvedValue();
   render(<StudyDeskContent />);

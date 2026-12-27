@@ -24,6 +24,7 @@ import {
 } from "@/lib/diagnosis-interview";
 import { buildSkeletonMappingProgress, profileCompletenessPct } from "@/lib/profile-dimensions";
 import {
+  clearCvAttachment,
   clearDiagnosisSessionId,
   clearStoredDiagnosis,
   getCvAttachment,
@@ -33,6 +34,7 @@ import {
   getStoredDiagnosis,
   getYearsXp,
   setAnswers,
+  setCvSignals,
   setDiagnosisSessionId,
   setStoredDiagnosis,
 } from "@/lib/onboarding-session";
@@ -121,8 +123,14 @@ export function useDiagnosisInterview() {
   }, []);
 
   const finishWithDiagnosis = useCallback(
-    (diagnosis: NonNullable<InterviewTurnResponse["diagnosis"]>) => {
+    (
+      diagnosis: NonNullable<InterviewTurnResponse["diagnosis"]>,
+      cvSignals: InterviewTurnResponse["cv_signals"],
+    ) => {
       setStoredDiagnosis(diagnosis);
+      setCvSignals(cvSignals);
+      // The analysis is over, so this browser drops the file too.
+      clearCvAttachment();
       clearDiagnosisSessionId();
       setPhase("complete");
       router.push("/onboarding/edit");
@@ -149,7 +157,7 @@ export function useDiagnosisInterview() {
       }));
 
       if (response.status === "complete" && response.diagnosis) {
-        finishWithDiagnosis(response.diagnosis);
+        finishWithDiagnosis(response.diagnosis, response.cv_signals);
         return true;
       }
 
@@ -178,7 +186,7 @@ export function useDiagnosisInterview() {
           if (cancelled) return;
 
           if (response.status === "complete" && response.diagnosis) {
-            finishWithDiagnosis(response.diagnosis);
+            finishWithDiagnosis(response.diagnosis, response.cv_signals);
             return;
           }
 
@@ -297,7 +305,7 @@ export function useDiagnosisInterview() {
 
       if (response.status === "complete" && response.diagnosis) {
         finished = true;
-        finishWithDiagnosis(response.diagnosis);
+        finishWithDiagnosis(response.diagnosis, response.cv_signals);
         return;
       }
 

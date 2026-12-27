@@ -32,7 +32,7 @@ Breadcrumb: **Goal → Diagnosis → Review → Forge → Explore → Validate**
 | 1b | `/forges` | — | `forges-list` | — | Scan & open: Open + Rename visible; review sharing/resume/revoke all in ⋯; expiry notice for old links; untitled shows goal_id; optional re-forge CTA | Visual polish |
 | 1c | `/share/[token]` | — | `share-readonly` | — | Read-only frozen copy with an expiry; no session adopt | Visual polish |
 | 1d | `/resume/[token]` | — | `resume-consume` | — | Conflict chooser when local forges ≠ owner; else adopt; fail on reuse/expiry | Copy polish |
-| 1e | `/privacy` | — | — (`data-testid="privacy"`) | — | Study reminders switch + active public links, revoked one at a time | Deletion request control, export |
+| 1e | `/privacy` | — | — (`data-testid="privacy"`) | — | Study reminders, public links, résumé data, conversations, export, account deletion | Automatic erasure, terms not set yet |
 | 2 | `/onboarding` | `diag` | `diagnostic` | — | Chat layout, 4–6 Q thread, recap of goal | Streaming vs batch API |
 | 3 | `/onboarding/edit` | `result` ⚠️ | `diagnosis-editable` | — | **Editable** lists, add/remove, CTA **"Generate roadmap"**; also profile-hydrate entry | Drag-reorder, autosave |
 | 4 | `/forge` | `forge` ⚠️ | `forge-stream` | **P0** | **Timeline only**, numbered steps, **no graph during stream** | SSE reconnect, scroll |

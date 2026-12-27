@@ -86,8 +86,11 @@ def record_exchange(
     question: str,
     reply: str,
     memory: Memory,
-) -> None:
-    """Keep both turns, unless she deleted what the reply was written from."""
+) -> str:
+    """Keep both turns, unless she deleted what the reply was written from.
+
+    Returns the id to delete the conversation by.
+    """
     get_by_external_id(session, on.user.external_id, lock=True)
     if memory.last_id is not None and not session.scalar(
         select(ConversationMessage.id).where(ConversationMessage.id == memory.last_id),
@@ -107,7 +110,9 @@ def record_exchange(
         )
         # One by one, so the reply always gets the later id.
         session.flush()
+    conversation_id = _public_id(assistant, on.artifact.public_id if on.artifact else None, node_id)
     session.commit()
+    return conversation_id
 
 
 def _public_id(assistant: str, roadmap_id: Any, node_id: str | None) -> str:

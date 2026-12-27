@@ -9,6 +9,7 @@ import type { Conversation, TutorRunResponse } from "@/types/contracts";
 import { AssistantDrawer, type AssistantRole } from "./AssistantDrawer";
 
 vi.mock("@/lib/api-client", () => ({
+  deleteConversations: vi.fn(),
   dismissMentorSuggestion: vi.fn(),
   getMentorContext: vi.fn(),
   getMentorConversation: vi.fn(),
@@ -31,6 +32,7 @@ const review = {
 const answer = (reply: string): TutorRunResponse => ({
   run_id: "run",
   status: "completed",
+  conversation_id: "tutor.trail.a",
   tutor: { reply, help: "hint", references: [], used_concepts: [] },
 });
 
@@ -106,8 +108,8 @@ it("sends a hint request unless she picks another level, one message at a time",
 it("sends only the evidence she ticked", async () => {
   vi.mocked(api.sendTutorMessage).mockResolvedValue(answer("ok"));
   vi.mocked(api.listStudyEvidence).mockResolvedValue({ previous: [], evidence: [
-    { id: "e1", kind: "code", title: "Mine", body: "x", updated_at: "" },
-    { id: "e2", kind: "code", title: "Other", body: "y", updated_at: "" },
+    { id: "e1", kind: "code", title: "Mine", body: "x", updated_at: "", node_id: "a", sensitive: [{ kind: "secret", text: "sk-123" }] },
+    { id: "e2", kind: "code", title: "Other", body: "y", updated_at: "", node_id: "a", sensitive: [] },
   ] });
   const { rerender } = render(drawer("tutor"));
   await screen.findByText("Mine");
@@ -119,6 +121,50 @@ it("sends only the evidence she ticked", async () => {
   await type("look at it");
   await waitFor(() => expect(api.sendTutorMessage).toHaveBeenCalledTimes(2));
   expect(vi.mocked(api.sendTutorMessage).mock.calls[1][0].evidence_ids).toEqual(["e1"]);
+});
+
+it("hides what looks sensitive unless she says otherwise, each time she ticks it", async () => {
+  vi.mocked(api.sendTutorMessage).mockResolvedValue(answer("ok"));
+  vi.mocked(api.listStudyEvidence).mockResolvedValue({ previous: [], evidence: [
+    { id: "e1", kind: "code", title: "Mine", body: "x", updated_at: "", node_id: "a", sensitive: [{ kind: "secret", text: "sk-123" }] },
+  ] });
+  render(drawer("tutor", "a", "e1"));
+  const notice = await screen.findByTestId("sensitive-notice");
+  expect(notice.textContent).toContain("sk-123");
+  await type("one");
+  await waitFor(() => expect(api.sendTutorMessage).toHaveBeenCalledTimes(1));
+  await screen.findByText("ok");
+  const reveal = () => screen.getByRole<HTMLInputElement>("checkbox", { name: /Do not hide/ });
+  fireEvent.click(reveal());
+  await type("two");
+  await waitFor(() => expect(api.sendTutorMessage).toHaveBeenCalledTimes(2));
+  expect(vi.mocked(api.sendTutorMessage).mock.calls.map(([body]) => body.reveal_ids)).toEqual([
+    [], ["e1"],
+  ]);
+  const pick = screen.getByRole("checkbox", { name: "Mine" });
+  fireEvent.click(pick);
+  fireEvent.click(pick);
+  expect(reveal().checked).toBe(false);
+});
+
+it("deletes the conversation after asking, and keeps it on screen when that fails", async () => {
+  vi.mocked(api.sendTutorMessage).mockResolvedValue(answer("a reply"));
+  vi.mocked(api.deleteConversations).mockRejectedValueOnce(new Error("down")).mockResolvedValue();
+  render(drawer("tutor"));
+  await type("question");
+  await screen.findByText("a reply");
+  const remove = async () => {
+    fireEvent.click(await screen.findByRole("button", { name: "Delete this conversation" }));
+    expect(screen.getByRole("group", { name: /The AI stops remembering it/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Delete conversation" }));
+  };
+  await remove();
+  expect((await screen.findByRole("alert")).textContent).toContain("was not deleted");
+  expect(screen.getByText("a reply")).toBeTruthy();
+  await remove();
+  await waitFor(() => expect(screen.queryByText("a reply")).toBeNull());
+  expect(api.deleteConversations).toHaveBeenLastCalledWith("tutor.trail.a");
+  expect(screen.queryByRole("button", { name: "Delete this conversation" })).toBeNull();
 });
 
 it("keeps the question when it could not be sent", async () => {

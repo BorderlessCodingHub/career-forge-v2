@@ -52,3 +52,4 @@ class TutorRunResponse(BaseModel):
     run_id: str
     status: str
     tutor: TutorResponse
+    conversation_id: str

@@ -61,8 +61,12 @@ Work on one Node: practice, concepts, References and evidence. The Roadmap keeps
 _Avoid_: lesson, course, validation
 
 **Evidence**:
-An optional, private record of what the learner built on a Node: an explanation, code, a result or a link. The Tutor reads it only when she picks it for a message.
+An optional, private record of what the learner built on a Node: an explanation, code, a result or a link. The Tutor reads it only when she picks it for a message, and a shared link shows it only when she ticks it.
 _Avoid_: submission, proof, portfolio, official attempt
+
+**Résumé data**:
+What was read in the résumé and the learner confirmed: skills, roles, education, excerpts, years. The file and its text are never kept.
+_Avoid_: CV, attachment, résumé file
 
 **Tutor**:
 The assistant for one Node. The learner chooses a hint, an example or a commented solution.

@@ -29,9 +29,8 @@ Study happened inside the node drawer. Nothing remembered where the learner stop
 ## Consequences
 
 - She can still leave an attempt, ask for help and open a new one with the same questions. The questions do not vary yet.
-- Conversations from before the first Roadmap are kept and not shown. Listing and deleting conversations is a later privacy story.
+- Conversations from before the first Roadmap show on `/privacy`, to delete ([ADR-015](./ADR-015-learner-data-control.md)).
 - The Mentor now calls a model (`MENTOR_MODEL`), so it costs money on each message. The cost gate has no Mentor sample yet.
 - The pause covers Career Forge. It cannot stop a tool outside it.
-- LangSmith, when tracing is on, can still receive the text of a call. Retention there is a privacy story that is still open.
-- The screen asks the learner to remove secrets and personal data from evidence. Nothing detects them yet.
+- Tutor and Mentor calls are not sent to LangSmith, and evidence is checked for secrets before it leaves ([ADR-015](./ADR-015-learner-data-control.md)).
 - An older release ignores the 044 tables. See the rollback steps in [DEPLOY-VPS](../engineering/DEPLOY-VPS.md).

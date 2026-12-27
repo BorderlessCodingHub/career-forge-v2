@@ -3,6 +3,8 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
+import { SensitiveNotice } from "@/components/privacy/SensitiveNotice";
+import { EvidenceBody } from "@/components/study/EvidenceBody";
 import { Button } from "@/components/ui";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import { deleteStudyEvidence, listStudyEvidence, saveStudyEvidence } from "@/lib/api-client";
@@ -96,23 +98,11 @@ export function EvidencePanel({ nodeId, roadmapId = null, onDiscuss }: EvidenceP
       <li key={item.id} className="rounded-md border border-border bg-surface p-4">
         <p className="text-xs text-text-secondary">{t(`kinds.${item.kind}`)}</p>
         {item.title && <h3 className="font-semibold text-text-primary">{item.title}</h3>}
-        {item.kind === "link" ? (
-          <a
-            href={item.body}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-1 block text-sm text-text-primary underline underline-offset-4 [overflow-wrap:anywhere]"
-          >
-            {item.body}
-          </a>
-        ) : (
-          <p
-            className={`mt-1 max-h-60 overflow-auto whitespace-pre-wrap text-sm text-text-secondary [overflow-wrap:anywhere] ${
-              item.kind === "explanation" ? "" : "font-mono"
-            }`}
-          >
-            {item.body}
-          </p>
+        <EvidenceBody kind={item.kind} body={item.body} />
+        {item.sensitive.length > 0 && (
+          <div className="mt-3">
+            <SensitiveNotice findings={item.sensitive} />
+          </div>
         )}
         <div className="mt-3 flex flex-wrap gap-4 text-sm font-medium text-text-secondary">
           {!earlier && (

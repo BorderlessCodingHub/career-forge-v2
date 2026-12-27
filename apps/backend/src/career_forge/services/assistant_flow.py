@@ -72,11 +72,13 @@ async def ask_tutor(db: Session, body: TutorRequest) -> TutorRunResponse:
     # An attempt may have opened while the model was writing.
     require_assistance(db, target.on)
     tutor = unwrap_graph_output(run.output, TutorResponse)
-    record_exchange(
+    conversation_id = record_exchange(
         db, target.on, "tutor", body.node_id,
         question=body.message, reply=tutor.reply, memory=memory,
     )
-    return TutorRunResponse(run_id=run.id, status=run.status, tutor=tutor)
+    return TutorRunResponse(
+        run_id=run.id, status=run.status, tutor=tutor, conversation_id=conversation_id,
+    )
 
 
 async def ask_mentor(db: Session, body: MentorRequest) -> MentorRunResponse:
@@ -95,7 +97,9 @@ async def ask_mentor(db: Session, body: MentorRequest) -> MentorRunResponse:
     )
     require_assistance(db, on)
     mentor = unwrap_graph_output(run.output, MentorResponse)
-    record_exchange(
+    conversation_id = record_exchange(
         db, on, "mentor", None, question=body.message, reply=mentor.reply, memory=memory,
     )
-    return MentorRunResponse(run_id=run.id, status=run.status, mentor=mentor)
+    return MentorRunResponse(
+        run_id=run.id, status=run.status, mentor=mentor, conversation_id=conversation_id,
+    )

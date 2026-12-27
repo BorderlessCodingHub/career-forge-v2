@@ -52,7 +52,7 @@ export function ShareLinks() {
   }
 
   return (
-    <section className="mt-8" aria-labelledby="public-links">
+    <section className="mt-10" aria-labelledby="public-links">
       <h2
         id="public-links"
         ref={headingRef}
@@ -90,6 +90,9 @@ export function ShareLinks() {
                   <p className="break-words text-sm text-text-primary">{share.forge_title}</p>
                   <p>{t("shareCreated", { date: formatDateTime(share.created_at, locale) })}</p>
                   <p>{t("shareExpires", { date: formatDateTime(share.expires_at, locale) })}</p>
+                  {share.evidence_count > 0 ? (
+                    <p>{t("shareEvidence", { count: share.evidence_count })}</p>
+                  ) : null}
                   {share.is_legacy ? <p className="mt-1 text-warning">{t("shareLegacy")}</p> : null}
                 </div>
                 <button

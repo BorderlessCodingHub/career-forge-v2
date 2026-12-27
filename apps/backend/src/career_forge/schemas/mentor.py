@@ -53,3 +53,4 @@ class MentorRunResponse(BaseModel):
     run_id: str
     status: str
     mentor: MentorResponse
+    conversation_id: str

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { PrivacyPanel } from "./PrivacyPanel";
@@ -10,9 +10,34 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const NEW_BLOCKS: Record<string, unknown> = {
+  "/me/privacy/cv": { signals: null, confirmed: false },
+  "/me/conversations": { items: [] },
+};
+
+type Handler = (path: string, init: RequestInit) => Response | null;
+
+/** The API: what each test answers first, then an account with nothing kept. */
+function api(handler: Handler) {
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+    const path = new URL(url, "https://example.org").pathname.replace(/^.*(?=\/me\/)/, "");
+    const mine = handler(path, init);
+    if (mine) return mine;
+    if (path === "/me/privacy") return Response.json(settings());
+    return Response.json(NEW_BLOCKS[path] ?? { items: [] });
+  });
+}
+
+function settings(change = {}) {
+  return {
+    study_reminders: false, deletion_requested_at: null,
+    deletion_within_days: null, backups_kept_days: null, ...change,
+  };
+}
+
 it("withdraws optional email consent and preserves the last saved state on failure", async () => {
   let fail = true;
-  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+  api((url, init) => {
     if (url.endsWith("/me/privacy")) {
       if (init.method === "PATCH") {
         if (fail) return new Response(null, { status: 503 });
@@ -20,7 +45,7 @@ it("withdraws optional email consent and preserves the last saved state on failu
       }
       return Response.json({ study_reminders: true, deletion_requested_at: null });
     }
-    return Response.json({ items: [] });
+    return null;
   });
   render(<PrivacyPanel />);
   const toggle = await screen.findByRole("switch", { name: "Study reminders" });
@@ -37,10 +62,11 @@ it("withdraws optional email consent and preserves the last saved state on failu
 it("shows when old links expire and withdraws only the selected link", async () => {
   vi.stubGlobal("__cfLocale", "pt-BR");
   const paths: string[] = [];
-  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+  api((url, init) => {
     if (url.endsWith("/me/privacy")) {
       return Response.json({ study_reminders: false, deletion_requested_at: null });
     }
+    if (url.includes("/me/privacy/") || url.endsWith("conversations")) return null;
     if (url.endsWith("/me/shares")) {
       return Response.json({ items: [12, 11].map((id) => ({
         id, forge_public_id: "a", forge_title: "RAG", created_at: "2026-12-12T15:00:00Z", expires_at: "2027-01-25T15:00:00Z", is_legacy: id === 11,
@@ -66,7 +92,7 @@ it("shows when old links expire and withdraws only the selected link", async () 
 
 it("keeps the link listed when revocation fails or is cancelled", async () => {
   let deletes = 0;
-  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+  api((url, init) => {
     if (url.endsWith("/me/privacy")) {
       return Response.json({ study_reminders: false, deletion_requested_at: "2026-12-26T15:00:00Z" });
     }
@@ -74,6 +100,7 @@ it("keeps the link listed when revocation fails or is cancelled", async () => {
       deletes += 1;
       return new Response(null, { status: 503 });
     }
+    if (url !== "/me/shares") return null;
     return Response.json({ items: [
       { id: 7, forge_public_id: "a", forge_title: "RAG", created_at: "2026-12-12T15:00:00Z", expires_at: "2027-01-25T15:00:00Z", is_legacy: false },
     ] });
@@ -97,9 +124,10 @@ it("keeps the link listed when revocation fails or is cancelled", async () => {
 });
 
 it("lists links when reminders fail to load, and treats an already revoked link as gone", async () => {
-  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+  api((url, init) => {
     if (url.endsWith("/me/privacy")) return new Response(null, { status: 503 });
     if (init.method === "DELETE") return new Response(null, { status: 404 });
+    if (url !== "/me/shares") return null;
     return Response.json({ items: [
       { id: 7, forge_public_id: "a", forge_title: "RAG", created_at: "2026-12-12T15:00:00Z", expires_at: "2027-01-25T15:00:00Z", is_legacy: false },
     ] });
@@ -110,4 +138,102 @@ it("lists links when reminders fail to load, and treats an already revoked link 
   fireEvent.click(screen.getByRole("button", { name: "Confirm revocation" }));
   expect(await screen.findByText("Link revoked.")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Revoke link 7" })).toBeNull();
+});
+
+it("removes one résumé detail or all of them, and says when that fails", async () => {
+  let signals: Record<string, unknown> | null = {
+    skills: ["Python", "Excel"], roles: ["Analyst"], years_hint: "3", education: [], evidence_snippets: [],
+  };
+  let fail = true;
+  api((path, init) => {
+    if (path !== "/me/privacy/cv") return null;
+    if (init.method === "PUT") {
+      if (fail) return new Response(null, { status: 503 });
+      signals = JSON.parse(String(init.body));
+    }
+    if (init.method === "DELETE") {
+      signals = null;
+      return new Response(null, { status: 204 });
+    }
+    return Response.json({ signals, confirmed: true });
+  });
+  render(<PrivacyPanel />);
+  fireEvent.click(await screen.findByRole("button", { name: "Remove Excel" }));
+  expect((await screen.findByRole("alert")).textContent).toContain("Could not remove");
+  expect(screen.getByText("Excel")).toBeTruthy();
+  fail = false;
+  fireEvent.click(screen.getByRole("button", { name: "Remove Excel" }));
+  await waitFor(() => expect(screen.queryByText("Excel")).toBeNull());
+  expect(screen.getByText("Python")).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: "Delete all résumé data" }));
+  fireEvent.click(screen.getByRole("button", { name: "Delete data" }));
+  expect(await screen.findByText("No résumé information is kept.")).toBeTruthy();
+});
+
+it("deletes one conversation, then all of them, each after asking", async () => {
+  const deleted: string[] = [];
+  api((path, init) => {
+    if (!path.startsWith("/me/conversations")) return null;
+    if (init.method === "DELETE") {
+      deleted.push(decodeURIComponent(path));
+      return new Response(null, { status: 204 });
+    }
+    return Response.json({ items: ["one", "two", "three"].map((id) => ({
+      id, assistant: "tutor", roadmap_title: "RAG", node_title: `Skill ${id}`, messages: 2, last_at: "2026-12-26T15:00:00Z",
+    })) });
+  });
+  render(<PrivacyPanel />);
+  fireEvent.click(await screen.findByRole("button", { name: "Delete conversation with Tutor Skill two" }));
+  expect(deleted).toEqual([]);
+  fireEvent.click(screen.getByRole("button", { name: "Delete conversation" }));
+  expect(await screen.findByText("Conversation deleted.")).toBeTruthy();
+  expect(screen.getAllByTestId("conversation-row")).toHaveLength(2);
+
+  fireEvent.click(screen.getByRole("button", { name: "Delete all conversations" }));
+  fireEvent.click(screen.getByRole("button", { name: "Delete all" }));
+  expect(await screen.findByText("You have no saved conversations.")).toBeTruthy();
+  expect(deleted).toEqual(["/me/conversations/two", "/me/conversations"]);
+});
+
+it("explains why the export waits for an open assessment", async () => {
+  api((path) => (path === "/me/export" ? new Response(null, { status: 409 }) : null));
+  render(<PrivacyPanel />);
+  fireEvent.click(await screen.findByRole("button", { name: "Download my data" }));
+  expect((await screen.findByRole("alert")).textContent).toContain("official assessment open");
+});
+
+it("says what a deletion does before she confirms, and admits a term nobody set", async () => {
+  let posts = 0;
+  let shares = 0;
+  api((path, init) => {
+    if (path === "/me/shares") shares += 1;
+    if (path !== "/me/privacy/deletion-request") return null;
+    posts += 1;
+    expect(JSON.parse(String(init.body))).toEqual({ confirm: true });
+    return Response.json(settings({ deletion_requested_at: "2026-12-26T15:00:00Z" }));
+  });
+  render(<PrivacyPanel />);
+  fireEvent.click(await screen.findByRole("button", { name: "Request account deletion" }));
+  expect(screen.getByText(/Public links, authorized coding agents/)).toBeTruthy();
+  expect(screen.getByText(/evidence and conversations\. The term is not set yet/)).toBeTruthy();
+  expect(screen.getByText(/The term for backups is not set yet/)).toBeTruthy();
+  expect(posts).toBe(0);
+  fireEvent.click(screen.getByRole("button", { name: "Confirm deletion request" }));
+  expect(await screen.findByText(/waiting for the data to be erased/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Request account deletion" })).toBeNull();
+  // Her links were withdrawn, so the list is read again.
+  await waitFor(() => expect(shares).toBe(2));
+});
+
+it("shows the terms once the team sets them", async () => {
+  api((path) =>
+    path === "/me/privacy"
+      ? Response.json(settings({ deletion_within_days: 30, backups_kept_days: 1 }))
+      : null,
+  );
+  render(<PrivacyPanel />);
+  expect(await screen.findByText(/This is finished within/)).toBeTruthy();
+  expect(screen.getByText(/Backups are kept for up to/)).toBeTruthy();
+  expect(screen.queryByText(/not set yet/)).toBeNull();
 });

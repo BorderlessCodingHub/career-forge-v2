@@ -1,5 +1,8 @@
 import type {
+  ConversationSummary,
   CvAttachment,
+  CvData,
+  CvSignals,
   DiagnosisConfirmResponse,
   DiagnosisIntake,
   DiagnosisResponse,
@@ -7,6 +10,8 @@ import type {
   ForgeRunResponse,
   Conversation,
   EvidenceDraft,
+  EvidencePick,
+  SharedRoadmap,
   InterviewTurnRequest,
   InterviewTurnResponse,
   KnowledgeGapItem,
@@ -170,6 +175,7 @@ function graphOutputToTurnResponse(
     questions: output.questions ?? [],
     mapping_progress: output.mapping_progress ?? [],
     diagnosis: output.diagnosis,
+    cv_signals: output.cv_signals,
   };
 }
 
@@ -254,10 +260,9 @@ export async function confirmDiagnosis(payload: {
   goal_id: string;
   motivation: string;
   years_xp?: DiagnosisIntake["years_xp"];
-  cv?: CvAttachment | null;
+  cv_signals?: CvSignals | null;
   answers?: Record<string, string>;
 }): Promise<DiagnosisConfirmResponse> {
-  const cv = payload.cv ? toInterviewCv(payload.cv) : undefined;
   return apiFetch<DiagnosisConfirmResponse>("/diagnosis/confirm", {
     method: "POST",
     body: JSON.stringify({
@@ -267,7 +272,7 @@ export async function confirmDiagnosis(payload: {
       motivation: payload.motivation,
       years_xp: payload.years_xp,
       answers: payload.answers,
-      cv,
+      cv_signals: payload.cv_signals,
     }),
   });
 }
@@ -383,11 +388,14 @@ export async function downloadFundamentalsLab(
   if (!res.ok) {
     throw await readApiError(res);
   }
+  await saveResponse(res, `career-forge-${sectionId}-lab.zip`);
+}
+
+/** Hand the browser a file the API returned. */
+async function saveResponse(res: Response, fallbackName: string): Promise<void> {
   const blob = await res.blob();
   const disposition = res.headers.get("Content-Disposition") ?? "";
-  const matched = /filename="([^"]+)"/i.exec(disposition);
-  const filename =
-    matched?.[1] ?? `career-forge-${sectionId}-lab.zip`;
+  const filename = /filename="([^"]+)"/i.exec(disposition)?.[1] ?? fallbackName;
   const objectUrl = URL.createObjectURL(blob);
   try {
     const anchor = document.createElement("a");
@@ -563,12 +571,13 @@ export async function saveStudyPosition(
   });
 }
 
+/** Without a Node, everything she saved on the Roadmap. */
 export async function listStudyEvidence(
-  nodeId: string,
+  nodeId: string | null,
   roadmapId?: string | null,
 ): Promise<StudyEvidenceList> {
   return apiFetch<StudyEvidenceList>(
-    `/study/evidence?${onRoadmap(roadmapId, { node_id: nodeId })}`,
+    `/study/evidence?${onRoadmap(roadmapId, nodeId ? { node_id: nodeId } : {})}`,
   );
 }
 
@@ -620,10 +629,11 @@ export type ShareExpiryDays = 1 | 7 | 30;
 export async function mintShareLink(
   publicId: string,
   expiresInDays: ShareExpiryDays,
+  pick: EvidencePick,
 ): Promise<ForgeShareMintResponse> {
   return apiFetch<ForgeShareMintResponse>(
     `/me/forges/${encodeURIComponent(publicId)}/share`,
-    { method: "POST", body: JSON.stringify({ expires_in_days: expiresInDays }) },
+    { method: "POST", body: JSON.stringify({ expires_in_days: expiresInDays, ...pick }) },
   );
 }
 
@@ -1086,14 +1096,14 @@ export async function verifyOtp(
 }
 
 /** Public share fetch — no identity adoption (Bearer optional). */
-export async function fetchSharedForge(token: string): Promise<RoadmapResponse> {
+export async function fetchSharedForge(token: string): Promise<SharedRoadmap> {
   const res = await fetch(
     `${backendUrl}/public/share/${encodeURIComponent(token)}`,
   );
   if (!res.ok) {
     throw await readApiError(res);
   }
-  return res.json() as Promise<RoadmapResponse>;
+  return res.json() as Promise<SharedRoadmap>;
 }
 
 export class ResumeConflictError extends Error {
@@ -1153,9 +1163,13 @@ export async function listShareLinks(): Promise<ForgeShareSummary[]> {
 }
 
 /** What a public link created now would show. */
-export function fetchSharePreview(publicId: string) {
-  return apiFetch<RoadmapResponse>(
-    `/me/forges/${encodeURIComponent(publicId)}/share-preview`,
+export function fetchSharePreview(publicId: string, pick: EvidencePick) {
+  const query = new URLSearchParams([
+    ...pick.evidence_ids.map((id) => ["evidence_ids", id]),
+    ...pick.reveal_ids.map((id) => ["reveal_ids", id]),
+  ]).toString();
+  return apiFetch<SharedRoadmap>(
+    `/me/forges/${encodeURIComponent(publicId)}/share-preview${query && `?${query}`}`,
     { cache: "no-store" },
   );
 }
@@ -1181,4 +1195,51 @@ export function setStudyReminders(enabled: boolean) {
     method: "PATCH",
     body: JSON.stringify({ study_reminders: enabled }),
   });
+}
+
+/** Stops links, agents and reminders at once. Erasing the data comes later. */
+export function requestAccountDeletion() {
+  return apiFetch<PrivacySettings>("/me/privacy/deletion-request", {
+    method: "POST",
+    body: JSON.stringify({ confirm: true }),
+  });
+}
+
+export function getCvData() {
+  return apiFetch<CvData>("/me/privacy/cv", { cache: "no-store" });
+}
+
+export function keepCvData(signals: CvSignals) {
+  return apiFetch<CvData>("/me/privacy/cv", { method: "PUT", body: JSON.stringify(signals) });
+}
+
+export function removeCvData() {
+  return apiFetch<void>("/me/privacy/cv", { method: "DELETE" });
+}
+
+export async function listConversations(): Promise<ConversationSummary[]> {
+  const body = await apiFetch<{ items: ConversationSummary[] }>("/me/conversations", {
+    cache: "no-store",
+  });
+  return body.items;
+}
+
+/** One conversation, or every one of them. One already gone counts as deleted. */
+export async function deleteConversations(id?: string): Promise<void> {
+  try {
+    await apiFetch<void>(`/me/conversations${id ? `/${encodeURIComponent(id)}` : ""}`, {
+      method: "DELETE",
+    });
+  } catch (error) {
+    if ((error as { status?: number }).status !== 404) throw error;
+  }
+}
+
+export async function downloadMyData(): Promise<void> {
+  const res = await fetch(`${backendUrl}/me/export`, {
+    credentials: "same-origin",
+    cache: "no-store",
+  });
+  if (!res.ok) throw await readApiError(res);
+  await saveResponse(res, "career-forge.zip");
 }

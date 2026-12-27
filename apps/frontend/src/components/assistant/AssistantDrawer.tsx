@@ -4,8 +4,11 @@ import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { SensitiveNotice } from "@/components/privacy/SensitiveNotice";
 import { Button, DismissButton } from "@/components/ui";
+import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import {
+  deleteConversations,
   dismissMentorSuggestion,
   getMentorContext,
   getMentorConversation,
@@ -15,6 +18,7 @@ import {
   sendMentorMessage,
   sendTutorMessage,
 } from "@/lib/api-client";
+import { evidenceName } from "@/lib/evidence-name";
 import { formatDateTime } from "@/lib/format-date";
 import { nodePath } from "@/lib/study-path";
 import type {
@@ -158,11 +162,15 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
   const [context, setContext] = useState<MentorContextSnapshot | null>(null);
   const [evidence, setEvidence] = useState<StudyEvidence[]>([]);
   const [picked, setPicked] = useState<string[]>(evidenceId ? [evidenceId] : []);
+  const [revealed, setRevealed] = useState<string[]>([]);
+  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<"ask" | "busy" | null>(null);
+  const input = useRef<HTMLInputElement>(null);
   const [help, setHelp] = useState<HelpLevel>("hint");
   const [draft, setDraft] = useState("");
   const [ready, setReady] = useState(false);
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState<"failed" | "loadFailed" | null>(null);
+  const [error, setError] = useState<"failed" | "loadFailed" | "deleteFailed" | null>(null);
 
   const load = useCallback(async () => {
     const mine = ++read.current;
@@ -173,6 +181,7 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
           : await getMentorConversation(roadmapId);
       if (!mounted.current || mine !== read.current) return;
       setMessages(conversation.messages);
+      setConversationId(conversation.id ?? null);
       setPaused(conversation.paused_by ?? null);
       setReady(true);
     } catch {
@@ -204,26 +213,27 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
 
   async function send() {
     const message = draft.trim();
-    if (!message || sending || !ready) return;
+    if (!message || sending || deleting || !ready) return;
     read.current += 1;
     setMessages((current) => [...current, { role: "user", content: message }]);
     setDraft("");
     setSending(true);
     setError(null);
     try {
-      const reply =
+      const run =
         role === "tutor" && nodeId
-          ? (
-              await sendTutorMessage({
-                message,
-                node_id: nodeId,
-                roadmap_id: roadmapId,
-                help,
-                evidence_ids: picked,
-              })
-            ).tutor.reply
-          : (await sendMentorMessage({ message, roadmap_id: roadmapId })).mentor.reply;
+          ? await sendTutorMessage({
+              message,
+              node_id: nodeId,
+              roadmap_id: roadmapId,
+              help,
+              evidence_ids: picked,
+              reveal_ids: revealed,
+            })
+          : await sendMentorMessage({ message, roadmap_id: roadmapId });
       if (!mounted.current) return;
+      const { reply } = "tutor" in run ? run.tutor : run.mentor;
+      setConversationId(run.conversation_id);
       setMessages((current) => [...current, { role: "assistant", content: reply }]);
       // The next solution needs its own request.
       setHelp("hint");
@@ -236,6 +246,24 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
       void load();
     } finally {
       if (mounted.current) setSending(false);
+    }
+  }
+
+  async function forget() {
+    if (!conversationId) return;
+    setDeleting("busy");
+    setError(null);
+    read.current += 1;
+    try {
+      await deleteConversations(conversationId);
+      if (!mounted.current) return;
+      setMessages([]);
+      setConversationId(null);
+      input.current?.focus();
+    } catch {
+      if (mounted.current) setError("deleteFailed");
+    } finally {
+      if (mounted.current) setDeleting(null);
     }
   }
 
@@ -306,6 +334,28 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
           ))}
           {sending && <p className="text-sm text-text-secondary">{t("thinking")}</p>}
         </div>
+        {conversationId && messages.length > 0 && !sending && (
+          <div>
+            {deleting ? (
+              <InlineConfirm
+                prompt={t("deletePrompt")}
+                cancelLabel={t("cancel")}
+                confirmLabel={t("deleteConfirm")}
+                busy={deleting === "busy"}
+                onCancel={() => setDeleting(null)}
+                onConfirm={() => void forget()}
+              />
+            ) : (
+              <button
+                type="button"
+                className="text-sm text-text-secondary underline underline-offset-4 hover:text-text-primary"
+                onClick={() => setDeleting("ask")}
+              >
+                {t("delete")}
+              </button>
+            )}
+          </div>
+        )}
         <div ref={end} />
       </div>
 
@@ -379,26 +429,46 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
                           className="mt-1 accent-accent"
                           checked={picked.includes(item.id)}
                           disabled={!picked.includes(item.id) && picked.length >= 5}
-                          onChange={(event) =>
+                          onChange={(event) => {
+                            // Ticking it again starts hidden again.
+                            setRevealed((current) => current.filter((id) => id !== item.id));
                             setPicked((current) =>
                               event.target.checked
                                 ? [...current, item.id]
                                 : current.filter((id) => id !== item.id),
-                            )
-                          }
+                            );
+                          }}
                         />
                         <span className="min-w-0 truncate">
-                          {item.title || item.body.slice(0, 60)}
+                          {evidenceName(item)}
                         </span>
                       </label>
                     </li>
                   ))}
                 </ul>
                 <p className="mt-2 text-xs text-text-secondary">{t("evidenceNote")}</p>
+                <div className="mt-2 space-y-2">
+                  {evidence
+                    .filter((item) => picked.includes(item.id))
+                    .map((item) => (
+                      <SensitiveNotice
+                        key={item.id}
+                        title={evidenceName(item)}
+                        findings={item.sensitive}
+                        revealed={revealed.includes(item.id)}
+                        onReveal={(reveal) =>
+                          setRevealed((current) =>
+                            reveal ? [...current, item.id] : current.filter((id) => id !== item.id),
+                          )
+                        }
+                      />
+                    ))}
+                </div>
               </details>
             )}
             <div className="flex gap-2">
               <input
+                ref={input}
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 maxLength={4000}
@@ -409,7 +479,7 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
               />
               <Button
                 type="submit"
-                disabled={!draft.trim() || sending || !ready}
+                disabled={!draft.trim() || sending || deleting !== null || !ready}
                 data-testid="assistant-send"
               >
                 {t("send")}

@@ -2,6 +2,7 @@
 
 import {
   setAnswers,
+  setCvSignals,
   setMotivation,
   setSelectedGoal,
   setStoredDiagnosis,
@@ -22,6 +23,7 @@ export function hydrateOnboardingFromProfile(profile: MeProfileResponse): boolea
   setStoredDiagnosis(profile.diagnosis);
 
   const intake = profile.intake;
+  setCvSignals(intake?.cv_signals);
   if (!intake?.goal_id || !intake.motivation?.trim()) {
     return false;
   }

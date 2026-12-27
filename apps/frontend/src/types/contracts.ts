@@ -203,11 +203,38 @@ export type ForgeShareSummary = {
   created_at: string;
   expires_at: string;
   is_legacy: boolean;
+  evidence_count: number;
 };
 
 export type PrivacySettings = {
   study_reminders: boolean;
   deletion_requested_at: string | null;
+  /** Null while the team has not set the term. */
+  deletion_within_days: number | null;
+  backups_kept_days: number | null;
+};
+
+/** What was read in the résumé. The file itself is never kept. */
+export type CvSignals = {
+  skills: string[];
+  roles: string[];
+  years_hint?: string | null;
+  education: string[];
+  evidence_snippets: string[];
+};
+
+export type CvData = { signals: CvSignals | null; confirmed: boolean };
+
+export type ConversationSummary = {
+  id: string;
+  assistant: "tutor" | "mentor";
+  roadmap_id?: string | null;
+  /** Null for a conversation from before her first Roadmap. */
+  roadmap_title?: string | null;
+  node_id?: string | null;
+  node_title?: string | null;
+  messages: number;
+  last_at: string;
 };
 
 export type ForgeShareRevokeResponse = {
@@ -289,6 +316,7 @@ export type MeProfileResponse = {
     motivation: string;
     years_xp?: YearsXpRange | null;
     answers?: Record<string, string>;
+    cv_signals?: CvSignals | null;
   } | null;
 };
 
@@ -422,6 +450,8 @@ export type PausedBy = {
 };
 
 export type Conversation = {
+  /** To delete it. Null while it is empty or paused. */
+  id?: string | null;
   messages: ChatMessage[];
   paused_by?: PausedBy | null;
 };
@@ -449,6 +479,7 @@ export type MentorRunResponse = {
   run_id: string;
   status: string;
   mentor: { reply: string; context_snapshot: MentorContextSnapshot };
+  conversation_id: string;
 };
 
 export type HelpLevel = "hint" | "example" | "solution";
@@ -459,12 +490,15 @@ export type TutorRequest = {
   roadmap_id?: string | null;
   help: HelpLevel;
   evidence_ids?: string[];
+  /** Evidence she sends without hiding what looks sensitive. */
+  reveal_ids?: string[];
 };
 
 export type TutorRunResponse = {
   run_id: string;
   status: string;
   tutor: { reply: string; help: HelpLevel; references: string[]; used_concepts: string[] };
+  conversation_id: string;
 };
 
 export type StudySection = "practice" | "concepts" | "references" | "evidence";
@@ -497,7 +531,25 @@ export type EvidenceKind = "explanation" | "code" | "result" | "link";
 
 export type EvidenceDraft = { kind: EvidenceKind; title: string; body: string };
 
-export type StudyEvidence = EvidenceDraft & { id: string; updated_at: string };
+export type SensitiveFinding = {
+  kind: "secret" | "email" | "phone" | "document" | "card";
+  text: string;
+};
+
+export type StudyEvidence = EvidenceDraft & {
+  id: string;
+  updated_at: string;
+  node_id: string;
+  node_title?: string | null;
+  sensitive: SensitiveFinding[];
+};
+
+/** Evidence she lets out. What looks sensitive is hidden unless revealed. */
+export type EvidencePick = { evidence_ids: string[]; reveal_ids: string[] };
+
+export type SharedEvidence = EvidenceDraft & { node_title: string };
+
+export type SharedRoadmap = RoadmapResponse & { evidence: SharedEvidence[] };
 
 export type StudyEvidenceList = {
   evidence: StudyEvidence[];
@@ -620,6 +672,7 @@ export type InterviewTurnResponse = {
   questions: InterviewQuestion[];
   mapping_progress: RubricMapItem[];
   diagnosis?: DiagnosisResponse;
+  cv_signals?: CvSignals | null;
 };
 
 export type DiagnosisInterviewStatusPhase =

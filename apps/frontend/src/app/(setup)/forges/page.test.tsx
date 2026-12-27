@@ -23,7 +23,9 @@ const api = vi.hoisted(() => ({
   revokeShareLink: vi.fn(),
   revokeOneShareLink: vi.fn(),
   listShareLinks: vi.fn().mockResolvedValue([]),
+  listStudyEvidence: vi.fn().mockResolvedValue({ evidence: [], previous: [] }),
   fetchSharePreview: vi.fn().mockResolvedValue({
+    evidence: [],
     track: { id: "t", title: "My public title" },
     categories: [],
     nodes: [
@@ -159,4 +161,39 @@ it("warns about links that used to have no expiry", async () => {
   render(<ForgesListPage />);
   const notice = await screen.findByTestId("legacy-links-notice");
   expect(notice.textContent).toContain("Jan 25, 2027");
+});
+
+it("includes only the evidence she ticks, hidden unless she says otherwise", async () => {
+  api.mintShareLink.mockResolvedValue(LINK);
+  api.listStudyEvidence.mockResolvedValueOnce({
+    evidence: [
+      { id: "e1", kind: "code", title: "My config", body: "key", node_id: "a", node_title: "Embeddings", sensitive: [{ kind: "secret", text: "sk-123" }] },
+      { id: "e2", kind: "code", title: "Other", body: "y", node_id: "a", node_title: "Embeddings", sensitive: [] },
+    ],
+    previous: [],
+  });
+  render(<ForgesListPage />);
+  await openMenu();
+  fireEvent.click(screen.getByTestId("forge-share-example"));
+  const mine = await screen.findByRole<HTMLInputElement>("checkbox", { name: /My config/ });
+  expect(mine.checked).toBe(false);
+  expect(screen.queryByTestId("sensitive-notice")).toBeNull();
+
+  const preview = await api.fetchSharePreview("example");
+  let show!: (value: unknown) => void;
+  api.fetchSharePreview.mockReturnValueOnce(new Promise((resolve) => { show = resolve; }));
+  fireEvent.click(mine);
+  expect(screen.getByTestId("sensitive-notice").textContent).toContain("sk-123");
+  // Never a link to something she has not seen yet.
+  const create = screen.getByRole<HTMLButtonElement>("button", { name: "Create and copy public link" });
+  expect(create.disabled).toBe(true);
+  show({ ...preview, evidence: [{ kind: "code", title: "My config", body: "•••••", node_title: "Embeddings" }] });
+  expect((await screen.findByTestId("share-evidence")).textContent).toContain("•••••");
+  await waitFor(() => expect(create.disabled).toBe(false));
+  fireEvent.click(create);
+  await waitFor(() =>
+    expect(api.mintShareLink).toHaveBeenLastCalledWith("example", 7, {
+      evidence_ids: ["e1"], reveal_ids: [],
+    }),
+  );
 });

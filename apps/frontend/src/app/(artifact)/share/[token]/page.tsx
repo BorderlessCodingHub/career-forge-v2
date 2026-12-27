@@ -5,15 +5,15 @@ import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
-import { SharedRoadmapNodes } from "@/components/share/SharedRoadmapNodes";
+import { SharedCopy } from "@/components/share/SharedCopy";
 import { fetchSharedForge } from "@/lib/api-client";
-import type { RoadmapResponse } from "@/types/contracts";
+import type { SharedRoadmap } from "@/types/contracts";
 
 export default function ShareForgePage() {
   const t = useTranslations("sharePrivacy");
   const params = useParams<{ token: string }>();
   const token = params.token;
-  const [roadmap, setRoadmap] = useState<RoadmapResponse | null>(null);
+  const [roadmap, setRoadmap] = useState<SharedRoadmap | null>(null);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -59,7 +59,7 @@ export default function ShareForgePage() {
         ) : null}
 
         {roadmap ? (
-          <SharedRoadmapNodes nodes={roadmap.nodes} />
+          <SharedCopy copy={roadmap} />
         ) : null}
 
         <Link href="/" className="inline-block text-sm text-accent">

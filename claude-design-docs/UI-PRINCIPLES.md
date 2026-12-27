@@ -140,6 +140,10 @@ Reuse names from [`prototype/components.jsx`](./prototype/components.jsx):
 | `TrailProgressRing` | Compact ~44px SVG ring in **page intro** (below subtitle) — item-pooled checklist % (`accent-mint` stroke); **Study progress** label; hidden when no checklist items |
 | `AssistantDrawer` | One right drawer with a Tutor / Mentor switch: the conversation the server kept, help level, ticked evidence, review suggestions, paused state. Mounted on Study, Roadmap, the mock interview and the result |
 | `EvidencePanel` | Evidence list and form on `/study`; delete asks in place with `InlineConfirm` |
+| `PrivacySection` | One subject on `/privacy`: heading, explanation, notice, own loading and failure |
+| `SensitiveNotice` | What looks like a secret or personal data in an evidence, hidden by default, with a choice to show it |
+| `CvSignalList` | Résumé data as removable chips, on `/privacy` and `/onboarding/edit` |
+| `SharedCopy` | The public copy of a trail. The owner reviews the same component before the link exists |
 | `DismissButton` | The ✕ of every drawer |
 | `VerticalSpineSkeleton` | Loading placeholder for artifact spine (`vertical-spine-skeleton`) — connector stubs match loaded layout |
 | `VerticalSpine` connectors | Solid 2px `roadmap-connector-{id}` — `border` default, `warning` revisar, `accent-mint` selected |

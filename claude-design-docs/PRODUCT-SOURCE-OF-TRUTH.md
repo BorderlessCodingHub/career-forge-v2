@@ -134,7 +134,7 @@ Full table: [SCREEN-INTENT-MAP.md](./SCREEN-INTENT-MAP.md) · Must-match: [SCREE
 | `/` Goal picker / recovery | Hero + **4** LLM track cards + motivation; if ≥1 forge artifact → **Continue** / **View all** / **New forge**; if saved diagnosis → **Forge again from last diagnosis** (`landing-recovery`) | Animation library, form validation UX |
 | `/forges` | Artifact list — Open, Rename, **Review sharing** (exact preview + expiry), **Revoke all public links**, Copy resume; optional re-forge from profile CTA | Visual polish |
 | `/share/[token]` | Read-only copy frozen at creation, with an expiry; **no** session adopt (API `GET /public/share/{token}`) | Visual polish |
-| `/privacy` | Study reminders (off until chosen) and active public links | Deletion request control, export |
+| `/privacy` | Study reminders (off until chosen), public links, résumé data, conversations, export, account deletion with its effects | Automatic erasure; terms not set yet |
 | `/resume/[token]` | Consume resume; **conflict chooser** when local forges exist for a different `external_id` (keep local vs switch); else adopt → `/roadmap` | Copy polish |
 | `/onboarding` | Chat diagnostic, 4–6 Q feel; short negative answers like "Nothing." are valid evidence | Streaming vs batch API |
 | `/onboarding/edit` | **Editable** strengths/gaps/priorities + **"Generate roadmap"**; also entry after profile hydrate (CAR-29 re-forge); when `soft_gated` → **Lean roadmap** warning banner (`soft-gate-warning`) — does **not** block forge | HAC-53: view-first, pencil/trash, dnd-kit reorder, redo diagnosis |

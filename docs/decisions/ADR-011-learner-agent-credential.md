@@ -121,3 +121,7 @@ The learner can revoke every Learner agent credential at once. The same act ends
 `set_checklist_item` requires the `roadmap_id` that `read_roadmap` returned. When it is missing or is not the active Roadmap, nothing is marked and the agent is told so.
 
 Each credential shows a short code, when it was allowed and when it was last used, so two grants of the same client can be told apart.
+
+## Amendment 2026-12-26 — a Node without Tasks (LABS01-251)
+
+`teach_next_node` also returns a skill for a Node that has no Tasks. The lesson then has one section per outcome of the Node or, without outcomes, one for its title. The study page proposes an exercise for the same Nodes, so both doors agree. This replaces "when that Node has no Tasks, the tool returns no skill" above.

@@ -25,6 +25,7 @@ import { GripVertical, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui";
 import { PaywallPanel } from "@/components/billing/PaywallPanel";
 import { SoftGateWarningBanner } from "@/components/diagnosis/SoftGateWarningBanner";
+import { CvSignalList, hasSignals } from "@/components/privacy/CvSignalList";
 import { confirmDiagnosis, startForgeRunFromProfile } from "@/lib/api-client";
 import { setForgeRunId } from "@/lib/forge-session";
 import { isPaywallError, type PaywallError } from "@/lib/paywall";
@@ -32,11 +33,12 @@ import type { DiagnosisResponse } from "@/types/contracts";
 import {
   clearStoredDiagnosis,
   getAnswers,
-  getCvAttachment,
+  getCvSignals,
   getMotivation,
   getSelectedGoal,
   getStoredDiagnosis,
   getYearsXp,
+  setCvSignals,
   setStoredDiagnosis,
 } from "@/lib/onboarding-session";
 
@@ -351,10 +353,12 @@ type EditableDiagnosisProps = {
 
 export function EditableDiagnosis({ initialDiagnosis }: EditableDiagnosisProps) {
   const t = useTranslations("diagnosis");
+  const tCv = useTranslations("cvData");
   const router = useRouter();
   const [diagnosis, setDiagnosis] = useState<DiagnosisResponse | null>(
     () => initialDiagnosis ?? getStoredDiagnosis(),
   );
+  const [cvSignals, setSignals] = useState(getCvSignals);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [paywall, setPaywall] = useState<PaywallError | null>(null);
@@ -404,7 +408,7 @@ export function EditableDiagnosis({ initialDiagnosis }: EditableDiagnosisProps) 
         motivation,
         years_xp: getYearsXp() ?? undefined,
         answers: getAnswers(),
-        cv: getCvAttachment(),
+        cv_signals: cvSignals,
       });
       const forge = await startForgeRunFromProfile();
       setForgeRunId(forge.run_id);
@@ -470,6 +474,26 @@ export function EditableDiagnosis({ initialDiagnosis }: EditableDiagnosisProps) 
             }
           />
         </div>
+
+        {hasSignals(cvSignals) ? (
+          <section
+            className="mt-6 rounded-md border border-border bg-surface p-5"
+            aria-labelledby="cv-review"
+          >
+            <h2 id="cv-review" className="text-sm font-semibold text-text-primary">
+              {tCv("reviewTitle")}
+            </h2>
+            <p className="mb-4 mt-1 text-sm leading-6 text-text-secondary">{tCv("reviewNote")}</p>
+            <CvSignalList
+              signals={cvSignals}
+              disabled={confirming}
+              onChange={(next) => {
+                setSignals(next);
+                setCvSignals(next);
+              }}
+            />
+          </section>
+        ) : null}
 
         <div className="mt-6 rounded-md border border-border bg-surface p-5 text-sm text-text-secondary">
           <strong className="text-text-primary">{t("evidenceLead")}</strong>{" "}

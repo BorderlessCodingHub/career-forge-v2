@@ -99,14 +99,25 @@ Catalog of historical forge artifacts. Primary job: **scan & open**. Visible: **
 
 | Link | App route | API (Labs same-origin) | Behavior |
 |------|-----------|------------------------|----------|
-| Share | `/share/[token]` · `data-screen="share-readonly"` | `GET /public/share/{token}` | Read-only copy approved when the link was created: roadmap title, skill titles, and approvals. Expires. **Does not** adopt owner `user_id` |
+| Share | `/share/[token]` · `data-screen="share-readonly"` | `GET /public/share/{token}` | Read-only copy approved when the link was created: roadmap title, skill titles, approvals, and the evidence she ticked. Expires. **Does not** adopt owner `user_id` |
 | Resume | `/resume/[token]` · `data-screen="resume-consume"` | `POST /public/resume/{token}` | Consumes token; if local Bearer has forges **and** `external_id` ≠ resume owner → **conflict chooser** (keep local / switch) before `adoptSession`; else adopt → open roadmap; second use fails |
 
 Copied links use **app** paths (`/share/…`, `/resume/…`), not `/public/…`.
 
 ### 1e. Privacy (`/privacy`) — LABS01-251
 
-The signed-in learner turns study reminders on or off (off until she chooses) and revokes public links one at a time. A pending account deletion request appears here. There is no control to request deletion yet; only `POST /me/privacy/deletion-request` exists, and it stops share links, resume links, coding agents, and reminders. It does not erase data.
+One page, one section per subject ([ADR-015](../docs/decisions/ADR-015-learner-data-control.md)):
+
+1. Study reminders, off until she chooses.
+2. Public links, revoked one at a time. A link with evidence says how many.
+3. Résumé data: remove one item or all of it.
+4. Conversations with Tutor and Mentor: delete one or all, each after asking in place.
+5. Export: one ZIP. During an official attempt it explains why it waits.
+6. Account deletion: what stops now, what will be erased, what may remain, then a confirmation. After the request, the same place shows its status. When the team has not set a term, the page says so. The request does not erase data by itself.
+
+Before an evidence goes to the Tutor or into a public link, the screen lists what looks like a secret or personal data. Those parts are hidden unless she says otherwise.
+
+On `/onboarding/edit`, she removes what she does not want to keep from the résumé before confirming.
 
 ---
 

@@ -142,7 +142,7 @@ Direct URL only. **Do not** link from `/welcome` / `/welcome/plg`. Premium B pre
 |------------|--------|
 | `/forges` | Scan & open: primary **Open** + **Rename**; Review sharing / Copy resume / Revoke all public links in page-local **⋯** overflow; sharing requires the exact preview and an expiry; the new address stays on screen; untitled default title shows `goal_id` (not `Roadmap · {goal}`); active badge; optional re-forge from profile when diagnosis exists |
 | Share | App route `/share/[token]` (read-only frozen copy: titles and approvals only, with an expiry); API `GET /public/share/{token}` — **never** adopts owner session |
-| Privacy | `/privacy`, from the signed-in top bar: study reminders (off by default) and public links, each revocable on its own |
+| Privacy | `/privacy`, from the signed-in top bar: study reminders (off by default), public links, résumé data, conversations, export and account deletion |
 | Resume | App route `/resume/[token]`; API `POST /public/resume/{token}` — if local forges exist for a **different** `external_id` → chooser (**Keep local** / **Switch to resume**) before `adoptSession`; else auto-adopt → roadmap; second use / expiry must fail clearly |
 | Forge complete | Resume link **copy once** after reveal (`forge-resume-copy`); optional email store (`forge-email-store`) — **no SMTP** |
 | Landing / forges | When `GET /me/profile` has diagnosis → **Forge again from last diagnosis** (`landing-reforge-profile` / `forges-reforge-profile`) — hydrate session → `/onboarding/edit` or forge from profile; **New from scratch** still → GoalPicker + interview |

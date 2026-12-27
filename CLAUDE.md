@@ -213,7 +213,10 @@ At the start of a session involving implementation work, read in order:
 | `/billing/checkout`, `/billing/sync`, `/billing/stripe/webhook` | Stripe Checkout, paid-return sync, webhook. Sync does not start a forge. |
 | `/roadmap/`, `/roadmap/sync` | Steady-state trail |
 | `/me/privacy`, `/me/privacy/deletion-request` | Reminder consent; deletion request (stops access, does not erase) |
-| `/me/shares`, `/me/forges/{id}/share-preview`, `/me/forges/{id}/share` | Public links with an expiry |
+| `/me/privacy/cv` | GET, PUT and DELETE the résumé data she confirmed ([ADR-015](./docs/decisions/ADR-015-learner-data-control.md)) |
+| `/me/conversations`, `/me/conversations/{id}` | List and delete Tutor and Mentor conversations |
+| `/me/export` | ZIP with her data. 409 during an official attempt |
+| `/me/shares`, `/me/forges/{id}/share-preview`, `/me/forges/{id}/share` | Public links with an expiry; `evidence_ids` and `reveal_ids` choose the evidence shown |
 | `/validation/questions`, `/validation` | Official assessments (the answers carry the `attempt_id` of the questions): `modality=interview` or `challenge`, optional `roadmap_id` ([ADR-013](./docs/decisions/ADR-013-official-assessments-per-roadmap.md)) |
 | `/validation/attempt` | DELETE leaves an open official attempt |
 | `/study/desk`, `/study/position`, `/study/evidence` | One Node to study, where the learner stopped, private evidence ([ADR-014](./docs/decisions/ADR-014-study-and-assistance.md)) |
@@ -238,7 +241,7 @@ At the start of a session involving implementation work, read in order:
 | `(setup)/forge` | Live forge timeline SSE. Does not handle Checkout return. |
 | `/billing/return` | Checkout success or cancel. Syncs a paid session, then links to `/forges`. Does not start a forge. |
 | `(setup)/forges` | Forge list. Destination after Checkout return. |
-| `(setup)/privacy` | Study reminders and public links |
+| `(setup)/privacy` | Study reminders, public links, résumé data, conversations, export, account deletion |
 | `(setup)/forge/complete` | Post-forge transition |
 | `(artifact)/roadmap` | Vertical roadmap |
 | `(artifact)/learn/[skillId]` | Old skill-lesson address; does not present the lesson |

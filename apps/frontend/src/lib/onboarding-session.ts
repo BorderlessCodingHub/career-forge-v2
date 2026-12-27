@@ -6,7 +6,7 @@ import {
   writeJson,
   writeString,
 } from "@/lib/session/storage";
-import type { CvAttachment, DiagnosisResponse, YearsXpRange } from "@/types/contracts";
+import type { CvAttachment, CvSignals, DiagnosisResponse, YearsXpRange } from "@/types/contracts";
 
 export type { CvAttachment, YearsXpRange } from "@/types/contracts";
 
@@ -17,6 +17,7 @@ const CV_ATTACHMENT_KEY = "career-forge.cv-attachment";
 const DIAGNOSIS_SESSION_KEY = "career-forge.diagnosis-session-id";
 const ANSWERS_KEY = "career-forge.answers";
 const DIAGNOSIS_KEY = "career-forge.diagnosis";
+const CV_SIGNALS_KEY = "career-forge.cv-signals";
 
 export function getSelectedGoal(): string | null {
   return readString(GOAL_KEY);
@@ -84,6 +85,16 @@ export function setStoredDiagnosis(diagnosis: DiagnosisResponse) {
   writeJson(DIAGNOSIS_KEY, diagnosis);
 }
 
+/** What was read in the résumé and she has not rejected. */
+export function getCvSignals(): CvSignals | null {
+  return readJson<CvSignals>(CV_SIGNALS_KEY);
+}
+
+export function setCvSignals(signals: CvSignals | null | undefined) {
+  if (signals) writeJson(CV_SIGNALS_KEY, signals);
+  else removeItem(CV_SIGNALS_KEY);
+}
+
 export function clearStoredDiagnosis() {
-  removeItems([DIAGNOSIS_KEY, DIAGNOSIS_SESSION_KEY, ANSWERS_KEY]);
+  removeItems([DIAGNOSIS_KEY, CV_SIGNALS_KEY, DIAGNOSIS_SESSION_KEY, ANSWERS_KEY]);
 }
