@@ -124,7 +124,9 @@ proof; revoke restores the source card without deploy. Invalid addresses return 
 ### 6. Mentor evidence report (`/report`)
 Borderless learning evidence for ambassadors. Entry: artifact topbar **`mentor-report-link`**.
 
-**Validation cards:** human topic title (`formatNodeTitleForDisplay`); score + status; structured **Mentor summary** (gaps / correct answers / next step) — `data-testid="mentor-report-entry-{node_id}"`.
+**Skills list:** study activities and validated mastery side by side (`report-skills`). **Previous history** apart (`report-previous-history`).
+
+**Validation cards:** one per official attempt, with modality, date and grade by criterion; human topic title (`formatNodeTitleForDisplay`); score + status; structured **Mentor summary** (gaps / correct answers / next step) — `data-testid="mentor-report-entry-{node_id}"`.
 
 ### 7. Mastery Validation (`/validate/:topic`)
 Choice of mock interview, technical interview or practical challenge (`assessment-chooser`), then questions, then the grade by criterion. Only the last two count (ADR-013).

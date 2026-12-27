@@ -29,7 +29,7 @@ from career_forge.services.forge_locale import is_portuguese
 def build_validation_response(
     payload: ValidationRequest, trace: LlmTraceContext | None = None,
 ) -> ValidationResponse:
-    """Grade by criterion, then apply the cutoff here and nowhere else."""
+    """Grade by criterion, then apply the cutoff. The model never sees it."""
     request = AssessmentInput.model_validate(payload.model_dump())
     if len(request.rubric) < len(request.answers):
         request.rubric = [answer.question_id for answer in request.answers]

@@ -241,7 +241,7 @@ def toggle_checklist_item(
 
     row = ensure_state_rows(session, user, artifact).get(node_id)
     if row is None:
-        row = _ensure_user_row_for_catalog_node(session, user, node_id, roadmap)
+        row = _ensure_user_row_for_catalog_node(session, user, node_id, roadmap, artifact)
 
     progress = dict(row.checklist_progress or {})
     bucket_key = "tasks" if item_type == "task" else "references"

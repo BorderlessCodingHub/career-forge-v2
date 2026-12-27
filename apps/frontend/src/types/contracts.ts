@@ -362,7 +362,6 @@ export type ValidationRunResponse = {
   review_recommended?: boolean;
   roadmap_id?: string | null;
   plan_update?: PlanUpdateResponse | null;
-  graph_patch?: GraphPatch | null;
   roadmap?: RoadmapResponse | null;
 };
 
@@ -404,18 +403,6 @@ export type TodayFocus = {
 export type PlanUpdateResponse = {
   today_focus: TodayFocus;
   next_mission: string;
-};
-
-export type GraphPatch = {
-  patches: Array<{
-    node_id: string;
-    status: SkillStatus;
-    mastery_estimated: number;
-    priority: string;
-    rationale: string;
-  }>;
-  continue_research: boolean;
-  summary: string;
 };
 
 export type MentorMessage = {
@@ -529,6 +516,7 @@ export type MentorReportResponse = {
   validations: MentorReportValidationEntry[];
   previous_history?: MentorReportValidationEntry[];
   previous_study?: MentorReportStudyEntry[];
+  previous_gaps?: Array<{ node_id: string; node_title: string; concept: string }>;
   learner_gaps: string[];
 };
 

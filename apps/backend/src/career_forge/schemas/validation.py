@@ -8,7 +8,6 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 from career_forge.schemas.common import ValidationStatus
-from career_forge.schemas.forge import GraphPatch
 from career_forge.schemas.planning import PlanUpdateResponse
 from career_forge.schemas.roadmap import RoadmapResponse
 
@@ -132,5 +131,4 @@ class ValidationRunResponse(BaseModel):
     review_recommended: bool = False
     roadmap_id: uuid.UUID | None = None
     plan_update: PlanUpdateResponse | None = None
-    graph_patch: GraphPatch | None = None
     roadmap: RoadmapResponse | None = None

@@ -29,7 +29,7 @@ Waiting for `borderless-api` blocks internal/real use recovery. We need a **mini
 | Token roles | **`share`** (read-only) and **`resume`** (reattach local session to owner `user_id`) |
 | Session conflict | **Chooser UI** — no silent merge; auto-assume resume only if local session has no persisted forge |
 | Token TTL | `share` 1, 7 or 30 days (amend 2026-12-26); `resume` **single-use + ~7d TTL** |
-| Active roadmap | One active graph per user (`user_skill_nodes`); **open = promote snapshot** |
+| Active roadmap | One active graph per user (`user_skill_nodes`); **open = promote snapshot** (amend 2026-12-26: each Roadmap keeps its own state) |
 | Switch safety | **Freeze-before-promote** — snapshot current active into its artifact, then promote chosen snapshot |
 | UI | Landing inteligente (**Continue / View all / New forge**) **+** route `/forges` |
 | Diagnosis | MVP = forge only; Slice 2 = reusable diagnosis **result** (not mid-flight interview) |

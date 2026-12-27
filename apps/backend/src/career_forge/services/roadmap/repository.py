@@ -101,6 +101,7 @@ def _ensure_user_row_for_catalog_node(
     user: User,
     node_id: str,
     roadmap: RoadmapResponse,
+    artifact: ForgeArtifact | None,
 ) -> UserSkillNodeRow:
     node = next(item for item in roadmap.nodes if item.node_id == node_id)
     catalog = load_roadmap_catalog(roadmap.track.id if roadmap.track else None)
@@ -125,6 +126,7 @@ def _ensure_user_row_for_catalog_node(
     row = UserSkillNodeRow(
         user_id=user.id,
         skill_node_id=node_id,
+        artifact_id=artifact.id if artifact else None,
         status=node.status.value if isinstance(node.status, SkillStatus) else node.status,
         mastery_score=node.mastery_score,
         priority=node.priority.value if node.priority else None,

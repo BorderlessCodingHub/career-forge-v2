@@ -312,8 +312,8 @@ sequenceDiagram
   EX-->>AF: unwrap_graph_output
   AF->>AP: record_official_attempt
   AP->>DB: Validation + UserSkillNode of that Roadmap, one transaction
-  AF->>PL: describe_changes GraphPatch for display
-  AF-->>FE: validation, node_status, graph_patch, roadmap
+  AF->>PL: build_plan_update
+  AF-->>FE: validation, node_status, plan_update, roadmap
 ```
 
 ---
@@ -370,7 +370,7 @@ sequenceDiagram
 
   FE->>R: POST /mentor
   R->>SM: load_mentor_context(user, node)
-  SM->>DB: validations + user_skill_nodes read_evidence
+  SM->>DB: attempts.list_attempts + get_user_roadmap, open Roadmap only
   SM->>KG: list_open_gaps primary ledger
   R->>EX: execute(mentor, collect) with context_snapshot
   EX->>AG: astream_events
@@ -419,17 +419,15 @@ sequenceDiagram
   participant FE as Frontend
   participant R as api mentor_report
   participant MR as mentor_report
-  participant EV as roadmap evidence
+  participant EV as services attempts
   participant PD as profile_diagnosis
   participant DB as Postgres
 
   FE->>R: GET /mentor-report
   R->>MR: get_mentor_report
-  MR->>DB: Profile + validations + user_skill_nodes
+  MR->>DB: Profile + get_user_roadmap
   MR->>PD: diagnosis_response_from_profile parse v2
-  loop per validation
-    MR->>EV: read_evidence(row) validation_summary
-  end
+  MR->>EV: list_attempts this Roadmap, then those of none
   MR-->>FE: aggregated report strengths/gaps per node
 ```
 

@@ -72,9 +72,14 @@ it("tells finished activities from validated mastery", () => {
 it("sets apart history that fits more than one trail", () => {
   render(
     <MentorReportView
-      report={{ ...report, previous_history: [{ ...attempt("0", 88), modality: null }] }}
+      report={{
+        ...report,
+        previous_history: [{ ...attempt("0", 88), modality: null }],
+        previous_gaps: [{ node_id: "http", node_title: "HTTP", concept: "Timeouts" }],
+      }}
     />,
   );
   const previous = screen.getByTestId("report-previous-history");
   expect(previous.textContent).toContain("88/100");
+  expect(previous.textContent).toContain("Timeouts");
 });

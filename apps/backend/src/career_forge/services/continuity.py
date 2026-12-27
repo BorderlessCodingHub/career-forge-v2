@@ -25,6 +25,7 @@ from career_forge.services.learner_mail import (
 from career_forge.db.models.user import User
 from career_forge.db.models.user_skill_node import UserSkillNode
 from career_forge.db.repositories.user import get_by_external_id
+from career_forge.services.roadmap.progression import next_node
 
 logger = logging.getLogger(__name__)
 
@@ -50,15 +51,6 @@ class Stretch:
 
 class ContinuityMailer(Protocol):
     def send_continuity(self, *, to_email: str, subject: str, text: str) -> None: ...
-
-
-def next_node(nodes: list[SpineNode] | tuple[SpineNode, ...]) -> SpineNode | None:
-    """First spine node that is neither approved nor locked."""
-    for node in nodes:
-        if node.status in ("aprovado", "bloqueado"):
-            continue
-        return node
-    return None
 
 
 def is_due(stretch: Stretch, now: datetime) -> bool:

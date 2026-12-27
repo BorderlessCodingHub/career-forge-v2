@@ -131,4 +131,38 @@ def test_parked_records_leave_with_the_account(before_043: Connection) -> None:
     _run(before_043, "downgrade")
     before_043.execute(text(f"DELETE FROM users WHERE id = '{_U}01'"))
     parked = before_043.execute(text("SELECT count(*) FROM user_skill_nodes_parked_043"))
-    assert parked.scalar() == 0
+    assert parked.scalar() == 1  # The other learner's.
+
+
+def test_work_on_the_older_release_is_added_not_swapped(before_043: Connection) -> None:
+    _run(before_043, "upgrade")
+    _run(before_043, "downgrade")
+    for statement in (
+        # The learner validates again on Roadmap 20, badly, then opens 10. The older
+        # release closes 20 into its snapshot and writes over the one shared row.
+        """UPDATE forge_artifacts SET is_active = NOT is_active""",
+        f"""UPDATE user_skill_nodes SET status = 'bloqueado', mastery_score = 0,
+            checklist_progress = '{{}}', updated_at = now() + interval '1 minute'
+            WHERE user_id = '{_U}01' AND skill_node_id = 'both'""",
+        # It drops rows it finds stale, and has its own rule for a weak retry.
+        f"DELETE FROM user_skill_nodes WHERE user_id = '{_U}02'",
+        f"""UPDATE user_skill_nodes SET status = 'revisar', mastery_score = 30,
+            updated_at = now() + interval '1 minute' WHERE skill_node_id = 'solo'""",
+    ):
+        before_043.execute(text(statement))
+    _run(before_043, "upgrade")
+    state = _state(before_043)
+    assert all(row[3] == "aprovado" for row in state if row[2] != 10 or row[1] != "both")
+    assert set(UPGRADED) <= set(state)
+    review = before_043.execute(
+        text("SELECT artifact_id FROM user_skill_nodes WHERE review_recommended"),
+    ).scalars()
+    assert list(review) == [10]
+
+
+def test_the_older_release_opens_a_roadmap_where_it_was_left(before_043: Connection) -> None:
+    _run(before_043, "upgrade")
+    _run(before_043, "downgrade")
+    snapshot = before_043.execute(text("SELECT snapshot FROM forge_artifacts WHERE id = 10"))
+    solo = snapshot.scalar()[0]
+    assert (solo["node_id"], solo["status"], solo["mastery_score"]) == ("solo", "aprovado", 90)

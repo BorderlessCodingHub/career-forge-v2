@@ -141,7 +141,10 @@ Reuse names from [`prototype/components.jsx`](./prototype/components.jsx):
 | `MentorAvatar` | Brand gradient `from-accent-mint to-accent` — `MentorDrawer` header only |
 | `VerticalSpineSkeleton` | Loading placeholder for artifact spine (`vertical-spine-skeleton`) — connector stubs match loaded layout |
 | `VerticalSpine` connectors | Solid 2px `roadmap-connector-{id}` — `border` default, `warning` revisar, `accent-mint` selected |
-| `MentorReportView` | `/report` evidence cards — structured summary (gaps / correct answers / next step); `data-testid="mentor-report"` + `mentor-report-entry-{node_id}` |
+| `AssessmentChooser` | `/validate?node=`: mock interview, technical interview and practical challenge, each saying whether it counts |
+| `CriteriaList` | Grade by criterion; shared by the assessment result and `/report` |
+| `useNodeStatusLabel` | One set of status words for the card and the drawer |
+| `MentorReportView` | `/report` skills list, evidence cards and previous history — structured summary (gaps / correct answers / next step); `data-testid="mentor-report"` + `mentor-report-entry-{node_id}` |
 | `EmbedHostQueue` | Content desk proof ritual — pending live host groups, sandbox preview with explicit confirmation before Liberate, and liberated host Revoke; shares the Reference viewer sandbox/referrer policy |
 | `format-node-title.ts` | Display-only helpers — `formatNodeTitleForDisplay`, `formatGoalForDisplay` (Goal on `/report`), `humanizeNodeId`, `formatLegacyMentorSummary`; never mutates stored ids |
 | `NodeDrawer` study checklist | Right drawer: collapsible sections default open, optional tutor row, sticky `validate-node-cta`; Escape + focus return; **does not** gate validation |
@@ -163,7 +166,7 @@ When adding a **new** shared pattern (e.g. drawer shell, SSE row variant), docum
 | Forge (during stream) | **Timeline only** — centered or full-width column, numbered steps 1–N |
 | Forge reveal | Animation overlay → vertical roadmap materializes; after done, resume copy-once (`forge-resume-copy`) + optional email store (`forge-email-store`) beside roadmap CTA |
 | Roadmap steady state | `ArtifactShell` topbar: trail title on the left, filled `mentor-report-link` on the right; page intro = subtitle + optional centered `trail-progress-ring`; spine + uniform nodes + solid card↔dot connectors; **click node** → accordion drawer + sticky validate CTA; optional tutor row in drawer |
-| Mentor report | `/report` — learner header grid + validation cards; human **Goal** + topic titles; structured summary per entry; **Back to roadmap** CTA |
+| Mentor report | `/report` — learner header grid + study/mastery per skill + one card per official attempt + previous history; human **Goal** + topic titles; structured summary per entry; **Back to roadmap** CTA |
 | Validation | Focus mode — question card dominant, minimal chrome |
 | Mentor | Report via topbar `mentor-report-link` → `/report` structured evidence cards; no contextual chat drawer on artifact canvas |
 

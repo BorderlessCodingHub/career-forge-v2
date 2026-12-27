@@ -913,10 +913,7 @@
     "status": "Status",
     "mastery": "Maestria",
     "statusBlocked": "Bloqueado",
-    "statusRecommended": "Recomendado",
     "statusStudying": "Em estudo",
-    "statusValidate": "Liberado",
-    "statusPassed": "Aprovado",
     "statusReview": "Revisar",
     "focusLast": "Foco da última tentativa",
     "canonical": "Conteúdo canônico",
@@ -937,13 +934,11 @@
     "clickNode": "Clique em um nó para ver o status, as referências e validar o domínio.",
     "adaptiveTrail": "A trilha reagiu ao seu desempenho — revise o nó destacado antes de seguir.",
     "studyItems": "{title}. {completed} de {total} itens de estudo concluídos.",
-    "reviewBadge": "Revisar",
     "loadFailed": "Não foi possível carregar a trilha",
     "loadingTrail": "Carregando a trilha…",
     "assessCta": "Treinar ou validar esta habilidade →",
     "masteryValidated": "Validado em {score}/100",
     "masteryPending": "Ainda não validado",
-    "statusPassedReview": "Validado · Revisão recomendada",
     "statusValidated": "Validado",
     "statusOpen": "Liberado",
     "nextBadge": "Próximo recomendado",
@@ -953,7 +948,8 @@
       "prerequisites_met": "Você já validou o que ela pede: {skills}.",
       "review": "Sua última avaliação mostrou pontos para revisar aqui."
     },
-    "earlyMastery": "Você pode comprovar que já sabe isto. Vale só para esta habilidade, e os pré-requisitos continuam pendentes."
+    "earlyMastery": "Você pode comprovar que já sabe isto. Vale só para esta habilidade, e os pré-requisitos continuam pendentes.",
+    "statusValidatedReview": "Validado · Revisão recomendada"
   },
   "report": {
     "eyebrow": "Relatório Borderless",
@@ -990,8 +986,9 @@
       "unknown": "Avaliação registrada antes de existirem modalidades"
     },
     "previousTitle": "Histórico anterior",
-    "previousLead": "Estes registros são de antes de cada trilha guardar o próprio histórico. A habilidade aparece em mais de uma das suas trilhas, por isso não dá para dizer a qual delas eles pertencem.",
-    "previousStudy": "{skill}: {count, plural, one {# atividade marcada} other {# atividades marcadas}}"
+    "previousLead": "Estes registros são de antes de cada trilha guardar o próprio histórico. Não dá para dizer a qual das suas trilhas eles pertencem.",
+    "previousStudy": "{skill}: {count, plural, one {# atividade marcada} other {# atividades marcadas}}",
+    "previousGap": "Para praticar em {skill}: {concept}"
   },
   "paywall": {
     "eyebrow": "Forge incluído esgotado",

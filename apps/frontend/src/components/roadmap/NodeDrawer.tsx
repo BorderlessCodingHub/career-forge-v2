@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { ChecklistProgress, getChecklistProgress } from "@/components/roadmap/ChecklistProgress";
+import { useNodeStatusLabel } from "@/components/roadmap/node-status";
 import { Button } from "@/components/ui";
 import { getKnowledgeGaps } from "@/lib/api-client";
 import { buildReferenceViewerHref } from "@/lib/reference-viewer";
@@ -64,14 +65,7 @@ export function NodeDrawer({
   onChecklistToggle,
 }: NodeDrawerProps) {
   const t = useTranslations("roadmap");
-  const statusLabels: Record<string, string> = {
-    bloqueado: t("statusBlocked"),
-    recomendado: t("statusRecommended"),
-    em_estudo: t("statusStudying"),
-    validar: t("statusValidate"),
-    aprovado: t("statusPassed"),
-    revisar: t("statusReview"),
-  };
+  const statusLabel = useNodeStatusLabel();
   const [pendingItemId, setPendingItemId] = useState<string | null>(null);
   const [gaps, setGaps] = useState<KnowledgeGapItem[]>([]);
 
@@ -165,9 +159,7 @@ export function NodeDrawer({
             <div className="rounded-md border border-border bg-surface px-3 py-2">
               <p className="text-xs text-text-muted">{t("status")}</p>
               <p className="font-medium text-text-primary">
-                {node.review_recommended
-                  ? t("statusPassedReview")
-                  : (statusLabels[node.status] ?? node.status)}
+                {statusLabel(node)}
               </p>
             </div>
             <div className="rounded-md border border-border bg-surface px-3 py-2">

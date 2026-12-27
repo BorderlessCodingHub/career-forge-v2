@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from career_forge.demo.ana_state import DEMO_ANA_EXTERNAL_ID, load_demo_diagnosis
 from career_forge.db.models.profile import Profile
+from career_forge.db.models.knowledge_gap import KnowledgeGap
 from career_forge.db.models.user import User
 from career_forge.db.models.user_skill_node import UserSkillNode as UserSkillNodeRow
 from career_forge.db.repositories.user import get_by_external_id
@@ -17,11 +18,13 @@ from career_forge.schemas.common import SkillStatus, ValidationStatus
 from career_forge.schemas.diagnosis import DiagnosisResponse
 from career_forge.schemas.profile_diagnosis import diagnosis_response_from_profile
 from career_forge.schemas.mentor_report import (
+    MentorReportGapEntry,
     MentorReportResponse,
     MentorReportSkill,
     MentorReportStudyEntry,
     MentorReportValidationEntry,
 )
+from career_forge.schemas.roadmap import RoadmapNode
 from career_forge.services.attempts import Attempt, list_attempts
 from career_forge.services.roadmap import (
     find_artifact,
@@ -136,6 +139,31 @@ def _previous_study(session: Session, user: User) -> list[MentorReportStudyEntry
     return entries
 
 
+def _previous_gaps(session: Session, user: User) -> list[MentorReportGapEntry]:
+    rows = session.scalars(
+        select(KnowledgeGap)
+        .where(
+            KnowledgeGap.user_id == user.id,
+            KnowledgeGap.artifact_id.is_(None),
+            KnowledgeGap.status == "open",
+        )
+        .order_by(KnowledgeGap.created_at),
+    )
+    return [
+        MentorReportGapEntry(
+            node_id=row.skill_node_id,
+            node_title=_resolve_node_title(session, row.skill_node_id),
+            concept=row.concept,
+        )
+        for row in rows
+    ]
+
+
+def _planned_activities(node: RoadmapNode) -> list[dict[str, Any]]:
+    """Without the practice a mock interview suggested: it leaves the report alone."""
+    return [item for item in [*node.tasks, *node.references] if item.get("source") != "gap"]
+
+
 def get_mentor_report(
     session: Session, user_id: str, roadmap_id: uuid.UUID | None = None,
 ) -> MentorReportResponse:
@@ -170,15 +198,17 @@ def get_mentor_report(
                 validated=node.status == SkillStatus.APROVADO,
                 mastery_score=node.mastery_score,
                 review_recommended=node.review_recommended,
-                activities_completed=node.checklist_completed,
-                activities_total=node.checklist_total,
+                activities_completed=sum(1 for item in planned if item.get("done")),
+                activities_total=len(planned),
             )
             for node in roadmap.nodes
+            for planned in [_planned_activities(node)]
         ],
         validations=_entries(session, list_attempts(session, user, artifact), titles),
         previous_history=(
             _entries(session, list_attempts(session, user, None), {}) if artifact else []
         ),
         previous_study=_previous_study(session, user) if artifact else [],
+        previous_gaps=_previous_gaps(session, user) if artifact else [],
         learner_gaps=list(diagnosis.gaps),
     )

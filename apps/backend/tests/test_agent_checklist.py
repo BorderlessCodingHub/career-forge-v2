@@ -84,7 +84,9 @@ def _presence(external_id: str) -> datetime | None:
         return user.roadmap_presence_at
 
 
-def _node(prefix: str, *, status: SkillStatus, mastery: int) -> dict:
+def _node(
+    prefix: str, *, status: SkillStatus, mastery: int, after: str | None = None,
+) -> dict:
     return UserSkillNode(
         node_id=f"{prefix}-a",
         title=f"{prefix} A",
@@ -92,7 +94,7 @@ def _node(prefix: str, *, status: SkillStatus, mastery: int) -> dict:
         mastery_score=mastery,
         priority=Priority.HIGH,
         rationale="why this node",
-        prerequisites=[],
+        prerequisites=[f"{after}-a"] if after else [],
         key_concepts=[],
         tasks=[
             {
@@ -121,7 +123,7 @@ def test_one_call_marks_one_task_on_the_active_roadmap(raw_client: TestClient) -
             "type": "graph_ready",
             "graph": [
                 _node("open", status=SkillStatus.RECOMENDADO, mastery=40),
-                _node("locked", status=SkillStatus.BLOQUEADO, mastery=0),
+                _node("locked", status=SkillStatus.BLOQUEADO, mastery=0, after="open"),
             ],
         },
         graph_run_id="run-agent-checklist-open",
@@ -184,7 +186,7 @@ def test_a_locked_node_is_refused_and_stays_unticked(raw_client: TestClient) -> 
             "type": "graph_ready",
             "graph": [
                 _node("open", status=SkillStatus.RECOMENDADO, mastery=40),
-                _node("locked", status=SkillStatus.BLOQUEADO, mastery=0),
+                _node("locked", status=SkillStatus.BLOQUEADO, mastery=0, after="open"),
             ],
         },
         graph_run_id="run-agent-checklist-locked",
@@ -297,7 +299,7 @@ def test_the_product_checklist_still_ticks_a_locked_node(raw_client: TestClient)
             "type": "graph_ready",
             "graph": [
                 _node("open", status=SkillStatus.RECOMENDADO, mastery=0),
-                _node("locked", status=SkillStatus.BLOQUEADO, mastery=0),
+                _node("locked", status=SkillStatus.BLOQUEADO, mastery=0, after="open"),
             ],
         },
         graph_run_id="run-agent-checklist-product",

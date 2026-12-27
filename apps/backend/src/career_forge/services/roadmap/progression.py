@@ -6,30 +6,53 @@ opens as soon as its prerequisites are approved, for every eligible Node.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+from typing import Protocol, TypeVar
+
 from career_forge.schemas.common import SkillStatus, UserSkillNode
 from career_forge.schemas.roadmap import RoadmapNode, RoadmapRecommendation
 
 
-def without_approvals(nodes: list[UserSkillNode]) -> list[UserSkillNode]:
-    """A graph from outside may suggest validating a Node, never approve it."""
+class _Spine(Protocol):
+    status: str
+
+
+SpineT = TypeVar("SpineT", bound=_Spine)
+
+
+def next_node(nodes: Sequence[SpineT]) -> SpineT | None:
+    """The Next Node: first on the spine that is neither approved nor locked."""
+    for node in nodes:
+        if node.status not in (SkillStatus.APROVADO, SkillStatus.BLOQUEADO):
+            return node
+    return None
+
+
+def without_mastery(nodes: list[UserSkillNode]) -> list[UserSkillNode]:
+    """A graph from the browser may suggest validating a Node, never approve or grade it."""
     return [
-        node.model_copy(update={"status": SkillStatus.VALIDAR})
-        if node.status == SkillStatus.APROVADO
-        else node
+        node.model_copy(
+            update={
+                "mastery_score": 0,
+                "status": SkillStatus.VALIDAR
+                if node.status == SkillStatus.APROVADO
+                else node.status,
+            },
+        )
         for node in nodes
     ]
 
 
 def _requirements(nodes: list[RoadmapNode], index: int) -> list[str]:
-    """Prerequisites that exist on this Roadmap, else the Node just before.
+    """Prerequisites that exist on this Roadmap.
 
     The planner may name a prerequisite that is not a Node here. That can never
-    be approved, so the order of the Roadmap decides instead.
+    be approved. When none is left, the Node just before decides instead.
     """
     node = nodes[index]
     here = {item.node_id for item in nodes} - {node.node_id}
     declared = [item for item in node.prerequisites if item in here]
-    if declared or index == 0:
+    if declared or index == 0 or not node.prerequisites:
         return declared
     return [nodes[index - 1].node_id]
 
@@ -54,21 +77,20 @@ def open_eligible(nodes: list[RoadmapNode]) -> list[RoadmapNode]:
 
 def recommend(nodes: list[RoadmapNode]) -> RoadmapRecommendation | None:
     """The Next Node and why. Every other open Node stays available."""
-    titles = {node.node_id: node.title for node in nodes}
+    node = next_node(nodes)
+    if node is None:
+        return None
+    titles = {item.node_id: item.title for item in nodes}
     approved = _approved(nodes)
-    for index, node in enumerate(nodes):
-        if node.status in (SkillStatus.APROVADO, SkillStatus.BLOQUEADO):
-            continue
-        met = [item for item in _requirements(nodes, index) if item in approved]
-        if node.status == SkillStatus.REVISAR:
-            reason = "review"
-        elif met:
-            reason = "prerequisites_met"
-        else:
-            reason = "start"
-        return RoadmapRecommendation(
-            node_id=node.node_id,
-            reason=reason,
-            prerequisites=[titles[item] for item in met],
-        )
-    return None
+    met = [item for item in _requirements(nodes, nodes.index(node)) if item in approved]
+    if node.status == SkillStatus.REVISAR:
+        reason = "review"
+    elif met:
+        reason = "prerequisites_met"
+    else:
+        reason = "start"
+    return RoadmapRecommendation(
+        node_id=node.node_id,
+        reason=reason,
+        prerequisites=[titles[item] for item in met],
+    )

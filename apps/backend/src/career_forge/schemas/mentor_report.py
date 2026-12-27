@@ -4,12 +4,11 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Literal
 
 from pydantic import BaseModel, Field
 
 from career_forge.schemas.common import ValidationStatus
-from career_forge.schemas.validation import PASS_THRESHOLD, CriterionScore
+from career_forge.schemas.validation import PASS_THRESHOLD, CriterionScore, Modality
 
 
 class MentorReportValidationEntry(BaseModel):
@@ -18,7 +17,7 @@ class MentorReportValidationEntry(BaseModel):
     attempt_id: uuid.UUID | None = None
     node_id: str
     node_title: str
-    modality: Literal["interview", "challenge"] | None = Field(
+    modality: Modality | None = Field(
         default=None, description="Unknown for attempts from before it was kept",
     )
     criteria: list[CriterionScore] = Field(default_factory=list)
@@ -51,6 +50,12 @@ class MentorReportStudyEntry(BaseModel):
     completed_items: int
 
 
+class MentorReportGapEntry(BaseModel):
+    node_id: str
+    node_title: str
+    concept: str
+
+
 class MentorReportResponse(BaseModel):
     """Aggregate learning evidence for Borderless mentors."""
 
@@ -68,6 +73,7 @@ class MentorReportResponse(BaseModel):
         description="Attempts from before Roadmaps were kept apart that fit more than one",
     )
     previous_study: list[MentorReportStudyEntry] = Field(default_factory=list)
+    previous_gaps: list[MentorReportGapEntry] = Field(default_factory=list)
     learner_gaps: list[str] = Field(
         default_factory=list,
         description="Diagnosis-level gaps not yet addressed",

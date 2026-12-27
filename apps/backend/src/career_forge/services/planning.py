@@ -1,39 +1,10 @@
-"""What changed on the Roadmap after an official attempt (HAC-11, LABS01-251)."""
+"""What to study next after an official attempt (HAC-11, LABS01-251)."""
 
 from __future__ import annotations
 
-from career_forge.schemas.common import Priority, ValidationStatus
-from career_forge.schemas.forge import GraphPatch, NodePatch
+from career_forge.schemas.common import ValidationStatus
 from career_forge.schemas.planning import PlanUpdateResponse, TodayFocus
-from career_forge.schemas.roadmap import RoadmapResponse
 from career_forge.schemas.validation import ValidationResponse
-
-
-def describe_changes(
-    before: RoadmapResponse, after: RoadmapResponse, node_id: str,
-) -> GraphPatch:
-    """The assessed Node plus every Node the attempt opened."""
-    previous = {node.node_id: node.status for node in before.nodes}
-    recommended = after.recommendation.node_id if after.recommendation else None
-    changed = [
-        node
-        for node in after.nodes
-        if node.node_id == node_id or node.status != previous.get(node.node_id)
-    ]
-    opened = [node.title for node in changed if node.node_id != node_id]
-    return GraphPatch(
-        patches=[
-            NodePatch(
-                node_id=node.node_id,
-                status=node.status,
-                mastery_estimated=node.mastery_score,
-                priority=Priority.HIGH if node.node_id == recommended else Priority.MEDIUM,
-                rationale=node.rationale or "",
-            )
-            for node in changed
-        ],
-        summary=f"Opened: {', '.join(opened)}" if opened else "No other Node changed",
-    )
 
 
 def build_plan_update(

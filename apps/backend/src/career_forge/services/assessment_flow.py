@@ -102,7 +102,6 @@ async def run_validation(db: Session, body: ValidationRequest) -> ValidationRunR
         plan_update=planning_service.build_plan_update(
             body.node_id, attempt.node_title, validation,
         ),
-        graph_patch=planning_service.describe_changes(target.roadmap, roadmap, body.node_id),
         roadmap=roadmap,
     )
 

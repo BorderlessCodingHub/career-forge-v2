@@ -193,11 +193,24 @@ function PreviousHistory({ report }: MentorReportViewProps) {
   const t = useTranslations("report");
   const attempts = report.previous_history ?? [];
   const study = report.previous_study ?? [];
-  if (attempts.length === 0 && study.length === 0) return null;
+  const gaps = report.previous_gaps ?? [];
+  if (attempts.length + study.length + gaps.length === 0) return null;
   return (
     <section className="mt-10" data-testid="report-previous-history">
       <h2 className="text-lg font-semibold text-text-primary">{t("previousTitle")}</h2>
       <p className="mt-1 text-sm text-text-secondary">{t("previousLead")}</p>
+      {gaps.length > 0 && (
+        <ul className="mt-4 space-y-1 text-sm text-text-secondary">
+          {gaps.map((gap) => (
+            <li key={`${gap.node_id}-${gap.concept}`}>
+              {t("previousGap", {
+                skill: formatNodeTitleForDisplay(gap.node_title, gap.node_id),
+                concept: gap.concept,
+              })}
+            </li>
+          ))}
+        </ul>
+      )}
       {study.length > 0 && (
         <ul className="mt-4 space-y-1 text-sm text-text-secondary">
           {study.map((item) => (

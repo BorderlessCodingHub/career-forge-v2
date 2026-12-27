@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from sqlalchemy.orm import Session
 
+from career_forge.db.models.forge_artifact import ForgeArtifact
+from career_forge.db.models.user_skill_node import UserSkillNode
 from career_forge.db.models.validation import Validation
 from career_forge.db.repositories.user import get_by_external_id
 from career_forge.errors import NotFoundError
@@ -12,6 +14,7 @@ from career_forge.schemas.validation import AssessmentInput, ValidationResponse
 from career_forge.services.roadmap import (
     _ensure_user_row_for_catalog_node,
     ensure_state_rows,
+    get_user_roadmap,
 )
 from career_forge.services.validation import AssessmentTarget
 
@@ -36,7 +39,7 @@ def record_official_attempt(
     row = ensure_state_rows(session, user, artifact).get(attempt.node_id)
     if row is None:
         row = _ensure_user_row_for_catalog_node(
-            session, user, attempt.node_id, target.roadmap,
+            session, user, attempt.node_id, target.roadmap, artifact,
         )
     session.refresh(row)
 
@@ -74,4 +77,19 @@ def record_official_attempt(
             answers=[answer.model_dump() for answer in attempt.answers],
         ),
     )
+    session.flush()
+    _store_opened(session, attempt.user_id, artifact, ensure_state_rows(session, user, artifact))
     session.commit()
+
+
+def _store_opened(
+    session: Session,
+    user_id: str,
+    artifact: ForgeArtifact | None,
+    rows: dict[str, UserSkillNode],
+) -> None:
+    """Write down what the approval opened. An older release reads only the rows."""
+    for node in get_user_roadmap(session, user_id, artifact=artifact).nodes:
+        row = rows.get(node.node_id)
+        if row is not None and row.status == SkillStatus.BLOQUEADO.value:
+            row.status = node.status.value

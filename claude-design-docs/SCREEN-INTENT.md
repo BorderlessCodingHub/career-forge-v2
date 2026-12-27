@@ -231,8 +231,8 @@ Direct URL only. **Do not** link from `/welcome` / `/welcome/plg`. Premium B pre
 | Top bar | Career Forge logo, then **Your trail** and the track name as the title on the left. Right side: Fundamentals, Coding agent, and Feedback as text, **`mentor-report-link`** as the only filled button (`FileText` + label), then a divider, locale, Privacy, and sign out. **No** progress ring in the topbar; mentor via node drawer only |
 | Page intro | Subtitle/hint + optional centered **`trail-progress-ring`** below subtitle (`getTrailChecklistProgressPct` — item-pooled checklist %, not mastery %, not topic-average) + **Study progress** label — **no** duplicate track `<h1>` on canvas |
 | Canvas nodes | **Uniform** Borderless purple cards — status in text (open, locked, validated, review, recommended next) + compact **study** progress (`x/y` + mint bar) when checklist items exist; the **grade** stays in **node drawer** only |
-| Interaction | **Click node** → right drawer: title, red **✕** dismiss, Escape to close, status/mastery, study progress, description callout when no gaps, collapsible outcomes/refs/tasks (default expanded), optional tutor row, sticky CTA **Mock interview — validate mastery** |
-| Personalization | Graph state still adaptive (backend recalibrates) — visible in drawer, not canvas pollution |
+| Interaction | **Click node** → right drawer: title, red **✕** dismiss, Escape to close, status/mastery, study progress, description callout when no gaps, collapsible outcomes/refs/tasks (default expanded), optional tutor row, sticky CTA **Practice or validate this skill**, which opens the choice of modality |
+| Personalization | The Roadmap reacts to official assessments only; the grade stays in the drawer |
 | Forbidden | Forge streaming as steady state; MissionBanner hero on artifact canvas; status-colored node grid |
 
 **Can evolve:** drawer width, reference API, full AI tutor panel vs mini chat
@@ -315,7 +315,9 @@ Direct URL only. **Do not** link from `/welcome` / `/welcome/plg`. Premium B pre
 | Entry | Topbar **`mentor-report-link`** on artifact routes → `/report` |
 | Goal | Human career goal label from `CAREER_GOALS` map (`formatGoalForDisplay`) — **never** raw slug (`rag-engineer`) |
 | Topic headline | Human-readable title — **never** raw slug (`node-1-…`) as primary label; `formatNodeTitleForDisplay` fallback humanizes hyphens |
-| Validation card | Score + status pill; **`mentor-report-entry-{node_id}`** |
+| Skills list | `report-skills`: study activities and validated mastery side by side, per Node |
+| Previous history | `report-previous-history`: records that fit no single Roadmap, apart from the rest |
+| Validation card | One per official attempt, with modality, date and grade by criterion. Score + status pill; **`mentor-report-entry-{node_id}`** |
 | Mentor summary | Structured sections — **Main gaps** (bullets), **Positive evidence** (bullets when present), **Next step** (intervention callout) — not a single dense paragraph |
 | Legacy rows | When structured fields empty, split cleaned `mentor_summary` into short lines (strip `(node-id)` parenthetical) |
 | Forbidden | Showing internal `node_id` as the topic title; wall-of-text mentor resume |

@@ -13,7 +13,8 @@ from career_forge.errors import NotFoundError
 from career_forge.output_locale import forge_output_locale
 from career_forge.schemas.roadmap import RoadmapNode
 from career_forge.services.agent_roadmap import read_active_roadmap
-from career_forge.services.continuity import SpineNode, next_node
+from career_forge.services.continuity import SpineNode
+from career_forge.services.roadmap.progression import next_node
 
 
 def teach_next_node(session: Session, external_id: str, client_name: str) -> dict[str, str]:

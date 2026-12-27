@@ -913,10 +913,7 @@
     "status": "Status",
     "mastery": "Mastery",
     "statusBlocked": "Blocked",
-    "statusRecommended": "Recommended",
     "statusStudying": "In study",
-    "statusValidate": "Open",
-    "statusPassed": "Passed",
     "statusReview": "Review",
     "focusLast": "Focus from last attempt",
     "canonical": "Canonical skill content",
@@ -937,13 +934,11 @@
     "clickNode": "Click a node to see status, references, and validate mastery.",
     "adaptiveTrail": "The trail reacted to your performance — review the highlighted node before moving on.",
     "studyItems": "{title}. {completed} of {total} study items completed.",
-    "reviewBadge": "Review",
     "loadFailed": "Failed to load trail",
     "loadingTrail": "Loading trail…",
     "assessCta": "Practice or validate this skill →",
     "masteryValidated": "Validated at {score}/100",
     "masteryPending": "Not validated yet",
-    "statusPassedReview": "Validated · Review recommended",
     "statusValidated": "Validated",
     "statusOpen": "Open",
     "nextBadge": "Recommended next",
@@ -953,7 +948,8 @@
       "prerequisites_met": "You already validated what it needs: {skills}.",
       "review": "Your last assessment showed points to review here."
     },
-    "earlyMastery": "You can prove you already know this. It validates only this skill, and its prerequisites stay pending."
+    "earlyMastery": "You can prove you already know this. It validates only this skill, and its prerequisites stay pending.",
+    "statusValidatedReview": "Validated · Review recommended"
   },
   "report": {
     "eyebrow": "Borderless report",
@@ -990,8 +986,9 @@
       "unknown": "Assessment recorded before modalities existed"
     },
     "previousTitle": "Previous history",
-    "previousLead": "These records came before each trail kept its own history. The skill appears in more than one of your trails, so we cannot say which one they belong to.",
-    "previousStudy": "{skill}: {count, plural, one {# activity ticked} other {# activities ticked}}"
+    "previousLead": "These records came before each trail kept its own history. We cannot say which of your trails they belong to.",
+    "previousStudy": "{skill}: {count, plural, one {# activity ticked} other {# activities ticked}}",
+    "previousGap": "To practice in {skill}: {concept}"
   },
   "paywall": {
     "eyebrow": "Included forge spent",

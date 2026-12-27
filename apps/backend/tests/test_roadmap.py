@@ -289,7 +289,8 @@ def test_sync_roadmap_api(client) -> None:
     assert response.status_code == 200
     payload = response.json()
     http = next(n for n in payload["nodes"] if n["node_id"] == "rag-retrieval")
-    assert http["mastery_score"] == 55
+    # A grade sent by the browser is not one.
+    assert http["mastery_score"] == 0
 
 
 def test_generated_rows_keep_persisted_sort_order_and_evidence() -> None:
@@ -503,7 +504,7 @@ def test_sync_with_empty_checklist_keeps_stored_evidence(client) -> None:
     assert response.status_code == 200
     node = next(item for item in response.json()["nodes"] if item["node_id"] == node_id)
     assert node["status"] == "recomendado"
-    assert node["mastery_score"] == 40
+    assert node["mastery_score"] == 0
     assert node["rationale"] == "updated rationale"
     assert node["tasks"][0]["title"] == "Practice tools"
     assert node["references"][0]["url"] == "https://example.com/docs"

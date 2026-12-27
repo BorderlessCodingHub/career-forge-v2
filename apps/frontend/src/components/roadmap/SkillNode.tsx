@@ -6,6 +6,8 @@ import { CircleCheck, Lock } from "lucide-react";
 import { ChecklistProgress, getChecklistProgress } from "@/components/roadmap/ChecklistProgress";
 import type { RoadmapNode } from "@/types/contracts";
 
+import { useNodeStatusLabel } from "./node-status";
+
 type SkillNodeProps = {
   node: RoadmapNode;
   selected?: boolean;
@@ -19,19 +21,9 @@ export function SkillNode({ node, selected = false, recommended = false, onSelec
   const { total: checklistTotal, completed: checklistCompleted } = getChecklistProgress(node);
   const showChecklistProgress = checklistTotal > 0;
 
-  const statusLabels: Record<string, string> = {
-    bloqueado: t("statusBlocked"),
-    recomendado: t("statusOpen"),
-    em_estudo: t("statusStudying"),
-    validar: t("statusOpen"),
-    aprovado: t("statusValidated"),
-    revisar: t("reviewBadge"),
-  };
-  const status = node.review_recommended
-    ? t("statusPassedReview")
-    : recommended
-      ? t("nextBadge")
-      : (statusLabels[node.status] ?? node.status);
+  const statusLabel = useNodeStatusLabel();
+  const status =
+    recommended && !node.review_recommended ? t("nextBadge") : statusLabel(node);
   const StatusIcon =
     node.status === "bloqueado" ? Lock : node.status === "aprovado" ? CircleCheck : null;
 
