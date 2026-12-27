@@ -16,7 +16,7 @@ Career Forge lives inside the **Borderless** ecosystem. Steady-state UI should m
 | Nodes | Dark tiles; violet border for the recommended one, lavender for the selected one |
 | Accent | Studio: `#7C3AED` fills, `#C4B5FD` (`accent-ink`) for links and the current state. Elsewhere `#5316CC` |
 | Connections | Lines from real prerequisites (`SkillMap`). Selected ones are lavender |
-| Canvas | Dot grid; zoom controls bottom-left; minimap bottom-right |
+| Canvas | The map fits the page. No zoom and no minimap |
 
 **References:** [borderless-code-breakers-dashboard.png](./references/borderless-code-breakers-dashboard.png) · [borderless-logo-brand.png](./references/borderless-logo-brand.png)
 
@@ -40,12 +40,12 @@ Full token table + component specs: [BORDERLESS-THEMING.md](./BORDERLESS-THEMING
 
 - **Not chat bubbles** — batch 2 questions per round in pill cards
 - Each pill: tag label + prompt + textarea
-- 3 rounds: seniority/context → stack/domain → gaps mapping
+- Up to 2 rounds; Express has at most one question
 - Sidebar shows a live "What the AI is mapping" checklist
 
 ### Steady-state roadmap canvas (HAC-21 + Borderless + HAC-24)
 
-- **Map of zones** — one zone per category; Nodes that do not depend on each other sit side by side; lines follow `prerequisites`
+- **Map of zones** — one zone per category (a forged Roadmap has one); Nodes that do not depend on each other sit side by side; lines follow `prerequisites`
 - Each Node: status with icon and words, title, what it needs, study `x/y`
 - On phones the lines go and the words stay
 - One panel beside the map holds the only filled button
@@ -82,11 +82,9 @@ Full token table: [design-tokens.md](./design-tokens.md) · [BORDERLESS-THEMING.
 
 | Region | Rule |
 |--------|------|
-| **Sidebar** | Fixed left ~240px; BORDERLESS logo; nav list; active item = solid purple pill |
+| **Navigation** | Top row; a bar at the bottom on phones |
 | **Top bar** | Search (⌘K hint), calendar/utilities, sign out — above canvas |
-| **Main canvas** | Dot grid background; roadmap nodes; pan/zoom |
-| **Floating controls** | Zoom +/- and fit — bottom-left of canvas |
-| **Minimap** | Small roadmap preview — bottom-right |
+| **Main canvas** | The skill map, with one panel beside it |
 | **Forge stream** | Timeline in content area; **no canvas nodes** until reveal |
 | **AI panel** | Optional right sidebar inside shell — not full-page chat |
 
@@ -119,6 +117,7 @@ Reuse names from [`prototype/components.jsx`](./prototype/components.jsx):
 | `PrimaryButton` / `GhostButton` | Actions |
 | `LandingRecoveryGate` | Loads `/` and chooses: `StudioHome`, `GoalPicker`, or the saved-diagnosis screen when there is no trail |
 | `StudioHome` / `TrailProgressPanel` | Início: goes on with the active trail; mastery and study counted apart |
+| `ButtonLink` | A link with the look of `Button` |
 | `PageHeading` | Tag, title, lead and actions at the top of every studio screen |
 | `StudioArt` | Isometric drawing of a specialization. Decorative |
 | `GoalPicker` / `ExperienceFields` | New trail: specialization, Express or Personalized, objective, experience, hours |
@@ -157,7 +156,7 @@ Reuse names from [`prototype/components.jsx`](./prototype/components.jsx):
 | `EmbedHostQueue` | Content desk proof ritual — pending live host groups, sandbox preview with explicit confirmation before Liberate, and liberated host Revoke; shares the Reference viewer sandbox/referrer policy |
 | `format-node-title.ts` | Display-only helpers — `formatNodeTitleForDisplay`, `formatGoalForDisplay` (Goal on `/report`), `humanizeNodeId`, `formatLegacyMentorSummary`; never mutates stored ids |
 | `NodeDrawer` study checklist | Right drawer: collapsible sections default open, optional tutor row, sticky `validate-node-cta`; Escape + focus return; **does not** gate validation |
-| `SkillNode` (canvas) | Uniform purple card — title, description, status in text and icon, optional `ChecklistProgress` compact when checklist items exist; no grade on card |
+| `SkillNode` | Tile of the map: status in text and icon, title, what it needs, compact `ChecklistProgress`. The look follows the state; no grade |
 | Dismiss icon button | Square `h-9 w-9`, `text-red-400`, hover/focus `red-900/60` on dark elevated surfaces (drawer close); row delete uses lighter `text-red-500` + `red-500/10` (`EditableDiagnosis`) — same family, different weight |
 
 When adding a **new** shared pattern (e.g. drawer shell, SSE row variant), document it in [PRODUCT-SOURCE-OF-TRUTH.md](./PRODUCT-SOURCE-OF-TRUTH.md) Implementation notes.
@@ -170,7 +169,7 @@ When adding a **new** shared pattern (e.g. drawer shell, SSE row variant), docum
 |-------------|--------|
 | **All routes** | Fixed bottom `DeployBadge` (~32px, `z-auto`); root `body` uses `pb-8` so CTAs are not covered; overlays (node drawer, assistant drawer) use `z-40`/`z-50` and stack above the badge |
 | Marketing/entry | Centered hero, max-width ~720px |
-| My trails | One row per trail; only the active one has the filled Open button; rename and ⋯ on each |
+| My roadmaps | One row per trail; only the active one has the filled Open button; rename and ⋯ on each |
 | Editable diagnosis | Structured lists, full-width, single CTA "Generate roadmap" |
 | Forge (during stream) | **Timeline only** — centered or full-width column, numbered steps 1–N |
 | Forge reveal | Animation overlay → vertical roadmap materializes; after done, resume copy-once (`forge-resume-copy`) + optional email store (`forge-email-store`) beside roadmap CTA |

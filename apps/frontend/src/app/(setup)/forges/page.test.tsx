@@ -104,6 +104,16 @@ it.each([
   expect(api.mintShareLink).not.toHaveBeenCalled();
 });
 
+it("gives the focus back when Escape closes the menu", async () => {
+  render(<ForgesListPage />);
+  const trigger = await screen.findByTestId("forge-overflow-example");
+  fireEvent.click(trigger);
+  screen.getByTestId("forge-share-example").focus();
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(screen.queryByRole("menu")).toBeNull();
+  expect(document.activeElement).toBe(trigger);
+});
+
 it("keeps the address on screen when copying fails and revokes only that link", async () => {
   vi.stubGlobal("navigator", {
     clipboard: { writeText: vi.fn().mockRejectedValue(new Error("blocked")) },

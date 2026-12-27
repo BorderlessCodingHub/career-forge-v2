@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { ArrowUpRight, CircleCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
+import { ButtonLink } from "@/components/ui";
 import type { TrailProgress } from "@/lib/trail-progress";
 
 function Meter({ label, value, max, fill, end }: {
@@ -56,7 +56,7 @@ export function TrailProgressPanel({ progress }: { progress: TrailProgress }) {
         label={t("validated")}
         value={progress.validated}
         max={progress.skills}
-        fill="bg-[linear-gradient(90deg,#7c3aed,#44d5ad)]"
+        fill="bg-[linear-gradient(90deg,var(--accent),var(--accent-mint))]"
       />
       {progress.studyPct !== null && (
         <Meter
@@ -67,10 +67,10 @@ export function TrailProgressPanel({ progress }: { progress: TrailProgress }) {
           end={<strong className="text-text-primary">{progress.studyPct}%</strong>}
         />
       )}
-      <Link href="/report" data-button="ghost" className="mt-auto border border-border px-4 text-sm">
+      <ButtonLink href="/report" variant="ghost" className="mt-auto">
         {t("seeReport")}
         <ArrowUpRight className="h-4 w-4 text-accent-ink" aria-hidden />
-      </Link>
+      </ButtonLink>
     </section>
   );
 }

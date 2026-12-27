@@ -52,7 +52,7 @@ export function SkillNode({
       onClick={() => onSelect?.(node.node_id)}
       className={`flex min-h-28 w-full min-w-0 flex-col rounded-node border p-3.5 text-left transition [overflow-wrap:anywhere] ${
         selected
-          ? "border-accent-ink bg-[#251c3d]"
+          ? "border-accent-ink bg-surface-selected"
           : next
             ? "border-accent bg-surface-node hover:border-accent-ink"
             : node.status === "bloqueado"

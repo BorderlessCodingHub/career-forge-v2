@@ -8,7 +8,7 @@ import { GoalPicker } from "@/components/diagnosis";
 import { PaywallPanel } from "@/components/billing/PaywallPanel";
 import { StudioHome } from "@/components/home/StudioHome";
 import { PageHeading } from "@/components/studio";
-import { Button } from "@/components/ui";
+import { Button, ButtonLink } from "@/components/ui";
 import {
   getMyProfile,
   getRoadmap,
@@ -42,6 +42,7 @@ export function LandingRecoveryGate() {
   const router = useRouter();
   const t = useTranslations("recovery");
   const startingNew = useSearchParams().get("new") === "1";
+  const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<GateState>({ status: "loading" });
   const [busy, setBusy] = useState(false);
   const [paywall, setPaywall] = useState<PaywallError | null>(null);
@@ -73,14 +74,13 @@ export function LandingRecoveryGate() {
       } catch (err) {
         if (cancelled) return;
         const message = err instanceof Error ? err.message : t("failedLoad");
-        // Fail open into goal picker so onboarding still works.
         setState({ status: "error", message });
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [t]);
+  }, [t, attempt]);
 
   async function handleContinue(items: ForgeArtifactSummary[]) {
     const target = pickContinueTarget(items);
@@ -145,17 +145,27 @@ export function LandingRecoveryGate() {
   }
 
   if (state.status === "error") {
+    if (startingNew) return <GoalPicker />;
     return (
       <main className="mx-auto w-[90%] max-w-lg space-y-4 py-11" data-screen="landing-recovery">
         <p role="alert" className="text-text-secondary">
           {state.message}
         </p>
-        <Button
-          data-testid="landing-recovery-fallback"
-          onClick={() => setState({ status: "empty", hasDiagnosis: false })}
-        >
-          {t("startNew")}
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <Button
+            data-testid="landing-recovery-retry"
+            onClick={() => {
+              setBusy(false);
+              setState({ status: "loading" });
+              setAttempt((count) => count + 1);
+            }}
+          >
+            {t("retry")}
+          </Button>
+          <ButtonLink href="/?new=1" variant="ghost" data-testid="landing-recovery-fallback">
+            {t("startNew")}
+          </ButtonLink>
+        </div>
       </main>
     );
   }
@@ -179,6 +189,7 @@ export function LandingRecoveryGate() {
           desk={state.desk}
           hasDiagnosis={state.hasDiagnosis}
           busy={busy}
+          quietPrimary={paywall !== null}
           onOpen={() => void handleContinue(state.items)}
           onNew={() => router.push("/?new=1")}
           onReuseDiagnosis={() => void handleReforgeFromProfile()}
@@ -194,6 +205,7 @@ export function LandingRecoveryGate() {
       <PageHeading title={t("welcome")} lead={t("savedDiagnosis")} />
       <div className="flex flex-wrap gap-3">
         <Button
+          variant={paywall ? "ghost" : "primary"}
           data-testid="landing-reforge-profile"
           disabled={busy}
           onClick={() => void handleReforgeFromProfile()}

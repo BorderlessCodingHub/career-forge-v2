@@ -4,14 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CircleDot, MoreHorizontal, Plus } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { ProductEntryGate } from "@/components/auth";
 import { LegacyLinksNotice } from "@/components/share/LegacyLinksNotice";
 import { ShareReceipt } from "@/components/share/ShareReceipt";
 import { ShareReview } from "@/components/share/ShareReview";
 import { PageHeading } from "@/components/studio";
-import { Button, InlineConfirm } from "@/components/ui";
+import { Button, ButtonLink, InlineConfirm } from "@/components/ui";
 import { PaywallPanel } from "@/components/billing/PaywallPanel";
 import {
   absoluteAppUrl,
@@ -24,6 +24,7 @@ import {
   startForgeRunFromProfile,
   updateForgeTitle,
 } from "@/lib/api-client";
+import { useDismiss } from "@/lib/hooks/useDismiss";
 import { useTrailTitle } from "@/lib/trail-title";
 import { hydrateOnboardingFromProfile } from "@/lib/profile-reuse";
 import { setForgeRunId } from "@/lib/forge-session";
@@ -62,33 +63,14 @@ function ForgeOverflowMenu({
   const share = useTranslations("sharePrivacy");
   const menuId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-
-    function onPointerDown(event: MouseEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) {
-        onOpenChange(false);
-      }
-    }
-
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        onOpenChange(false);
-      }
-    }
-
-    document.addEventListener("mousedown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open, onOpenChange]);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const close = useCallback(() => onOpenChange(false), [onOpenChange]);
+  useDismiss(open, rootRef, triggerRef, close);
 
   return (
     <div className="relative" ref={rootRef}>
       <Button
+        ref={triggerRef}
         type="button"
         variant="ghost"
         className="px-2"
@@ -358,6 +340,8 @@ function ForgesListPageContent() {
     }
   }
 
+  const otherPrimary = editingId !== null || reviewId !== null || paywall !== null;
+
   return (
     <main
       className="studio-page"
@@ -369,10 +353,10 @@ function ForgesListPageContent() {
           title={t("title")}
           lead={t("lead")}
           actions={
-            <Link href="/?new=1" data-button="ghost" className="border border-border px-4 text-sm">
+            <ButtonLink href="/?new=1" variant="ghost">
               {t("newTrail")}
               <Plus className="h-4 w-4" aria-hidden />
-            </Link>
+            </ButtonLink>
           }
         />
 
@@ -468,7 +452,7 @@ function ForgesListPageContent() {
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <Button
-                    variant={item.is_active && editingId === null ? "primary" : "ghost"}
+                    variant={item.is_active && !otherPrimary ? "primary" : "ghost"}
                     data-testid={`forge-open-${item.public_id}`}
                     disabled={busyId !== null}
                     onClick={() => void handleOpen(item.public_id)}

@@ -987,7 +987,8 @@
     "allTrails": "Minhas trilhas",
     "resumeTitle": "Onde você parou",
     "resumeStudy": "Continuar estudando",
-    "details": "Ver detalhes"
+    "details": "Ver detalhes",
+    "forgedZone": "Seu plano"
   },
   "report": {
     "eyebrow": "Relatório Borderless",
@@ -1117,7 +1118,8 @@
     "eyebrow": "Estúdio / Trilhas",
     "newTrail": "Nova trilha",
     "name": "Nome da trilha",
-    "createdOn": "Criada em {date}"
+    "createdOn": "Criada em {date}",
+    "retry": "Tentar de novo"
   },
   "assistant": {
     "title": "Assistente",

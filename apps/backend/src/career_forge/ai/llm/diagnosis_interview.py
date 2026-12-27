@@ -95,6 +95,10 @@ class DiagnosisInterviewLlm(Protocol):
     ) -> DiagnosisResponse: ...
 
 
+# Express already has the hours, so it never asks about pace or limits (ADR-016).
+_ESSENTIAL_KEYS = {"motivation_goal", "background_transfer", "hands_on_proof"}
+
+
 def _filter_interview_questions(
     belief: BeliefState,
     questions: list[InterviewQuestion],
@@ -244,6 +248,8 @@ class OpenAiDiagnosisInterviewLlm:
             error_type=DiagnosisInterviewLlmError,
         )
         if output.question is None:
+            return None
+        if output.question.rubric_key not in _ESSENTIAL_KEYS:
             return None
         return next(iter(_filter_interview_questions(belief, [output.question], [])), None)
 

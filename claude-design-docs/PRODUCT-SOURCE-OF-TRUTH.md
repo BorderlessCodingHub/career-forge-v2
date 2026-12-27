@@ -31,7 +31,7 @@ Return visit (CAR-27/29): landing Continue / View all (/forges) / New forge · o
 | Mode | Screens | Chrome |
 |------|---------|--------|
 | `setup` | Goal (+ recovery gate), `/forges`, `/resume/[token]` (incl. conflict chooser), diagnostic, diagnosis edit, forge, forge complete (+ optional email store), validation | Same studio area as `artifact` (`StudioArea`): one navigation, one page width per screen kind |
-| `artifact` | Steady `/roadmap`, `/study`, `/validate`, `/reference?node=&item=`, `/fundamentals/[goalId]`, adaptive recalibration, **`/report`**, **`/share/[token]`** (read-only list, no navigation) | `StudioArea` topbar: brand, Home, My trails, Fundamentals, Report, Coding agent, account menu. On phones the four destinations are a bar at the bottom. Account pages highlight no destination |
+| `artifact` | Steady `/roadmap`, `/study`, `/validate`, `/reference?node=&item=`, `/fundamentals/[goalId]`, adaptive recalibration, **`/report`**, **`/share/[token]`** (read-only list, no navigation) | `StudioArea` topbar: brand, Home, My roadmaps, Fundamentals, Report, Coding agent, account menu. On phones the four destinations are a bar at the bottom. Account pages highlight no destination |
 | `operator` | `/operator` login + Access/Content desk rooms | Separate Operator identity and shell; role-filtered desk tabs + role-agnostic seat emails; **no** learner or Mentor chrome |
 
 Full screen-by-screen: [UX-FLOW.md](./UX-FLOW.md) · Must-match: [SCREEN-INTENT.md](./SCREEN-INTENT.md)
@@ -131,7 +131,7 @@ Full table: [SCREEN-INTENT-MAP.md](./SCREEN-INTENT-MAP.md) · Must-match: [SCREE
 | `/welcome/plg` | Product-led (EN); first fold stays on screen; trail/phases/features slide into the remaining viewport; forge HTML mock in hero; split-flap plaque as section titles; before/during/after; dark tokens; not linked from `/welcome` | Visual polish |
 | `/welcome/premium-a` | Vite clone A via rewrite; commercial sections intact; `noindex`; not linked; CTAs do not enter `/`. `/welcome/premium-b` → `/welcome` | Retire A later |
 | `/legal/privacy` · `/legal/terms` · `/legal/security` | Public Career Forge legal pages (LABS01-142). Welcome footer opens them. `cf_locale` picks en or pt-BR. Terms §6 is the refund text. No cookie banner, cookies page, or vendors page | Copy polish |
-| `/` Início | With a trail: **`StudioHome`** goes on with the active trail, with mastery and study counted apart, the recommendation, her trails and the last diagnosis. `/?new=1`, or no trail: **`GoalPicker`** with 4 specializations (hers is preselected), Express or Personalized, objective, experience and hours | Animation, order of the lower columns |
+| `/` Início | With a trail: **`StudioHome`** goes on with the active trail, with mastery and study counted apart, the recommendation, her Roadmaps and the last diagnosis. `/?new=1`, or no trail: **`GoalPicker`** with 4 specializations (hers is preselected), Express or Personalized, objective, experience and hours | Animation, order of the lower columns |
 | `/forges` | Artifact list — Open, Rename, **Review sharing** (exact preview + expiry), **Revoke all public links**, Copy resume; optional re-forge from profile CTA | Visual polish |
 | `/share/[token]` | Read-only copy frozen at creation, with an expiry; **no** session adopt (API `GET /public/share/{token}`) | Visual polish |
 | `/privacy` | Study reminders (off until chosen), public links, résumé data, conversations, export, account deletion with its effects | Automatic erasure; terms not set yet |

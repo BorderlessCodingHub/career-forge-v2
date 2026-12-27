@@ -402,6 +402,16 @@ def test_a_node_without_prerequisites_is_open(client: TestClient, learner: str) 
     assert trail(client, learner)["island"]["status"] == "recomendado"
 
 
+def test_a_locked_node_names_only_what_can_open_it(client: TestClient, learner: str) -> None:
+    forge(
+        learner,
+        [*BRANCHES, node("partly", "bloqueado", "left", "gone"), node("lost", "bloqueado", "gone")],
+    )
+    nodes = trail(client, learner)
+    assert nodes["partly"]["prerequisites"] == ["left"]
+    assert nodes["lost"]["prerequisites"] == ["partly"]
+
+
 def test_practice_suggested_by_a_mock_stays_out_of_the_report(
     client: TestClient, learner: str,
 ) -> None:

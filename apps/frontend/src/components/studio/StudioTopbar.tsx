@@ -21,17 +21,15 @@ const ICONS: Record<StudioDestination, LucideIcon> = {
 
 export function StudioTopbar({ pathname, signedIn }: { pathname: string; signedIn: boolean }) {
   return (
-    <>
-      <header
-        className="relative z-30 border-b border-border"
-        data-testid="studio-topbar"
-      >
-        <div className="mx-auto flex h-16 w-[90%] max-w-[1320px] items-center justify-between gap-6 lg:h-[78px]">
-          <BrandLockup markSize={32} className="shrink-0" />
-          {signedIn ? <SignedIn pathname={pathname} /> : <LocaleSwitch />}
-        </div>
-      </header>
-    </>
+    <header
+      className="relative z-30 border-b border-border"
+      data-testid="studio-topbar"
+    >
+      <div className="mx-auto flex h-16 w-[90%] max-w-[1320px] items-center justify-between gap-6 lg:h-[78px]">
+        <BrandLockup markSize={32} className="shrink-0" />
+        {signedIn ? <SignedIn pathname={pathname} /> : <LocaleSwitch />}
+      </div>
+    </header>
   );
 }
 

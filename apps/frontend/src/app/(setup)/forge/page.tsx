@@ -1,7 +1,6 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useCallback } from "react";
 
@@ -10,7 +9,7 @@ import { ForgeEventLine, ForgeTimeline } from "@/components/forge";
 import { PaywallPanel } from "@/components/billing/PaywallPanel";
 import { SoftGateWarningBanner } from "@/components/diagnosis/SoftGateWarningBanner";
 import { PageHeading } from "@/components/studio";
-import { Button } from "@/components/ui";
+import { Button, ButtonLink } from "@/components/ui";
 import { startForgeRunFromProfile, streamForgeRun } from "@/lib/api-client";
 import {
   extractGraphFromEvents,
@@ -235,20 +234,20 @@ function ForgePageContent() {
             >
               {t("tryAgain")}
             </Button>
-            <Link href="/onboarding/edit" data-button="ghost" className="border border-border px-4 text-sm">
+            <ButtonLink href="/onboarding/edit" variant="ghost">
               {t("backToDiagnosis")}
-            </Link>
+            </ButtonLink>
           </div>
         )}
 
         {status === "done" && (
           <div className="mt-8 flex flex-wrap gap-4">
-            <Link href="/forge/complete" data-button="primary" className="bg-accent px-4 text-sm text-white">
+            <ButtonLink href="/forge/complete">
               {t("seeRoadmap")}
-            </Link>
-            <Link href="/onboarding/edit" data-button="ghost" className="border border-border px-4 text-sm">
+            </ButtonLink>
+            <ButtonLink href="/onboarding/edit" variant="ghost">
               {t("backToDiagnosis")}
-            </Link>
+            </ButtonLink>
           </div>
         )}
       </div>

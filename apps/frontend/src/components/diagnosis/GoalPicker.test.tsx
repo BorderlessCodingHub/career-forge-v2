@@ -42,6 +42,7 @@ describe("goal and diagnosis choice", () => {
     fireEvent.click(screen.getByRole("button", { name: "Propose my profile" }));
     expect(push).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Hours per week").getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(screen.getByLabelText("Hours per week"));
 
     fill({ hours: "6" });
     fireEvent.click(screen.getByRole("button", { name: "Propose my profile" }));

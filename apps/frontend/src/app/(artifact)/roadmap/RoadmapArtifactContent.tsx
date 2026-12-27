@@ -9,7 +9,7 @@ import { useSearchParams } from "next/navigation";
 import { AssistantDrawer, type AssistantRole } from "@/components/assistant";
 import { NodeDrawer, SkillMap, SkillMapSkeleton } from "@/components/roadmap";
 import { PageHeading } from "@/components/studio";
-import { Button } from "@/components/ui";
+import { Button, ButtonLink } from "@/components/ui";
 import { clearAdaptiveSession, getAdaptiveSession } from "@/lib/adaptive-session";
 import { continuityOpenNodeId } from "@/lib/continuity-landing";
 import {
@@ -294,9 +294,9 @@ export default function RoadmapArtifactPageContent() {
         lead={showingAdaptiveView ? t("adaptiveTrail") : t("clickNode")}
         actions={
           <>
-            <Link href="/forges" data-button="ghost" className="border border-border px-4 text-sm">
+            <ButtonLink href="/forges" variant="ghost">
               {t("allTrails")}
-            </Link>
+            </ButtonLink>
             <Button variant="ghost" onClick={() => setAssistant("mentor")} data-testid="open-mentor">
               <MessageSquare className="h-4 w-4 text-accent-ink" aria-hidden />
               {t("mentorOpen")}
@@ -334,15 +334,13 @@ export default function RoadmapArtifactPageContent() {
                   <p className="mt-3 text-sm leading-6 text-text-secondary">{focus.description}</p>
                 )}
                 <div className="mt-5 flex flex-col gap-2">
-                  <Link
+                  <ButtonLink
                     href={nodePath("/study", focus.node_id, roadmapId)}
-                    data-button="primary"
-                    className="bg-accent px-4 text-sm text-white"
                     data-testid="roadmap-resume"
                   >
                     {t(stopped ? "resumeStudy" : "study")}
                     <ArrowRight className="h-4 w-4" aria-hidden />
-                  </Link>
+                  </ButtonLink>
                   <Button variant="ghost" onClick={() => setSelectedNodeId(focus.node_id)}>
                     {t("details")}
                   </Button>

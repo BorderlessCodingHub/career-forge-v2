@@ -84,6 +84,16 @@ describe("skill map", () => {
     expect(screen.getAllByRole("button")).toHaveLength(2);
   });
 
+  it("names the group of a forged Roadmap in her language", () => {
+    render(
+      <SkillMap
+        categories={[{ id: "ai_generated", label: "Plano gerado por IA" }]}
+        nodes={DIAMOND.map((item) => ({ ...item, category: "ai_generated" }))}
+      />,
+    );
+    expect(screen.getByRole("heading").textContent).toContain("Your plan");
+  });
+
   it("opens the Node she picks", () => {
     const onSelectNode = vi.fn();
     render(

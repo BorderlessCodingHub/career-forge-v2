@@ -49,8 +49,9 @@ export function getYearsXp(): YearsXpRange | null {
   return null;
 }
 
-export function setYearsXp(value: YearsXpRange) {
-  writeString(YEARS_XP_KEY, value);
+export function setYearsXp(value: YearsXpRange | null) {
+  if (value) writeString(YEARS_XP_KEY, value);
+  else removeItem(YEARS_XP_KEY);
 }
 
 export function getWeeklyHours(): number | null {
@@ -121,6 +122,7 @@ export function clearStoredDiagnosis() {
   removeItems([DIAGNOSIS_KEY, CV_SIGNALS_KEY, DIAGNOSIS_SESSION_KEY, ANSWERS_KEY]);
 }
 
+/** What she declares before a diagnosis. */
 export type DiagnosisChoice = {
   goalId: string;
   motivation: string;

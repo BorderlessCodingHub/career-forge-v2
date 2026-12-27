@@ -162,3 +162,7 @@ async def test_clarification_never_reopens_a_mapped_dimension(llm: OpenAiDiagnos
     llm._client.invoke = AsyncMock(return_value=ClarificationOutput(question=_question("hands_on_proof")))
     question = await llm.clarify_essential(belief, SAMPLE_INTAKE)
     assert question is not None and question.rubric_key == "hands_on_proof"
+
+    # The hours are declared, so pace and limits are never the essential question.
+    llm._client.invoke = AsyncMock(return_value=ClarificationOutput(question=_question("learning_velocity")))
+    assert await llm.clarify_essential(belief, SAMPLE_INTAKE) is None

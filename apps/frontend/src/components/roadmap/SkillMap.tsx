@@ -1,11 +1,14 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { mapZones } from "@/lib/roadmap-map";
 import type { RoadmapCategory, RoadmapNode, RoadmapRecommendation } from "@/types/contracts";
 
 import { SkillNode } from "./SkillNode";
+
+const FORGED_ZONE = "ai_generated";
 
 type SkillMapProps = {
   categories: RoadmapCategory[];
@@ -22,6 +25,7 @@ export function SkillMap({
   recommendation,
   onSelectNode,
 }: SkillMapProps) {
+  const t = useTranslations("roadmap");
   const tiles = useRef(new Map<string, HTMLLIElement>());
   const zones = useMemo(() => mapZones(categories, nodes), [categories, nodes]);
   const titles = useMemo(() => new Map(nodes.map((node) => [node.node_id, node.title])), [nodes]);
@@ -33,7 +37,7 @@ export function SkillMap({
 
   return (
     <div
-      className="relative rounded-card border border-border bg-[#110f17]"
+      className="relative rounded-card border border-border bg-surface-well"
       data-testid="skill-map"
     >
       <Connections nodes={nodes} tiles={tiles} selectedNodeId={selectedNodeId} />
@@ -48,7 +52,8 @@ export function SkillMap({
             className="mb-4 flex items-center gap-2 text-[11px] uppercase tracking-[0.06em] text-text-secondary"
           >
             <span className="font-mono text-text-muted">{String(index + 1).padStart(2, "0")}</span>
-            {zone.label}
+            {/* A forged Roadmap has one group, and the server names it in one language. */}
+            {zone.id === FORGED_ZONE ? t("forgedZone") : zone.label}
           </h2>
           <div className="space-y-4 sm:space-y-9">
             {zone.levels.map((level) => (
@@ -84,6 +89,22 @@ export function SkillMap({
   );
 }
 
+/** Mostly downwards. A prerequisite in a later group sits below, and its line goes up. */
+function connector(start: DOMRect, end: DOMRect, frame: DOMRect): string {
+  const x1 = start.left + start.width / 2 - frame.left;
+  const x2 = end.left + end.width / 2 - frame.left;
+  const top = frame.top;
+  if (end.top >= start.bottom) {
+    return `M${x1} ${start.bottom - top}V${end.top - top - 14}H${x2}V${end.top - top}`;
+  }
+  if (end.bottom <= start.top) {
+    return `M${x1} ${start.top - top}V${end.bottom - top + 14}H${x2}V${end.bottom - top}`;
+  }
+  // Side by side only when two Nodes wait for each other.
+  const under = Math.max(start.bottom, end.bottom) - top;
+  return `M${x1} ${start.bottom - top}V${under + 14}H${x2}V${end.bottom - top}`;
+}
+
 type Edge = { id: string; path: string; lit: boolean };
 
 /** Lines from each prerequisite. Each tile also names them, for screen readers and phones. */
@@ -107,15 +128,11 @@ function Connections({
         node.prerequisites.flatMap((from) => {
           const start = tiles.current.get(from)?.getBoundingClientRect();
           const end = tiles.current.get(node.node_id)?.getBoundingClientRect();
-          if (!start || !end || end.top <= start.bottom) return [];
-          const x1 = start.left + start.width / 2 - frame.left;
-          const x2 = end.left + end.width / 2 - frame.left;
-          const y1 = start.bottom - frame.top;
-          const y2 = end.top - frame.top;
+          if (!start || !end) return [];
           return [
             {
               id: `${from}-${node.node_id}`,
-              path: `M${x1} ${y1}V${y2 - 14}H${x2}V${y2}`,
+              path: connector(start, end, frame),
               lit: selectedNodeId === node.node_id || selectedNodeId === from,
             },
           ];
@@ -146,7 +163,7 @@ function Connections({
             key={edge.id}
             d={edge.path}
             strokeWidth={edge.lit ? 2 : 1.5}
-            className={edge.lit ? "stroke-accent-ink" : "stroke-[#4a4160]"}
+            className={edge.lit ? "stroke-accent-ink" : "stroke-connector"}
           />
         ))}
     </svg>

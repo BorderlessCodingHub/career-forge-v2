@@ -39,10 +39,10 @@ import {
   setCvSignals,
   setDiagnosisSessionId,
   setStoredDiagnosis,
+  type DiagnosisChoice,
 } from "@/lib/onboarding-session";
 import { isPaywallError, type PaywallError } from "@/lib/paywall";
 import type {
-  DiagnosisMode,
   DiagnosisStreamEvent,
   InterviewQuestion,
   InterviewTurnResponse,
@@ -50,17 +50,9 @@ import type {
   RubricMapItem,
 } from "@/types/contracts";
 
-type OnboardingIntake = {
-  goalId: string;
-  motivation: string;
-  yearsXp: NonNullable<ReturnType<typeof getYearsXp>>;
-  weeklyHours: number | null;
-  mode: DiagnosisMode;
-};
-
 type InterviewPhase = "bootstrapping" | "ready" | "submitting" | "complete";
 
-function readOnboardingIntake(): OnboardingIntake | null {
+function readOnboardingIntake(): DiagnosisChoice | null {
   const goalId = getSelectedGoal();
   const motivation = getMotivation().trim();
   const yearsXp = getYearsXp();

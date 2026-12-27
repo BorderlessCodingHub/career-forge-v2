@@ -14,6 +14,9 @@ Only inside `[data-area="studio"]`, set by `StudioArea` in `apps/frontend/src/ap
 | `text-primary` | `#F4F2F8` | Text |
 | `accent` | `#7C3AED` | Fills. One filled action per screen |
 | `accent-ink` | `#C4B5FD` | Links and the current state |
+| `surface-selected` | `#251C3D` | The chosen option or Node |
+| `surface-well` | `#110F17` | Behind the map and the resume card |
+| `connector` | `#4A4160` | Lines of the map |
 | `success`, `accent-mint` | `#44D5AD` | Validation, tags |
 | `danger`, `warning` | `#F87171` | Review and errors |
 
@@ -65,11 +68,6 @@ Prototype still uses muted `.slideover-close` — intentional drift; see [PRODUC
 ### Map connectors (`SkillMap`)
 
 1.5px lines from each prerequisite; 2px `accent-ink` when one end is selected. Hidden on phones, where the tile says what it needs.
-
-### Trail progress ring (artifact page intro)
-
-| Role | Classes | Use |
-|------|---------|-----|
 
 ### CSS variables (`prototype/styles.css` + `globals.css`)
 

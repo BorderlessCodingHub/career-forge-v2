@@ -49,7 +49,7 @@ She chooses on the goal screen ([ADR-016](../decisions/ADR-016-express-diagnosis
 | | Express | Personalized |
 |---|---|---|
 | Hours per week | Required (`422` without them) | Optional |
-| Questions | None, or one when the model finds something essential missing | Up to two rounds |
+| Questions | None, or one about her goal, background or practice, when the model finds it missing | Up to two rounds |
 | After that | Proposed profile on `/onboarding/edit` | The same |
 
 On `/onboarding/edit` she corrects objective, experience, hours, strengths, gaps and priorities. `POST /diagnosis/confirm` sends them, and the forge reads them. Every turn, streamed or not, carries `round_count`.
@@ -79,9 +79,12 @@ On `/onboarding/edit` she corrects objective, experience, hours, strengths, gaps
 ```typescript
 {
   session_id: string
-  status: "asking"
+  mode: "express" | "personalized"
+  status: "asking" | "complete"   // Express may be complete already
+  round_count: number
   questions: InterviewQuestion[]  // 0-2
   mapping_progress: RubricMapItem[]
+  diagnosis?: DiagnosisResponse   // when complete
 }
 ```
 

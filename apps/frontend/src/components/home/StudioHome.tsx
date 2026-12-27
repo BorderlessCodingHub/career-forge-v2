@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { PageHeading, StudioArt } from "@/components/studio";
-import { Button } from "@/components/ui";
+import { Button, ButtonLink } from "@/components/ui";
 import { nodePath } from "@/lib/study-path";
 import { trailProgress } from "@/lib/trail-progress";
 import { useTrailTitle } from "@/lib/trail-title";
@@ -22,6 +22,8 @@ type StudioHomeProps = {
   desk: StudyDesk | null;
   hasDiagnosis: boolean;
   busy: boolean;
+  /** Another action on the page is the main one now. */
+  quietPrimary: boolean;
   onOpen: () => void;
   onNew: () => void;
   onReuseDiagnosis: () => void;
@@ -57,6 +59,7 @@ export function StudioHome({
   desk,
   hasDiagnosis,
   busy,
+  quietPrimary,
   onOpen,
   onNew,
   onReuseDiagnosis,
@@ -64,6 +67,7 @@ export function StudioHome({
   const t = useTranslations("home");
   const tRoadmap = useTranslations("roadmap");
   const title = useTrailTitle()(current.title);
+  const primary = quietPrimary ? "ghost" : "primary";
   const recommendation = roadmap?.recommendation;
   const next = roadmap?.nodes.find((node) => node.node_id === recommendation?.node_id);
 
@@ -85,7 +89,7 @@ export function StudioHome({
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.9fr)_minmax(290px,1fr)]">
-        <section className="grid items-center gap-4 rounded-card border border-border bg-[#110f17] p-6 sm:grid-cols-[1.1fr_1fr] lg:p-10">
+        <section className="grid items-center gap-4 rounded-card border border-border bg-surface-well p-6 sm:grid-cols-[1.1fr_1fr] lg:p-10">
           <div className="min-w-0">
             <p className="studio-tag [overflow-wrap:anywhere]">
               {t(current.is_active ? "activeTrail" : "lastTrail", { title })}
@@ -100,17 +104,16 @@ export function StudioHome({
             ) : null}
             <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2">
               {desk ? (
-                <Link
+                <ButtonLink
+                  variant={primary}
                   href={nodePath("/study", desk.node.node_id, desk.roadmap_id)}
-                  data-button="primary"
-                  className="bg-accent px-5 text-sm text-white"
                   data-testid="landing-continue"
                 >
                   {t(desk.position ? "continueStudy" : "startStudy")}
                   <ArrowRight className="h-4 w-4" aria-hidden />
-                </Link>
+                </ButtonLink>
               ) : (
-                <Button data-testid="landing-continue" disabled={busy} onClick={onOpen}>
+                <Button variant={primary} data-testid="landing-continue" disabled={busy} onClick={onOpen}>
                   {t("openTrail")}
                   <ArrowRight className="h-4 w-4" aria-hidden />
                 </Button>

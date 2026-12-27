@@ -102,7 +102,7 @@ describe("Início", () => {
     render(<LandingRecoveryGate />);
 
     expect(await screen.findByRole("heading", { name: "Tool use" })).toBeTruthy();
-    expect(screen.getByText("Active trail / Agent Engineering")).toBeTruthy();
+    expect(screen.getByText("Active roadmap / Agent Engineering")).toBeTruthy();
     const go = screen.getByRole("link", { name: "Continue studying" });
     expect(go.getAttribute("href")).toBe("/study?node=tools&roadmap=r1");
     expect(screen.getByRole("link", { name: "See the map" }).getAttribute("href")).toBe("/roadmap");
@@ -129,7 +129,7 @@ describe("Início", () => {
   it("opens the last trail when none is active", async () => {
     returning([trail("rag-engineer", false)]);
     render(<LandingRecoveryGate />);
-    fireEvent.click(await screen.findByRole("button", { name: "Open trail" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open roadmap" }));
     await waitFor(() => expect(openForge).toHaveBeenCalledWith("trail-rag-engineer"));
     expect(getStudyDesk).not.toHaveBeenCalled();
     await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/roadmap"));
@@ -140,13 +140,21 @@ describe("Início", () => {
     vi.mocked(getStudyDesk).mockRejectedValue(new Error("down"));
     vi.mocked(getRoadmap).mockRejectedValue(new Error("down"));
     render(<LandingRecoveryGate />);
-    expect(await screen.findByRole("button", { name: "Open trail" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Open roadmap" })).toBeTruthy();
+  });
+
+  it("tries again when her trails do not load", async () => {
+    returning();
+    vi.mocked(listForges).mockRejectedValueOnce(new Error("down"));
+    render(<LandingRecoveryGate />);
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { name: "Tool use" })).toBeTruthy();
   });
 
   it("starts a new trail from her specialization", async () => {
     returning();
     render(<LandingRecoveryGate />);
-    fireEvent.click(await screen.findByRole("button", { name: "New trail" }));
+    fireEvent.click(await screen.findByRole("button", { name: "New roadmap" }));
     expect(nav.push).toHaveBeenCalledWith("/?new=1");
     cleanup();
 

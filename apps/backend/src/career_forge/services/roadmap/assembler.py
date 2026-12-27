@@ -193,7 +193,7 @@ def assemble_trail_source(
 
     An active forge snapshot is the product trail (CAR-24). Walk it in
     stored order as one ``ai_generated`` sequence (share-view contract) so
-    VerticalSpine does not regroup catalog IDs by static category. Leftover
+    the map does not regroup catalog IDs by static category. Leftover
     ``ai-generated`` rows not in the snapshot must not hide or reorder the trail.
     """
     generated_category = [RoadmapCategory(id="ai_generated", label="Plano gerado por IA")]

@@ -62,16 +62,18 @@ def _approved(nodes: list[RoadmapNode]) -> set[str]:
 
 
 def open_eligible(nodes: list[RoadmapNode]) -> list[RoadmapNode]:
-    """Open every locked Node whose prerequisites are approved."""
+    """Open every locked Node whose prerequisites are approved.
+
+    Each Node then lists the prerequisites that decide, so the learner sees the real reason.
+    """
     approved = _approved(nodes)
     opened: list[RoadmapNode] = []
     for index, node in enumerate(nodes):
-        if node.status == SkillStatus.BLOQUEADO:
-            required = _requirements(nodes, index)
-            if approved.issuperset(required):
-                status = SkillStatus.VALIDAR if required else SkillStatus.RECOMENDADO
-                node = node.model_copy(update={"status": status})
-        opened.append(node)
+        required = _requirements(nodes, index)
+        status = node.status
+        if status == SkillStatus.BLOQUEADO and approved.issuperset(required):
+            status = SkillStatus.VALIDAR if required else SkillStatus.RECOMENDADO
+        opened.append(node.model_copy(update={"status": status, "prerequisites": required}))
     return opened
 
 

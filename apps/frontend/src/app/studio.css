@@ -7,6 +7,9 @@
   --surface: #17141f;
   --surface-elevated: #1d1927;
   --surface-node: #1d1927;
+  --surface-selected: #251c3d;
+  --surface-well: #110f17;
+  --connector: #4a4160;
   --border: #2c2638;
   --border-soft: #231e2e;
   --text: #f4f2f8;
@@ -148,20 +151,20 @@ body:has([data-area="studio"]) {
 }
 
 /* Screen widths. Nine tenths of the window, up to the width the screen needs. */
-.studio-page {
+[data-area="studio"] .studio-page {
   width: 90%;
   max-width: 1136px;
   margin-inline: auto;
   padding-block: 2rem;
 }
-.studio-page[data-width="wide"] {
+[data-area="studio"] .studio-page[data-width="wide"] {
   max-width: 1320px;
 }
-.studio-page[data-width="text"] {
+[data-area="studio"] .studio-page[data-width="text"] {
   max-width: 760px;
 }
 @media (min-width: 1024px) {
-  .studio-page {
+  [data-area="studio"] .studio-page {
     padding-block: 2.75rem;
   }
 }

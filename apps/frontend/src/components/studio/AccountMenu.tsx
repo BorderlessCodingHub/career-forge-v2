@@ -4,10 +4,11 @@ import Link from "next/link";
 import { MessageSquare, ShieldCheck, Terminal, User } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { LocaleSwitch } from "@/components/i18n/LocaleSwitch";
+import { useDismiss } from "@/lib/hooks/useDismiss";
 import { getMyProfile } from "@/lib/api-client";
 
 const itemClass =
@@ -37,23 +38,8 @@ export function AccountMenu() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!open) return;
-    function onPointerDown(event: PointerEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    }
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
-      setOpen(false);
-      triggerRef.current?.focus();
-    }
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
+  const close = useCallback(() => setOpen(false), []);
+  useDismiss(open, rootRef, triggerRef, close);
 
   const from = pathname === "/feedback" ? "" : `?from=${encodeURIComponent(pathname)}`;
 

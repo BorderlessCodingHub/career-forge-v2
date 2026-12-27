@@ -69,7 +69,7 @@ describe("studio area", () => {
       const links = within(screen.getByTestId(name)).getAllByRole("link");
       expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
         ["Home", "/"],
-        ["My trails", "/forges"],
+        ["My roadmaps", "/forges"],
         ["Fundamentals", "/fundamentals/rag-engineer"],
         ["Report", "/report"],
       ]);
@@ -78,10 +78,10 @@ describe("studio area", () => {
 
   it.each([
     ["/", "Home"],
-    ["/forges", "My trails"],
-    ["/roadmap", "My trails"],
-    ["/study", "My trails"],
-    ["/validate", "My trails"],
+    ["/forges", "My roadmaps"],
+    ["/roadmap", "My roadmaps"],
+    ["/study", "My roadmaps"],
+    ["/validate", "My roadmaps"],
     ["/fundamentals/rag-engineer", "Fundamentals"],
     ["/report", "Report"],
   ])("marks where %s belongs", async (pathname, current) => {

@@ -17,6 +17,7 @@ function isYearsXp(value: unknown): value is YearsXpRange {
 
 /**
  * Write diagnosis + intake into sessionStorage for `/onboarding/edit`.
+ * Replaces what an open interview left there, also where the profile has nothing.
  * Returns true when goal + motivation are present (edit path is viable).
  */
 export function hydrateOnboardingFromProfile(profile: MeProfileResponse): boolean {
@@ -30,12 +31,8 @@ export function hydrateOnboardingFromProfile(profile: MeProfileResponse): boolea
   }
   setSelectedGoal(intake.goal_id);
   setMotivation(intake.motivation);
-  if (isYearsXp(intake.years_xp)) {
-    setYearsXp(intake.years_xp);
-  }
+  setYearsXp(isYearsXp(intake.years_xp) ? intake.years_xp : null);
   setWeeklyHours(intake.weekly_hours ?? null);
-  if (intake.answers && Object.keys(intake.answers).length > 0) {
-    setAnswers(intake.answers);
-  }
+  setAnswers(intake.answers ?? {});
   return true;
 }

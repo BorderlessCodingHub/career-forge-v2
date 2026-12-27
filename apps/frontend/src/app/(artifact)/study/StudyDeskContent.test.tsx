@@ -138,7 +138,7 @@ it("keeps the place she moved to when she reloads a link to a section", async ()
 it("does not pass the active trail for the one she studies", async () => {
   vi.mocked(api.getStudyDesk).mockResolvedValue({ ...desk, active: false });
   render(<StudyDeskContent />);
-  const back = await screen.findByRole("link", { name: "← Back to your trails" });
+  const back = await screen.findByRole("link", { name: "← Back to your roadmaps" });
   expect(back.getAttribute("href")).toBe("/forges");
 });
 

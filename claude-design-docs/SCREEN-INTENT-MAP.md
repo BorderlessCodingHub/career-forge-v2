@@ -104,7 +104,7 @@ Steady state — roadmap.sh-style vertical layout + optional AI sidebar. Referen
 
 **Canvas cards:** When `checklist_total > 0`, `SkillNode` shows compact `ChecklistProgress` (`roadmap-node-{id}-checklist-progress`) — `x/y` + thin mint bar only.
 
-**Navigation:** `StudioTopbar`: Home, My trails, Fundamentals, Report, Coding agent and the account menu. A bar at the bottom on phones.
+**Navigation:** `StudioTopbar`: Home, My roadmaps, Fundamentals, Report, Coding agent and the account menu. A bar at the bottom on phones.
 
 **Page heading:** the trail is the title; the tag counts validated skills.
 

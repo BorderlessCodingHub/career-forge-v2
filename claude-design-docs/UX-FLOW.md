@@ -81,7 +81,7 @@ She chooses a specialization, says what she wants to be able to do, and picks **
 |---|---|
 | **Old** | Hero + 3–4 hackathon career cards + motivation textarea |
 | **New** | 4 specializations (hers is preselected), Express or Personalized, objective, experience, hours (required for Express), optional résumé |
-| **Return visit** | Início: the Node where she stopped, mastery and study apart, the recommendation, her trails, the last diagnosis. A saved diagnosis without a trail offers to reuse it |
+| **Return visit** | Início: the Node where she stopped, mastery and study apart, the recommendation, her Roadmaps, the last diagnosis. A saved diagnosis without a trail offers to reuse it |
 | **Route** | `/` · `studio-home`; `/?new=1` · `goal-picker`; `landing-recovery` |
 
 ---
@@ -220,7 +220,7 @@ After the animation → navigates to steady state (`/roadmap`).
 **Map:** zones by category; Nodes on one level do not depend on each other; lines follow `prerequisites`, and each tile says what it needs.
 
 **Navigation (`StudioTopbar`):**
-- Home, My trails, Fundamentals and Report; a bar at the bottom on phones. The trail is the title of the page
+- Home, My roadmaps, Fundamentals and Report; a bar at the bottom on phones. The trail is the title of the page
 - Coding agent beside them; language, privacy, feedback and sign out in the account menu. Account pages highlight no destination
 
 **Page heading:** the tag counts validated skills. Study progress is on Início, apart from mastery.

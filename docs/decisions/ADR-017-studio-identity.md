@@ -16,10 +16,10 @@ Each learner screen had its own header, width and hierarchy. The approved protot
 
 1. **The theme has a boundary.** `StudioArea` sets `data-area="studio"`, and `studio.css` redefines the existing tokens under it. A component uses the same token names in and out of the studio.
 2. **Text and fill have different violets.** `accent` fills. `accent-ink` is for links and the current state, because the fill violet does not reach 4.5 to 1 as text.
-3. **One navigation.** Home, My trails, Fundamentals and Report, at the top or at the bottom on phones. Account pages highlight none of them.
+3. **One navigation.** Home, My roadmaps, Fundamentals and Report, at the top or at the bottom on phones. Account pages highlight none of them.
 4. **Home goes on with the work.** `/` opens the Node where she stopped. A new trail starts at `/?new=1` with her specialization preselected.
-5. **The map shows the real structure.** Levels and lines come from `prerequisites`. State has an icon and words, and each tile says what it needs.
-6. **At most one filled action per screen.**
+5. **The map shows the real structure.** Levels and lines come from `prerequisites`. State has an icon and words, and each tile says what it needs. Phones show only the words. A forged Roadmap comes as one group; the seed catalog has several.
+6. **At most one filled action per screen.** When a panel asks for a decision, such as the subscription, the action of the page becomes quiet.
 7. **The Bancada of the prototype was left out.** It shows simulated data, and simulated content is out of scope.
 
 ## Consequences

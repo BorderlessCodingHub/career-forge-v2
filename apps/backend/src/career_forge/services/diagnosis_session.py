@@ -17,7 +17,6 @@ from career_forge.db.models.provider_switch import RunProvider
 from career_forge.db.session import SessionLocal
 from career_forge.schemas.cv import CvParseResult
 from career_forge.schemas.diagnosis_interview import (
-    MAX_INTERVIEW_ROUNDS,
     MAX_QUESTIONS_PER_TURN,
     BeliefState,
     CvSignals,

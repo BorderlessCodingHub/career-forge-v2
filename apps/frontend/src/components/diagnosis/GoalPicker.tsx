@@ -35,7 +35,7 @@ const MODES: { id: DiagnosisMode; icon: LucideIcon }[] = [
 const MIN_MOTIVATION = 20;
 
 const choice =
-  "rounded-md border p-4 text-left transition aria-pressed:border-accent-ink aria-pressed:bg-[#251c3d] border-border hover:border-text-muted";
+  "rounded-md border p-4 text-left transition aria-pressed:border-accent-ink aria-pressed:bg-surface-selected border-border hover:border-text-muted";
 
 type GoalPickerProps = {
   /** The specialization she already follows. */
@@ -71,6 +71,8 @@ export function GoalPicker({ suggestedGoal }: GoalPickerProps) {
     event.preventDefault();
     if (short || !yearsXp || hoursMissing) {
       setTouched(true);
+      const first = short ? "motivation" : !yearsXp ? "years-xp" : "weekly-hours";
+      document.getElementById(first)?.focus();
       return;
     }
     beginDiagnosis({ goalId: goal, motivation: motivation.trim(), yearsXp, weeklyHours, mode });

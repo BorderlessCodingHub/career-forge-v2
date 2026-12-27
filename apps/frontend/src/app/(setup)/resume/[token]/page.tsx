@@ -1,11 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
-import { Button } from "@/components/ui";
+import { Button, ButtonLink } from "@/components/ui";
 import { BrandLockup } from "@/components/ui/BrandLockup";
 import {
   ResumeConflictError,
@@ -150,14 +149,12 @@ export default function ResumeForgePage() {
             <p className="text-text-secondary" data-testid="resume-error">
               {t(phase.reason === "switch" ? "switchFailed" : "unavailableNote")}
             </p>
-            <Link
+            <ButtonLink
               href="/"
-              data-button="primary"
-              className="bg-accent px-4 text-sm text-white"
               data-testid="resume-home"
             >
               {t("goHome")}
-            </Link>
+            </ButtonLink>
           </>
         ) : null}
       </div>

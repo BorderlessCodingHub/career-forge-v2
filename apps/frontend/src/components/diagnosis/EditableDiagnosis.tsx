@@ -485,7 +485,7 @@ export function EditableDiagnosis({ initialDiagnosis }: EditableDiagnosisProps) 
             hoursOptional
             onYearsXp={(value) => {
               changeYearsXp(value);
-              if (value) setYearsXp(value);
+              setYearsXp(value || null);
             }}
             onWeeklyHours={(value) => {
               changeWeeklyHours(value);
@@ -560,6 +560,7 @@ export function EditableDiagnosis({ initialDiagnosis }: EditableDiagnosisProps) 
 
         <div className="mt-8 flex flex-wrap items-center gap-4">
           <Button
+            variant={paywall ? "ghost" : "primary"}
             data-testid="generate-roadmap"
             onClick={() => void handleConfirmAndForge()}
             disabled={confirming}

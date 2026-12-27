@@ -1,10 +1,9 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import Link from "next/link";
 
 import { PageHeading } from "@/components/studio";
-import { Button } from "@/components/ui";
+import { ButtonLink } from "@/components/ui";
 import { CriteriaList } from "@/components/validation/CriteriaList";
 import { trackMessageKey } from "@/lib/goal-copy";
 import { useTrailTitle } from "@/lib/trail-title";
@@ -302,9 +301,9 @@ export function MentorReportView({ report }: MentorReportViewProps) {
       <PreviousHistory report={report} />
 
       <div className="mt-8">
-        <Link href="/roadmap" data-button="ghost" className="border border-border px-4 text-sm">
+        <ButtonLink href="/roadmap" variant="ghost">
           {t("backToTrail")}
-        </Link>
+        </ButtonLink>
       </div>
     </main>
   );

@@ -3,8 +3,8 @@ import type {
   DiagnosisIntake,
   DiagnosisInterviewCvAttachment,
   DiagnosisMode,
-  YearsXpRange,
 } from "@/types/contracts";
+import type { DiagnosisChoice } from "@/lib/onboarding-session";
 
 /** Mirror backend diagnosis_interview.py interview limits. */
 const MAX_ROUNDS: Record<DiagnosisMode, number> = { personalized: 2, express: 1 };
@@ -44,14 +44,9 @@ export function toInterviewCv(cv: CvAttachment): DiagnosisInterviewCvAttachment 
   };
 }
 
-export function buildInterviewIntake(input: {
-  goalId: string;
-  motivation: string;
-  yearsXp: YearsXpRange;
-  weeklyHours: number | null;
-  mode: DiagnosisMode;
-  cv?: CvAttachment | null;
-}): DiagnosisIntake {
+export function buildInterviewIntake(
+  input: DiagnosisChoice & { cv?: CvAttachment | null },
+): DiagnosisIntake {
   return {
     goal_id: input.goalId,
     motivation: input.motivation,

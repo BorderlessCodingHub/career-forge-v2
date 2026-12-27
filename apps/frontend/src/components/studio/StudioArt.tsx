@@ -11,7 +11,7 @@ export function StudioArt({ goalId, className = "" }: { goalId?: string | null; 
       alt=""
       width={640}
       height={480}
-      className={`studio-art h-auto w-full ${className}`.trim()}
+      className={`h-auto w-full ${className}`.trim()}
     />
   );
 }

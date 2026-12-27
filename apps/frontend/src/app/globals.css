@@ -15,6 +15,9 @@
   --color-surface-elevated: var(--surface-elevated);
   --color-surface-node: var(--surface-node);
   --color-accent: var(--accent);
+  --color-surface-selected: var(--surface-selected);
+  --color-surface-well: var(--surface-well);
+  --color-connector: var(--connector);
   --color-accent-ink: var(--accent-ink);
   --color-danger: var(--danger);
   --color-accent-mint: var(--accent-mint);

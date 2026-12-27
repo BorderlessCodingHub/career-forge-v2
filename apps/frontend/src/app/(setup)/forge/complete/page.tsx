@@ -8,7 +8,7 @@ import { ProductEntryGate } from "@/components/auth";
 import { StreamReveal } from "@/components/forge";
 import { useNodeStatusLabel } from "@/components/roadmap/node-status";
 import { PageHeading } from "@/components/studio";
-import { Button } from "@/components/ui";
+import { Button, ButtonLink } from "@/components/ui";
 import {
   absoluteAppUrl,
   emailResumeLink,
@@ -181,14 +181,12 @@ function ForgeCompleteContent() {
 
         {done && (
           <div className="mt-10 space-y-4">
-            <Link
+            <ButtonLink
               href="/roadmap"
-              data-button="primary"
-              className="bg-accent px-4 text-sm text-white"
               data-testid="forge-to-roadmap"
             >
               {t("exploreTrail")}
-            </Link>
+            </ButtonLink>
 
             <div
               className="rounded-md border border-border bg-surface px-4 py-3"
