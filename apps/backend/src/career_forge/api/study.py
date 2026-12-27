@@ -19,7 +19,7 @@ from career_forge.schemas.study import (
     StudyPositionUpdate,
 )
 from career_forge.services import study as study_service
-from career_forge.services.validation import find_target
+from career_forge.services.roadmap import learner_node
 
 router = APIRouter()
 
@@ -51,8 +51,8 @@ def get_evidence(
     roadmap_id: uuid.UUID | None = Query(None),
     db: Session = Depends(get_db),
 ) -> EvidenceList:
-    target = find_target(db, external_id, node_id, roadmap_id)
-    return EvidenceList(evidence=study_service.list_evidence(db, target))
+    target = learner_node(db, external_id, node_id, roadmap_id)
+    return study_service.list_evidence(db, target)
 
 
 @router.post("/evidence", response_model=Evidence, status_code=201)

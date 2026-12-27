@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AssistantDrawer, type AssistantRole } from "@/components/assistant";
 import { ChecklistProgress } from "@/components/roadmap";
@@ -17,7 +17,7 @@ import {
 } from "@/lib/api-client";
 import { fundamentalsPath } from "@/lib/fundamentals";
 import { buildReferenceViewerHref } from "@/lib/reference-viewer";
-import { nodePath } from "@/lib/study-path";
+import { nodePath, nodeQuery } from "@/lib/study-path";
 import type {
   RoadmapChecklistItem,
   StudyDesk,
@@ -29,12 +29,21 @@ const SECTIONS: StudySection[] = ["practice", "concepts", "references", "evidenc
 const START: StudyPosition = { section: "practice", reference_id: null, focus: false };
 const LINK = "font-medium text-text-primary underline underline-offset-4";
 
+/** Without this, a reload would go back to the section of the link she came by. */
+function forgetSection() {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has("section")) return;
+  url.searchParams.delete("section");
+  window.history.replaceState(window.history.state, "", url);
+}
+
 export default function StudyDeskContent() {
   const t = useTranslations("study");
   const params = useSearchParams();
   const nodeParam = params.get("node");
   const roadmapParam = params.get("roadmap");
-  const asked = SECTIONS.find((item) => item === params.get("section"));
+  // Read once. After that, the place she is in comes from her, not from the address.
+  const asked = useRef(SECTIONS.find((item) => item === params.get("section")));
 
   const [desk, setDesk] = useState<StudyDesk | null>(null);
   const [position, setPosition] = useState<StudyPosition>(START);
@@ -65,9 +74,12 @@ export default function StudyDeskContent() {
         if (cancelled) return;
         setDesk(next);
         const saved = next.position ?? START;
+        const section = asked.current;
+        asked.current = undefined;
+        forgetSection();
         keep(
           { node_id: next.node.node_id, roadmap_id: next.roadmap_id },
-          asked ? { ...saved, section: asked } : saved,
+          section ? { ...saved, section } : saved,
         );
       })
       .catch(() => {
@@ -76,7 +88,7 @@ export default function StudyDeskContent() {
     return () => {
       cancelled = true;
     };
-  }, [asked, keep, nodeParam, roadmapParam]);
+  }, [keep, nodeParam, roadmapParam]);
 
   // Her Coding agent may have ticked an exercise while she was in the editor.
   useEffect(() => {
@@ -117,6 +129,8 @@ export default function StudyDeskContent() {
   }
 
   const { node } = desk;
+  // The Roadmap page shows the active one. It must not pass for this one.
+  const elsewhere = roadmapId !== null && !desk.active;
   const where = { node_id: node.node_id, roadmap_id: roadmapId };
   const go = (section: StudySection) => keep(where, { ...position, section });
 
@@ -135,10 +149,10 @@ export default function StudyDeskContent() {
     <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6" data-screen="study">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
-          href={`/roadmap?node=${encodeURIComponent(node.node_id)}`}
+          href={elsewhere ? "/forges" : `/roadmap?node=${encodeURIComponent(node.node_id)}`}
           className="text-sm font-medium text-text-secondary hover:text-text-primary"
         >
-          {t("backToTrail")}
+          {t(elsewhere ? "backToTrails" : "backToTrail")}
         </Link>
         <div className="flex flex-wrap gap-2">
           <Button
@@ -303,7 +317,9 @@ function Practice({
       <section>
         <h2 className="text-xl font-semibold text-text-primary">{t("tasks")}</h2>
         {node.tasks.length === 0 && (
-          <p className="mt-2 text-sm text-text-secondary">{t("noTasks")}</p>
+          <p className="mt-2 text-sm leading-6 text-text-secondary" data-testid="study-own-exercise">
+            {t("ownExercise", { goal: node.outcomes[0] ?? node.title })}
+          </p>
         )}
         <ul className="mt-3 space-y-4">
           {node.tasks.map((task) => (
@@ -387,8 +403,8 @@ function Practice({
 function Concepts({ desk }: { desk: StudyDesk }) {
   const t = useTranslations("study");
   const { node, chapters } = desk;
-  const back = new URLSearchParams({ node: node.node_id });
-  if (desk.roadmap_id) back.set("roadmap", desk.roadmap_id);
+  const back = nodeQuery(node.node_id, desk.roadmap_id);
+  const goalId = desk.goal_id ?? chapters[0]?.goal_id;
   return (
     <div className="space-y-8">
       {node.description && <p className="leading-7 text-text-secondary">{node.description}</p>}
@@ -420,12 +436,14 @@ function Concepts({ desk }: { desk: StudyDesk }) {
             ))}
           </ul>
         )}
-        <Link
-          href={`${fundamentalsPath(desk.goal_id ?? chapters[0]?.goal_id ?? "rag-engineer")}?${back}`}
-          className="mt-4 inline-block text-sm font-medium text-text-secondary underline underline-offset-4"
-        >
-          {t("fullGuide")}
-        </Link>
+        {goalId && (
+          <Link
+            href={`${fundamentalsPath(goalId)}?${back}`}
+            className="mt-4 inline-block text-sm font-medium text-text-secondary underline underline-offset-4"
+          >
+            {t("fullGuide")}
+          </Link>
+        )}
       </section>
     </div>
   );

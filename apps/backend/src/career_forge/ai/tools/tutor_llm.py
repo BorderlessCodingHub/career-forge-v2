@@ -10,9 +10,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from career_forge.ai.llm.client import StructuredToolClient
-from career_forge.ai.llm.model_chat import ModelGatewayKeyMissing
 from career_forge.ai.prompts.assistants import HELP_LEVELS, TUTOR_SYSTEM
+from career_forge.ai.tools.assistant_llm import draft_reply, format_history
 from career_forge.ai.tracing import LlmTraceContext
 from career_forge.schemas.assistant import ChatMessage
 from career_forge.schemas.tutor import HelpLevel, TutorContext
@@ -43,13 +42,6 @@ def _format_context(context: TutorContext) -> str:
     if context.open_gaps:
         lines.append("Learner open gaps (address proactively): " + "; ".join(context.open_gaps))
     return "\n".join(lines)
-
-
-def format_history(history: list[ChatMessage]) -> str:
-    if not history:
-        return ""
-    turns = [f"{m.role}: {m.content}" for m in history]
-    return "\n\n## Prior conversation\n" + "\n".join(turns)
 
 
 def _format_evidence(evidence: list[dict[str, Any]]) -> str:
@@ -99,41 +91,6 @@ def _fallback_reply(
     return TutorReplyDraft(reply=" ".join(parts), used_concepts=context.key_concepts[:4])
 
 
-class OpenAiTutor:
-    def __init__(self, *, model: str | None = None, api_key: str | None = None) -> None:
-        self._client = StructuredToolClient(
-            model_env="TUTOR_MODEL",
-            default_model="gpt-5.4-mini",
-            temperature=0.3,
-            model=model,
-            api_key=api_key,
-        )
-
-    def _invoke(
-        self,
-        *,
-        message: str,
-        help_level: HelpLevel,
-        history: list[ChatMessage],
-        evidence: list[dict[str, Any]],
-        context: TutorContext,
-        trace: LlmTraceContext | None = None,
-        locale: str | None = None,
-    ) -> TutorReplyDraft:
-        system = tutor_system(locale, help_level)
-        user = (
-            f"{_format_context(context)}{format_history(history)}"
-            f"{_format_evidence(evidence)}\n\n"
-            f"## Learner question\n{message}\n\nAnswer now."
-        )
-        return self._client.invoke(
-            system=system,
-            user=user,
-            schema=TutorReplyDraft,
-            trace=trace,
-        )
-
-
 def generate_tutor_reply(
     *,
     message: str,
@@ -144,22 +101,16 @@ def generate_tutor_reply(
     trace: LlmTraceContext | None = None,
     locale: str | None = None,
 ) -> TutorReplyDraft:
-    """Synchronous tutor reply — LLM when configured, else deterministic fallback."""
-    try:
-        tutor = OpenAiTutor()
-    except ModelGatewayKeyMissing:
-        raise
-    except RuntimeError:
-        return _fallback_reply(context, help_level, locale=locale)
-    try:
-        return tutor._invoke(
-            message=message,
-            help_level=help_level,
-            history=history,
-            evidence=evidence or [],
-            context=context,
-            trace=trace,
-            locale=locale,
-        )
-    except Exception:
-        return _fallback_reply(context, help_level, locale=locale)
+    """The model's reply. Without a model, what the Node itself says."""
+    draft = draft_reply(
+        TutorReplyDraft,
+        model_env="TUTOR_MODEL",
+        system=tutor_system(locale, help_level),
+        user=(
+            f"{_format_context(context)}{format_history(history)}"
+            f"{_format_evidence(evidence or [])}\n\n"
+            f"## Learner question\n{message}\n\nAnswer now."
+        ),
+        trace=trace,
+    )
+    return draft or _fallback_reply(context, help_level, locale=locale)

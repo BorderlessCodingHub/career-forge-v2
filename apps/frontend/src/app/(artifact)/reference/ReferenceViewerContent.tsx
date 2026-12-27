@@ -68,13 +68,11 @@ export default function ReferenceViewerContent() {
         setRoadmap(data);
         setAllowedDomains(liveAllowedDomains);
         void recordRoadmapPresence();
-        if (fromStudy) {
-          // Where she resumes. It does not mark the Reference as studied.
-          void saveStudyPosition(
-            { node_id: nodeId, roadmap_id: roadmapId },
-            { section: "references", reference_id: itemId, focus: false },
-          ).catch(() => undefined);
-        }
+        // Where she resumes. It does not mark the Reference as studied.
+        void saveStudyPosition(
+          { node_id: nodeId, roadmap_id: roadmapId },
+          { section: "references", reference_id: itemId },
+        ).catch(() => undefined);
       })
       .catch(() => {
         if (!cancelled) {
@@ -88,7 +86,7 @@ export default function ReferenceViewerContent() {
     return () => {
       cancelled = true;
     };
-  }, [fromStudy, itemId, nodeId, roadmapId, router]);
+  }, [itemId, nodeId, roadmapId, router]);
 
   async function toggleDone(done: boolean) {
     if (!resolved) return;

@@ -16,10 +16,10 @@ from career_forge.schemas.tutor import (
     TutorResponse,
 )
 from career_forge.services.mock_interview_context import build_mock_interview_context
-from career_forge.services.validation import AssessmentTarget
+from career_forge.services.roadmap import LearnerNode
 
 
-def load_tutor_context(session: Session, user_id: str, target: AssessmentTarget) -> TutorContext:
+def load_tutor_context(session: Session, user_id: str, target: LearnerNode) -> TutorContext:
     """Exercises, concepts, References and open gaps of this Node on this Roadmap."""
     node = target.node
     try:

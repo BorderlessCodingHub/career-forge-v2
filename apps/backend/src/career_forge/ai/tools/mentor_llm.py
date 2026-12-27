@@ -2,21 +2,16 @@
 
 from __future__ import annotations
 
-import logging
-
 from pydantic import BaseModel, Field
 
-from career_forge.ai.llm.client import StructuredToolClient
-from career_forge.ai.llm.model_chat import ModelGatewayKeyMissing
 from career_forge.ai.prompts.assistants import MENTOR_SYSTEM
-from career_forge.ai.tools.tutor_llm import format_history
+from career_forge.ai.tools.assistant_llm import draft_reply, format_history
 from career_forge.ai.tracing import LlmTraceContext
 from career_forge.learner_text import MENTOR_FIELDS, with_learner_instruction
 from career_forge.schemas.assistant import ChatMessage
 from career_forge.schemas.mentor import MentorContextSnapshot
 from career_forge.services.forge_locale import is_portuguese
 
-logger = logging.getLogger(__name__)
 
 
 class MentorReplyDraft(BaseModel):
@@ -94,25 +89,14 @@ def generate_mentor_reply(
     trace: LlmTraceContext | None = None,
     locale: str | None = None,
 ) -> str:
-    try:
-        client = StructuredToolClient(
-            model_env="MENTOR_MODEL", default_model="gpt-5.4-mini", temperature=0.3,
-        )
-    except ModelGatewayKeyMissing:
-        raise
-    except RuntimeError:
-        return _fallback(context, locale)
-    try:
-        draft = client.invoke(
-            system=mentor_system(locale),
-            user=(
-                f"{_facts(context)}{format_history(history)}\n\n"
-                f"## Learner question\n{message}\n\nAnswer now."
-            ),
-            schema=MentorReplyDraft,
-            trace=trace,
-        )
-    except Exception:
-        logger.warning("mentor model call failed", exc_info=True)
-        return _fallback(context, locale)
-    return draft.reply.strip()
+    draft = draft_reply(
+        MentorReplyDraft,
+        model_env="MENTOR_MODEL",
+        system=mentor_system(locale),
+        user=(
+            f"{_facts(context)}{format_history(history)}\n\n"
+            f"## Learner question\n{message}\n\nAnswer now."
+        ),
+        trace=trace,
+    )
+    return draft.reply.strip() if draft else _fallback(context, locale)

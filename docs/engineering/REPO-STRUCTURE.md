@@ -142,10 +142,13 @@ apps/frontend/
     │   └── (artifact)/
     │       ├── roadmap/
     │       ├── learn/           # CAR-94 Canonical skill content
+    │       ├── study/           # One Node: practice, concepts, references, evidence
     │       ├── reference/       # CAR-85 Node Reference viewer
     │       ├── validate/
     │       └── report/
     ├── components/
+    │   ├── assistant/           # Tutor and Mentor drawer
+    │   ├── study/
     │   ├── ui/
     │   ├── layout/
     │   ├── marketing/           # welcome/ (CAR-56 B) + PlgLanding exploration

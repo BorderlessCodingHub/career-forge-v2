@@ -30,8 +30,10 @@ class StudyPosition(BaseModel):
     focus: bool = False
 
 
-class StudyPositionUpdate(StudyWhere, StudyPosition):
-    pass
+class StudyPositionUpdate(StudyWhere):
+    section: StudySection
+    reference_id: str | None = None
+    focus: bool | None = Field(default=None, description="Unchanged when omitted")
 
 
 class FundamentalsChapterLink(BaseModel):
@@ -86,3 +88,6 @@ class Evidence(BaseModel):
 
 class EvidenceList(BaseModel):
     evidence: list[Evidence] = Field(default_factory=list)
+    previous: list[Evidence] = Field(
+        default_factory=list, description="Saved before she had a Roadmap",
+    )

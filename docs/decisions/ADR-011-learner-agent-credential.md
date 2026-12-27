@@ -118,6 +118,6 @@ The learner can revoke every Learner agent credential at once. The same act ends
 
 `teach_next_node` accepts an optional `node_id`. The learner can ask to study any Node that is not locked. The study page gives her the sentence to copy. The Next Node stays the same. A locked Node is refused. This replaces "the agent chooses the Node", rejected above: the learner chooses it.
 
-`set_checklist_item` accepts an optional `roadmap_id`. When it is not the active Roadmap, nothing is marked and the agent is told so.
+`set_checklist_item` requires the `roadmap_id` that `read_roadmap` returned. When it is missing or is not the active Roadmap, nothing is marked and the agent is told so.
 
 Each credential shows a short code, when it was allowed and when it was last used, so two grants of the same client can be told apart.

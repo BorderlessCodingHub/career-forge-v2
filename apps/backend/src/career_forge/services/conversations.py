@@ -44,10 +44,10 @@ def recent_messages(
 def read_conversation(
     session: Session, on: LearnerRoadmap, assistant: Assistant, node_id: str | None = None,
 ) -> Conversation:
-    return Conversation(
-        messages=_messages(session, on, assistant, node_id, _SHOWN),
-        paused_by=paused_by(session, on),
-    )
+    """What was said. While an official attempt is open, only why it is paused."""
+    paused = paused_by(session, on)
+    shown = [] if paused else _messages(session, on, assistant, node_id, _SHOWN)
+    return Conversation(messages=shown, paused_by=paused)
 
 
 def record_exchange(

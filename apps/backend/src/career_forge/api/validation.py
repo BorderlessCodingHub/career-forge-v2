@@ -16,9 +16,8 @@ from career_forge.schemas.validation import (
     ValidationRunResponse,
 )
 from career_forge.services import assessment_flow
-from career_forge.services import validation as validation_service
-from career_forge.services.learner_locale import account_output_locale
-from career_forge.services.open_assessments import close_assessment, open_assessment
+from career_forge.services.open_assessments import leave_assessment
+from career_forge.services.roadmap import learner_node
 
 router = APIRouter()
 
@@ -34,17 +33,11 @@ def get_validation_questions(
 ) -> ValidationQuestionsResponse:
     """Questions of an official assessment. Handing them out opens the attempt."""
     try:
-        target = validation_service.find_target(db, external_id, node_id, roadmap_id)
-        questions = validation_service.build_validation_questions(
-            node_id,
-            db,
-            locale=account_output_locale(external_id, db),
-            modality=modality,
-            target=target,
+        questions = assessment_flow.start_validation(
+            db, external_id, node_id, modality, roadmap_id,
         )
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
-    open_assessment(db, target, modality)
     response.headers["Cache-Control"] = "no-store"
     return questions
 
@@ -58,8 +51,7 @@ def leave_attempt(
     db: Session = Depends(get_db),
 ) -> None:
     """Leave without handing in. Nothing is recorded, and the assistants come back."""
-    target = validation_service.find_target(db, external_id, node_id, roadmap_id)
-    close_assessment(db, target, modality)
+    leave_assessment(db, learner_node(db, external_id, node_id, roadmap_id), modality)
 
 
 @router.post("", response_model=ValidationRunResponse)

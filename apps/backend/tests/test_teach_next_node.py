@@ -248,6 +248,8 @@ def test_a_tick_for_a_roadmap_she_left_is_refused(raw_client: TestClient) -> Non
         }
         stale = mcp_tool(raw_client, access, "set_checklist_item", {**tick, "roadmap_id": read})
         assert stale.json().get("isError")
+        # Without saying which Roadmap, it could land on the wrong one.
+        assert mcp_tool(raw_client, access, "set_checklist_item", tick).json().get("isError")
         now = mcp_tool(raw_client, access, "read_roadmap").json()
         assert now["nodes"][0]["tasks"][0]["done"] is False
         done = mcp_tool(

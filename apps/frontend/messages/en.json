@@ -885,8 +885,11 @@
     "criteriaTitle": "How each criterion added up",
     "criteriaNote": "Average of {count} criteria with the same weight. The cutoff is {threshold}.",
     "selectNode": "Pick a skill on the trail to start.",
-    "assistPaused": "Tutor and Mentor are paused on this trail until you hand in or leave this assessment.",
-    "assistOpen": "This is practice, so Tutor and Mentor stay available."
+    "assistPaused": "Tutor and Mentor are paused until you hand in or leave this assessment.",
+    "assistOpen": "This is practice, so Tutor and Mentor stay available.",
+    "askTutor": "Ask the Tutor",
+    "attemptEnded": "This attempt has ended: you left it, handed it in from another tab, or it expired. This submission was not recorded. Your answers are still here.",
+    "attemptReopen": "Start a new attempt with these answers"
   },
   "roadmap": {
     "closeDetails": "Close details",
@@ -930,7 +933,7 @@
     },
     "earlyMastery": "You can prove you already know this. It validates only this skill, and its prerequisites stay pending.",
     "statusValidatedReview": "Validated · Review recommended",
-    "study": "Study this module",
+    "study": "Study this skill",
     "resume": "Continue where you stopped: {title}",
     "mentorOpen": "Talk to the Mentor"
   },
@@ -1097,7 +1100,8 @@
     "suggestionGap": "To strengthen: {gap}",
     "suggestionOpen": "Review now",
     "suggestionIgnore": "Ignore",
-    "suggestionNote": "Ignoring it changes nothing on your trail."
+    "suggestionNote": "Ignoring it changes nothing on your trail.",
+    "mentorAboutTrail": "About your trail"
   },
   "study": {
     "loading": "Opening your study…",
@@ -1114,11 +1118,10 @@
     "positionFailed": "We could not save where you stopped.",
     "locked": "This skill still has pending prerequisites. You can study it now, and they stay pending.",
     "paused": "You have an official assessment open on {title}. Tutor and Mentor are paused until you hand it in or leave it.",
-    "situation": "The decision in this module",
+    "situation": "The decision behind this skill",
     "tasks": "Exercises",
     "taskShow": "Show: {prompt}",
     "taskDone": "Mark as done",
-    "noTasks": "This module has no exercises.",
     "record": "Record evidence",
     "lab": "Lab: {title}",
     "labNote": "A guided experiment from Fundamentals for this skill.",
@@ -1127,7 +1130,7 @@
     "assess": "Practice or validate",
     "editor": "Study in my editor",
     "editorNote": "Copy this request to your coding agent. Your recommended skill stays the same.",
-    "editorPrompt": "Use the Career Forge tool teach_next_node with node_id \"{node}\" and teach me this module.",
+    "editorPrompt": "Use the Career Forge tool teach_next_node with node_id \"{node}\" and teach me this skill.",
     "editorManage": "Manage agents",
     "copy": "Copy",
     "copied": "Copied",
@@ -1136,7 +1139,7 @@
     "noChapters": "There is no chapter linked to this skill yet.",
     "fullGuide": "Open the full guide",
     "referencesNote": "Opening a reference does not mark it as studied.",
-    "noReferences": "This module has no references.",
+    "noReferences": "This skill has no references.",
     "lastReference": "You stopped here",
     "markStudied": "Mark as studied",
     "evidenceTitle": "Show what you built",
@@ -1163,6 +1166,10 @@
     "evidenceFailed": "The evidence was not saved. Check the content and try again.",
     "evidenceLoadFailed": "Your evidence did not load. Reload the page.",
     "removeFailed": "The evidence was not deleted. Try again.",
-    "saved": "Evidence saved."
+    "saved": "Evidence saved.",
+    "backToTrails": "← Back to your trails",
+    "ownExercise": "Do a small piece of work that shows this: {goal}. Then record what you did and the result as evidence.",
+    "evidenceEarlier": "Saved before your first trail",
+    "evidenceEarlierNote": "These items are not linked to a trail. You can edit or delete them."
   }
 }

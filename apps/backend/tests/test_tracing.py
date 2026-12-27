@@ -8,8 +8,9 @@ import pytest
 
 from career_forge.ai.llm.client import StructuredToolClient
 from career_forge.ai.run import GraphRun
+from career_forge.ai.tools import assistant_llm
 from career_forge.ai.tools.gap_classifier import OpenAiGapClassifier
-from career_forge.ai.tools.tutor_llm import OpenAiTutor, TutorReplyDraft
+from career_forge.ai.tools.tutor_llm import TutorReplyDraft, generate_tutor_reply
 from career_forge.ai.tracing import (
     TRACE_INPUT_KEY,
     build_trace_config,
@@ -20,6 +21,7 @@ from career_forge.ai.tracing import (
     with_trace_input,
 )
 from career_forge.config import settings
+from career_forge.schemas.tutor import TutorContext
 from career_forge.demo.ana_state import DEMO_ANA_EXTERNAL_ID
 
 
@@ -149,40 +151,27 @@ def test_structured_tool_client_forwards_trace(monkeypatch: pytest.MonkeyPatch) 
 def test_tutor_forwards_trace_via_client(monkeypatch: pytest.MonkeyPatch) -> None:
     captured: dict = {}
 
-    class FakeStructured:
-        def invoke(self, messages, config=None):
-            captured["config"] = config
-            return {"reply": "ok", "used_concepts": ["venv"]}
+    class FakeClient:
+        def __init__(self, **_: object) -> None:
+            pass
 
-    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
-    tutor = OpenAiTutor(api_key="test-key")
-    monkeypatch.setattr(tutor._client, "_chat", MagicMock())
-    monkeypatch.setattr(
-        tutor._client._chat,
-        "with_structured_output",
-        lambda *args, **kwargs: FakeStructured(),
-    )
+        def invoke(self, *, schema, trace, **_: object):
+            captured["trace"] = trace
+            return schema(reply="ok")
 
+    monkeypatch.setattr(assistant_llm, "StructuredToolClient", FakeClient)
     trace = llm_trace_context_from_run(
         GraphRun(graph_name="tutor", user_id="student-4", input={"node_id": "n2"}),
     )
-    tutor._invoke(
+    draft = generate_tutor_reply(
         message="What is venv?",
-        help_level="hint",
-        evidence=[],
         history=[],
-        context=MagicMock(
-            node_title="Chapter",
-            node_id="n2",
-            exercises=[],
-            key_concepts=["venv"],
-            references=[],
-            open_gaps=[],
-        ),
+        context=TutorContext(node_id="n2", node_title="Chapter"),
         trace=trace,
     )
 
-    assert captured["config"]["run_name"] == "tutor"
+    assert draft.reply == "ok"
+    assert captured["trace"] is trace
 
 
 def test_gap_classifier_forwards_trace_and_operation(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -19,8 +19,9 @@ class ChatMessage(BaseModel):
 
 
 class PausedBy(BaseModel):
-    """The open official attempt that pauses both assistants on its Roadmap."""
+    """The open official attempt that pauses both assistants."""
 
+    roadmap_id: uuid.UUID | None = None
     node_id: str
     node_title: str
     modality: Modality

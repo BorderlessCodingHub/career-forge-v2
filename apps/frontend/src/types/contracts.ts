@@ -321,6 +321,7 @@ export type ValidationQuestion = {
 export type Modality = "interview" | "challenge";
 
 export type ValidationQuestionsResponse = {
+  attempt_id: string;
   node_id: string;
   node_title: string;
   node_icon: string;
@@ -411,8 +412,9 @@ export type ChatMessage = {
   content: string;
 };
 
-/** The open official attempt that pauses both assistants on its Roadmap. */
+/** The open official attempt that pauses both assistants. */
 export type PausedBy = {
+  roadmap_id?: string | null;
   node_id: string;
   node_title: string;
   modality: Modality;
@@ -496,6 +498,12 @@ export type EvidenceKind = "explanation" | "code" | "result" | "link";
 export type EvidenceDraft = { kind: EvidenceKind; title: string; body: string };
 
 export type StudyEvidence = EvidenceDraft & { id: string; updated_at: string };
+
+export type StudyEvidenceList = {
+  evidence: StudyEvidence[];
+  /** Saved before she had a Roadmap. */
+  previous: StudyEvidence[];
+};
 
 export type MentorReportValidationEntry = {
   attempt_id?: string | null;

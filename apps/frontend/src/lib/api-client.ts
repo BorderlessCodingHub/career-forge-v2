@@ -42,6 +42,7 @@ import type {
   RoadmapSyncNode,
   StudyDesk,
   StudyEvidence,
+  StudyEvidenceList,
   StudyPosition,
   CanonicalPage,
   FundamentalsCatalog,
@@ -120,7 +121,11 @@ async function readApiError(res: Response): Promise<Error> {
   });
 }
 
-async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+async function apiFetch<T>(
+  path: string,
+  init?: RequestInit,
+  errorFor?: (status: number) => Error | null,
+): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${backendUrl}${path}`, {
@@ -144,7 +149,7 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
     );
   }
   if (!res.ok) {
-    throw await readApiError(res);
+    throw errorFor?.(res.status) ?? (await readApiError(res));
   }
   // 204 has no body.
   return (res.status === 204 ? undefined : await res.json()) as T;
@@ -433,15 +438,19 @@ export async function getValidationQuestions(
   return apiFetch<ValidationQuestionsResponse>(`/validation/questions?${params.toString()}`);
 }
 
+/** The attempt was left, handed in from another tab, or expired. */
+export class AttemptEndedError extends Error {
+  readonly name = "AttemptEndedError";
+}
+
 export async function submitValidation(
-  payload: ValidationRequest,
-  userId?: string,
+  payload: ValidationRequest & { attempt_id: string | null },
 ): Promise<ValidationRunResponse> {
-  const resolvedUserId = userId ?? getUserId();
-  return apiFetch<ValidationRunResponse>("/validation", {
-    method: "POST",
-    body: JSON.stringify({ user_id: resolvedUserId, ...payload }),
-  });
+  return apiFetch<ValidationRunResponse>(
+    "/validation",
+    { method: "POST", body: JSON.stringify({ user_id: getUserId(), ...payload }) },
+    (status) => (status === 409 ? new AttemptEndedError() : null),
+  );
 }
 
 export async function getKnowledgeGaps(
@@ -546,7 +555,7 @@ export async function getStudyDesk(
 
 export async function saveStudyPosition(
   where: { node_id: string; roadmap_id?: string | null },
-  position: StudyPosition,
+  position: Omit<StudyPosition, "focus"> & { focus?: boolean },
 ): Promise<StudyPosition> {
   return apiFetch<StudyPosition>("/study/position", {
     method: "PUT",
@@ -557,11 +566,10 @@ export async function saveStudyPosition(
 export async function listStudyEvidence(
   nodeId: string,
   roadmapId?: string | null,
-): Promise<StudyEvidence[]> {
-  const payload = await apiFetch<{ evidence: StudyEvidence[] }>(
+): Promise<StudyEvidenceList> {
+  return apiFetch<StudyEvidenceList>(
     `/study/evidence?${onRoadmap(roadmapId, { node_id: nodeId })}`,
   );
-  return payload.evidence;
 }
 
 /** Create, or replace the one with this id. */

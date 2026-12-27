@@ -18,7 +18,7 @@ from career_forge.db.repositories.user import ensure_user, get_by_external_id
 from career_forge.demo.ana_state import DEMO_ANA_EXTERNAL_ID
 from career_forge.errors import ChecklistItemNotFoundError, NodeNotFoundError
 from career_forge.schemas.common import SkillStatus, UserSkillNode
-from career_forge.schemas.roadmap import RoadmapResponse, RoadmapTrack
+from career_forge.schemas.roadmap import RoadmapNode, RoadmapResponse, RoadmapTrack
 from career_forge.services.roadmap.assembler import (
     _catalog_node_from_generated_row,
     _evidence_from_node,
@@ -38,6 +38,9 @@ from career_forge.services.roadmap.repository import (
     find_artifact,
     scope_id,
 )
+
+
+_INJECTED_NOTE = "Injected must-have (CAR-17)"
 
 
 def _load_profile(session: Session, user) -> Profile | None:
@@ -99,6 +102,32 @@ def learner_roadmap(
     return LearnerRoadmap(user, artifact, get_user_roadmap(session, user_id, artifact=artifact))
 
 
+@dataclass(frozen=True)
+class LearnerNode:
+    """One Node on one of the learner's Roadmaps."""
+
+    on: LearnerRoadmap
+    node: RoadmapNode
+
+    @property
+    def artifact(self) -> ForgeArtifact | None:
+        return self.on.artifact
+
+    @property
+    def roadmap(self) -> RoadmapResponse:
+        return self.on.roadmap
+
+
+def learner_node(
+    session: Session, user_id: str, node_id: str, roadmap_id: uuid.UUID | None = None,
+) -> LearnerNode:
+    on = learner_roadmap(session, user_id, roadmap_id)
+    node = on.roadmap.find(node_id)
+    if node is None:
+        raise NodeNotFoundError(f"Unknown skill node: {node_id}")
+    return LearnerNode(on=on, node=node)
+
+
 def ensure_state_rows(
     session: Session, user: User, artifact: ForgeArtifact | None,
 ) -> dict[str, UserSkillNodeRow]:
@@ -121,6 +150,12 @@ def _finished(
     nodes: list,
     artifact: ForgeArtifact | None,
 ) -> RoadmapResponse:
+    for node in nodes:
+        # Forges before LABS01-251 stored this internal note as the reason.
+        if node.rationale == _INJECTED_NOTE:
+            node.rationale = None
+        if node.description == _INJECTED_NOTE:
+            node.description = ""
     opened = open_eligible(sorted(nodes, key=lambda node: node.sort_order))
     return RoadmapResponse(
         roadmap_id=artifact.public_id if artifact else None,

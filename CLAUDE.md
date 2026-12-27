@@ -214,7 +214,7 @@ At the start of a session involving implementation work, read in order:
 | `/roadmap/`, `/roadmap/sync` | Steady-state trail |
 | `/me/privacy`, `/me/privacy/deletion-request` | Reminder consent; deletion request (stops access, does not erase) |
 | `/me/shares`, `/me/forges/{id}/share-preview`, `/me/forges/{id}/share` | Public links with an expiry |
-| `/validation/questions`, `/validation` | Official assessments: `modality=interview` or `challenge`, optional `roadmap_id` ([ADR-013](./docs/decisions/ADR-013-official-assessments-per-roadmap.md)) |
+| `/validation/questions`, `/validation` | Official assessments (the answers carry the `attempt_id` of the questions): `modality=interview` or `challenge`, optional `roadmap_id` ([ADR-013](./docs/decisions/ADR-013-official-assessments-per-roadmap.md)) |
 | `/validation/attempt` | DELETE leaves an open official attempt |
 | `/study/desk`, `/study/position`, `/study/evidence` | One Node to study, where the learner stopped, private evidence ([ADR-014](./docs/decisions/ADR-014-study-and-assistance.md)) |
 | `/tutor`, `/tutor/conversation` | Tutor about one Node. 409 during an official attempt |

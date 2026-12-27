@@ -142,7 +142,7 @@ UX flow from [UX-FLOW.md](./UX-FLOW.md) does **not** change:
 | Editable diagnosis | Full-width content inside shell or simplified chrome |
 | Forge stream | Timeline column; **hide canvas nodes** until reveal |
 | Reveal | Canvas fades in; nodes materialize from stream |
-| Steady `/roadmap` | `ArtifactShell` topbar (trail title on the left, filled `mentor-report-link` on the right) + page intro `trail-progress-ring` + vertical spine canvas with solid card↔dot connectors; mentor via node drawer; **no** duplicate page `<h1>` |
+| Steady `/roadmap` | `ArtifactShell` topbar (trail title on the left, filled `mentor-report-link` on the right) + page intro `trail-progress-ring` + vertical spine canvas with solid card↔dot connectors; Mentor from the line above the spine; **no** duplicate page `<h1>` |
 
 ### Artifact topbar + mentor (Next.js — 2026-05-28)
 

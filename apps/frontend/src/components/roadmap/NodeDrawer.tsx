@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { ChecklistProgress, getChecklistProgress } from "@/components/roadmap/ChecklistProgress";
 import { useNodeStatusLabel } from "@/components/roadmap/node-status";
-import { Button } from "@/components/ui";
+import { Button, DismissButton } from "@/components/ui";
 import { getKnowledgeGaps } from "@/lib/api-client";
 import { buildReferenceViewerHref } from "@/lib/reference-viewer";
 import { nodePath } from "@/lib/study-path";
@@ -141,14 +141,7 @@ export function NodeDrawer({
               {node.title}
             </h2>
           </div>
-          <button
-            type="button"
-            aria-label={t("closeDetails")}
-            onClick={onClose}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-sm font-medium text-red-400 transition-all duration-200 hover:bg-red-900/60 hover:text-red-300 focus-visible:bg-red-900/60 focus-visible:text-red-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-red-500/50 active:bg-red-800/60"
-          >
-            ✕
-          </button>
+          <DismissButton label={t("closeDetails")} onClick={onClose} />
         </div>
 
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5">

@@ -17,12 +17,12 @@ from career_forge.services.roadmap import (
     get_user_roadmap,
     scope_id,
 )
-from career_forge.services.validation import AssessmentTarget
+from career_forge.services.roadmap import LearnerNode
 
 
 def record_official_attempt(
     session: Session,
-    target: AssessmentTarget,
+    target: LearnerNode,
     attempt: AssessmentInput,
     result: ValidationResponse,
 ) -> None:

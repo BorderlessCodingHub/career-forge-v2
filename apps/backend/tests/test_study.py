@@ -5,6 +5,7 @@ The model is the only fake. Postgres and everything else are real.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import Any
 from uuid import uuid4
 
@@ -12,7 +13,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from career_forge.ai.run import get_graph_run_store
-from career_forge.ai.tools import mentor_llm, tutor_llm
+from career_forge.ai.tools import assistant_llm
+from career_forge.ai.tools.assessment_evaluator import set_assessment_evaluator
+from career_forge.schemas.validation import CriterionDraft, EvaluationDraft
 from tests.test_mastery import BRANCHES, forge, learner, node, trail, validate
 
 __all__ = ["learner", "validate"]
@@ -34,8 +37,7 @@ class FakeModel:
 @pytest.fixture
 def model(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
     monkeypatch.setattr(FakeModel, "calls", [])
-    monkeypatch.setattr(tutor_llm, "StructuredToolClient", FakeModel)
-    monkeypatch.setattr(mentor_llm, "StructuredToolClient", FakeModel)
+    monkeypatch.setattr(assistant_llm, "StructuredToolClient", FakeModel)
     return FakeModel.calls
 
 
@@ -271,32 +273,174 @@ def test_only_the_evidence_she_picked_reaches_the_tutor(
     assert elsewhere.status_code == 404
 
 
-def test_an_official_attempt_pauses_the_assistants_on_that_roadmap(
+def _exam(client: TestClient, learner: str, roadmap: str, **extra: str) -> dict:
+    response = client.get(
+        "/validation/questions",
+        params={"user_id": learner, "node_id": "root", "roadmap_id": roadmap, **extra},
+    )
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def _hand_in(client: TestClient, learner: str, exam: dict):
+    return client.post(
+        "/validation",
+        json={
+            "user_id": learner,
+            "node_id": "root",
+            "node_title": "x",
+            "roadmap_id": exam["roadmap_id"],
+            "modality": exam["modality"],
+            "attempt_id": exam["attempt_id"],
+            "answers": [{"question_id": q["id"], "answer": "mine"} for q in exam["questions"]],
+        },
+    )
+
+
+def _leave(client: TestClient, learner: str, exam: dict) -> None:
+    left = client.delete(
+        "/validation/attempt",
+        params={
+            "user_id": learner,
+            "node_id": "root",
+            "roadmap_id": exam["roadmap_id"],
+            "modality": exam["modality"],
+        },
+    )
+    assert left.status_code == 204
+
+
+@pytest.fixture
+def grader() -> Iterator[None]:
+    set_assessment_evaluator(
+        lambda _: EvaluationDraft(
+            criteria=[CriterionDraft(score=90, feedback="ok")] * 3,
+            strengths=[],
+            gaps=[],
+            next_action="next",
+        ),
+    )
+    yield
+    set_assessment_evaluator(None)
+
+
+def test_an_official_attempt_pauses_the_assistants_everywhere(
     client: TestClient, learner: str, model: list, validate,
 ) -> None:
     other, roadmap = forge(learner, BRANCHES), forge(learner, BRANCHES)
-    exam = {"user_id": learner, "node_id": "root", "roadmap_id": roadmap}
-    asked = client.get("/validation/questions", params={**exam, "modality": "challenge"})
-    assert asked.status_code == 200
+    assert ask(client, learner, "tutor", "before", node_id="root").status_code == 200
+    exam = _exam(client, learner, roadmap, modality="challenge")
 
-    for assistant, extra in (("tutor", {"node_id": "left"}), ("mentor", {})):
-        blocked = ask(client, learner, assistant, "help me", roadmap_id=roadmap, **extra)
-        assert blocked.status_code == 409
-        paused = thread(client, learner, assistant, roadmap_id=roadmap, **extra)["paused_by"]
-        assert (paused["node_id"], paused["modality"]) == ("root", "challenge")
-        assert ask(client, learner, assistant, "hi", **{"node_id": "root"}, roadmap_id=other).status_code == 200
+    for assistant, extra in (("tutor", {"node_id": "root"}), ("mentor", {})):
+        # The same skill on another Roadmap would be a way around the pause.
+        for place in (roadmap, other):
+            blocked = ask(client, learner, assistant, "help me", roadmap_id=place, **extra)
+            assert blocked.status_code == 409
+            shown = thread(client, learner, assistant, roadmap_id=place, **extra)
+            assert shown["messages"] == []
+            paused = shown["paused_by"]
+            assert (paused["roadmap_id"], paused["node_id"]) == (roadmap, "root")
+            assert (paused["modality"], paused["node_title"]) == ("challenge", "ROOT")
     assert desk(client, learner, node_id="root")["paused_by"]["node_id"] == "root"
 
     # Leaving ends the attempt without recording one.
-    left = client.delete("/validation/attempt", params={**exam, "modality": "challenge"})
-    assert left.status_code == 204
-    assert ask(client, learner, "tutor", "help", node_id="root").status_code == 200
+    _leave(client, learner, exam)
+    assert contents(thread(client, learner, "tutor", node_id="root"))[0] == "before"
     assert trail(client, learner)["root"]["status"] == "recomendado"
 
     # Handing it in opens the review.
     validate("root", 40)
     assert thread(client, learner, "mentor")["paused_by"] is None
     assert ask(client, learner, "tutor", "what went wrong?", node_id="root").status_code == 200
+
+
+def test_answers_of_an_attempt_she_left_are_refused(
+    client: TestClient, learner: str, model: list, grader: None,
+) -> None:
+    roadmap = forge(learner, BRANCHES)
+    exam = _exam(client, learner, roadmap)
+    _leave(client, learner, exam)
+    assert ask(client, learner, "tutor", "solve it", node_id="root").status_code == 200
+
+    assert _hand_in(client, learner, exam).status_code == 409
+    # A newer attempt does not revive the old one.
+    fresh = _exam(client, learner, roadmap)
+    assert _hand_in(client, learner, exam).status_code == 409
+    assert trail(client, learner)["root"]["status"] == "recomendado"
+    assert _hand_in(client, learner, fresh).status_code == 200
+    assert trail(client, learner)["root"]["status"] == "aprovado"
+
+
+def test_two_tabs_share_one_attempt_that_counts_once(
+    client: TestClient, learner: str, grader: None,
+) -> None:
+    roadmap = forge(learner, BRANCHES)
+    first, second = _exam(client, learner, roadmap), _exam(client, learner, roadmap)
+    assert first["attempt_id"] == second["attempt_id"]
+    assert _hand_in(client, learner, first).status_code == 200
+    assert _hand_in(client, learner, second).status_code == 409
+
+
+def test_leaving_while_it_is_graded_records_nothing(client: TestClient, learner: str) -> None:
+    exam = _exam(client, learner, forge(learner, BRANCHES))
+
+    def leave_then_grade(_: Any) -> EvaluationDraft:
+        _leave(client, learner, exam)
+        return EvaluationDraft(
+            criteria=[CriterionDraft(score=90, feedback="ok")] * 3,
+            strengths=[], gaps=[], next_action="next",
+        )
+
+    set_assessment_evaluator(leave_then_grade)
+    try:
+        assert _hand_in(client, learner, exam).status_code == 409
+    finally:
+        set_assessment_evaluator(None)
+    assert trail(client, learner)["root"]["status"] == "recomendado"
+
+
+def test_a_reply_that_arrives_after_the_attempt_opened_is_dropped(
+    client: TestClient, learner: str, model: list, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    roadmap = forge(learner, BRANCHES)
+    exams: list[dict] = []
+
+    def open_then_answer(self: FakeModel, *, schema: type, **_: Any) -> Any:
+        exams.append(_exam(client, learner, roadmap))
+        return schema(reply="the solution")
+
+    monkeypatch.setattr(FakeModel, "invoke", open_then_answer)
+    late = ask(client, learner, "tutor", "solve it", node_id="root", help="solution")
+    assert late.status_code == 409
+    assert "the solution" not in late.text
+    _leave(client, learner, exams[0])
+    assert contents(thread(client, learner, "tutor", node_id="root")) == []
+
+
+def test_focus_mode_stays_when_only_the_place_changes(client: TestClient, learner: str) -> None:
+    forge(learner, BRANCHES)
+    where = {"user_id": learner, "node_id": "root"}
+    client.put("/study/position", json={**where, "section": "practice", "focus": True})
+    moved = client.put("/study/position", json={**where, "section": "concepts"})
+    assert moved.json()["focus"] is True
+    assert desk(client, learner, node_id="root")["position"]["focus"] is True
+
+
+def test_evidence_from_before_the_first_roadmap_stays_in_her_hands(
+    client: TestClient, learner: str,
+) -> None:
+    where = {"user_id": learner, "node_id": "rag-grounding"}
+    saved = client.post("/study/evidence", json={**where, "kind": "code", "body": "old"})
+    assert saved.status_code == 201, saved.text
+    forge(learner, BRANCHES)
+
+    params = {"user_id": learner, "node_id": "root"}
+    listed = client.get("/study/evidence", params=params).json()
+    assert listed["evidence"] == []
+    assert [item["body"] for item in listed["previous"]] == ["old"]
+    gone = client.delete(f"/study/evidence/{saved.json()['id']}", params={"user_id": learner})
+    assert gone.status_code == 204
+    assert client.get("/study/evidence", params=params).json()["previous"] == []
 
 
 def test_a_free_mock_interview_keeps_the_assistants(
@@ -356,3 +500,10 @@ def test_without_a_model_the_tutor_does_not_pretend_to_have_a_solution(
     forge(learner, BRANCHES)
     reply = ask(client, learner, "tutor", "solve it", node_id="root", help="solution")
     assert "could not prepare" in reply.json()["tutor"]["reply"]
+
+
+def test_the_study_shows_no_internal_note(client: TestClient, learner: str) -> None:
+    injected = {**node("extra", "recomendado"), "rationale": "Injected must-have (CAR-17)"}
+    forge(learner, [injected])
+    shown = desk(client, learner, node_id="extra")["node"]
+    assert "Injected" not in f"{shown['rationale']} {shown['description']}"

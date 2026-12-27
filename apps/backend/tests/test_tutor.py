@@ -10,7 +10,7 @@ from career_forge.schemas.common import Priority, SkillStatus, UserSkillNode
 from career_forge.schemas.knowledge_gap import KnowledgeGapDraft
 from career_forge.services import knowledge_gaps as gaps_svc
 from career_forge.services.tutor import load_tutor_context
-from career_forge.services.validation import find_target
+from career_forge.services.roadmap import learner_node
 
 NODE_ID = "gen-tutor"
 CONCEPTS = ["idempotência de PUT", "status codes HTTP"]
@@ -50,7 +50,7 @@ def test_tutor_context_grounds_in_concepts_refs_gaps(client) -> None:
         session.commit()
 
     with SessionLocal() as session:
-        target = find_target(session, "tutor-ctx", NODE_ID)
+        target = learner_node(session, "tutor-ctx", NODE_ID)
         ctx = load_tutor_context(session, "tutor-ctx", target)
 
     assert ctx.key_concepts == CONCEPTS
@@ -73,16 +73,6 @@ def test_post_tutor_returns_grounded_reply(client) -> None:
     assert body["status"] == "completed"
     assert body["tutor"]["reply"]
     assert body["tutor"]["context"]["key_concepts"] == CONCEPTS
-
-
-def test_tutor_context_endpoint(client) -> None:
-    _sync(client, "tutor-ep")
-    response = client.get(
-        "/tutor/context",
-        params={"user_id": "tutor-ep", "node_id": NODE_ID},
-    )
-    assert response.status_code == 200
-    assert response.json()["key_concepts"] == CONCEPTS
 
 
 def test_tutor_agent_is_registered() -> None:

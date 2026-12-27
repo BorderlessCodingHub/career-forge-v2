@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { BookOpenCheck } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui";
 import type { PlanUpdateResponse, ValidationResponse } from "@/types/contracts";
@@ -22,6 +22,8 @@ type ValidationResultProps = {
   practiceHref: string;
   planUpdate?: PlanUpdateResponse | null;
   onRetry: () => void;
+  /** Opens the assistants, which are back now that the attempt is over. */
+  help?: ReactNode;
 };
 
 export function ValidationResult({
@@ -34,6 +36,7 @@ export function ValidationResult({
   practiceHref,
   planUpdate,
   onRetry,
+  help,
 }: ValidationResultProps) {
   const t = useTranslations("assess");
   const [accordionOpen, setAccordionOpen] = useState(false);
@@ -160,6 +163,7 @@ export function ValidationResult({
           <Button variant="ghost">{t("backToTrail")}</Button>
         </Link>
         <div className="flex flex-wrap gap-2">
+          {help}
           {!passed && planUpdate && (
             <Link href="/roadmap?adaptive=1">
               <Button data-testid="view-adaptive-roadmap">

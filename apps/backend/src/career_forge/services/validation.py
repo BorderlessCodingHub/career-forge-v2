@@ -7,20 +7,16 @@ and verified. The free mock interview lives in ``services/mock_interview``.
 
 from __future__ import annotations
 
-import uuid
-from dataclasses import dataclass
 from typing import Any
 
 from sqlalchemy.orm import Session
 
-from career_forge.db.models.forge_artifact import ForgeArtifact
-from career_forge.errors import BadRequestError, NodeNotFoundError
-from career_forge.schemas.roadmap import RoadmapNode, RoadmapResponse
+from career_forge.errors import BadRequestError
 from career_forge.schemas.validation import (
     AssessmentInput,
     Modality,
     ValidationQuestion,
-    ValidationQuestionsResponse,
+    AssessmentQuestions,
     ValidationRequest,
 )
 from career_forge.services.assessment_rubric import QUESTION_LABELS, question_shells
@@ -68,22 +64,6 @@ _CHALLENGE_PT = (
         "Como você conferiu que funciona? Mostre o teste, a saída e um caso que falha.",
     ),
 )
-
-
-@dataclass(frozen=True)
-class AssessmentTarget:
-    """One Node on one of the learner's Roadmaps."""
-
-    on: LearnerRoadmap
-    node: RoadmapNode
-
-    @property
-    def artifact(self) -> ForgeArtifact | None:
-        return self.on.artifact
-
-    @property
-    def roadmap(self) -> RoadmapResponse:
-        return self.on.roadmap
 
 
 def _criteria(node: dict[str, Any], *, portuguese: bool) -> list[str]:
@@ -145,8 +125,8 @@ def build_validation_questions(
     *,
     locale: str | None = None,
     modality: Modality = "interview",
-    target: AssessmentTarget | None = None,
-) -> ValidationQuestionsResponse:
+    target: LearnerNode | None = None,
+) -> AssessmentQuestions:
     """The three questions of one attempt. The same input gives the same questions."""
     tasks: list[dict[str, Any]] = []
     if target is None:
@@ -168,7 +148,7 @@ def build_validation_questions(
         brief, questions = _challenge(node, tasks, locale)
     else:
         questions = _interview(node, locale)
-    return ValidationQuestionsResponse(
+    return AssessmentQuestions(
         node_id=node_id,
         node_title=node["title"],
         node_icon=node.get("icon") or "code",
@@ -179,18 +159,8 @@ def build_validation_questions(
     )
 
 
-def find_target(
-    session: Session, user_id: str, node_id: str, roadmap_id: uuid.UUID | None = None,
-) -> AssessmentTarget:
-    on = learner_roadmap(session, user_id, roadmap_id)
-    node = on.roadmap.find(node_id)
-    if node is None:
-        raise NodeNotFoundError(f"Unknown skill node: {node_id}")
-    return AssessmentTarget(on=on, node=node)
-
-
 def prepare_attempt(
-    session: Session, body: ValidationRequest, target: AssessmentTarget,
+    session: Session, body: ValidationRequest, target: LearnerNode,
 ) -> AssessmentInput:
     """Pair the answers with the server's own questions and criteria."""
     locale = account_output_locale(body.user_id, session)

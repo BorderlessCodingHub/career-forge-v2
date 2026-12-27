@@ -96,6 +96,7 @@ const videoRoadmap: RoadmapResponse = {
 };
 
 beforeEach(() => {
+    vi.mocked(saveStudyPosition).mockResolvedValue({ section: "references", focus: false });
   navigation.router.replace.mockReset();
   navigation.searchParams = new URLSearchParams();
   vi.mocked(getReferenceEmbedHosts).mockReset();
@@ -219,7 +220,6 @@ describe("ReferenceViewerContent", () => {
       node: "http-basics", item: "mdn", roadmap: "trail-2", from: "study",
     });
     vi.mocked(getRoadmap).mockResolvedValue(roadmap);
-    vi.mocked(saveStudyPosition).mockImplementation(async (_where, position) => position);
 
     render(<ReferenceViewerContent />);
 
@@ -230,7 +230,7 @@ describe("ReferenceViewerContent", () => {
     expect(getRoadmap).toHaveBeenCalledWith("trail-2");
     expect(saveStudyPosition).toHaveBeenCalledWith(
       { node_id: "http-basics", roadmap_id: "trail-2" },
-      { section: "references", reference_id: "mdn", focus: false },
+      { section: "references", reference_id: "mdn" },
     );
     expect(patchRoadmapChecklist).not.toHaveBeenCalled();
   });

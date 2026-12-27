@@ -9,7 +9,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import Select, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -21,14 +21,19 @@ from career_forge.schemas.study import (
     Evidence,
     EvidenceCreate,
     EvidenceDraft,
+    EvidenceList,
     StudyDesk,
     StudyPosition,
     StudyPositionUpdate,
 )
 from career_forge.services.fundamentals import chapters_for_skill
 from career_forge.services.open_assessments import paused_by
-from career_forge.services.roadmap import LearnerRoadmap, learner_roadmap
-from career_forge.services.validation import AssessmentTarget, find_target
+from career_forge.services.roadmap import (
+    LearnerNode,
+    LearnerRoadmap,
+    learner_node,
+    learner_roadmap,
+)
 
 
 def _resume_node(session: Session, on: LearnerRoadmap) -> RoadmapNode:
@@ -52,7 +57,7 @@ def open_desk(
     session: Session, user_id: str, roadmap_id: uuid.UUID | None, node_id: str | None,
 ) -> StudyDesk:
     if node_id:
-        target = find_target(session, user_id, node_id, roadmap_id)
+        target = learner_node(session, user_id, node_id, roadmap_id)
         on, node = target.on, target.node
     else:
         on = learner_roadmap(session, user_id, roadmap_id)
@@ -77,7 +82,7 @@ def open_desk(
 
 
 def save_position(session: Session, body: StudyPositionUpdate) -> StudyPosition:
-    target = find_target(session, body.user_id, body.node_id, body.roadmap_id)
+    target = learner_node(session, body.user_id, body.node_id, body.roadmap_id)
     if body.reference_id is not None and body.reference_id not in {
         str(item.get("id")) for item in target.node.references
     }:
@@ -85,10 +90,11 @@ def save_position(session: Session, body: StudyPositionUpdate) -> StudyPosition:
     values = {
         "section": body.section,
         "reference_id": body.reference_id,
-        "focus": body.focus,
         "updated_at": datetime.now(UTC),
     }
-    session.execute(
+    if body.focus is not None:
+        values["focus"] = body.focus
+    focus = session.scalar(
         insert(rows.StudyPosition)
         .values(
             user_id=target.on.user.id,
@@ -96,10 +102,11 @@ def save_position(session: Session, body: StudyPositionUpdate) -> StudyPosition:
             skill_node_id=body.node_id,
             **values,
         )
-        .on_conflict_do_update(constraint="uq_study_position", set_=values),
+        .on_conflict_do_update(constraint="uq_study_position", set_=values)
+        .returning(rows.StudyPosition.focus),
     )
     session.commit()
-    return StudyPosition(section=body.section, reference_id=body.reference_id, focus=body.focus)
+    return StudyPosition(section=body.section, reference_id=body.reference_id, focus=focus)
 
 
 def _public(row: rows.StudyEvidence) -> Evidence:
@@ -108,20 +115,54 @@ def _public(row: rows.StudyEvidence) -> Evidence:
     )
 
 
-def list_evidence(session: Session, target: AssessmentTarget) -> list[Evidence]:
-    found = session.scalars(
+def _on_node(target: LearnerNode) -> Select[tuple[rows.StudyEvidence]]:
+    return (
         select(rows.StudyEvidence)
         .where(
             *target.on.owns(rows.StudyEvidence),
             rows.StudyEvidence.skill_node_id == target.node.node_id,
         )
-        .order_by(rows.StudyEvidence.created_at),
+        .order_by(rows.StudyEvidence.created_at)
     )
-    return [_public(row) for row in found]
+
+
+def list_evidence(session: Session, target: LearnerNode) -> EvidenceList:
+    """Evidence of this Node, and what she saved before she had any Roadmap.
+
+    Nothing says which Roadmap the older one belongs to, so it is not assigned.
+    """
+    earlier: list[rows.StudyEvidence] = []
+    if target.artifact is not None:
+        earlier = list(
+            session.scalars(
+                select(rows.StudyEvidence)
+                .where(
+                    rows.StudyEvidence.user_id == target.on.user.id,
+                    rows.StudyEvidence.artifact_id.is_(None),
+                )
+                .order_by(rows.StudyEvidence.created_at),
+            ),
+        )
+    return EvidenceList(
+        evidence=[_public(row) for row in session.scalars(_on_node(target))],
+        previous=[_public(row) for row in earlier],
+    )
+
+
+def pick_evidence(
+    session: Session, target: LearnerNode, ids: list[uuid.UUID],
+) -> list[dict[str, str]]:
+    """The items she ticked for one message, as the Tutor reads them."""
+    if not ids:
+        return []
+    found = session.scalars(_on_node(target).where(rows.StudyEvidence.id.in_(ids))).all()
+    if len(found) != len(set(ids)):
+        raise NotFoundError("Evidence not found")
+    return [{"kind": row.kind, "title": row.title, "body": row.body} for row in found]
 
 
 def add_evidence(session: Session, body: EvidenceCreate) -> Evidence:
-    target = find_target(session, body.user_id, body.node_id, body.roadmap_id)
+    target = learner_node(session, body.user_id, body.node_id, body.roadmap_id)
     row = rows.StudyEvidence(
         user_id=target.on.user.id,
         artifact_id=target.on.id,

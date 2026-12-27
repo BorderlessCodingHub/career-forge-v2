@@ -1,11 +1,10 @@
 "use client";
 
-import { X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { Button } from "@/components/ui";
+import { Button, DismissButton } from "@/components/ui";
 import {
   dismissMentorSuggestion,
   getMentorContext,
@@ -117,17 +116,12 @@ export function AssistantDrawer({
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={t("close")}
-              className="rounded-md p-2 text-text-secondary hover:bg-surface hover:text-text-primary"
-            >
-              <X className="h-4 w-4" aria-hidden />
-            </button>
+            <DismissButton label={t("close")} onClick={onClose} />
           </div>
           <p className="mt-2 text-sm text-text-secondary">
-            {t(role === "tutor" ? "tutorAbout" : "mentorAbout", { title: about })}
+            {about
+              ? t(role === "tutor" ? "tutorAbout" : "mentorAbout", { title: about })
+              : t("mentorAboutTrail")}
           </p>
         </div>
         {/* A new context is a new conversation, so nothing of the last one carries over. */}
@@ -196,7 +190,7 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
         .catch(() => undefined);
     } else if (nodeId) {
       void listStudyEvidence(nodeId, roadmapId)
-        .then((next) => mounted.current && setEvidence(next))
+        .then((next) => mounted.current && setEvidence(next.evidence))
         .catch(() => undefined);
     }
     return () => {
@@ -248,7 +242,7 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
   async function leave() {
     if (!paused) return;
     try {
-      await leaveAssessment(paused.node_id, paused.modality, roadmapId);
+      await leaveAssessment(paused.node_id, paused.modality, paused.roadmap_id);
       await load();
     } catch {
       if (mounted.current) setError("failed");
@@ -330,7 +324,7 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Link
-                href={nodePath("/validate", paused.node_id, roadmapId, { mode: paused.modality })}
+                href={nodePath("/validate", paused.node_id, paused.roadmap_id, { mode: paused.modality })}
                 className="rounded-md border border-border px-4 py-2 text-sm font-medium text-text-primary hover:border-accent"
               >
                 {t("pausedReturn")}

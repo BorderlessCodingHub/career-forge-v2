@@ -84,7 +84,7 @@ graph TD
   subgraph AIWORK["AI graphs / agents / tools / llm"]
     G["graphs: validation, mock_interview, roadmap_forge, diagnosis"]
     AG["agents: mentor, tutor"]
-    TOOL["tools: mcq, gap_classifier, planner, evaluator, tutor_llm, web_search"]
+    TOOL["tools: mcq, gap_classifier, planner, evaluator, tutor_llm, mentor_llm, web_search"]
     LLM["llm: StructuredLlmClient, StructuredToolClient"]
   end
 

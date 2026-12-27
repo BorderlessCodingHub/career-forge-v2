@@ -29,8 +29,8 @@ class ValidationQuestion(BaseModel):
     rubric_criterion: str
 
 
-class ValidationQuestionsResponse(BaseModel):
-    """Questions for a mastery interview on a skill node."""
+class AssessmentQuestions(BaseModel):
+    """The three questions of an official assessment."""
 
     node_id: str
     node_title: str
@@ -40,6 +40,10 @@ class ValidationQuestionsResponse(BaseModel):
     brief: str | None = Field(default=None, description="What to build in a challenge")
     pass_threshold: int = PASS_THRESHOLD
     questions: list[ValidationQuestion] = Field(min_length=3, max_length=3)
+
+
+class ValidationQuestionsResponse(AssessmentQuestions):
+    attempt_id: uuid.UUID = Field(description="Hand it in with the answers")
 
 
 class ValidationAnswer(BaseModel):
@@ -64,6 +68,9 @@ class ValidationRequest(BaseModel):
     user_id: str = "demo-ana"
     node_id: str
     node_title: str
+    attempt_id: uuid.UUID | None = Field(
+        default=None, description="From the questions. Refused once that attempt has ended",
+    )
     roadmap_id: uuid.UUID | None = Field(
         default=None, description="Roadmap where the attempt started; the active one when omitted",
     )

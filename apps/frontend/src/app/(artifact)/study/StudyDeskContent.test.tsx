@@ -42,9 +42,12 @@ const desk: StudyDesk = {
 beforeEach(() => {
   navigation.search = new URLSearchParams();
   vi.mocked(api.getStudyDesk).mockResolvedValue(desk);
-  vi.mocked(api.listStudyEvidence).mockResolvedValue([]);
+  vi.mocked(api.listStudyEvidence).mockResolvedValue({ evidence: [], previous: [] });
   vi.mocked(api.downloadFundamentalsLab).mockResolvedValue();
-  vi.mocked(api.saveStudyPosition).mockImplementation(async (_where, position) => position);
+  vi.mocked(api.saveStudyPosition).mockImplementation(async (_where, position) => ({
+    focus: false,
+    ...position,
+  }));
 });
 
 afterEach(() => {
@@ -118,4 +121,47 @@ it("says so when the place where she stopped was not saved", async () => {
   vi.mocked(api.saveStudyPosition).mockRejectedValue(new Error("down"));
   render(<StudyDeskContent />);
   expect(await screen.findByText("We could not save where you stopped.")).toBeTruthy();
+});
+
+it("keeps the place she moved to when she reloads a link to a section", async () => {
+  window.history.replaceState(null, "", "/study?node=rag-chunking&section=practice");
+  navigation.search = new URLSearchParams({ node: "rag-chunking", section: "practice" });
+  render(<StudyDeskContent />);
+  await screen.findByTestId("study-practice");
+  expect(window.location.search).toBe("?node=rag-chunking");
+});
+
+it("does not pass the active trail for the one she studies", async () => {
+  vi.mocked(api.getStudyDesk).mockResolvedValue({ ...desk, active: false });
+  render(<StudyDeskContent />);
+  const back = await screen.findByRole("link", { name: "← Back to your trails" });
+  expect(back.getAttribute("href")).toBe("/forges");
+});
+
+it("proposes an exercise from the outcome when the skill has none", async () => {
+  navigation.search = new URLSearchParams({ section: "practice" });
+  vi.mocked(api.getStudyDesk).mockResolvedValue({
+    ...desk,
+    node: { ...desk.node, tasks: [], outcomes: ["Choose a chunk size"] },
+  });
+  render(<StudyDeskContent />);
+  expect((await screen.findByTestId("study-own-exercise")).textContent).toContain(
+    "Choose a chunk size",
+  );
+});
+
+it("lets her delete evidence from before her first trail, and not discuss it", async () => {
+  navigation.search = new URLSearchParams({ section: "evidence" });
+  vi.mocked(api.listStudyEvidence).mockResolvedValue({
+    evidence: [],
+    previous: [{ id: "old", kind: "code", title: "", body: "old notes", updated_at: "" }],
+  });
+  vi.mocked(api.deleteStudyEvidence).mockResolvedValue();
+  render(<StudyDeskContent />);
+  expect((await screen.findByTestId("evidence-previous")).textContent).toContain("old notes");
+  expect(screen.queryByRole("button", { name: "Discuss with the Tutor" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+  fireEvent.click(screen.getByRole("button", { name: "Delete evidence" }));
+  await waitFor(() => expect(screen.queryByTestId("evidence-previous")).toBeNull());
+  expect(api.deleteStudyEvidence).toHaveBeenCalledWith("old");
 });

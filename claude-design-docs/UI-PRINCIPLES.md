@@ -138,7 +138,9 @@ Reuse names from [`prototype/components.jsx`](./prototype/components.jsx):
 | `InlineConfirm` | Asks in place, under the row it affects, before a revocation. Cancel holds the focus and Escape cancels |
 | `ArtifactShell` topbar | Trail name is the title on the left, beside the logo. `mentor-report-link` is the only filled button. Fundamentals, Coding agent, and Feedback are quiet text. Locale, Privacy, and sign out follow a divider. **No** progress ring. `SetupHeader` and the identity-gate topbar use the same bar and the same quiet account cluster (`LearnerTopbarActions`); setup has no trail title and no mentor report; the gate shows Back to Welcome instead of sign out. Below 1024px (1280px when the bar carries the mentor report) the brand stays, the trail title stays and truncates, and one quiet Account menu button opens that cluster. Mentor report stays the only filled action, inside the menu. The bar sits above the page and under the drawers |
 | `TrailProgressRing` | Compact ~44px SVG ring in **page intro** (below subtitle) — item-pooled checklist % (`accent-mint` stroke); **Study progress** label; hidden when no checklist items |
-| `MentorAvatar` | Brand gradient `from-accent-mint to-accent` — `MentorDrawer` header only |
+| `AssistantDrawer` | One right drawer with a Tutor / Mentor switch: the conversation the server kept, help level, ticked evidence, review suggestions, paused state. Mounted on Study, Roadmap, the mock interview and the result |
+| `EvidencePanel` | Evidence list and form on `/study`; delete asks in place with `InlineConfirm` |
+| `DismissButton` | The ✕ of every drawer |
 | `VerticalSpineSkeleton` | Loading placeholder for artifact spine (`vertical-spine-skeleton`) — connector stubs match loaded layout |
 | `VerticalSpine` connectors | Solid 2px `roadmap-connector-{id}` — `border` default, `warning` revisar, `accent-mint` selected |
 | `AssessmentChooser` | `/validate?node=`: mock interview, technical interview and practical challenge, each saying whether it counts |
@@ -159,7 +161,7 @@ When adding a **new** shared pattern (e.g. drawer shell, SSE row variant), docum
 
 | Screen type | Layout |
 |-------------|--------|
-| **All routes** | Fixed bottom `DeployBadge` (~32px, `z-auto`); root `body` uses `pb-8` so CTAs are not covered; overlays (node drawer, mentor drawer) use `z-40`/`z-50` and stack above the badge |
+| **All routes** | Fixed bottom `DeployBadge` (~32px, `z-auto`); root `body` uses `pb-8` so CTAs are not covered; overlays (node drawer, assistant drawer) use `z-40`/`z-50` and stack above the badge |
 | Marketing/entry | Centered hero, max-width ~720px |
 | Recovery (CAR-27/29) | Centered column ~`max-w-lg` / `max-w-2xl`; border+surface rows; Continue / Open primary; share/resume/revoke/rename ghost; resume conflict chooser on `/resume/[token]` — no cards-as-decoration beyond interactive list rows |
 | Editable diagnosis | Structured lists, full-width, single CTA "Generate roadmap" |
@@ -168,7 +170,8 @@ When adding a **new** shared pattern (e.g. drawer shell, SSE row variant), docum
 | Roadmap steady state | `ArtifactShell` topbar: trail title on the left, filled `mentor-report-link` on the right; page intro = subtitle + optional centered `trail-progress-ring`; spine + uniform nodes + solid card↔dot connectors; **click node** → accordion drawer + sticky validate CTA; optional tutor row in drawer |
 | Mentor report | `/report` — learner header grid + study/mastery per skill + one card per official attempt + previous history; human **Goal** + topic titles; structured summary per entry; **Back to roadmap** CTA |
 | Validation | Focus mode — question card dominant, minimal chrome |
-| Mentor | Report via topbar `mentor-report-link` → `/report` structured evidence cards; no contextual chat drawer on artifact canvas |
+| Study | `/study` — trail and skill title, four sections, one column up to `max-w-2xl`; focus mode hides the topbar |
+| Mentor | Report via topbar `mentor-report-link` → `/report`; conversation in `AssistantDrawer`, opened from the line above the spine |
 
 Desktop-first **1280px**. Mobile responsive nice-to-have for hackathon.
 

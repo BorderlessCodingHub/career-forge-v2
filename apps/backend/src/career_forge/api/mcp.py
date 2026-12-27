@@ -44,7 +44,7 @@ _TOOLS = (
         "name": "set_checklist_item",
         "description": (
             "Mark or unmark one Task or one Reference on a Node that is not locked. "
-            "Send the roadmap_id you read, so a tick cannot land on another Roadmap."
+            "roadmap_id is the one read_roadmap returned."
         ),
         "inputSchema": {
             "type": "object",
@@ -55,7 +55,7 @@ _TOOLS = (
                 "item_id": {"type": "string"},
                 "done": {"type": "boolean"},
             },
-            "required": ["node_id", "item_type", "item_id", "done"],
+            "required": ["roadmap_id", "node_id", "item_type", "item_id", "done"],
             "additionalProperties": False,
         },
     },
@@ -140,7 +140,7 @@ def _tool_payload(
             item_type,
             str(arguments.get("item_id") or ""),
             bool(arguments.get("done")),
-            roadmap_id=str(arguments.get("roadmap_id") or "") or None,
+            roadmap_id=str(arguments.get("roadmap_id") or ""),
         ).model_dump(mode="json")
     if name == "teach_next_node":
         return teach_next_node(

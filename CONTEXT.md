@@ -73,7 +73,7 @@ The assistant for one Roadmap. It suggests reviews with their reason and changes
 _Avoid_: Tutor, Borderless mentor (a person)
 
 **Paused assistance**:
-Tutor and Mentor stay silent on a Roadmap while it has an official attempt open.
+Tutor and Mentor stay silent while the learner has an official attempt open.
 _Avoid_: blocked, proctoring
 
 **Product loop**:
@@ -103,7 +103,7 @@ One English video Reference on a Node, 4 to 20 minutes, attached after the Roadm
 _Avoid_: YouTube (mechanism), Short, a second video on the same Node, Live Forge timeline card
 
 **Reference viewer**:
-The dedicated in-product page (`/reference`) that shows **one** Reference, addressed by Node + Reference item — never by the raw external URL. Entry: NodeDrawer or that URL. Not tutor, mentor, or Live Forge timeline. Chrome: Node title, this item's `done` control, and the Node's other References (switching replaces the slot). A CTA returns to that Node on the Roadmap. Opening is not `done`. Embed is best-effort; refused hosts get an Escape hatch. Bad or missing address returns the learner to the Roadmap — no empty viewer.
+The dedicated in-product page (`/reference`) that shows **one** Reference, addressed by Node + Reference item — never by the raw external URL. Entry: NodeDrawer, Study or that URL. Not tutor, mentor, or Live Forge timeline. Chrome: Node title, this item's `done` control, and the Node's other References (switching replaces the slot). A CTA returns to that Node where she came from, the Roadmap or Study. Opening is not `done`. Embed is best-effort; refused hosts get an Escape hatch. Bad or missing address returns the learner to the Roadmap — no empty viewer.
 _Avoid_: iframe (mechanism), in-app browser, overlay as the primary surface, Fundamentals, `?url=` (generic browser)
 
 **Escape hatch**:

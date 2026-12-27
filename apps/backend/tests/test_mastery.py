@@ -91,6 +91,7 @@ def validate(client: TestClient, learner: str) -> Iterator[Validate]:
             json={
                 **params,
                 "node_title": "ignored",
+                "attempt_id": questions.json()["attempt_id"],
                 "answers": [
                     {"question_id": q["id"], "answer": "my answer"}
                     for q in questions.json()["questions"]
@@ -324,14 +325,15 @@ def test_the_challenge_is_a_task_of_that_skill_and_counts(
 
 
 def _submit(client: TestClient, learner: str, **changes: object) -> int:
-    questions = client.get(
+    asked = client.get(
         "/validation/questions", params={"user_id": learner, "node_id": "root"},
-    ).json()["questions"]
+    ).json()
     body = {
         "user_id": learner,
         "node_id": "root",
         "node_title": "ROOT",
-        "answers": [{"question_id": q["id"], "answer": "x"} for q in questions],
+        "answers": [{"question_id": q["id"], "answer": "x"} for q in asked["questions"]],
+        "attempt_id": asked["attempt_id"],
         **changes,
     }
     return client.post("/validation", json=body).status_code

@@ -276,7 +276,7 @@ Opening a Reference never marks it done. The viewer uses the existing checklist 
 
 ### 6e. Study (`/study`) — LABS01-251
 
-Entry: **Study this module** in the node drawer, or **Continue where you stopped** on the Roadmap. Practice, Concepts, References and Evidence keep their place. A chapter or a Reference opened from here returns here. Tutor and Mentor open beside the page and pause while an official attempt is open.
+Entry: **Study this skill** in the node drawer, or **Continue where you stopped** on the Roadmap. Practice, Concepts, References and Evidence keep their place. A chapter or a Reference opened from here returns here. Tutor and Mentor open beside the page and pause while an official attempt is open.
 
 ### 7. Mastery validation (`/validate/:topic`)
 
@@ -296,7 +296,7 @@ Same place in the flow. Emotional peak #2.
 
 | | |
 |---|---|
-| **Old** | Graph diff + mentor drawer |
+| **Old** | Graph diff + separate Mentor drawer |
 | **New** | Vertical roadmap updates nodes/status; adaptive signal = subtitle + spine highlight + node drawer (no `MissionBanner` on the canvas); `?adaptive=1` without a session → silent fallback to the server roadmap |
 | **Route** | `/roadmap` · `data-screen="adaptive-state"` |
 

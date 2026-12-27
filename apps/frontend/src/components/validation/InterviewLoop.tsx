@@ -5,9 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
+import { AssistantDrawer, type AssistantRole } from "@/components/assistant";
 import { Button } from "@/components/ui";
 import { storeAdaptiveSession } from "@/lib/adaptive-session";
 import {
+  AttemptEndedError,
   getMockInterviewQuestions,
   getValidationQuestions,
   leaveAssessment,
@@ -105,6 +107,9 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [planUpdate, setPlanUpdate] = useState<PlanUpdateResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [attemptId, setAttemptId] = useState<string | null>(null);
+  const [ended, setEnded] = useState(false);
+  const [assistant, setAssistant] = useState<AssistantRole | null>(null);
 
   const loadQuestions = useCallback(async () => {
     setPhase("loading");
@@ -121,6 +126,7 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
         setNodeTitle(payload.node_title);
         setSessionId(null);
         setStartedOn(payload.roadmap_id ?? null);
+        setAttemptId(payload.attempt_id);
         setBrief(payload.brief ?? null);
         setThreshold(payload.pass_threshold);
       }
@@ -129,6 +135,7 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
       setDraft("");
       setOutcome(null);
       setPlanUpdate(null);
+      setEnded(false);
       setPhase("interview");
     } catch (err) {
       setError(err instanceof Error ? err.message : loadError);
@@ -177,7 +184,7 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
       const response =
         mode === "practice"
           ? await submitMockInterview({ ...base, session_id: sessionId })
-          : await submitValidation({ ...base, modality: mode });
+          : await submitValidation({ ...base, modality: mode, attempt_id: attemptId });
       setOutcome({
         result: response.validation,
         masteryScore: response.mastery_score,
@@ -193,8 +200,28 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
       }
       setPhase("result");
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("evaluateFailed"));
+      setEnded(err instanceof AttemptEndedError);
+      setError(
+        err instanceof AttemptEndedError
+          ? t("attemptEnded")
+          : err instanceof Error
+            ? err.message
+            : t("evaluateFailed"),
+      );
       setPhase("interview");
+    }
+  };
+
+  // Her answers stay on screen, so hours of writing are not lost.
+  const reopen = async () => {
+    if (mode === "practice") return;
+    try {
+      const payload = await getValidationQuestions(nodeId, mode, startedOn);
+      setAttemptId(payload.attempt_id);
+      setEnded(false);
+      setError(null);
+    } catch {
+      setError(loadError);
     }
   };
 
@@ -219,9 +246,30 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
     return known ? t(`labels.${known}`) : label;
   };
 
+  // Practice and review have help. An official attempt does not.
+  const help = (
+    <>
+      <Button
+        variant="ghost"
+        onClick={() => setAssistant("tutor")}
+        data-testid="assessment-assistant"
+      >
+        {t("askTutor")}
+      </Button>
+      <AssistantDrawer
+        role={assistant}
+        onRole={setAssistant}
+        onClose={() => setAssistant(null)}
+        node={{ node_id: nodeId, title: nodeTitle }}
+        roadmapId={startedOn}
+      />
+    </>
+  );
+
   if (phase === "result" && outcome) {
     return (
       <ValidationResult
+        help={help}
         nodeTitle={nodeTitle}
         result={outcome.result}
         official={official}
@@ -378,6 +426,16 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
       {error && (
         <p className="mt-4 rounded-md border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
           {error}
+          {ended && (
+            <button
+              type="button"
+              onClick={() => void reopen()}
+              className="mt-2 block font-medium text-text-primary underline underline-offset-4"
+              data-testid="assessment-reopen"
+            >
+              {t("attemptReopen")}
+            </button>
+          )}
         </p>
       )}
 
@@ -392,8 +450,9 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
           >
             {t("giveUp")}
           </Button>
+          {!official && help}
           <Button
-            disabled={!canAdvance}
+            disabled={!canAdvance || ended}
             onClick={goNext}
             data-testid={copy.submitTestId}
           >

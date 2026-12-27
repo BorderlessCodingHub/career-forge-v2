@@ -6,6 +6,8 @@ routes delegate to. Only an official attempt is recorded.
 
 from __future__ import annotations
 
+import uuid
+
 from fastapi import BackgroundTasks
 from sqlalchemy.orm import Session
 
@@ -18,6 +20,8 @@ from career_forge.ai.run import (
 )
 from career_forge.schemas.mock_interview import MockInterviewRequest, MockInterviewRunResponse
 from career_forge.schemas.validation import (
+    Modality,
+    ValidationQuestionsResponse,
     ValidationRequest,
     ValidationResponse,
     ValidationRunResponse,
@@ -27,8 +31,9 @@ from career_forge.services import mock_interview as mock_interview_service
 from career_forge.services import planning as planning_service
 from career_forge.services import validation as validation_service
 from career_forge.services.assessment_persistence import record_official_attempt
-from career_forge.services.open_assessments import close_assessment
-from career_forge.services.roadmap import get_user_roadmap
+from career_forge.services.learner_locale import account_output_locale
+from career_forge.services.open_assessments import hand_in, open_assessment, require_open
+from career_forge.services.roadmap import get_user_roadmap, learner_node
 from career_forge.services.provider_switch import stamp_run_provider
 from career_forge.services.mock_interview_session import (
     MockInterviewSessionRecord,
@@ -75,19 +80,42 @@ def _schedule_gap_capture(
     )
 
 
+def start_validation(
+    db: Session,
+    user_id: str,
+    node_id: str,
+    modality: Modality,
+    roadmap_id: uuid.UUID | None,
+) -> ValidationQuestionsResponse:
+    """Hand out the questions, which opens the attempt."""
+    target = learner_node(db, user_id, node_id, roadmap_id)
+    questions = validation_service.build_validation_questions(
+        node_id,
+        db,
+        locale=account_output_locale(user_id, db),
+        modality=modality,
+        target=target,
+    )
+    return ValidationQuestionsResponse(
+        **questions.model_dump(), attempt_id=open_assessment(db, target, modality),
+    )
+
+
 async def run_validation(db: Session, body: ValidationRequest) -> ValidationRunResponse:
     """Official attempt: ask → grade → record → reread the Roadmap.
 
     A failure to grade or to record is an error. The learner never sees a grade
     that was not saved.
     """
-    target = validation_service.find_target(db, body.user_id, body.node_id, body.roadmap_id)
+    target = learner_node(db, body.user_id, body.node_id, body.roadmap_id)
+    require_open(db, target, body.modality, body.attempt_id)
     attempt = validation_service.prepare_attempt(db, body, target)
     run_id, status, events, validation = await _execute_graph("validation", attempt, db)
     # Grading takes seconds. Judge the lock by the Roadmap as it is now.
-    target = validation_service.find_target(db, body.user_id, body.node_id, attempt.roadmap_id)
+    target = learner_node(db, body.user_id, body.node_id, attempt.roadmap_id)
+    # She may have left it from another tab meanwhile. Then nothing is recorded.
+    hand_in(db, target, body.modality, body.attempt_id)
     record_official_attempt(db, target, attempt, validation)
-    close_assessment(db, target, body.modality)
 
     roadmap = get_user_roadmap(db, body.user_id, artifact=target.artifact)
     node = next(item for item in roadmap.nodes if item.node_id == body.node_id)
@@ -132,7 +160,7 @@ async def run_mock_interview(
         run_id, status, events, validation = await _execute_graph("mock_interview", body, db)
         roadmap_id = body.roadmap_id
 
-    target = validation_service.find_target(db, body.user_id, body.node_id, roadmap_id)
+    target = learner_node(db, body.user_id, body.node_id, roadmap_id)
     return MockInterviewRunResponse(
         run_id=run_id,
         status=status,

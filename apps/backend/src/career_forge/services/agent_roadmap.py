@@ -15,7 +15,13 @@ from sqlalchemy.orm import Session
 from career_forge.db.models.forge_artifact import ForgeArtifact
 from career_forge.db.models.user_skill_node import UserSkillNode
 from career_forge.db.repositories.user import get_by_external_id
-from career_forge.errors import ConflictError, ForbiddenError, NodeNotFoundError, NotFoundError
+from career_forge.errors import (
+    BadRequestError,
+    ConflictError,
+    ForbiddenError,
+    NodeNotFoundError,
+    NotFoundError,
+)
 from career_forge.schemas.agent_roadmap import AgentRoadmapSummary
 from career_forge.schemas.common import SkillStatus
 from career_forge.schemas.roadmap import RoadmapResponse
@@ -88,15 +94,19 @@ def update_checklist_item(
     item_id: str,
     done: bool,
     *,
-    roadmap_id: str | None = None,
+    roadmap_id: str,
 ) -> RoadmapResponse:
     """Mark or unmark one item on the active Roadmap. A locked Node stays as it is."""
     roadmap = read_active_roadmap(session, external_id)
-    if roadmap_id is not None and roadmap_id != str(roadmap.roadmap_id):
+    if not roadmap_id:
+        raise BadRequestError("Send the roadmap_id that read_roadmap returned.")
+    if roadmap_id != str(roadmap.roadmap_id):
         raise ConflictError("The learner opened another Roadmap. Read it again before marking.")
     node = roadmap.find(node_id)
     if node is None:
         raise NodeNotFoundError(f"Node {node_id} not found")
     if node.status == SkillStatus.BLOQUEADO:
         raise ForbiddenError("A locked Node is refused", code="locked_node")
-    return toggle_checklist_item(session, external_id, node_id, item_type, item_id, done)
+    return toggle_checklist_item(
+        session, external_id, node_id, item_type, item_id, done, roadmap_id=roadmap.roadmap_id,
+    )

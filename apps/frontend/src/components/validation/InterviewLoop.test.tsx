@@ -11,6 +11,9 @@ import { InterviewLoop } from "./InterviewLoop";
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/lib/api-client", () => ({
+  AttemptEndedError: class AttemptEndedError extends Error {},
+  getTutorConversation: vi.fn(async () => ({ messages: [] })),
+  listStudyEvidence: vi.fn(async () => ({ evidence: [], previous: [] })),
   getMockInterviewQuestions: vi.fn(),
   getValidationQuestions: vi.fn(),
   leaveAssessment: vi.fn(),
@@ -27,6 +30,7 @@ const question = (n: number) => ({
 });
 
 const official = {
+  attempt_id: "attempt-1",
   node_id: "http",
   node_title: "HTTP",
   node_icon: "code",
@@ -181,4 +185,32 @@ it("says the assistants are paused, and leaving ends the attempt", async () => {
   await vi.waitFor(() => expect(router.push).toHaveBeenCalledWith("/roadmap?node=http"));
   expect(api.leaveAssessment).toHaveBeenCalledWith("http", "interview", "trail-1");
   expect(api.submitValidation).not.toHaveBeenCalled();
+});
+
+it("keeps her answers when the attempt has ended and hands them in on a new one", async () => {
+  vi.mocked(api.submitValidation).mockRejectedValueOnce(new api.AttemptEndedError());
+  render(<InterviewLoop nodeId="http" mode="interview" roadmapId="trail-1" />);
+  await answerAll("a complete enough answer");
+  const reopen = await screen.findByTestId("assessment-reopen");
+  expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe(
+    "a complete enough answer",
+  );
+
+  vi.mocked(api.getValidationQuestions).mockResolvedValue({ ...official, attempt_id: "attempt-2" });
+  fireEvent.click(reopen);
+  await vi.waitFor(() => expect(screen.queryByTestId("assessment-reopen")).toBeNull());
+  expect(screen.queryByTestId("assessment-assistant")).toBeNull();
+  fireEvent.click(screen.getByTestId("validation-submit"));
+  await screen.findByTestId("assessment-assistant");
+  const ids = vi.mocked(api.submitValidation).mock.calls.map(([body]) => body.attempt_id);
+  expect(ids).toEqual(["attempt-1", "attempt-2"]);
+});
+
+it("has the Tutor at hand during the mock interview", async () => {
+  vi.mocked(api.getMockInterviewQuestions).mockResolvedValue({
+    node_id: "http", node_title: "HTTP", node_icon: "code", questions: [],
+  } as never);
+  render(<InterviewLoop nodeId="http" mode="practice" />);
+  fireEvent.click(await screen.findByTestId("assessment-assistant"));
+  expect(await screen.findByTestId("assistant-drawer")).toBeTruthy();
 });

@@ -885,8 +885,11 @@
     "criteriaTitle": "Quanto cada critério somou",
     "criteriaNote": "Média de {count} critérios com o mesmo peso. O corte é {threshold}.",
     "selectNode": "Escolha uma habilidade na trilha para começar.",
-    "assistPaused": "O Tutor e o Mentor ficam em pausa nesta trilha até você enviar ou sair desta avaliação.",
-    "assistOpen": "Isto é treino, então o Tutor e o Mentor continuam disponíveis."
+    "assistPaused": "O Tutor e o Mentor ficam em pausa até você enviar ou sair desta avaliação.",
+    "assistOpen": "Isto é treino, então o Tutor e o Mentor continuam disponíveis.",
+    "askTutor": "Perguntar ao Tutor",
+    "attemptEnded": "Esta tentativa terminou: você saiu dela, enviou por outra aba ou o prazo acabou. Este envio não foi registrado. Suas respostas continuam aqui.",
+    "attemptReopen": "Começar uma nova tentativa com estas respostas"
   },
   "roadmap": {
     "closeDetails": "Fechar detalhes",
@@ -1097,7 +1100,8 @@
     "suggestionGap": "Para reforçar: {gap}",
     "suggestionOpen": "Revisar agora",
     "suggestionIgnore": "Ignorar",
-    "suggestionNote": "Ignorar não muda nada na sua trilha."
+    "suggestionNote": "Ignorar não muda nada na sua trilha.",
+    "mentorAboutTrail": "Sobre a sua trilha"
   },
   "study": {
     "loading": "Abrindo o seu estudo…",
@@ -1118,7 +1122,6 @@
     "tasks": "Exercícios",
     "taskShow": "Mostre: {prompt}",
     "taskDone": "Marcar como concluído",
-    "noTasks": "Este módulo não tem exercícios.",
     "record": "Registrar evidência",
     "lab": "Laboratório: {title}",
     "labNote": "Um experimento guiado de Fundamentos para esta habilidade.",
@@ -1163,6 +1166,10 @@
     "evidenceFailed": "A evidência não foi salva. Confira o conteúdo e tente de novo.",
     "evidenceLoadFailed": "Suas evidências não carregaram. Recarregue a página.",
     "removeFailed": "A evidência não foi excluída. Tente de novo.",
-    "saved": "Evidência salva."
+    "saved": "Evidência salva.",
+    "backToTrails": "← Voltar para as suas trilhas",
+    "ownExercise": "Faça um trabalho pequeno que mostre isto: {goal}. Depois, registre o que fez e o resultado como evidência.",
+    "evidenceEarlier": "Salvas antes da sua primeira trilha",
+    "evidenceEarlierNote": "Estes itens não estão ligados a uma trilha. Você pode editá-los ou excluí-los."
   }
 }

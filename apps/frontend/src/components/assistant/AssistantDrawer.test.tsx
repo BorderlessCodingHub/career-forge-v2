@@ -37,7 +37,7 @@ const answer = (reply: string): TutorRunResponse => ({
 beforeEach(() => {
   vi.mocked(api.getTutorConversation).mockResolvedValue({ messages: [], paused_by: null });
   vi.mocked(api.getMentorConversation).mockResolvedValue({ messages: [], paused_by: null });
-  vi.mocked(api.listStudyEvidence).mockResolvedValue([]);
+  vi.mocked(api.listStudyEvidence).mockResolvedValue({ evidence: [], previous: [] });
   vi.mocked(api.getMentorContext).mockResolvedValue({
     roadmap_title: "RAG",
     next_title: "Retrieval",
@@ -105,10 +105,10 @@ it("sends a hint request unless she picks another level, one message at a time",
 
 it("sends only the evidence she ticked", async () => {
   vi.mocked(api.sendTutorMessage).mockResolvedValue(answer("ok"));
-  vi.mocked(api.listStudyEvidence).mockResolvedValue([
+  vi.mocked(api.listStudyEvidence).mockResolvedValue({ previous: [], evidence: [
     { id: "e1", kind: "code", title: "Mine", body: "x", updated_at: "" },
     { id: "e2", kind: "code", title: "Other", body: "y", updated_at: "" },
-  ]);
+  ] });
   const { rerender } = render(drawer("tutor"));
   await screen.findByText("Mine");
   await type("plain");
@@ -157,7 +157,7 @@ it("drops what arrives late for another Node", async () => {
 
 it("explains the pause of an official assessment and lets her leave it", async () => {
   const paused = {
-    node_id: "b", node_title: "Chunking", modality: "interview" as const, opened_at: "",
+    roadmap_id: "other", node_id: "b", node_title: "Chunking", modality: "interview" as const, opened_at: "",
   };
   vi.mocked(api.getTutorConversation).mockResolvedValueOnce({ messages: [], paused_by: paused });
   vi.mocked(api.leaveAssessment).mockResolvedValue();
@@ -166,11 +166,11 @@ it("explains the pause of an official assessment and lets her leave it", async (
   expect(notice.textContent).toContain("Chunking");
   expect(screen.queryByTestId("assistant-input")).toBeNull();
   expect(screen.getByRole("link", { name: "Back to the assessment" }).getAttribute("href")).toBe(
-    "/validate?node=b&roadmap=trail&mode=interview",
+    "/validate?node=b&roadmap=other&mode=interview",
   );
   fireEvent.click(screen.getByRole("button", { name: "Leave without handing in" }));
   expect(await screen.findByTestId("assistant-input")).toBeTruthy();
-  expect(api.leaveAssessment).toHaveBeenCalledWith("b", "interview", "trail");
+  expect(api.leaveAssessment).toHaveBeenCalledWith("b", "interview", "other");
 });
 
 it("shows why the Mentor suggests a review and lets her ignore it", async () => {

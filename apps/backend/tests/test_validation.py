@@ -135,7 +135,11 @@ def test_get_validation_questions_unknown_node(client) -> None:
 
 
 def test_post_validation_api(client) -> None:
-    response = client.post("/validation", json=SAMPLE_PAYLOAD.model_dump())
+    asked = client.get("/validation/questions", params={"user_id": SAMPLE_PAYLOAD.user_id, "node_id": SAMPLE_PAYLOAD.node_id})
+    response = client.post(
+        "/validation",
+        json=SAMPLE_PAYLOAD.model_dump() | {"attempt_id": asked.json()["attempt_id"]},
+    )
     assert response.status_code == 200
     payload = response.json()
     assert payload["status"] == "completed"
