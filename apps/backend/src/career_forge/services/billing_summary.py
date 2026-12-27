@@ -95,14 +95,15 @@ def read_summary(session: Session, external_id: str) -> BillingSummary:
         checkout_available=configured and not decision.allowed and decision.reason == "paywall",
         portal_available=configured and bool(user.stripe_customer_id),
     )
-    if not configured or plan in ("base", "psp"):
+    # Borderless access does not end a subscription she already pays for.
+    if not configured or (plan in ("base", "psp") and not decision.billing_entitled):
         return summary
     customer, subscription = user.stripe_customer_id, user.stripe_subscription_id
     # Stripe can be slow. Do not hold a database connection while it answers.
     session.rollback()
     client = get_stripe_client()
     try:
-        if plan == "individual" and subscription:
+        if decision.billing_entitled and subscription:
             row = client.read_subscription(subscription)
             summary.subscription = _subscription(row)
             summary.price = _price(_first_item(row).get("price") or {})

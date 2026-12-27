@@ -78,17 +78,6 @@ body:has([data-area="studio"]) {
   outline-offset: 2px;
 }
 
-@keyframes studio-arrive {
-  from {
-    opacity: 0.4;
-    transform: translateY(8px);
-  }
-}
-
-[data-area="studio"] .studio-arrive {
-  animation: studio-arrive 0.45s ease-out both;
-}
-
 /* Room for the destinations at the thumb. */
 @media (width <= 900px) {
   [data-area="studio"]:has([data-testid="studio-nav-mobile"]) {

@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 
 import { PrivacySection, type Notice } from "@/components/privacy/PrivacySection";
 import { usePrivateData } from "@/components/privacy/usePrivateData";
+import { Button } from "@/components/ui/Button";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import { listShareLinks, revokeOneShareLink } from "@/lib/api-client";
 import { formatDateTime } from "@/lib/format-date";
@@ -71,13 +72,13 @@ export function ShareLinks() {
                   ) : null}
                   {share.is_legacy ? <p className="mt-1 text-warning">{t("shareLegacy")}</p> : null}
                 </div>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
                   id={`revoke-share-${share.id}`}
                   aria-label={t("revokeShareLabel", { id: share.id })}
                   aria-expanded={confirmId === share.id}
                   disabled={busy}
-                  className="shrink-0 py-1 text-sm font-medium text-text-secondary hover:text-text-primary disabled:opacity-50"
                   onClick={() => {
                     if (confirmId === share.id) return cancel(share.id);
                     setNotice(null);
@@ -85,7 +86,7 @@ export function ShareLinks() {
                   }}
                 >
                   {t("revokeShare")}
-                </button>
+                </Button>
               </div>
               {confirmId === share.id ? (
                 <InlineConfirm

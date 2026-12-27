@@ -1819,6 +1819,7 @@
     "moreDiagnosisNote": "Redo the plan when your goal changes.",
     "subscribe": "Subscribe",
     "opening": "Opening checkout…",
-    "notOpen": "Subscriptions are not open on this installation yet."
+    "notOpen": "Subscriptions are not open on this installation yet.",
+    "stillPaying": "Your program already includes access, but the paid subscription is still active. You can cancel at any time."
   }
 }

@@ -9,7 +9,7 @@
 }
 
 [data-area="studio"] {
-  .st-row, .st-between, .st-back, .st-person, [data-button] {
+  .st-row, .st-between, .st-back, [data-button] {
     display: flex;
     align-items: center;
     gap: 14px;
@@ -22,17 +22,6 @@
   }
   .st-back:hover {
     color: var(--accent-ink);
-  }
-  .st-person b {
-    border-radius: 50%;
-    width: 39px;
-    height: 39px;
-    border: 1px solid var(--border);
-    display: grid;
-    place-items: center;
-    background: var(--surface-elevated);
-    font-size: 14px;
-    font-weight: 600;
   }
   [data-button] {
     min-height: 46px;
@@ -167,10 +156,6 @@
     font-size: 15px;
     font-weight: 540;
   }
-  .st-form .st-box {
-    display: flex;
-    align-items: center;
-  }
   :is(.st-form,.st-field) :is(input:not([type=checkbox],[type=radio]),textarea,select), .st-input {
     font-weight: 420;
     font-size: 15px;
@@ -213,14 +198,6 @@
     background: var(--surface-selected);
     color: var(--accent-ink);
     border-color: var(--accent-ink);
-  }
-  .st-person {
-    padding: 15px;
-    background: var(--surface-elevated);
-    border-radius: 9px;
-  }
-  .st-person p {
-    font-size: 14px;
   }
   .st-stage {
     display: grid;
@@ -718,9 +695,6 @@
   .st-further h2 {
     font-size: 25px;
   }
-  .st-pending, .st-intent {
-    margin-bottom: 26px;
-  }
   .st-library {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(365px, 100%), 1fr));
@@ -785,18 +759,6 @@
     grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
     position: relative;
     gap: 12px;
-  }
-  .st-links {
-    position: absolute;
-    top: 100%;
-    inset-inline: 0;
-    height: 39px;
-    width: 100%;
-    color: var(--border);
-    pointer-events: none;
-  }
-  .st-links.lit {
-    color: var(--accent-ink);
   }
   .st-tile {
     position: relative;
@@ -892,9 +854,6 @@
   .st-legend span:first-child svg {
     color: var(--accent-mint);
   }
-  .st-narrow {
-    max-width: 790px;
-  }
   @media (min-width: 901px) and (max-width: 1250px) {
     .st-map-grid, .st-home-grid {
       grid-template-columns: minmax(0, 1.7fr) minmax(290px, 1fr);
@@ -986,9 +945,6 @@
       padding-left: 16px;
       border-left: 1px solid var(--border);
       margin-left: 7px;
-    }
-    .st-links {
-      display: none;
     }
     .st-tile::before {
       content: "";
@@ -1630,7 +1586,7 @@
     margin-top: 32px;
     padding-top: 26px;
   }
-  .va-call svg, .va-step svg, .va-tests>.st-between svg {
+  .va-call svg, .va-step svg {
     color: var(--accent-ink);
   }
   .va-call p {
@@ -1673,9 +1629,6 @@
   }
   .va-pick, .va-pick:hover {
     border-color: var(--accent-ink);
-  }
-  .va-mode.va-pending .studio-tag {
-    color: var(--accent-ink);
   }
   .va-pick>svg, .va-mode:hover>svg {
     color: var(--accent-ink);
@@ -1753,39 +1706,13 @@
   .va-wrap summary:hover, .va-wrap summary::marker {
     color: var(--accent-ink);
   }
-  .va-lab .st-copy {
-    max-width: 78ch;
-  }
-  .va-lab-grid, .va-report-grid {
+  .va-report-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 24px;
     margin-top: 32px;
   }
-  .va-control h2 {
-    font-size: 18px;
-    letter-spacing: -0.025em;
-  }
-  .va-control .va-options {
-    margin-top: 14px;
-    gap: 9px;
-  }
-  .va-control .va-options button {
-    padding: 11px 14px;
-  }
-  .va-lab-grid [data-button] {
-    margin-top: auto;
-  }
-  .va-test {
-    display: grid;
-    align-items: center;
-    grid-template-columns: auto 1fr auto;
-    gap: 12px;
-    padding-top: 18px;
-    border-top: 1px solid var(--border);
-    font-size: 15px;
-  }
-  .va-test b, .va-check b {
+  .va-check b {
     font-weight: 800;
     font-size: 12px;
     line-height: 1.5;
@@ -1793,7 +1720,7 @@
     text-transform: uppercase;
     color: var(--signal, var(--text-2));
   }
-  .va-test svg, .va-check svg {
+  .va-check svg {
     color: var(--signal, var(--text-2));
   }
   .va-ok {
@@ -1804,9 +1731,6 @@
   }
   .va-current {
     --signal: var(--accent-ink);
-  }
-  .va-tests {
-    scroll-margin-bottom: 18px;
   }
   .va-score {
     display: grid;
@@ -1844,19 +1768,6 @@
     font-weight: 500;
     font-size: 12px;
     color: var(--text-2);
-  }
-  .va-config {
-    background: var(--surface-well);
-    padding: 14px 16px;
-    border-radius: 8px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px 22px;
-  }
-  .va-config strong {
-    display: block;
-    font-size: 15px;
-    margin-top: 2px;
   }
   .va-check p {
     font-size: 15px;
@@ -1989,9 +1900,6 @@
   .va-attempt .va-check {
     padding-block: 12px;
   }
-  .va-attempt .va-config {
-    margin-bottom: 12px;
-  }
   .va-list {
     padding: 12px 0 0;
   }
@@ -2020,31 +1928,6 @@
   .va-list .va-file+.va-file {
     margin-top: 8px;
   }
-  @media (min-width: 901px) and (max-height:820px) {
-    .va-lab {
-      padding-top: 24px;
-    }
-    .va-lab .st-title {
-      font-size: 42px;
-      margin: 10px 0;
-    }
-    .va-lab-grid {
-      margin-top: 20px;
-    }
-    .va-lab-grid .st-form {
-      padding: 22px;
-      gap: 14px;
-    }
-    .va-control .va-options, .va-control .st-options {
-      margin-top: 10px;
-    }
-    .va-control .va-options button {
-      padding-block: 9px;
-    }
-    .va-test {
-      padding-top: 14px;
-    }
-  }
   @media (max-width: 1050px) {
     .va-mode {
       padding: 20px;
@@ -2062,7 +1945,7 @@
       padding-top: 16px;
       margin-top: 18px;
     }
-    .va-lab-grid, .va-report-grid {
+    .va-report-grid {
       grid-template-columns: 1fr;
       margin-top: 24px;
       gap: 20px;
@@ -2192,38 +2075,21 @@
     max-width: 1176px;
     overflow-wrap: anywhere;
   }
-  .ac-heading, .ac-between, .ac-actions, .ac-options, .ac-row, .ac-back, .ac-avatar, .ac-status, .ac-option, .ac-toggle, .ac-clients button {
+  .ac-between, .ac-actions, .ac-row, .ac-avatar, .ac-status, .ac-option, .ac-clients button {
     display: flex;
     align-items: center;
     gap: 14px;
   }
-  .ac-heading, .ac-between, .ac-actions, .ac-options {
+  .ac-between, .ac-actions {
     flex-wrap: wrap;
   }
-  .ac-heading, .ac-between {
+  .ac-between {
     justify-content: space-between;
-  }
-  .ac-heading {
-    margin-bottom: clamp(24px, 3vw, 40px);
   }
   .ac-page .st-title {
     font-size: clamp(38px, 4vw, 62px);
     margin: 12px 0 0;
     letter-spacing: -0.055em;
-  }
-  .ac-heading .st-copy {
-    max-width: 720px;
-    margin: 12px 0 0;
-  }
-  .ac-back {
-    font-size: 14px;
-    font-weight: 550;
-    gap: 8px;
-    min-height: 32px;
-    color: var(--text-2);
-  }
-  .ac-back:hover {
-    color: var(--accent-ink);
   }
   .ac-grid {
     display: grid;
@@ -2263,14 +2129,11 @@
     min-height: 42px;
     white-space: normal;
   }
-  .ac-actions [data-button]+[data-button], .ac-options [data-button]+[data-button] {
+  .ac-actions [data-button]+[data-button] {
     margin-left: 0;
   }
-  .ac-actions, .ac-options {
+  .ac-actions {
     gap: 10px;
-  }
-  .ac-options {
-    margin-top: 10px;
   }
   .ac-status {
     font-weight: 800;
@@ -2385,18 +2248,6 @@
     font-size: 22px;
     line-height: 1;
   }
-  .ac-card {
-    min-height: 254px;
-    align-content: space-between;
-    background: var(--surface-well);
-  }
-  .ac-card>b {
-    font-weight: 650;
-    font-size: clamp(16px, 1.5vw, 23px);
-    line-height: 1.45;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.04em;
-  }
   .ac-quota {
     gap: 12px;
   }
@@ -2462,7 +2313,7 @@
     color: var(--text-2);
     opacity: 1;
   }
-  .ac-split, .ac-clients {
+  .ac-clients {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 15px;
@@ -2502,7 +2353,7 @@
     margin: 0;
     cursor: pointer;
   }
-  .ac-days span, .ac-toggle i {
+  .ac-days span {
     display: grid;
     place-items: center;
     font-weight: 550;
@@ -2531,39 +2382,13 @@
   .ac-clients button svg:last-child:not(:first-child) {
     margin-left: auto;
   }
-  .ac-days input:checked+span, .ac-toggle[aria-pressed=true] i, .ac-options [data-button][aria-pressed=true], .ac-clients button[aria-pressed=true] {
+  .ac-days input:checked+span, .ac-clients button[aria-pressed=true] {
     background: var(--surface-selected);
     color: var(--accent-ink);
     border-color: var(--accent-ink);
   }
-  .ac-days label:hover span, .ac-clients button:hover, .ac-toggle:hover i {
+  .ac-days label:hover span, .ac-clients button:hover {
     border-color: var(--accent-ink);
-  }
-  .ac-toggle {
-    width: 100%;
-    min-height: 54px;
-    border-top: 1px solid var(--border);
-    padding-block: 10px;
-    text-align: left;
-    font-weight: 510;
-    font-size: 16px;
-    letter-spacing: -0.025em;
-  }
-  .ac-toggle i {
-    width: 21px;
-    height: 21px;
-    border-radius: 5px;
-    flex: none;
-  }
-  .ac-toggle+.ac-toggle, .ac-nested, .ac-nested+.ac-toggle {
-    margin-top: 0;
-  }
-  .ac-nested {
-    padding: 0 0 14px 36px;
-  }
-  .ac-nested .ac-toggle {
-    font-size: 14px;
-    min-height: 38px;
   }
   .ac-terminal {
     display: flex;
@@ -2654,15 +2479,6 @@
     }
   }
   @media (max-width: 500px) {
-    .ac-heading {
-      align-items: flex-end;
-      gap: 9px;
-    }
-    .ac-heading>[data-button] {
-      padding: 9px 12px;
-      gap: 6px;
-      font-size: 13px;
-    }
     .ac-page .st-title {
       font-size: 34px;
     }
@@ -2698,9 +2514,6 @@
     .ac-clients button>svg:last-child:not(:first-child) {
       display: none;
     }
-    .ac-split {
-      grid-template-columns: minmax(0, 1fr);
-    }
     .ac-days span {
       font-size: 12px;
     }
@@ -2710,9 +2523,6 @@
     .ac-engraving {
       width: 55%;
       bottom: 0;
-    }
-    .ac-options {
-      gap: 8px;
     }
     .ac-page .ac-panel>[data-button] {
       display: flex;

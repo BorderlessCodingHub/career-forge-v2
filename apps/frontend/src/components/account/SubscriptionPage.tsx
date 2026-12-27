@@ -121,56 +121,60 @@ function PlanPanel({ summary }: { summary: BillingSummary }) {
     </p>
   ) : null;
 
+  const payment = (
+    <Panel title={t("payment")}>
+      {plan !== "individual" && !subscription?.ends_at ? <p className="ac-detail">{t("stillPaying")}</p> : null}
+      {monthly}
+      {summary.payment_data_failed ? <p className="ac-detail">{t("stripeFailed")}</p> : null}
+      {subscription?.status === "past_due" ? (
+        <p role="alert" className="text-warning">{t("pastDue")}</p>
+      ) : null}
+      {summary.portal_available ? (
+        <Row
+          icon={CreditCard}
+          label={t("card")}
+          detail={subscription?.card_last4 ? t("cardEnds", { digits: subscription.card_last4 }) : t("cardAtStripe")}
+        >
+          <Button type="button" variant="ghost" disabled={state === "busy"} onClick={() => void open(() => startBillingPortal("card"))}>
+            {t("updateCard")}
+          </Button>
+        </Row>
+      ) : (
+        <p className="ac-detail">{t("teamAccess")}</p>
+      )}
+      {subscription?.ends_at || subscription?.renews_at ? (
+        <Row
+          icon={RefreshCw}
+          label={t(subscription.ends_at ? "ends" : "renews")}
+          detail={formatDay((subscription.ends_at ?? subscription.renews_at)!, locale)}
+        />
+      ) : null}
+      {summary.portal_available && !subscription?.ends_at ? (
+        <>
+          <Button type="button" variant="quiet" className="ac-danger" disabled={state === "busy"} onClick={() => void open(() => startBillingPortal("cancel"))}>
+            {t("cancelPlan")}
+            <ExternalLink className="h-4 w-4" aria-hidden />
+          </Button>
+          <p className="ac-detail">{t("cancelNote")}</p>
+        </>
+      ) : null}
+      {failure}
+    </Panel>
+  );
+
   if (plan === "base" || plan === "psp") {
     const full = limit !== null && used >= limit;
     return (
-      <Panel title={t("borderless")}>
-        <p className="ac-detail">{t(full ? "monthFull" : "borderlessNote")}</p>
-        {full ? null : create}
-      </Panel>
+      <div className="ac-stack">
+        <Panel title={t("borderless")}>
+          <p className="ac-detail">{t(full ? "monthFull" : "borderlessNote")}</p>
+          {full ? null : create}
+        </Panel>
+        {subscription || summary.payment_data_failed ? payment : null}
+      </div>
     );
   }
-  if (plan === "individual") {
-    return (
-      <Panel title={t("payment")}>
-        {monthly}
-        {summary.payment_data_failed ? <p className="ac-detail">{t("stripeFailed")}</p> : null}
-        {subscription?.status === "past_due" ? (
-          <p role="alert" className="text-warning">{t("pastDue")}</p>
-        ) : null}
-        {summary.portal_available ? (
-          <Row
-            icon={CreditCard}
-            label={t("card")}
-            detail={subscription?.card_last4 ? t("cardEnds", { digits: subscription.card_last4 }) : t("cardAtStripe")}
-          >
-            <Button type="button" variant="ghost" disabled={state === "busy"} onClick={() => void open(() => startBillingPortal("card"))}>
-              {t("updateCard")}
-            </Button>
-          </Row>
-        ) : (
-          <p className="ac-detail">{t("teamAccess")}</p>
-        )}
-        {subscription?.ends_at || subscription?.renews_at ? (
-          <Row
-            icon={RefreshCw}
-            label={t(subscription.ends_at ? "ends" : "renews")}
-            detail={formatDay((subscription.ends_at ?? subscription.renews_at)!, locale)}
-          />
-        ) : null}
-        {summary.portal_available && !subscription?.ends_at ? (
-          <>
-            <Button type="button" variant="quiet" className="ac-danger" disabled={state === "busy"} onClick={() => void open(() => startBillingPortal("cancel"))}>
-              {t("cancelPlan")}
-              <ExternalLink className="h-4 w-4" aria-hidden />
-            </Button>
-            <p className="ac-detail">{t("cancelNote")}</p>
-          </>
-        ) : null}
-        {failure}
-      </Panel>
-    );
-  }
+  if (plan === "individual") return payment;
   if (used === 0) {
     return (
       <Panel title={t("firstFree")}>

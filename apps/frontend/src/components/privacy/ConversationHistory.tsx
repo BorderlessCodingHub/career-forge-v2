@@ -5,14 +5,12 @@ import { useCallback, useRef, useState } from "react";
 
 import { PrivacySection, type Notice } from "@/components/privacy/PrivacySection";
 import { usePrivateData } from "@/components/privacy/usePrivateData";
+import { Button } from "@/components/ui/Button";
 import { ConfirmAction } from "@/components/ui/ConfirmAction";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import { deleteConversations, listConversations, readSavedConversation } from "@/lib/api-client";
 import { formatDateTime } from "@/lib/format-date";
 import { useTrailTitle } from "@/lib/trail-title";
-
-const actionClass =
-  "py-1 text-sm font-medium text-text-secondary hover:text-text-primary disabled:opacity-50";
 
 /** What was said, so she can decide what to keep. */
 function SavedMessages({ id }: { id: string }) {
@@ -99,32 +97,32 @@ export function ConversationHistory() {
                         })}
                       </p>
                     </div>
-                    <div className="flex shrink-0 gap-4">
-                      <button
+                    <div className="flex shrink-0 gap-2">
+                      <Button
                         type="button"
+                        variant="ghost"
                         aria-label={t(reading === item.id ? "closeLabel" : "readLabel", {
                           assistant: name, about: about ?? "",
                         })}
                         aria-expanded={reading === item.id}
-                        className={actionClass}
                         onClick={() => setReading(reading === item.id ? null : item.id)}
                       >
                         {t(reading === item.id ? "close" : "read")}
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
+                        variant="ghost"
                         id={`delete-conversation-${item.id}`}
                         aria-label={t("deleteLabel", { assistant: name, about: about ?? "" })}
                         aria-expanded={asking === item.id}
                         disabled={busy}
-                        className={actionClass}
                         onClick={() => {
                           setNotice(null);
                           setAsking(asking === item.id ? null : item.id);
                         }}
                       >
                         {t("delete")}
-                      </button>
+                      </Button>
                     </div>
                   </div>
                   {reading === item.id && <SavedMessages id={item.id} />}

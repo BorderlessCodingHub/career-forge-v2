@@ -1819,6 +1819,7 @@
     "moreDiagnosisNote": "Refaça o plano quando seu objetivo mudar.",
     "subscribe": "Assinar",
     "opening": "Abrindo o checkout…",
-    "notOpen": "A assinatura ainda não está aberta nesta instalação."
+    "notOpen": "A assinatura ainda não está aberta nesta instalação.",
+    "stillPaying": "Seu programa já inclui o acesso, mas a assinatura paga continua ativa. Você pode cancelar quando quiser."
   }
 }

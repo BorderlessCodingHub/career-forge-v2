@@ -133,7 +133,7 @@ function ReminderSettings({ settings, failed, onChange, onRetry }: ReminderSetti
         >
           <span
             aria-hidden
-            className={`flex h-6 w-10 items-center rounded-full border border-border p-0.5 ${on ? "justify-end bg-accent" : "justify-start bg-surface"}`}
+            className={`flex h-6 w-10 items-center rounded-full border p-0.5 ${on ? "justify-end border-accent bg-accent" : "justify-start border-text-muted bg-bg"}`}
           >
             <span className="h-4 w-4 rounded-full bg-text-primary" />
           </span>

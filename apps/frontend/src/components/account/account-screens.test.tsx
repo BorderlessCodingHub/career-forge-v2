@@ -158,6 +158,17 @@ it("shows a subscriber the renewal and opens Stripe to update or cancel", async 
   await waitFor(() => expect(vi.mocked(api.startBillingPortal).mock.calls).toEqual([["cancel"], ["card"]]));
 });
 
+it("lets a member who still pays cancel", async () => {
+  vi.mocked(api.getBillingSummary).mockResolvedValue({
+    ...free, plan: "base", limit: 2, portal_available: true,
+    subscription: { status: "active", renews_at: "2027-01-20T12:00:00Z", ends_at: null, card_last4: "4242" },
+  });
+  render(<SubscriptionPage />);
+  expect(await screen.findByText(/the paid subscription is still active/)).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Create roadmap" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Cancel subscription" })).toBeTruthy();
+});
+
 it("does not offer to cancel twice", async () => {
   vi.mocked(api.getBillingSummary).mockResolvedValue({
     ...free, plan: "individual", limit: null, portal_available: true,

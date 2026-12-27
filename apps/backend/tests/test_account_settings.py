@@ -217,6 +217,16 @@ def test_a_subscriber_sees_renewal_card_and_receipts(raw_client: TestClient, str
     assert (body["plan"], body["subscription"], body["receipts"]) == ("individual", None, [])
 
 
+def test_a_member_who_still_pays_sees_the_payment(raw_client: TestClient, stripe: _Stripe) -> None:
+    _, headers = _learner(
+        membership_label="base", membership_entitled=True, billing_entitled=True,
+        stripe_customer_id="cus_1", stripe_subscription_id="sub_1", stripe_subscription_status="active",
+    )
+    body = raw_client.get("/billing/summary", headers=headers).json()
+    assert (body["plan"], body["limit"], body["portal_available"]) == ("base", 2, True)
+    assert body["subscription"]["renews_at"] and body["receipts"]
+
+
 def test_a_cancelled_subscription_shows_when_it_ends() -> None:
     row = {**_Stripe().read_subscription("sub_1"), "cancel_at_period_end": True}
     found = billing_summary._subscription(row)
