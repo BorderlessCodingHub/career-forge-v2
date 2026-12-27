@@ -50,6 +50,29 @@ def _checklist_counts(
     return completed, total
 
 
+def _row_checklists(
+    envelope: EvidenceEnvelope, checklist_progress: dict[str, Any],
+) -> tuple[list[dict[str, str | bool]], list[dict[str, str | bool]]]:
+    tasks = _enrich_checklist_items(
+        [_format_checklist_item(item) for item in envelope.task_items()],
+        "tasks",
+        checklist_progress,
+    )
+    references = _enrich_checklist_items(
+        [_format_checklist_item(item) for item in envelope.reference_items()],
+        "references",
+        checklist_progress,
+    )
+    return tasks, references
+
+
+def row_checklist_counts(row: UserSkillNodeRow) -> tuple[int, int]:
+    """Items done and items in total on one Node, as the Roadmap shows them."""
+    return _checklist_counts(
+        *_row_checklists(read_evidence(row.evidence), row.checklist_progress or {}),
+    )
+
+
 def _merge_node(
     catalog_node: dict[str, Any],
     user_row: UserSkillNodeRow | None,
@@ -73,16 +96,7 @@ def _merge_node(
     priority_raw = state.get("priority")
     priority = Priority(priority_raw) if priority_raw else None
 
-    tasks = _enrich_checklist_items(
-        [_format_checklist_item(item) for item in envelope.task_items()],
-        "tasks",
-        checklist_progress,
-    )
-    references = _enrich_checklist_items(
-        [_format_checklist_item(item) for item in envelope.reference_items()],
-        "references",
-        checklist_progress,
-    )
+    tasks, references = _row_checklists(envelope, checklist_progress)
     completed, total = _checklist_counts(tasks, references)
 
     return RoadmapNode(

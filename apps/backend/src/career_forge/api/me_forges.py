@@ -40,7 +40,7 @@ def list_my_forges(
 ) -> ForgeArtifactListResponse:
     rows = forge_artifacts_service.list_forges(db, external_id)
     return ForgeArtifactListResponse(
-        items=[ForgeArtifactSummary.model_validate(forge_artifacts_service.artifact_summary(row)) for row in rows],
+        items=forge_artifacts_service.artifact_summaries(db, rows),
     )
 
 
@@ -54,9 +54,7 @@ def update_my_forge(
     row = forge_artifacts_service.update_forge_title(
         db, external_id, public_id, body.title,
     )
-    return ForgeArtifactSummary.model_validate(
-        forge_artifacts_service.artifact_summary(row),
-    )
+    return forge_artifacts_service.artifact_summaries(db, [row])[0]
 
 
 @router.post("/forges/{public_id}/open", response_model=RoadmapResponse)

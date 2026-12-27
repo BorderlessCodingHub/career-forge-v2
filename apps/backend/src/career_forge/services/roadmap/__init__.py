@@ -35,6 +35,7 @@ from career_forge.services.roadmap.commands import (
     learner_roadmap,
     sync_user_graph,
     toggle_checklist_item,
+    trails_progress,
 )
 from career_forge.services.roadmap.repository import (
     _delete_stale_generated_rows,
@@ -62,4 +63,5 @@ __all__ = [
     "scope_id",
     "sync_user_graph",
     "toggle_checklist_item",
+    "trails_progress",
 ]

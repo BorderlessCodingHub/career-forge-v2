@@ -178,6 +178,11 @@ export type ForgeArtifactSummary = {
   is_active: boolean;
   created_at: string;
   graph_run_id: string;
+  skills: number;
+  validated: number;
+  /** Null when the Roadmap has no study items. */
+  study_pct: number | null;
+  last_milestone: { node_id: string; title: string; validated_at: string } | null;
 };
 
 export type ForgeArtifactListResponse = {
@@ -310,6 +315,8 @@ export type MembershipLabel = "base" | "psp" | "external";
 
 export type MeProfileResponse = {
   external_id: string;
+  /** Null while nobody told us her name. */
+  display_name: string | null;
   email: string | null;
   membership_label: MembershipLabel;
   membership_entitled: boolean;

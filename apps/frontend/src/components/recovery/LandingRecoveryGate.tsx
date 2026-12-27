@@ -28,7 +28,7 @@ type GateState =
   | {
       status: "ready";
       items: ForgeArtifactSummary[];
-      hasDiagnosis: boolean;
+      name: string | null;
       roadmap: RoadmapResponse | null;
       desk: StudyDesk | null;
     }
@@ -70,7 +70,7 @@ export function LandingRecoveryGate() {
             ])
           : [null, null];
         if (cancelled) return;
-        setState({ status: "ready", items, hasDiagnosis, roadmap, desk });
+        setState({ status: "ready", items, name: profile?.display_name ?? null, roadmap, desk });
       } catch (err) {
         if (cancelled) return;
         const message = err instanceof Error ? err.message : t("failedLoad");
@@ -170,31 +170,19 @@ export function LandingRecoveryGate() {
     );
   }
 
-  const paywallPanel = paywall ? (
-    <div className="mx-auto w-[90%] max-w-[1320px] pt-8">
-      <PaywallPanel checkoutAvailable={paywall.checkoutAvailable} />
-    </div>
-  ) : null;
-
   if (state.status === "ready") {
     const current = pickContinueTarget(state.items);
     if (startingNew) return <GoalPicker suggestedGoal={current.goal_id} />;
     return (
-      <>
-        {paywallPanel}
-        <StudioHome
-          trails={state.items}
-          current={current}
-          roadmap={state.roadmap}
-          desk={state.desk}
-          hasDiagnosis={state.hasDiagnosis}
-          busy={busy}
-          quietPrimary={paywall !== null}
-          onOpen={() => void handleContinue(state.items)}
-          onNew={() => router.push("/?new=1")}
-          onReuseDiagnosis={() => void handleReforgeFromProfile()}
-        />
-      </>
+      <StudioHome
+        current={current}
+        roadmap={state.roadmap}
+        desk={state.desk}
+        name={state.name}
+        busy={busy}
+        onOpen={() => void handleContinue(state.items)}
+        onNew={() => router.push("/?new=1")}
+      />
     );
   }
 
@@ -221,7 +209,11 @@ export function LandingRecoveryGate() {
           {t("newFromScratch")}
         </Button>
       </div>
-      {paywallPanel}
+      {paywall ? (
+        <div className="mt-8">
+          <PaywallPanel checkoutAvailable={paywall.checkoutAvailable} />
+        </div>
+      ) : null}
     </main>
   );
 }

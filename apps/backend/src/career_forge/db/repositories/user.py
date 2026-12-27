@@ -57,3 +57,10 @@ def user_for_sign_in(session: Session, external_id: str) -> User:
     if user.deletion_completed_at is None:
         return user
     return ensure_user(session, f"user-{uuid.uuid4()}")
+
+
+def has_placeholder_name(user: User) -> bool:
+    """True while nobody told us her name and it still comes from the external id."""
+    if not user.external_id:
+        return False
+    return user.display_name == user.external_id.replace("-", " ").title()

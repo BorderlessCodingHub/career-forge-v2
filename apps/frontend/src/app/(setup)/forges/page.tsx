@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CircleDot, MoreHorizontal, Plus } from "lucide-react";
+import { ArrowRight, MoreHorizontal, Pencil, Plus, RotateCcw, Share2 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
@@ -10,7 +9,7 @@ import { ProductEntryGate } from "@/components/auth";
 import { LegacyLinksNotice } from "@/components/share/LegacyLinksNotice";
 import { ShareReceipt } from "@/components/share/ShareReceipt";
 import { ShareReview } from "@/components/share/ShareReview";
-import { PageHeading } from "@/components/studio";
+import { PageHeading, ProgressBar, Sheet, StudioArt } from "@/components/studio";
 import { Button, ButtonLink, InlineConfirm } from "@/components/ui";
 import { PaywallPanel } from "@/components/billing/PaywallPanel";
 import {
@@ -25,6 +24,7 @@ import {
   updateForgeTitle,
 } from "@/lib/api-client";
 import { useDismiss } from "@/lib/hooks/useDismiss";
+import { machineOf } from "@/lib/studio-art";
 import { useTrailTitle } from "@/lib/trail-title";
 import { hydrateOnboardingFromProfile } from "@/lib/profile-reuse";
 import { setForgeRunId } from "@/lib/forge-session";
@@ -40,7 +40,6 @@ type ForgeOverflowMenuProps = {
   canEmailResume: boolean;
   copiedResume: boolean;
   emailedResume: boolean;
-  onShare: () => void;
   onResume: () => void;
   onEmailResume: () => void;
   onRevoke: () => void;
@@ -54,13 +53,11 @@ function ForgeOverflowMenu({
   canEmailResume,
   copiedResume,
   emailedResume,
-  onShare,
   onResume,
   onEmailResume,
   onRevoke,
 }: ForgeOverflowMenuProps) {
   const t = useTranslations("recovery");
-  const share = useTranslations("sharePrivacy");
   const menuId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -72,7 +69,7 @@ function ForgeOverflowMenu({
       <Button
         ref={triggerRef}
         type="button"
-        variant="ghost"
+        variant="quiet"
         className="px-2"
         aria-expanded={open}
         aria-haspopup="menu"
@@ -91,18 +88,6 @@ function ForgeOverflowMenu({
           role="menu"
           className="absolute right-0 z-20 mt-1 min-w-[11rem] rounded-md border border-border bg-surface py-1 shadow-lg"
         >
-          <button
-            type="button"
-            role="menuitem"
-            className="block w-full px-3 py-2 text-left text-sm text-text-secondary hover:bg-bg hover:text-text-primary disabled:opacity-45"
-            data-testid={`forge-share-${publicId}`}
-            disabled={busy}
-            onClick={() => {
-              onShare();
-            }}
-          >
-            {share("review")}
-          </button>
           <button
             type="button"
             role="menuitem"
@@ -160,6 +145,7 @@ function ForgesListPageContent() {
   const router = useRouter();
   const t = useTranslations("recovery");
   const share = useTranslations("sharePrivacy");
+  const tBench = useTranslations("bench");
   const trailTitle = useTrailTitle();
   const format = useFormatter();
   const [reviewId, setReviewId] = useState<string | null>(null);
@@ -187,8 +173,8 @@ function ForgesListPageContent() {
     setRevokedAllId(null);
   }
 
-  function dismissPanel(publicId: string) {
-    document.getElementById(`forge-overflow-${publicId}`)?.focus();
+  function dismissPanel(trigger: string) {
+    document.getElementById(trigger)?.focus();
     closeRowPanels();
   }
 
@@ -343,125 +329,61 @@ function ForgesListPageContent() {
   const otherPrimary = editingId !== null || reviewId !== null || paywall !== null;
 
   return (
-    <main
-      className="studio-page"
-      data-screen="forges-list"
-    >
-      <div className="space-y-6">
-        <PageHeading
-          eyebrow={t("eyebrow")}
-          title={t("title")}
-          lead={t("lead")}
-          actions={
+    <main className="studio-page" data-width="wide" data-screen="forges-list">
+      <PageHeading
+        eyebrow={t("eyebrow")}
+        title={t("title")}
+        actions={
+          items.length > 0 ? (
             <ButtonLink href="/?new=1" variant="ghost">
               {t("newTrail")}
               <Plus className="h-4 w-4" aria-hidden />
             </ButtonLink>
-          }
-        />
-
+          ) : null
+        }
+      />
+      <div className="space-y-6">
         <LegacyLinksNotice />
 
-        {hasDiagnosis ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border px-5 py-4">
-            <p className="text-sm text-text-secondary">
-              {t("reuse")}
-            </p>
-            <Button
-              variant="ghost"
-              data-testid="forges-reforge-profile"
-              disabled={busyId !== null}
-              onClick={() => void handleReforgeFromProfile()}
-            >
-              {t("reforge")}
-            </Button>
-          </div>
-        ) : null}
-
-        {loading ? (
-          <p className="text-text-secondary">{t("loading")}</p>
-        ) : null}
-        {paywall ? (
-          <PaywallPanel checkoutAvailable={paywall.checkoutAvailable} />
-        ) : null}
+        {loading ? <p className="text-text-secondary">{t("loading")}</p> : null}
+        {paywall ? <PaywallPanel checkoutAvailable={paywall.checkoutAvailable} /> : null}
         {error ? (
           <p role="alert" className="text-sm text-danger" data-testid="forges-error">
             {error}
           </p>
         ) : null}
         {!loading && items.length === 0 ? (
-          <p className="text-text-secondary">
-            {t("empty")}{" "}
-            <Link href="/?new=1" className="text-accent-ink">
-              {t("startOne")}
-            </Link>
-            .
-          </p>
+          <div className="st-stack items-start">
+            <p className="st-copy">{t("empty")}</p>
+            <ButtonLink href="/?new=1">{t("startOne")}</ButtonLink>
+          </div>
         ) : null}
 
-        <ul className="space-y-3">
+        <ul className="st-library">
           {items.map((item) => (
             <li
               key={item.public_id}
-              className={`rounded-card border bg-surface p-5 ${item.is_active ? "border-accent" : "border-border"}`}
+              className={`st-panel st-stack ${
+                [reviewId, revokeAllId, receipt?.publicId].includes(item.public_id)
+                  ? "col-span-full"
+                  : ""
+              }`}
               data-testid={`forge-row-${item.public_id}`}
             >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0 flex-1 basis-40">
-                  {editingId === item.public_id ? (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <input
-                        className="min-h-11 min-w-0 flex-1 basis-40 rounded-md border border-border bg-bg px-3 text-sm text-text-primary"
-                        aria-label={t("name")}
-                        value={editTitle}
-                        data-testid={`forge-title-input-${item.public_id}`}
-                        onChange={(e) => setEditTitle(e.target.value)}
-                        maxLength={200}
-                      />
-                      <Button
-                        data-testid={`forge-title-save-${item.public_id}`}
-                        disabled={busyId !== null}
-                        onClick={() => void handleSaveTitle(item.public_id)}
-                      >
-                        {t("save")}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        disabled={busyId !== null}
-                        onClick={() => setEditingId(null)}
-                      >
-                        {t("cancel")}
-                      </Button>
-                    </div>
-                  ) : (
+              <div className="st-between">
+                <p className="studio-tag">
+                  {item.is_active ? (
                     <>
-                      {item.is_active ? (
-                        <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-accent-ink">
-                          <CircleDot className="h-3.5 w-3.5" aria-hidden />
-                          {t("active")}
-                        </p>
-                      ) : null}
-                      <h2 className="text-lg text-text-primary [overflow-wrap:anywhere]">
-                        {trailTitle(item.title)}
-                      </h2>
+                      <b aria-hidden /> {t("active")}
                     </>
+                  ) : (
+                    tBench(`short.${machineOf(item.goal_id)}`)
                   )}
-                  <p className="mt-0.5 text-sm text-text-secondary">
-                    {[goalName(item), t("createdOn", { date: createdOn(item) })].filter(Boolean).join(" · ")}
-                  </p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <Button
-                    variant={item.is_active && !otherPrimary ? "primary" : "ghost"}
-                    data-testid={`forge-open-${item.public_id}`}
-                    disabled={busyId !== null}
-                    onClick={() => void handleOpen(item.public_id)}
-                  >
-                    {t("open")}
-                  </Button>
-                  {editingId !== item.public_id ? (
+                </p>
+                {editingId !== item.public_id ? (
+                  <div className="flex">
                     <Button
-                      variant="ghost"
+                      variant="quiet"
                       data-testid={`forge-rename-${item.public_id}`}
                       disabled={busyId !== null}
                       onClick={() => {
@@ -472,9 +394,8 @@ function ForgesListPageContent() {
                       }}
                     >
                       {t("rename")}
+                      <Pencil className="h-4 w-4" aria-hidden />
                     </Button>
-                  ) : null}
-                  {editingId !== item.public_id ? (
                     <ForgeOverflowMenu
                       publicId={item.public_id}
                       open={menuOpenId === item.public_id}
@@ -486,23 +407,89 @@ function ForgesListPageContent() {
                       canEmailResume={emailVerified}
                       copiedResume={copied === `${item.public_id}-resume`}
                       emailedResume={copied === `${item.public_id}-email-resume`}
-                      onShare={() => {
-                        setMenuOpenId(null);
-                        setReviewId(item.public_id);
-                      }}
                       onResume={() => void copyResumeLink(item.public_id)}
-                      onEmailResume={() =>
-                        void handleEmailResume(item.public_id)
-                      }
+                      onEmailResume={() => void handleEmailResume(item.public_id)}
                       onRevoke={() => setRevokeAllId(item.public_id)}
                     />
-                  ) : null}
+                  </div>
+                ) : null}
+              </div>
+              <Sheet>
+                <StudioArt goalId={item.goal_id} value={1 + item.validated} compact />
+              </Sheet>
+              {editingId === item.public_id ? (
+                <div className="st-stack">
+                  <input
+                    className="st-input"
+                    aria-label={t("name")}
+                    value={editTitle}
+                    data-testid={`forge-title-input-${item.public_id}`}
+                    onChange={(e) => setEditTitle(e.target.value)}
+                    maxLength={200}
+                  />
+                  <div className="st-row">
+                    <Button
+                      data-testid={`forge-title-save-${item.public_id}`}
+                      disabled={busyId !== null}
+                      onClick={() => void handleSaveTitle(item.public_id)}
+                    >
+                      {t("save")}
+                    </Button>
+                    <Button
+                      variant="quiet"
+                      disabled={busyId !== null}
+                      onClick={() => setEditingId(null)}
+                    >
+                      {t("cancel")}
+                    </Button>
+                  </div>
                 </div>
+              ) : (
+                <h2 className="[overflow-wrap:anywhere]">{trailTitle(item.title)}</h2>
+              )}
+              <div className="st-between">
+                <p>{t("validatedOf", { validated: item.validated, total: item.skills })}</p>
+                {item.study_pct !== null ? (
+                  <strong>{t("studyPct", { pct: item.study_pct })}</strong>
+                ) : null}
+              </div>
+              {item.study_pct !== null ? (
+                <ProgressBar value={item.study_pct} max={100} label={t("studyLabel")} />
+              ) : null}
+              <small className="text-text-secondary">
+                {[goalName(item), t("createdOn", { date: createdOn(item) })]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </small>
+              <div className="st-row">
+                <Button
+                  variant={item.is_active && !otherPrimary ? "primary" : "ghost"}
+                  data-testid={`forge-open-${item.public_id}`}
+                  disabled={busyId !== null}
+                  onClick={() => void handleOpen(item.public_id)}
+                >
+                  {t("open")}
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </Button>
+                <Button
+                  variant="quiet"
+                  id={`forge-share-${item.public_id}`}
+                  data-testid={`forge-share-${item.public_id}`}
+                  disabled={busyId !== null}
+                  onClick={() => {
+                    setMenuOpenId(null);
+                    closeRowPanels();
+                    setReviewId(item.public_id);
+                  }}
+                >
+                  {t("share")}
+                  <Share2 className="h-4 w-4" aria-hidden />
+                </Button>
               </div>
               {reviewId === item.public_id ? (
                 <ShareReview
                   publicId={item.public_id}
-                  onCancel={() => dismissPanel(item.public_id)}
+                  onCancel={() => dismissPanel(`forge-share-${item.public_id}`)}
                   onCreated={(link) => {
                     closeRowPanels();
                     setReceipt({ publicId: item.public_id, link });
@@ -515,7 +502,7 @@ function ForgesListPageContent() {
                   cancelLabel={t("cancel")}
                   confirmLabel={share("confirmRevokeAll")}
                   busy={busyId !== null}
-                  onCancel={() => dismissPanel(item.public_id)}
+                  onCancel={() => dismissPanel(`forge-overflow-${item.public_id}`)}
                   onConfirm={() => void handleRevoke(item.public_id)}
                 />
               ) : null}
@@ -538,6 +525,20 @@ function ForgesListPageContent() {
             </li>
           ))}
         </ul>
+        {hasDiagnosis ? (
+          <div className="st-row st-actions">
+            <Button
+              variant="quiet"
+              data-testid="forges-reforge-profile"
+              disabled={busyId !== null}
+              onClick={() => void handleReforgeFromProfile()}
+            >
+              {t("reuseProfile")}
+              <RotateCcw className="h-4 w-4" aria-hidden />
+            </Button>
+            <small className="text-text-secondary">{t("reuse")}</small>
+          </div>
+        ) : null}
       </div>
     </main>
   );

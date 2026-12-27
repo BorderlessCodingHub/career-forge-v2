@@ -3,23 +3,26 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from dataclasses import asdict
 
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from career_forge.db.models.forge_artifact import ForgeArtifact
 from career_forge.db.models.skill_node import SkillNode
+from career_forge.db.models.user import User
+from career_forge.db.models.validation import Validation
 from career_forge.db.repositories.user import ensure_user, get_by_external_id
 from career_forge.errors import BadRequestError, NotFoundError
 from career_forge.schemas.common import UserSkillNode
+from career_forge.schemas.forge_artifacts import ForgeArtifactSummary
 from career_forge.schemas.roadmap import (
     RoadmapCategory,
     RoadmapNode,
     RoadmapResponse,
     RoadmapTrack,
 )
-from career_forge.services.roadmap import ensure_state_rows, get_user_roadmap
+from career_forge.services.roadmap import ensure_state_rows, get_user_roadmap, trails_progress
 from career_forge.services.roadmap.catalog import load_roadmap_catalog
 
 
@@ -124,17 +127,58 @@ def open_forge(
     return get_user_roadmap(session, external_id, artifact=target)
 
 
-def artifact_summary(row: ForgeArtifact) -> dict[str, object]:
-    """Serialize list DTO fields (no snapshot, no serial id)."""
-    created: datetime = row.created_at
-    return {
-        "public_id": row.public_id,
-        "goal_id": row.goal_id,
-        "title": row.title,
-        "is_active": row.is_active,
-        "created_at": created,
-        "graph_run_id": row.graph_run_id,
+def _last_milestones(
+    session: Session, user: User, artifacts: list[ForgeArtifact],
+) -> dict[int, dict[str, object]]:
+    """The last skill she validated on each Roadmap."""
+    rows = session.execute(
+        select(Validation.artifact_id, Validation.skill_node_id, Validation.created_at)
+        .where(
+            Validation.user_id == user.id,
+            Validation.passed.is_(True),
+            Validation.artifact_id.in_([artifact.id for artifact in artifacts]),
+        )
+        .distinct(Validation.artifact_id)
+        .order_by(Validation.artifact_id, Validation.created_at.desc()),
+    )
+    titles = {
+        (artifact.id, node.get("node_id")): node.get("title")
+        for artifact in artifacts
+        for node in artifact.snapshot or []
+        if isinstance(node, dict)
     }
+    return {
+        artifact_id: {
+            "node_id": node_id,
+            "title": titles.get((artifact_id, node_id)) or node_id,
+            "validated_at": validated_at,
+        }
+        for artifact_id, node_id, validated_at in rows
+    }
+
+
+def artifact_summaries(
+    session: Session, artifacts: list[ForgeArtifact],
+) -> list[ForgeArtifactSummary]:
+    """List items of one learner (no snapshot, no serial id)."""
+    if not artifacts:
+        return []
+    user = session.get_one(User, artifacts[0].user_id)
+    progress = trails_progress(session, user, artifacts)
+    milestones = _last_milestones(session, user, artifacts)
+    return [
+        ForgeArtifactSummary(
+            public_id=row.public_id,
+            goal_id=row.goal_id,
+            title=row.title,
+            is_active=row.is_active,
+            created_at=row.created_at,
+            graph_run_id=row.graph_run_id,
+            last_milestone=milestones.get(row.id),
+            **asdict(progress[row.id]),
+        )
+        for row in artifacts
+    ]
 
 
 def update_forge_title(

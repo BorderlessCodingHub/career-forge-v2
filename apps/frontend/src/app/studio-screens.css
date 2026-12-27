@@ -1,6 +1,13 @@
 /* Estúdio: the screens, at the measurements of the approved L2 prototype
    (LABS01-251, ADR-017). Colors come from the tokens in studio.css. */
 
+/* In the base layer, so a color a screen asks for still wins. */
+@layer base {
+  [data-area="studio"] :where(p, small) {
+    color: var(--text-2);
+  }
+}
+
 [data-area="studio"] {
   .st-row, .st-between, .st-back, .st-person, [data-button] {
     display: flex;

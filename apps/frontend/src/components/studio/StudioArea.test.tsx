@@ -120,6 +120,7 @@ describe("studio area", () => {
           is_active: true,
           created_at: "2026-11-22T00:00:00Z",
           graph_run_id: "run",
+          skills: 7, validated: 2, study_pct: 40, last_milestone: null,
         },
       ],
     });

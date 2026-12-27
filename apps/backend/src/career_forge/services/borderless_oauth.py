@@ -24,7 +24,7 @@ from career_forge.auth.jwt_tokens import EMAIL_PROVIDER
 from career_forge.auth.providers import get_auth_provider
 from career_forge.config import settings
 from career_forge.db.models.user import User
-from career_forge.db.repositories.user import ensure_user
+from career_forge.db.repositories.user import ensure_user, has_placeholder_name
 from career_forge.errors import (
     BorderlessEmailUnverifiedError,
     BorderlessIdentityMismatchError,
@@ -308,15 +308,9 @@ def _bind_user(session: Session, claims: dict) -> User:
             user.email = email
     if user.external_id is None:
         user.external_id = f"user-{uuid.uuid4()}"
-    if display and (is_new or _is_placeholder_name(user)):
+    if display and (is_new or has_placeholder_name(user)):
         user.display_name = display[:120]
     return user
-
-
-def _is_placeholder_name(user: User) -> bool:
-    if not user.external_id:
-        return False
-    return user.display_name == user.external_id.replace("-", " ").title()
 
 
 def _email(value: object) -> str | None:

@@ -61,6 +61,10 @@ function trail(goal: string, active: boolean) {
     is_active: active,
     created_at: "2026-10-10T00:00:00Z",
     graph_run_id: `run-${goal}`,
+    skills: 3,
+    validated: 1,
+    study_pct: 50,
+    last_milestone: { node_id: "start", title: "Start", validated_at: "2026-10-12T00:00:00Z" },
   };
 }
 
@@ -108,6 +112,15 @@ describe("Início", () => {
     expect(screen.getByRole("link", { name: "See the map" }).getAttribute("href")).toBe("/roadmap");
   });
 
+  it("greets her by the name she gave and shows the last milestone", async () => {
+    returning();
+    vi.mocked(getMyProfile).mockResolvedValue({ display_name: "Ana Ribeiro" } as never);
+    render(<LandingRecoveryGate />);
+    expect(await screen.findByRole("heading", { name: "Hello, Ana" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Start" })).toBeTruthy();
+    expect(screen.getByText(/October 12, 2026/)).toBeTruthy();
+  });
+
   it("counts mastery apart from study", async () => {
     returning();
     render(<LandingRecoveryGate />);
@@ -115,7 +128,7 @@ describe("Início", () => {
     expect(mastery.getAttribute("aria-valuenow")).toBe("1");
     expect(mastery.getAttribute("aria-valuemax")).toBe("3");
     expect(
-      screen.getByRole("progressbar", { name: "Study items done" }).getAttribute("aria-valuenow"),
+      screen.getByRole("progressbar", { name: "Activities done" }).getAttribute("aria-valuenow"),
     ).toBe("50");
   });
 
@@ -123,7 +136,7 @@ describe("Início", () => {
     returning();
     render(<LandingRecoveryGate />);
     expect(await screen.findByRole("heading", { name: "Planning" })).toBeTruthy();
-    expect(screen.getByText("Recommended next")).toBeTruthy();
+    expect(screen.getByText("Recommendation")).toBeTruthy();
   });
 
   it("opens the last trail when none is active", async () => {

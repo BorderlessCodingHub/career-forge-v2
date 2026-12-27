@@ -48,6 +48,8 @@ class MeProfileResponse(BaseModel):
     """Bearer principal profile + confirmed diagnosis for re-forge (CAR-29)."""
 
     external_id: str
+    # None while nobody told us her name.
+    display_name: str | None = None
     email: str | None = None
     membership_label: Literal["base", "psp", "external"] = "external"
     membership_entitled: bool = False

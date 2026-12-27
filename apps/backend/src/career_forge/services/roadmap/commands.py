@@ -26,6 +26,7 @@ from career_forge.services.roadmap.assembler import (
     _merge_node,
     assemble_trail_source,
     build_roadmap_from_catalog,
+    row_checklist_counts,
 )
 from career_forge.services.roadmap.catalog import load_roadmap_catalog
 from career_forge.services.roadmap.evidence import read_evidence
@@ -142,6 +143,45 @@ def ensure_state_rows(
         session.add(rows[node.node_id])
     session.flush()
     return rows
+
+
+@dataclass(frozen=True)
+class TrailProgress:
+    """How far one Roadmap went. Mastery and study are counted apart."""
+
+    skills: int
+    validated: int
+    study_pct: int | None
+
+
+def trails_progress(
+    session: Session, user: User, artifacts: list[ForgeArtifact],
+) -> dict[int, TrailProgress]:
+    """Progress of several Roadmaps with one query for all of them."""
+    rows: dict[tuple[int, str], UserSkillNodeRow] = {
+        (row.artifact_id, row.skill_node_id): row
+        for row in session.scalars(
+            select(UserSkillNodeRow).where(
+                UserSkillNodeRow.user_id == user.id,
+                UserSkillNodeRow.artifact_id.in_([artifact.id for artifact in artifacts]),
+            ),
+        )
+    }
+    progress: dict[int, TrailProgress] = {}
+    for artifact in artifacts:
+        # A Node without a stored row is still in the state of the snapshot.
+        own = [
+            rows.get((artifact.id, node.node_id)) or _new_row(user, artifact, node, index)
+            for index, node in enumerate(_snapshot_nodes(artifact))
+        ]
+        counts = [row_checklist_counts(row) for row in own]
+        total = sum(count[1] for count in counts)
+        progress[artifact.id] = TrailProgress(
+            skills=len(own),
+            validated=sum(row.status == SkillStatus.APROVADO.value for row in own),
+            study_pct=round(100 * sum(count[0] for count in counts) / total) if total else None,
+        )
+    return progress
 
 
 def _finished(

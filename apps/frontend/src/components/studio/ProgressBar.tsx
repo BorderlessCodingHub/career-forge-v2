@@ -8,8 +8,8 @@ export function ProgressBar({ value, max, label }: ProgressBarProps) {
       role="progressbar"
       aria-label={label}
       aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={Math.round(percent)}
+      aria-valuemax={max}
+      aria-valuenow={value}
     >
       <i style={{ width: `${percent}%` }} />
     </div>

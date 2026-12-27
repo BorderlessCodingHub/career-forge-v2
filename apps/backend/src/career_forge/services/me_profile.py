@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from career_forge.db.models.profile import Profile
 from career_forge.db.models.user import User
-from career_forge.db.repositories.user import ensure_user, get_by_external_id
+from career_forge.db.repositories.user import ensure_user, get_by_external_id, has_placeholder_name
 from career_forge.errors import ConflictError
 from career_forge.schemas.me_profile import MeProfileResponse
 from career_forge.schemas.profile_diagnosis import parse_profile_diagnosis
@@ -32,6 +32,7 @@ def get_me_profile(session: Session, external_id: str) -> MeProfileResponse:
     )
     return MeProfileResponse(
         external_id=external_id,
+        display_name=None if has_placeholder_name(user) else user.display_name,
         email=public_email(user.email),
         membership_label=user.membership_label,
         membership_entitled=bool(user.membership_entitled),

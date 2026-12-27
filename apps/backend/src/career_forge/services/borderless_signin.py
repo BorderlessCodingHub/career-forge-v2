@@ -18,7 +18,7 @@ from career_forge.auth.jwt_tokens import EMAIL_PROVIDER
 from career_forge.auth.providers import get_auth_provider
 from career_forge.config import settings
 from career_forge.db.models.user import User
-from career_forge.db.repositories.user import ensure_user
+from career_forge.db.repositories.user import ensure_user, has_placeholder_name
 from career_forge.services.career_forge_password import claim_pending_signup
 from career_forge.services.borderless_profile import (
     seal_access_token,
@@ -226,12 +226,6 @@ def _token_payload(external_id: str) -> SigninTokenPayload:
     }
 
 
-def _is_placeholder_name(user: User) -> bool:
-    if not user.external_id:
-        return False
-    return user.display_name == user.external_id.replace("-", " ").title()
-
-
 def signin(
     session: Session,
     *,
@@ -264,7 +258,7 @@ def signin(
         raise BorderlessIdentityMismatchError()
 
     user.borderless_user_id = identity.user_id
-    if identity.name and (is_new or _is_placeholder_name(user)):
+    if identity.name and (is_new or has_placeholder_name(user)):
         user.display_name = identity.name
     if identity.access_token:
         user.borderless_access_token = seal_access_token(identity.access_token)

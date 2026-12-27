@@ -15,6 +15,10 @@ const api = vi.hoisted(() => ({
         goal_id: null,
         created_at: "2026-12-01T00:00:00Z",
         is_active: false,
+        skills: 7,
+        validated: 2,
+        study_pct: 40,
+        last_milestone: null,
       },
     ],
   }),
@@ -46,9 +50,12 @@ async function openMenu() {
   fireEvent.click(await screen.findByTestId("forge-overflow-example"));
 }
 
+async function openReview() {
+  fireEvent.click(await screen.findByTestId("forge-share-example"));
+}
+
 async function createLink() {
-  await openMenu();
-  fireEvent.click(screen.getByTestId("forge-share-example"));
+  await openReview();
   const confirm = screen.getByRole<HTMLButtonElement>("button", { name: "Create and copy public link" });
   await waitFor(() => expect(confirm.disabled).toBe(false));
   fireEvent.click(confirm);
@@ -76,9 +83,8 @@ it.each([
   vi.stubGlobal("__cfLocale", locale);
   render(<ForgesListPage />);
 
-  const trigger = await screen.findByTestId("forge-overflow-example");
+  const trigger = await screen.findByTestId("forge-share-example");
   fireEvent.click(trigger);
-  fireEvent.click(screen.getByTestId("forge-share-example"));
   expect(api.mintShareLink).not.toHaveBeenCalled();
   const review = within(screen.getByRole("group"));
   expect(review.getByText(audience)).toBeTruthy();
@@ -96,7 +102,6 @@ it.each([
   expect(document.activeElement).toBe(trigger);
 
   fireEvent.click(trigger);
-  fireEvent.click(screen.getByTestId("forge-share-example"));
   const reopened = screen.getByRole<HTMLSelectElement>("combobox");
   expect(reopened.value).toBe("7");
   fireEvent.keyDown(reopened, { key: "Escape" });
@@ -108,7 +113,7 @@ it("gives the focus back when Escape closes the menu", async () => {
   render(<ForgesListPage />);
   const trigger = await screen.findByTestId("forge-overflow-example");
   fireEvent.click(trigger);
-  screen.getByTestId("forge-share-example").focus();
+  screen.getByTestId("forge-resume-example").focus();
   fireEvent.keyDown(document, { key: "Escape" });
   expect(screen.queryByRole("menu")).toBeNull();
   expect(document.activeElement).toBe(trigger);
@@ -144,8 +149,7 @@ it("points to the active links when creation cannot be confirmed", async () => {
 it("does not offer a link without a preview", async () => {
   api.fetchSharePreview.mockRejectedValueOnce(new Error("down"));
   render(<ForgesListPage />);
-  await openMenu();
-  fireEvent.click(screen.getByTestId("forge-share-example"));
+  await openReview();
   expect(await screen.findByText("Could not load the preview.")).toBeTruthy();
   expect(
     screen.getByRole<HTMLButtonElement>("button", { name: "Create and copy public link" }).disabled,
@@ -184,8 +188,7 @@ it("includes only the evidence she ticks, hidden unless she says otherwise", asy
     previous: [],
   });
   render(<ForgesListPage />);
-  await openMenu();
-  fireEvent.click(screen.getByTestId("forge-share-example"));
+  await openReview();
   const mine = await screen.findByRole<HTMLInputElement>("checkbox", { name: /My config/ });
   expect(mine.checked).toBe(false);
   expect(screen.queryByTestId("sensitive-notice")).toBeNull();
@@ -217,4 +220,11 @@ it("shows the new copy when the content changed after the preview", async () => 
   await waitFor(() => expect(api.fetchSharePreview.mock.calls.length).toBeGreaterThan(1));
   const confirm = screen.getByRole<HTMLButtonElement>("button", { name: "Create and copy public link" });
   await waitFor(() => expect(confirm.disabled).toBe(false));
+});
+
+it("counts mastery and study apart on each roadmap", async () => {
+  render(<ForgesListPage />);
+  const row = within(await screen.findByTestId("forge-row-example"));
+  expect(row.getByText("2 of 7 skills validated")).toBeTruthy();
+  expect(row.getByRole("progressbar", { name: "Study progress" }).getAttribute("aria-valuenow")).toBe("40");
 });
