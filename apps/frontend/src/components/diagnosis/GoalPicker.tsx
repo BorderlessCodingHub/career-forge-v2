@@ -83,9 +83,9 @@ export function GoalPicker({ suggestedGoal }: GoalPickerProps) {
     <main className="studio-page" data-testid="goal-picker">
       <div className="grid gap-8 lg:grid-cols-2 lg:gap-[8%]">
         <div>
-          <PageHeading className="mb-0" eyebrow={t("step")} title={t("title")} lead={t("lead")} />
-          <div className="studio-sheet mx-auto mt-8 hidden max-w-md lg:block">
-            <StudioArt goalId={goal} key={goal} className="studio-arrive" />
+          <PageHeading eyebrow={t("step")} title={t("title")} lead={t("lead")} />
+          <div className="st-draft mx-auto mt-8 hidden max-w-md lg:block">
+            <StudioArt goalId={goal} key={goal} />
           </div>
         </div>
 

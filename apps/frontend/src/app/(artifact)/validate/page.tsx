@@ -32,7 +32,7 @@ function ValidatePageContent() {
   if (!nodeId) {
     return (
       <main className="studio-page" data-width="text">
-        <PageHeading className="mb-0" title={t("chooseTitle")} lead={t("selectNode")} />
+        <PageHeading title={t("chooseTitle")} lead={t("selectNode")} />
         <Link
           href="/roadmap"
           className="mt-4 inline-block text-sm font-medium text-accent-ink hover:underline"

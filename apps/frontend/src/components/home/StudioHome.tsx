@@ -126,7 +126,7 @@ export function StudioHome({
               ) : null}
             </div>
           </div>
-          <div className="studio-sheet hidden sm:block">
+          <div className="st-draft hidden sm:block">
             <StudioArt goalId={current.goal_id} />
           </div>
         </section>

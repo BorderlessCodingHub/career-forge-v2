@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./studio.css";
+@import "./studio-screens.css";
 
 /* Exclude static Premium A HTML clone from class detection (CAR-50 / CAR-55 / CAR-56). */
 @source not "../../public/premium-landings";

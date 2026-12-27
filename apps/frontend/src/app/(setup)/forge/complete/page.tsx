@@ -160,7 +160,7 @@ function ForgeCompleteContent() {
       data-screen="forge-reveal"
     >
       <div>
-        <PageHeading className="" title={t("revealTitle")} lead={t("revealLead")} />
+        <PageHeading title={t("revealTitle")} lead={t("revealLead")} />
 
         <ol className="mt-10 space-y-4">
           {graph.slice(0, revealed).map((node) => (

@@ -1,3 +1,9 @@
+export { BackLink } from "./BackLink";
+export { Meter } from "./Meter";
+export { OptionGroup } from "./OptionGroup";
 export { PageHeading } from "./PageHeading";
+export { ProgressBar } from "./ProgressBar";
+export { Sheet } from "./Sheet";
+export { SplitPage } from "./SplitPage";
 export { StudioArea } from "./StudioArea";
 export { StudioArt } from "./StudioArt";

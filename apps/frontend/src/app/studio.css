@@ -10,6 +10,7 @@
   --surface-selected: #251c3d;
   --surface-well: #110f17;
   --connector: #4a4160;
+  --sheet: #292338;
   --border: #2c2638;
   --border-soft: #231e2e;
   --text: #f4f2f8;
@@ -34,6 +35,7 @@
 
   min-height: 100dvh;
   color: var(--text);
+  letter-spacing: -0.02em;
 }
 
 body:has([data-area="studio"]) {
@@ -51,68 +53,20 @@ body:has([data-area="studio"]) {
 
 [data-area="studio"] h1 {
   font-weight: 900;
-  line-height: 1.06;
-  letter-spacing: -0.04em;
+  line-height: 1.04;
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
 
 [data-area="studio"] :is(h2, h3) {
   font-weight: 800;
-}
-
-[data-area="studio"] .studio-tag {
-  color: var(--accent-mint);
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.075em;
-  line-height: 1.45;
-  text-transform: uppercase;
-}
-
-[data-area="studio"] [data-button] {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  justify-content: center;
-  gap: 0.625rem;
-  border-radius: 8px;
-  font-weight: 700;
-}
-
-[data-area="studio"] [data-button="primary"]:not(:disabled):hover {
-  background: #6d28d9;
-  opacity: 1;
-}
-
-[data-area="studio"] [data-button="ghost"] {
-  background: transparent;
-  color: var(--text);
-}
-
-[data-area="studio"] [data-button="ghost"]:not(:disabled):hover {
-  border-color: var(--text-3);
-  background: var(--surface-elevated);
-}
-
-[data-area="studio"] [data-button]:disabled {
-  opacity: 1;
-  border-color: var(--border);
-  background: var(--surface-elevated);
-  color: var(--text-3);
+  letter-spacing: -0.026em;
+  text-wrap: balance;
 }
 
 [data-area="studio"] :focus-visible {
   outline: 2px solid var(--accent-ink);
   outline-offset: 2px;
-}
-
-/* The drafting sheet behind an illustration. */
-[data-area="studio"] .studio-sheet {
-  background-image:
-    linear-gradient(#292338 1px, transparent 1px),
-    linear-gradient(90deg, #292338 1px, transparent 1px);
-  background-position: center;
-  background-size: 36px 36px;
 }
 
 @keyframes studio-arrive {
@@ -127,7 +81,7 @@ body:has([data-area="studio"]) {
 }
 
 /* Room for the destinations at the thumb. */
-@media (width < 64rem) {
+@media (width <= 900px) {
   [data-area="studio"]:has([data-testid="studio-nav-mobile"]) {
     padding-bottom: calc(68px + env(safe-area-inset-bottom));
   }
@@ -155,16 +109,25 @@ body:has([data-area="studio"]) {
   width: 90%;
   max-width: 1136px;
   margin-inline: auto;
-  padding-block: 2rem;
+  padding-block: 28px 40px;
 }
 [data-area="studio"] .studio-page[data-width="wide"] {
   max-width: 1320px;
 }
+[data-area="studio"] .studio-page[data-width="account"] {
+  max-width: 1176px;
+}
 [data-area="studio"] .studio-page[data-width="text"] {
   max-width: 760px;
 }
-@media (min-width: 1024px) {
+@media (width > 900px) {
   [data-area="studio"] .studio-page {
-    padding-block: 2.75rem;
+    padding-block: 42px 108px;
   }
+}
+
+[data-area="studio"] .studio-art {
+  display: block;
+  width: 100%;
+  height: auto;
 }

@@ -17,7 +17,7 @@ export function ClosedAccount() {
 
   return (
     <main className="studio-page" data-width="text" data-testid="closed-account">
-      <PageHeading className="mb-0" eyebrow={tp("label")} title={t("closedTitle")} />
+      <PageHeading eyebrow={tp("label")} title={t("closedTitle")} />
       <PrivacyPanel />
       <p className="mt-6 text-sm leading-6 text-text-secondary">{t("startOver")}</p>
       <Button

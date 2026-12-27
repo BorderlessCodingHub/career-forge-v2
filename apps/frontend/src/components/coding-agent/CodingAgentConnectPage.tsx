@@ -141,7 +141,7 @@ export function CodingAgentConnectPage() {
 
   return (
     <main className="studio-page" data-width="text" data-testid="coding-agent-connect">
-      <PageHeading className="mb-0" title={visit?.name ?? t("title")} />
+      <PageHeading title={visit?.name ?? t("title")} />
       {phase === "signed-out" ? (
         <p className="mt-6 text-sm text-text-secondary" data-testid="coding-agent-connect-signed-out">
           {t("signedOut")}

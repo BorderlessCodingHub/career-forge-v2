@@ -168,7 +168,7 @@ function ForgePageContent() {
     >
       <div>
         <div className="mb-8">
-          <PageHeading className="" eyebrow={t("eyebrow")} title={t("title")} lead={t("timelineNote")} />
+          <PageHeading eyebrow={t("eyebrow")} title={t("title")} lead={t("timelineNote")} />
           {softGateWarning ? (
             <div className="mt-4">
               <SoftGateWarningBanner

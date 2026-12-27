@@ -11,7 +11,7 @@ export function PrivacyPage() {
   return (
     <ProductEntryGate>
       <main className="studio-page" data-width="text" data-testid="privacy">
-        <PageHeading className="mb-0" eyebrow={t("label")} title={t("title")} />
+        <PageHeading eyebrow={t("label")} title={t("title")} />
         <PrivacyPanel />
       </main>
     </ProductEntryGate>

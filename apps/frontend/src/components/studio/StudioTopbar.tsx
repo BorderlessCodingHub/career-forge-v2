@@ -25,7 +25,7 @@ export function StudioTopbar({ pathname, signedIn }: { pathname: string; signedI
       className="relative z-30 border-b border-border"
       data-testid="studio-topbar"
     >
-      <div className="mx-auto flex h-16 w-[90%] max-w-[1320px] items-center justify-between gap-6 lg:h-[78px]">
+      <div className="mx-auto flex h-16 w-[90%] max-w-[1320px] items-center justify-between gap-6 min-[901px]:h-[78px]">
         <BrandLockup markSize={32} className="shrink-0" />
         {signedIn ? <SignedIn pathname={pathname} /> : <LocaleSwitch />}
       </div>
@@ -44,7 +44,7 @@ function SignedIn({ pathname }: { pathname: string }) {
       <div className="flex shrink-0 items-center gap-5">
         <Link
           href="/coding-agent"
-          className="hidden items-center gap-2 text-sm font-semibold text-text-primary transition hover:text-accent-ink lg:inline-flex"
+          className="hidden items-center gap-2 text-sm font-semibold text-text-primary transition hover:text-accent-ink min-[901px]:inline-flex"
           data-testid="coding-agent-link"
         >
           <Terminal className="h-4 w-4 text-accent-ink" aria-hidden />
@@ -80,7 +80,7 @@ function DestinationNav({
     <>
       <nav
         aria-label={t("navigation")}
-        className="hidden h-full items-stretch gap-[clamp(18px,2.6vw,44px)] lg:flex"
+        className="hidden h-full items-stretch gap-[clamp(18px,2.6vw,44px)] min-[901px]:flex"
         data-testid="studio-nav"
       >
         {links.map(({ id, href }) => (
@@ -96,7 +96,7 @@ function DestinationNav({
       </nav>
       <nav
         aria-label={t("navigation")}
-        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-surface px-1 pb-[calc(6px+env(safe-area-inset-bottom))] pt-1.5 lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-surface px-1 pb-[calc(6px+env(safe-area-inset-bottom))] pt-1.5 min-[901px]:hidden"
         data-testid="studio-nav-mobile"
       >
         {links.map(({ id, href }) => {

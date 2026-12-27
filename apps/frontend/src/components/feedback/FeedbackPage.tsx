@@ -80,7 +80,7 @@ export function FeedbackPage() {
 
   return (
     <main className="studio-page" data-width="text">
-      <PageHeading className="mb-0" title={t("title")} />
+      <PageHeading title={t("title")} />
       <p className="mt-3 text-sm leading-6 text-text-secondary" data-testid="feedback-courtesy">
         {t("courtesy")}
       </p>

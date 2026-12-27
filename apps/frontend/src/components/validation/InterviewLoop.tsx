@@ -304,7 +304,7 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
   return (
     <main className="studio-page" data-width="text" data-screen={copy.screen}>
       <div>
-        <PageHeading className="mb-0" title={copy.title} lead={copy.subtitle} />
+        <PageHeading title={copy.title} lead={copy.subtitle} />
         {official && (
           <p className="mt-2 text-sm font-medium text-text-primary" data-testid="assessment-cutoff">
             {t("cutoff", { threshold })}

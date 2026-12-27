@@ -199,7 +199,7 @@ export function CodingAgentPage() {
 
   return (
     <main className="studio-page" data-width="text" data-testid="coding-agent">
-      <PageHeading className="mb-0" title={t("title")} lead={t("intro")} />
+      <PageHeading title={t("title")} lead={t("intro")} />
 
       <section className="mt-8" aria-label={t("manualTitle")} data-testid="coding-agent-manual">
         <h2 className="text-sm font-medium text-text-primary">{t("manualTitle")}</h2>
