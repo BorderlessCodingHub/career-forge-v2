@@ -15,8 +15,16 @@ The only intended audience: Borderless BASE and PSP students across the experien
 _Avoid_: career changer (generic), general public, “anyone learning AI”
 
 **LLM track / goal**:
-One of four destination paths: RAG engineer, agent engineer, LLM evals, fine-tuning. Choosing a track requires Email identity, not Entitlement.
+One of four destination paths: RAG engineer, agent engineer, LLM evals, fine-tuning. Starting a Roadmap on a track requires Email identity, not Entitlement. A visitor may pick one on the Bancada.
 _Avoid_: Backend / Frontend / Data (legacy prototype goals)
+
+**Studio** (UI: *Studio* / *Estúdio*):
+The learner area of Career Forge: Home, Roadmaps, Study, assessments, Fundamentals, Report and the account. Welcome, legal pages and the Operator console are outside it.
+_Avoid_: a second product, dashboard, Welcome
+
+**Bancada** (UI in English: *Bench*):
+The illustrative experiment of a specialization. It is the first screen of a visitor, it opens a new Roadmap, and a compact one sits in Study. Its numbers are fixed examples and say so. It asks for no account, calls no model, gives no grade and is not read by the Diagnosis.
+_Avoid_: Diagnosis, mock interview, official assessment, lab (Fundamentals), Welcome
 
 ### Loop
 
@@ -81,7 +89,7 @@ Tutor and Mentor stay silent while the learner has an official attempt open.
 _Avoid_: blocked, proctoring
 
 **Product loop**:
-Goal → diagnosis → forge → roadmap → validate → report. Requires Email identity. Not Welcome, share, or resume.
+Goal → diagnosis → forge → roadmap → validate → report. Requires Email identity. Not Welcome, the Bancada, share, or resume.
 _Avoid_: calling Welcome part of the loop; “the app” as if marketing were inside it
 
 ### Roadmap artifact
@@ -157,7 +165,7 @@ A secret one Coding agent holds after she allows a Coding agent connect, until s
 _Avoid_: session, access JWT, Sign out, share link, resume link, the agent-engineer goal, a fresh email proof, showing her the secret, one secret shared across Coding agents
 
 **Identity gate**:
-The rule that the product loop requires Email identity before any step in it. Welcome, share, and resume stay outside. Not billing.
+The rule that the product loop requires Email identity before any step in it. Welcome, the Bancada of a visitor, share, and resume stay outside. The account is asked for when she creates a Roadmap, skips the challenge or signs in. Not billing.
 _Avoid_: paywall, post-forge upgrade, Welcome login, entry-gate on marketing
 
 **Membership**:
@@ -183,11 +191,11 @@ _Avoid_: token refresh, Welcome, opening the email, a click that stops at the Id
 _Avoid_: streak, calendar week, “you’re behind”
 
 **Continuity email**:
-An email that brings a learner back to an existing Roadmap after a quiet stretch. It goes only to a learner who turned it on. The interface calls it a study reminder. When a next Node exists, the email names it. Channel is email first.
-_Avoid_: Billing email, notification (generic), nudge spam, push, streak, “you’re behind”
+An email that brings a learner back to an existing Roadmap after a quiet stretch. It goes only to a learner who turned it on. She may choose the days and the time it can leave, in her time zone. That does not send more of them: one per quiet stretch. The interface calls it a study reminder. When a next Node exists, the email names it. Channel is email first.
+_Avoid_: Billing email, notification (generic), nudge spam, push, streak, “you’re behind”, a weekly schedule
 
 **Public link**:
-A read-only address to a copy of one Roadmap: its title, its skills, and which are approved. The learner previews the copy, and the link expires.
+A read-only address to a copy of one Roadmap: its title, its skills, which are approved, and the evidence she ticked. The learner previews the copy, and the link expires.
 _Avoid_: resume link, live view, mentor report
 
 **Deletion request**:
@@ -270,7 +278,7 @@ _Avoid_: CMS author, admin
 
 **Welcome** (`/welcome`):
 Commercial Premium B landpage: convert with **Start here** (accessible name: Start diagnosis) into the product loop. BASE/PSP included; unpaid `external` sees USD $7/mo on the landpage, billed in-loop (no Stripe/email on Welcome). Apply / Strategy / Syllabus modals removed (CAR-53). Does not mount the Marketing week map; no `#curriculum` hashes. Logo wall credits Borderless BASE/PSP employers, not Career Forge alumni. Mentors are Yuri Pereira and Pedro Alano. Unsplash testimonials stay until pilot quotes (CAR-93). No Welcome confetti. Does not require Email identity.
-_Avoid_: treating Welcome as the identity gate or the Paywall; treating $7 as live checkout on the landpage; putting Stripe on Welcome; product entry (`/` — GoalPicker / recovery) as a public anonymous screen; selling a static syllabus as the Roadmap
+_Avoid_: treating Welcome as the identity gate or the Paywall; treating $7 as live checkout on the landpage; putting Stripe on Welcome; the new-Roadmap form as a public screen (only the Bancada at `/` is); selling a static syllabus as the Roadmap
 
 **Marketing week map**:
 A static four-phase outline of RAG, Fine-Tuning, Evals, and OpsLLM. Chrome for Welcome only — not a Roadmap and not Live Roadmap Forge. Currently unmounted from Welcome until an explicit product decision brings it back.

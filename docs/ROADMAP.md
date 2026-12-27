@@ -10,6 +10,12 @@ Classify work as **[P]** parallel · **[S]** sequential · **[B]** blocker. Para
 
 ---
 
+## In progress — Estúdio Borderless (not merged)
+
+[LABS01-251](https://linear.app/borderless-coding/issue/LABS01-251) on branch `LABS01-251-estudio-privacy`, one PR for the whole issue. Scope: [ESTUDIO-BORDERLESS](./product/ESTUDIO-BORDERLESS.md). Decisions: [ADR-013 to ADR-018](./decisions/README.md) and [ADR-005](./decisions/ADR-005-identity-gate-product-entry.md) §7. State and what is left: [STATUS](./STATUS.md) § In progress.
+
+---
+
 ## Current focus — V3a
 
 **Phase 3 closed 2026-09-22** (F3a/F3b/F3c shipped). [pt-BR learner interface (i18n)](https://linear.app/career-forge-v2/issue/CAR-37) was parked outside that phase, **reopened into V3a** on 2026-10-08, and redrawn on 2026-10-10 to learner chrome only. Chrome catalogs merged in PR #100 (`a088da6`) and the issue is **Done**. Learner-facing model text ([CAR-133](https://linear.app/career-forge-v2/issue/CAR-133)) is **Done** — PR #101 (`59e26da`). The forge roadmap follows the stored locale ([CAR-132](https://linear.app/career-forge-v2/issue/CAR-132)).

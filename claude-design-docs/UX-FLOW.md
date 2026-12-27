@@ -8,16 +8,17 @@
 ## Flow summary (source of truth)
 
 ```
-[/welcome marketing — optional] → Goal → Onboarding pill rounds → Editable diagnosis → [Generate roadmap] → Forge stream (timeline only) → Animation reveal → Vertical roadmap (artifact mode)
+[/welcome marketing — optional] → Bancada at / (public) → account → Goal form → Express or interview rounds → Editable diagnosis → [Generate roadmap] → Forge stream (timeline only) → Animation reveal → Skill map → Study → Validate → Report
 
-Return visit (CAR-27/29): if ≥1 forge artifact → Continue last / View all (/forges) / New forge; if saved diagnosis → Forge again from last diagnosis
+Return visit (LABS01-251): with a trail → Início goes on with the active one, /forges lists them all; without a trail → empty Início, with the saved diagnosis if there is one
+Account: avatar → /account → preferences, subscription, privacy, Coding agent, sign out
 Deep-links: /share/{token} (read-only) · /resume/{token} (adopt owner session, single-use; conflict chooser when local forges ≠ owner) · /reference?node=&item= (one Node Reference) · /learn/{skill_id} (old skill lesson; does not present it)
 Marketing: /welcome (CAR-56 Premium B, CAR-92 honesty) — CTA Start diagnosis → `/` product; BASE/PSP included + External USD $7/mo copy (no Stripe/email on Welcome); no apply/strategy/syllabus modals; no auto-redirect from `/`. Welcome footer opens `/legal/privacy`, `/legal/terms`, and `/legal/security` (public, `cf_locale`). Exploration (direct URL only): `/welcome/plg`. Bake-off A (CAR-41, `noindex`): `/welcome/premium-a`. Legacy `/welcome/premium-b` redirects → `/welcome`.
 
 Operator (separate identity): /operator → Operator OTP → Access | Content desk rooms. Desks outside the seat grant are hidden; no learner or Mentor chrome.
 ```
 
-**Mental breadcrumb:** (Welcome) → Bancada → Identity overlay (OTP / pilot / Borderless password) → Goal → Diagnosis → Review diagnosis → Forge roadmap → Explore roadmap · Recovery: Continue / forges / share / resume / re-forge from profile
+**Mental breadcrumb:** (Welcome) → Bancada → Identity overlay (OTP / pilot / Borderless password) → Goal → Diagnosis → Review diagnosis → Forge roadmap → Explore roadmap → Study → Validate · Recovery: Início / forges / share / resume / new trail from the saved diagnosis
 
 5-min demo: [CHECKPOINT](../docs/CHECKPOINT.md#demo-script-5-min)
 
@@ -35,7 +36,7 @@ Fixed bottom **deploy badge** on every screen (not in prototype): short git SHA 
 | Entry into the forge | Auto-jump or passive CTA after confirmation | **Explicit** — only after "Generate roadmap" |
 | Forge during stream | Split 40/60: timeline + skill graph skeleton filling up | **Timeline only** — numbered steps 1, 2, 3, 4… (reasoning stream). **No graph visible** |
 | End of the forge | Inline reveal with full graph + MissionBanner | **Animation** — each phrase/item of the stream **flies into place** in the vertical layout |
-| Steady state after the forge | Skill graph dashboard (connected nodes, fixed sidebar) | **`artifact` mode** — full-width vertical roadmap in [roadmap.sh](https://roadmap.sh) style; cards show compact study `x/y` + mint bar when there are items; **click node → drawer** (full checklist, study progress, Ask AI, validate mastery); no stepper or progress sidebar |
+| Steady state after the forge | Skill graph dashboard (connected nodes, fixed sidebar) | **`artifact` mode** — skill map: numbered stages that fold, lines from the real prerequisites, and the **panel of the selected Node** beside it (a sheet on phones). Activities and references are ticked in **Study**; no stepper |
 | Step numbering | Implicit in the timeline | **1–N only during generation** — does not appear in the steady state |
 | App modes | Single chrome | **`setup`** (goal → forge) vs **`artifact`** (finished roadmap) |
 | AI in the dashboard | Contextual mentor drawer (P1) | **One assistant panel** with Tutor (Node) and Mentor (Roadmap) |
@@ -88,7 +89,7 @@ She chooses a specialization, says what she wants to be able to do, and picks **
 
 ### 1b. Forges list (`/forges`) — CAR-29 / CAR-31
 
-Catalog of historical forge artifacts. Primary job: **scan & open**. Visible: **Open** (freeze-before-promote) + **Rename**. Quiet overflow (**⋯**): **Review sharing**, copy **resume**, **Revoke all public links** (asks first). Review sharing shows the exact public copy and an expiry of 1, 7 (default) or 30 days before a link exists. The receipt keeps the address on screen, copies it again, and can revoke only that link. A notice names the first date when a link created without an expiry stops working. Untitled default titles (`Roadmap · {goal}` / `Roadmap`) display as `goal_id` (or `Roadmap`) so goal is not duplicated in meta. Optional **Forge again from last diagnosis** when profile has diagnosis.
+Catalog of historical forge artifacts. Primary job: **scan & open**. Visible: **Open** (each Roadmap keeps its own progress, [ADR-013](../docs/decisions/ADR-013-official-assessments-per-roadmap.md)) + **Rename**. Quiet overflow (**⋯**): **Review sharing**, copy **resume**, **Revoke all public links** (asks first). Review sharing shows the exact public copy and an expiry of 1, 7 (default) or 30 days before a link exists. The receipt keeps the address on screen, copies it again, and can revoke only that link. A notice names the first date when a link created without an expiry stops working. Untitled default titles (`Roadmap · {goal}` / `Roadmap`) display as `goal_id` (or `Roadmap`) so goal is not duplicated in meta. Optional **Forge again from last diagnosis** when profile has diagnosis.
 
 | | |
 |---|---|
@@ -123,7 +124,7 @@ On `/onboarding/edit`, she removes what she does not want to keep from the résu
 
 ### 2. Onboarding diagnostic (`/onboarding`)
 
-**Redesigned (HAC-24).** Pill/balloon rounds — 3 batches, 2 questions per round; not linear chat bubbles.
+**Redesigned (HAC-24).** Pill/balloon rounds: up to 2 rounds of 2 questions in the personalized interview, at most one question in Express ([ADR-016](../docs/decisions/ADR-016-express-diagnosis.md)). Not linear chat bubbles.
 
 Short explicit negative answers (for example, **"Nothing."**) are valid evidence for the Judge and must not block "Next round".
 

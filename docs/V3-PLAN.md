@@ -44,7 +44,9 @@ Não há **[B]** para começar a V3a.
 
 Um **quiet stretch** são 168 horas UTC desde a última **Roadmap presence** (abrir o Roadmap, marcar checklist, validar, forjar, abrir um Reference). Refresh de token, Welcome, abrir o email e um clique que para no Identity gate não contam.
 
-Um envio aceito por quiet stretch. Envio rejeitado pelo mailer não gasta o stretch. Presença nova recomeça as 168 horas. Sem opt-out.
+Um envio aceito por quiet stretch. Envio rejeitado pelo mailer não gasta o stretch. Presença nova recomeça as 168 horas.
+
+**Alterado em 26 e 27/12/2026 (LABS01-251).** O contrato original não tinha opt-out. Agora o e-mail só sai para quem ligou os lembretes, e contas antigas começam com eles desligados ([ADR-015](./decisions/ADR-015-learner-data-control.md)). A pessoa pode escolher os dias e o horário, no fuso dela. Continua um envio por quiet stretch ([ADR-018](./decisions/ADR-018-account-reminders-subscription.md)). O sweep precisa rodar de hora em hora ([DEPLOY-VPS](./engineering/DEPLOY-VPS.md)).
 
 Na hora do envio:
 
@@ -87,7 +89,7 @@ Labs usa chaves e Price de teste, no mesmo USD $7/mo, até um Checkout sandbox c
 
 A copy diz que o charge falhou, que dá para continuar usando o Career Forge, e que o link atualiza o cartão. Não nomeia o next Node, não diz que a pessoa está atrasada, e não diz que o acesso acabou.
 
-O link é uma URL do Career Forge. Sem Email identity, passa pelo Identity gate e abre uma sessão nova do Portal na atualização do payment method. Esse clique não é Roadmap presence. Ao sair do Portal, volta ao Roadmap que o produto já abre; sem Roadmap, volta à entrada do produto. Cair no Roadmap começa um quiet stretch novo.
+O link é uma URL do Career Forge. Sem Email identity, passa pelo Identity gate e abre uma sessão nova do Portal na atualização do payment method. Esse clique não é Roadmap presence. Ao sair do Portal, volta ao Roadmap que o produto já abre; sem Roadmap, volta à entrada do produto. Cair no Roadmap começa um quiet stretch novo. Quem abre o Portal pela tela Assinatura, para trocar o cartão ou cancelar, volta a essa tela ([ADR-018](./decisions/ADR-018-account-reminders-subscription.md)).
 
 Sem opt-out, e sem um switch que também cale a Continuity email. Nenhum outro email de billing: nada quando a Entitlement acaba, nada quando o primeiro checkout nunca sucede, nada quando o charge tira a Entitlement no mesmo instante.
 

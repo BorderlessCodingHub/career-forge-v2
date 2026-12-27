@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | **Accepted** — grill 2026-08-23 · **Partial supersede 2026-12-19:** browser Sign out carriage → [ADR-012](./ADR-012-email-identity-session-cookie.md) (cookie). `jti` denylist and 90-day TTL stay. |
+| **Status** | **Accepted** — grill 2026-08-23 · **Partial supersede 2026-12-19:** browser Sign out carriage → [ADR-012](./ADR-012-email-identity-session-cookie.md) (cookie). `jti` denylist and 90-day TTL stay. · **Amend 2026-12-27:** Sign out sits on `/account` and opens the sign-in screen, `/?signin=1`, because `/` now shows the public Bancada ([ADR-018](./ADR-018-account-reminders-subscription.md) · [ADR-005](./ADR-005-identity-gate-product-entry.md) §7) |
 | **Date** | 2026-08-23 |
 | **Deciders** | Pedro Alano |
 | **Linear (v2)** | [CAR-69](https://linear.app/career-forge-v2/issue/CAR-69) · extends [ADR-003](./ADR-003-forge-recovery-auth-scaffold.md) / [ADR-005](./ADR-005-identity-gate-product-entry.md) |

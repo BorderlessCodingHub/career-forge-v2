@@ -2,7 +2,7 @@
 
 > **Navigation:** [AGENTS.md](../AGENTS.md) · [AGENT-LIFECYCLE.md](./AGENT-LIFECYCLE.md) · [EXECUTION-FLOW.md](./EXECUTION-FLOW.md) · [AI-EXECUTION.md](./AI-EXECUTION.md)
 
-Last updated: **2026-07-21** (Career Forge v2 docs sync).
+Last updated: **2026-12-27** (LABS01-251, learner area).
 
 ## Root layout
 
@@ -81,9 +81,9 @@ apps/backend/
         │   │   ├── mock_interview.py
         │   │   ├── roadmap_forge.py
         │   │   └── validation.py
-        │   ├── agents/          # Non-graph LLM (mentor)
+        │   ├── agents/          # Non-graph LLM (tutor, mentor)
         │   └── prompts/         # Prompt templates
-        ├── services/            # Business logic, GraphPatch merge
+        ├── services/            # Business logic: roadmap/, assessments, study, assistants, privacy, billing
         ├── api/                 # Thin HTTP routers
         └── fixtures/            # Example JSON contracts
 ```
@@ -97,7 +97,7 @@ apps/backend/
 | `ai/run.py` | `GraphRun` entity + `GraphRunStore` (Postgres canonical; InMemory dev fallback) |
 | `ai/streaming/` | SSE + event normalization only — no graph logic |
 | `ai/graphs/` | LangGraph builders + `SkillGraphState` |
-| `ai/agents/` | Non-graph agents (mentor chat) |
+| `ai/agents/` | Non-graph agents (Tutor and Mentor) |
 
 **Self-critique:** No duplicate streaming/recording logic outside `ai/executor.py` and `ai/streaming/`.
 
@@ -133,7 +133,13 @@ apps/frontend/
     │   ├── layout.tsx
     │   ├── globals.css
     │   ├── (setup)/
-    │   │   ├── page.tsx
+    │   │   ├── page.tsx         # Visitor: Bancada. Signed in: Início (ADR-005 §7)
+    │   │   ├── account/         # Account, preferences, subscription; confirm and reset links
+    │   │   ├── privacy/
+    │   │   ├── forges/
+    │   │   ├── coding-agent/
+    │   │   ├── feedback/
+    │   │   ├── resume/
     │   │   ├── welcome/         # CAR-56 Premium B Welcome + /plg exploration
     │   │   ├── onboarding/
     │   │   │   └── edit/
@@ -141,25 +147,32 @@ apps/frontend/
     │   │       └── complete/
     │   └── (artifact)/
     │       ├── roadmap/
-    │       ├── learn/           # CAR-94 Canonical skill content
+    │       ├── learn/           # Old lesson address; does not present the lesson
+    │       ├── fundamentals/    # One reading per goal (ADR-010)
+    │       ├── share/           # Public read-only copy
     │       ├── study/           # One Node: practice, concepts, references, evidence
     │       ├── reference/       # CAR-85 Node Reference viewer
     │       ├── validate/
     │       └── report/
     ├── components/
+    │   ├── account/             # My account, preferences, subscription (ADR-018)
     │   ├── assistant/           # Tutor and Mentor drawer
+    │   ├── bench/               # Bancada and its compact version (ADR-017)
+    │   ├── privacy/             # Links, résumé data, conversations, export, deletion (ADR-015)
+    │   ├── recovery/            # Entry at `/`: visitor, first trail, active trail
     │   ├── study/
+    │   ├── validation/          # Assessment choice, attempt, result
     │   ├── ui/
     │   ├── studio/              # Learner area: theme, navigation, headings (ADR-017)
     │   ├── home/                # Início
     │   ├── marketing/           # welcome/ (CAR-56 B) + PlgLanding exploration
     │   ├── roadmap/
     │   ├── forge/
-    │   ├── diagnosis/
-    │   └── streaming/
+    │   └── diagnosis/
     ├── lib/
     │   ├── api-client.ts
-    │   └── sse.ts
+    │   ├── entry.ts             # Addresses of the entry flow
+    │   └── sse/
     └── types/
         └── contracts.ts
 ```

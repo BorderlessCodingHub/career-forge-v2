@@ -161,7 +161,7 @@ Direct URL only. **Do not** link from `/welcome` / `/welcome/plg`. Premium B pre
 |------------|--------|
 | Feel | Focused diagnostic — **not** open-ended ChatGPT |
 | Layout | **Pill/balloon rounds** — multiple questions shown together per round |
-| Rounds | 3 batches: seniority/context → stack/domain → gaps (Git, HTTP, APIs, DB) |
+| Rounds | Personalized: up to 2 rounds, chosen by the model. Express: at most one question ([ADR-016](../docs/decisions/ADR-016-express-diagnosis.md)) |
 | Input | Each pill has its own textarea — **not** one-at-a-time chat bubbles; explicit short negative answers like "Nothing." are valid signal |
 | Progress | Step indicator + round counter (e.g. Round 2/3) |
 | Recap | Goal + motivation from step 1 visible in sidebar |

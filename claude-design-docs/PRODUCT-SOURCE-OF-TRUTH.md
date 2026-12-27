@@ -18,12 +18,12 @@ Agents compare all three before coding UI. After sessions that change layout, to
 
 ---
 
-## Canonical UX flow (HAC-21 + HAC-25)
+## Canonical UX flow (HAC-21 + HAC-25 + LABS01-251)
 
 ```
-Goal → Onboarding pill rounds → Editable diagnosis → [Generate roadmap] → Forge stream (timeline only) → Animation reveal → Vertical roadmap (artifact mode)
+Bancada at / (public) → account → Goal form → Express or interview rounds → Editable diagnosis → [Generate roadmap] → Forge stream (timeline only) → Animation reveal → Skill map → Study → Validate → Report
 
-Return visit (CAR-27/29): landing Continue / View all (/forges) / New forge · optional **Forge again from last diagnosis** · deep-links /share/{token} · /resume/{token} (conflict chooser when local forges ≠ resume owner)
+Return visit: Início goes on with the active trail · /forges lists them all · new trail from the saved diagnosis · deep-links /share/{token} · /resume/{token} (conflict chooser when local forges ≠ resume owner)
 ```
 
 **App modes (prototype + target app):**

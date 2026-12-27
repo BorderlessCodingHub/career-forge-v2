@@ -173,7 +173,20 @@ Usar dados fictícios e cenários reproduzíveis em português e inglês. Aprove
 
 ## Further Notes
 
-**Relação com decisões de arquitetura.** A especificação registra mudanças de produto aprovadas. Os registros de arquitetura existentes continuam descrevendo o comportamento vigente enquanto as alterações não forem incorporadas.
+**Relação com decisões de arquitetura.** As decisões desta especificação já estão registradas nas ADRs. Onde houver diferença, vale a ADR.
+
+| Decisões | Registro |
+|---|---|
+| Q1 a Q6, identidade e continuidade | [ADR-017](../decisions/ADR-017-studio-identity.md) |
+| Q7, diagnóstico Express | [ADR-016](../decisions/ADR-016-express-diagnosis.md) |
+| Q8 a Q15, avaliações e estado por Roadmap | [ADR-013](../decisions/ADR-013-official-assessments-per-roadmap.md) |
+| Q16 a Q23, estudo e assistência | [ADR-014](../decisions/ADR-014-study-and-assistance.md) |
+| Q24 a Q26 e Q40, agentes de código | [ADR-011](../decisions/ADR-011-learner-agent-credential.md), emendas de 26/12/2026 |
+| Q27 a Q42, privacidade | [ADR-015](../decisions/ADR-015-learner-data-control.md) e [ADR-003](../decisions/ADR-003-forge-recovery-auth-scaffold.md), emenda de 26/12/2026 |
+| Conta, dias do lembrete e assinatura | [ADR-018](../decisions/ADR-018-account-reminders-subscription.md) |
+| Bancada pública e entrada | [ADR-005](../decisions/ADR-005-identity-gate-product-entry.md), item 7 |
+
+O quadro abaixo guarda o que foi proposto para as ADRs anteriores.
 
 | Referência | Continuidade ou mudança proposta |
 |---|---|
@@ -183,4 +196,14 @@ Usar dados fictícios e cenários reproduzíveis em português e inglês. Aprove
 | ADR-007 e ADR-010 | Preservar a leitura de References e a independência editorial de Fundamentos. A sugestão de seções em Conceitos altera a decisão anterior de manter o guia sem vínculo direto com o Node. |
 | ADR-011 | Preservar os limites de autoridade dos agentes. A seleção de outro Node liberado amplia a decisão anterior de preparar aulas exclusivamente para o Next Node. |
 
-**Pendências que a entrevista não resolveu.** Permanecem em aberto o marco inicial exato da transição dos links antigos, os prazos de retenção por categoria, o tratamento de cópias de segurança, o formato da exportação e a reconciliação dos registros históricos que não identificam o Roadmap. O alerta de dados sensíveis oferece revisão, sem promessa de detecção integral. Nenhum desses pontos autoriza descartar históricos ou ampliar o conteúdo compartilhado por padrão.
+**Pendências da entrevista já resolvidas.** A exportação é um ZIP com JSON e texto legível (ADR-015). Um registro histórico só se liga a um Roadmap quando a habilidade está em um único Roadmap do aluno. Os demais ficam em Histórico anterior (ADR-013).
+
+**Pendências antes da produção.** Dependem de decisão do Pedro e não devem ser preenchidas por suposição:
+
+- prazo de exclusão da conta e quem processa os pedidos;
+- retenção das cópias de segurança e categorias de dados que permanecem;
+- validade de uma entrevista nunca confirmada;
+- texto da Política de Privacidade;
+- marco inicial dos 30 dias dos links antigos. O código conta a partir da execução da migration 042.
+
+O alerta de dados sensíveis oferece revisão, sem promessa de detecção integral. Nenhum desses pontos autoriza descartar históricos ou ampliar o conteúdo compartilhado por padrão.

@@ -4,7 +4,7 @@
 
 End-to-end execution tree and architecture for the LangGraph motor (unchanged in v2).
 
-Last updated: **2026-07-21**
+Last updated: **2026-07-21**, with the learner flow of LABS01-251 on **2026-12-27**
 
 ---
 
@@ -23,11 +23,13 @@ Last updated: **2026-07-21**
 ## North star demo flow
 
 ```
-Onboarding (CTRR interview)
+Bancada (public, no model) → account
+ → Diagnosis (Express or CTRR interview)
  → Live Roadmap Forge — timeline SSE only
- → animation reveal → vertical roadmap artifact
- → Validate with AI
- → roadmap reacts — GraphPatch
+ → animation reveal → skill map
+ → Study one Node, with the Tutor
+ → Validate with AI (official assessment)
+ → roadmap reacts — eligible Nodes open
  → optional mentor / mock / demo-ana
 ```
 
@@ -68,7 +70,7 @@ flowchart TB
 | Layer | Route group | Purpose |
 |-------|-------------|---------|
 | **(setup)** | `(setup)/` | Editable diagnosis onboarding () → Live Roadmap Forge with **timeline-only SSE** during stream (). No graph preview during stream. |
-| **(artifact)** | `(artifact)/` | Vertical roadmap.sh-style trail () → mastery validation () → adaptive graph () → demo Ana (). |
+| **(artifact)** | `(artifact)/` | Skill map () → study with the Tutor (ADR-014) → mastery validation () → adaptive graph () → demo Ana (). |
 
 ---
 

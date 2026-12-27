@@ -31,6 +31,11 @@ makes the sequence diagrams much easier to read.
 | Mentor | executor-collect (agent wraps service) |
 | Tutor | executor-collect (agent wraps service) |
 | Mentor Report | service-direto |
+| Study (position, evidence, desk) | service-direto (`study`) |
+| Learner data (résumé, conversations, export, deletion request) | service-direto (`privacy`, `cv_data`, `conversations`, `data_export`) |
+| Billing summary and portal | service-direto; reads Stripe on request and stores nothing (`billing_summary`) |
+| Study reminders | hourly script `continuity_sweep`, outside the API (`continuity`) |
+| Account erasure | operator script `complete_deletion`, outside the API (`account_erasure`) |
 | Knowledge Gaps / Remediation | background task (fire-and-forget) |
 
 ---
