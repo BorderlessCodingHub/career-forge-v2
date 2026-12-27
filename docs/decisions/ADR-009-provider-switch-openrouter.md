@@ -38,7 +38,7 @@ A diagnosis session, a forge, and a single-shot model chat each hold one Run pro
 | Who | Access role only |
 | Diagnosis | The session captures the provider at start. Every turn uses it until the session is complete. A new session reads the switch again. An abandoned session keeps its provider if the learner returns to it |
 | Forge | Captured when the forge is created. Model chat and Forge search in that forge share it |
-| Tutor, mock interview | Captured when that call is created |
+| Tutor, Mentor, mock interview | Captured when that call is created |
 | Model id | Configured names stay bare (`gpt-5.4`). The gateway call prefixes `openai/`. Cost burn still groups by the bare name |
 | Forge search, direct | OpenAI native `web_search` (Responses API), as today |
 | Forge search, gateway | OpenRouter server tool `openrouter:web_search`, engine `auto`. Not the deprecated `:online` plugin |
@@ -60,3 +60,7 @@ A diagnosis session, a forge, and a single-shot model chat each hold one Run pro
 
 - Grill 2026-10-11
 - [CONTEXT.md](../../CONTEXT.md) § Model supply
+
+## Amendment 2026-12-26 — Mentor (LABS01-251)
+
+The Mentor calls a model and follows the switch like the Tutor. See [ADR-014](./ADR-014-study-and-assistance.md).

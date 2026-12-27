@@ -231,7 +231,7 @@ Direct URL only. **Do not** link from `/welcome` / `/welcome/plg`. Premium B pre
 | Top bar | Career Forge logo, then **Your trail** and the track name as the title on the left. Right side: Fundamentals, Coding agent, and Feedback as text, **`mentor-report-link`** as the only filled button (`FileText` + label), then a divider, locale, Privacy, and sign out. **No** progress ring in the topbar; mentor via node drawer only |
 | Page intro | Subtitle/hint + optional centered **`trail-progress-ring`** below subtitle (`getTrailChecklistProgressPct` — item-pooled checklist %, not mastery %, not topic-average) + **Study progress** label — **no** duplicate track `<h1>` on canvas |
 | Canvas nodes | **Uniform** Borderless purple cards — status in text (open, locked, validated, review, recommended next) + compact **study** progress (`x/y` + mint bar) when checklist items exist; the **grade** stays in **node drawer** only |
-| Interaction | **Click node** → right drawer: title, red **✕** dismiss, Escape to close, status/mastery, study progress, description callout when no gaps, collapsible outcomes/refs/tasks (default expanded), optional tutor row, sticky CTA **Practice or validate this skill**, which opens the choice of modality |
+| Interaction | **Click node** → right drawer: title, red **✕** dismiss, Escape to close, status/mastery, study progress, description callout when no gaps, collapsible outcomes/refs/tasks (default expanded), optional tutor row, sticky CTA **Study this module**, then **Practice or validate this skill**, which opens the choice of modality |
 | Personalization | The Roadmap reacts to official assessments only; the grade stays in the drawer |
 | Forbidden | Forge streaming as steady state; MissionBanner hero on artifact canvas; status-colored node grid |
 
@@ -275,6 +275,22 @@ Direct URL only. **Do not** link from `/welcome` / `/welcome/plg`. Premium B pre
 | Body | Git-owned English or pt-BR edition. A YouTube URL in the body plays in the page. A missing edition is the other language |
 | Absent | A Goal with no edition is not in the list and is not readable |
 | Out | A public page, a Node link |
+
+---
+
+## 6e. Study (`/study`) — MUST match (LABS01-251)
+
+| Constraint | Detail |
+|------------|--------|
+| Purpose | Study one Node, on any Roadmap of the learner, and resume where she stopped |
+| Sections | Practice, Concepts, References, Evidence. Practice comes first |
+| Practice | The Node's decision, its exercises, the lab when a chapter has one, and the request to copy to her editor |
+| References | Opening one does not mark it as studied |
+| Evidence | Optional and private. The Tutor reads only what she ticks |
+| Focus mode | Hides the topbar. The page keeps the way back |
+| Assistants | One panel. Tutor for the Node, Mentor for the Roadmap. Paused during an official attempt, with a way back to it and a way to leave it |
+
+**Forbidden:** help in an official attempt, a commented solution she did not ask for, a Mentor suggestion that changes the Roadmap
 
 ---
 

@@ -183,3 +183,21 @@ it("shows why the Mentor suggests a review and lets her ignore it", async () => 
   await waitFor(() => expect(screen.queryByTestId("mentor-suggestion")).toBeNull());
   expect(api.dismissMentorSuggestion).toHaveBeenCalledWith("review:b:1", "trail");
 });
+
+it("keeps the new messages when an older read of the conversation arrives late", async () => {
+  const late: Array<(value: Conversation) => void> = [];
+  vi.mocked(api.getTutorConversation).mockResolvedValueOnce({ messages: [] });
+  vi.mocked(api.getTutorConversation).mockImplementation(
+    () => new Promise((resolve) => late.push(resolve)),
+  );
+  vi.mocked(api.sendTutorMessage)
+    .mockRejectedValueOnce(new Error("down"))
+    .mockResolvedValue(answer("the answer"));
+  render(drawer("tutor"));
+  await type("question"); // Fails, and reads the conversation again.
+  await screen.findByRole("alert");
+  await type("question");
+  await screen.findByText("the answer");
+  await act(async () => late.forEach((resolve) => resolve({ messages: [] })));
+  expect(screen.getByText("the answer")).toBeTruthy();
+});

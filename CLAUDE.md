@@ -215,7 +215,10 @@ At the start of a session involving implementation work, read in order:
 | `/me/privacy`, `/me/privacy/deletion-request` | Reminder consent; deletion request (stops access, does not erase) |
 | `/me/shares`, `/me/forges/{id}/share-preview`, `/me/forges/{id}/share` | Public links with an expiry |
 | `/validation/questions`, `/validation` | Official assessments: `modality=interview` or `challenge`, optional `roadmap_id` ([ADR-013](./docs/decisions/ADR-013-official-assessments-per-roadmap.md)) |
-| `/mentor/context`, `/mentor` | Contextual mentor |
+| `/validation/attempt` | DELETE leaves an open official attempt |
+| `/study/desk`, `/study/position`, `/study/evidence` | One Node to study, where the learner stopped, private evidence ([ADR-014](./docs/decisions/ADR-014-study-and-assistance.md)) |
+| `/tutor`, `/tutor/conversation` | Tutor about one Node. 409 during an official attempt |
+| `/mentor`, `/mentor/conversation`, `/mentor/context`, `/mentor/suggestions/dismiss` | Mentor about one Roadmap. 409 during an official attempt |
 | `/mentor-report` | Evidence report |
 | `/learn/{skill_id}` | Old skill-lesson address; does not present the lesson (404) |
 | `/reference/embed-hosts` | Learner embed allowlist GET |
@@ -240,6 +243,7 @@ At the start of a session involving implementation work, read in order:
 | `(artifact)/roadmap` | Vertical roadmap |
 | `(artifact)/learn/[skillId]` | Old skill-lesson address; does not present the lesson |
 | `(artifact)/reference` | CAR-85 in-product Node Reference viewer |
+| `(artifact)/study` | Study one Node: practice, concepts, references, evidence |
 | `(artifact)/validate` | Choose mock interview, technical interview or practical challenge, then take it |
 | `(artifact)/report` | Mentor report |
 

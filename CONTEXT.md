@@ -56,6 +56,26 @@ _Avoid_: failed, revoked, locked again
 Records from before each Roadmap kept its own, whose Node is on more than one Roadmap or on none.
 _Avoid_: archive, lost history
 
+**Study**:
+Work on one Node: practice, concepts, References and evidence. The Roadmap keeps where the learner stopped. It never changes a grade.
+_Avoid_: lesson, course, validation
+
+**Evidence**:
+An optional, private record of what the learner built on a Node: an explanation, code, a result or a link. The Tutor reads it only when she picks it for a message.
+_Avoid_: submission, proof, portfolio, official attempt
+
+**Tutor**:
+The assistant for one Node. The learner chooses a hint, an example or a commented solution.
+_Avoid_: Mentor, Coding agent, chatbot
+
+**Mentor**:
+The assistant for one Roadmap. It suggests reviews with their reason and changes nothing.
+_Avoid_: Tutor, Borderless mentor (a person)
+
+**Paused assistance**:
+Tutor and Mentor stay silent on a Roadmap while it has an official attempt open.
+_Avoid_: blocked, proctoring
+
 **Product loop**:
 Goal → diagnosis → forge → roadmap → validate → report. Requires Email identity. Not Welcome, share, or resume.
 _Avoid_: calling Welcome part of the loop; “the app” as if marketing were inside it
@@ -95,7 +115,7 @@ A research hit on the Live Roadmap Forge timeline: a title, a URL, and a snippet
 _Avoid_: reference, citation, a summary with no URL
 
 **Fundamentals**:
-The published reading for one LLM track / goal, the same text for every learner of that goal, shown in the locale she already chose, with matching English and pt-BR editions. Email identity opens every published goal's Fundamentals before a Roadmap exists, and it is not a Node, not a Roadmap, and not a Reference.
+The published reading for one LLM track / goal, the same text for every learner of that goal, shown in the locale she already chose, with matching English and pt-BR editions. A Node may link to the chapters that teach its skill. Email identity opens every published goal's Fundamentals before a Roadmap exists, and it is not a Node, not a Roadmap, and not a Reference.
 _Avoid_: Canonical skill content, skill lesson, course, Node Reference, forge post, a second language switch, a Goal switch
 
 ### Identity
@@ -129,7 +149,7 @@ The visit she allows so one Coding agent can hold a Learner agent credential. It
 _Avoid_: a fresh email proof, an email code, a password on the Coding agent page, another device, a verified client identity, a name she types, a name the model claims, a pasted prompt, a confirmation Career Forge keeps open after Allow
 
 **Learner agent credential**:
-A secret one Coding agent holds after she allows a Coding agent connect, until she revokes that credential in Career Forge. She never sees it. A second allow is another credential. The agent dropping its copy and Sign out both leave it alive. With it the agent lists her Roadmaps, reads the active one, marks Tasks and References on Nodes that are not locked, and receives a skill that teaches the Next Node.
+A secret one Coding agent holds after she allows a Coding agent connect, until she revokes that credential in Career Forge. She never sees it. A second allow is another credential. The agent dropping its copy and Sign out both leave it alive. With it the agent lists her Roadmaps, reads the active one, marks Tasks and References on Nodes that are not locked, and receives a skill that teaches the Next Node, or another open Node she chose.
 _Avoid_: session, access JWT, Sign out, share link, resume link, the agent-engineer goal, a fresh email proof, showing her the secret, one secret shared across Coding agents
 
 **Identity gate**:

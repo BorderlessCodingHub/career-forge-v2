@@ -236,7 +236,8 @@ def render_report(
         "  same token→USD math when LangSmith ingest is healthy).",
         "- Diagnosis samples are **start-phase only** (cheap); full multi-turn CTRR would cost more —",
         "  forge P95 still dominates the monthly projection under the per-user forge cap.",
-        "- `validation` / `mentor` graphs are currently deterministic (near-zero LLM cost).",
+        "- Official assessments, Tutor and Mentor also call a model. They have no sample here,",
+        "  so the projection leaves them out.",
         f"- {pricing_note}",
         f"- Buffer on projection: **{projection['buffer']:.0%}** (matches `COST_BUFFER_FACTOR`).",
     ]

@@ -195,6 +195,8 @@ curl -N -H "Accept: text/event-stream" "https://$API_DOMAIN/forge/<run_id>/strea
 
 ## 7) Rollback
 
+Migration `044_study_assistance` adds study positions, evidence, conversations and open attempts. Before rolling back past it, run `alembic downgrade 043_roadmap_history` with the current image. The tables are parked as `*_parked_044`, and the next upgrade puts them back. An older image does not pause the assistants during an official attempt.
+
 Migration `043_roadmap_history` keeps progress per Roadmap. Recreate the backend right after it runs. Before rolling back past it, stop the backend and run `alembic downgrade 042_privacy_controls` with the current image. An older image expects one state row per Node. A copy of every row is parked in `*_parked_043` tables. The next upgrade puts it back and adds approvals and progress made on the older image. An approval on either side stays.
 
 Before rolling back past migration `042_privacy_controls`, run `alembic downgrade 041_pending_email_adopt` with the current image. It revokes every public link. An older image ignores expiry, so without this step expired links open again. An older image also ignores reminder consent and deletion requests, so keep continuity emails off while it runs.

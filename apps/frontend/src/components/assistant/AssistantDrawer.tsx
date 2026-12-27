@@ -156,6 +156,8 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
   const t = useTranslations("assistant");
   const nodeId = node?.node_id;
   const mounted = useRef(true);
+  // Only the last read counts, and none that started before a message was sent.
+  const read = useRef(0);
   const end = useRef<HTMLDivElement>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [paused, setPaused] = useState<Conversation["paused_by"]>(null);
@@ -169,17 +171,18 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
   const [error, setError] = useState<"failed" | "loadFailed" | null>(null);
 
   const load = useCallback(async () => {
+    const mine = ++read.current;
     try {
       const conversation =
         role === "tutor" && nodeId
           ? await getTutorConversation(nodeId, roadmapId)
           : await getMentorConversation(roadmapId);
-      if (!mounted.current) return;
+      if (!mounted.current || mine !== read.current) return;
       setMessages(conversation.messages);
       setPaused(conversation.paused_by ?? null);
       setReady(true);
     } catch {
-      if (mounted.current) setError("loadFailed");
+      if (mounted.current && mine === read.current) setError("loadFailed");
     }
   }, [nodeId, roadmapId, role]);
 
@@ -208,6 +211,7 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
   async function send() {
     const message = draft.trim();
     if (!message || sending || !ready) return;
+    read.current += 1;
     setMessages((current) => [...current, { role: "user", content: message }]);
     setDraft("");
     setSending(true);

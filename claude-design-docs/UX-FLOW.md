@@ -38,7 +38,7 @@ Fixed bottom **deploy badge** on every screen (not in prototype): short git SHA 
 | Steady state after the forge | Skill graph dashboard (connected nodes, fixed sidebar) | **`artifact` mode** — full-width vertical roadmap in [roadmap.sh](https://roadmap.sh) style; cards show compact study `x/y` + mint bar when there are items; **click node → drawer** (full checklist, study progress, Ask AI, validate mastery); no stepper or progress sidebar |
 | Step numbering | Implicit in the timeline | **1–N only during generation** — does not appear in the steady state |
 | App modes | Single chrome | **`setup`** (goal → forge) vs **`artifact`** (finished roadmap) |
-| AI in the dashboard | Contextual mentor drawer (P1) | **Ask AI** in the node drawer (roadmap.sh tutor style); full mentor drawer = optional P1 |
+| AI in the dashboard | Contextual mentor drawer (P1) | **One assistant panel** with Tutor (Node) and Mentor (Roadmap) |
 | Return visit / recovery | Fresh GoalPicker every load; lost session if localStorage cleared | **CAR-27+29:** landing gate when ≥1 artifact; rich `/forges` (rename/revoke); share + resume; resume **conflict chooser**; optional email store; re-forge from persisted diagnosis |
 
 ---
@@ -273,6 +273,10 @@ Opening a Reference never marks it done. The viewer uses the existing checklist 
 | **Out** | Paywall, a public page, a Node link |
 
 ---
+
+### 6e. Study (`/study`) — LABS01-251
+
+Entry: **Study this module** in the node drawer, or **Continue where you stopped** on the Roadmap. Practice, Concepts, References and Evidence keep their place. A chapter or a Reference opened from here returns here. Tutor and Mentor open beside the page and pause while an official attempt is open.
 
 ### 7. Mastery validation (`/validate/:topic`)
 

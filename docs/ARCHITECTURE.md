@@ -354,58 +354,31 @@ sequenceDiagram
 
 ---
 
-## Sequence — Mentor
+## Sequence — Tutor and Mentor
 
-`executor-collect` — the agent wraps the deterministic service.
-
-```mermaid
-sequenceDiagram
-  participant FE as Frontend
-  participant R as api mentor
-  participant SM as services mentor
-  participant KG as knowledge_gaps
-  participant EX as GraphExecutor
-  participant AG as agent mentor
-  participant DB as Postgres
-
-  FE->>R: POST /mentor
-  R->>SM: load_mentor_context(user, node)
-  SM->>DB: attempts.list_attempts + get_user_roadmap, open Roadmap only
-  SM->>KG: list_open_gaps primary ledger
-  R->>EX: execute(mentor, collect) with context_snapshot
-  EX->>AG: astream_events
-  AG->>SM: build_mentor_response intent dispatch
-  AG-->>EX: graph_complete MentorResponse
-  EX-->>R: unwrap_graph_output
-  R-->>FE: reply, references, context_snapshot
-```
-
----
-
-## Sequence — Tutor (chapter Q&A)
-
-`executor-collect` — the agent wraps the service.
+`executor-collect` — both share `services/assistant_flow` (ADR-014).
 
 ```mermaid
 sequenceDiagram
   participant FE as Frontend
-  participant R as api tutor
-  participant ST as services tutor
+  participant R as api tutor / mentor
+  participant AF as services assistant_flow
   participant EX as GraphExecutor
-  participant AG as agent tutor
-  participant TL as tool tutor_llm
+  participant AG as agent tutor / mentor
+  participant TL as tool tutor_llm / mentor_llm
   participant DB as Postgres
 
-  FE->>R: POST /tutor
-  R->>ST: load_tutor_context key_concepts + refs + open_gaps
-  ST->>DB: skill node + gaps
-  R->>EX: execute(tutor, collect) with context_snapshot
+  FE->>R: POST /tutor or /mentor
+  R->>AF: message, Node or Roadmap
+  AF->>DB: open official attempt on this Roadmap?
+  AF-->>FE: 409 when there is one
+  AF->>DB: context, ticked evidence, last 6 messages
+  AF->>EX: execute(tutor | mentor, collect)
   EX->>AG: astream_events
-  AG->>ST: build_tutor_response(payload, context)
-  ST->>TL: generate_tutor_reply StructuredToolClient or fallback
-  AG-->>EX: graph_complete TutorResponse
-  EX-->>R: unwrap_graph_output
-  R-->>FE: reply, used_concepts
+  AG->>TL: StructuredToolClient, or stated facts without a model
+  AG-->>EX: graph_complete
+  AF->>DB: keep the conversation, scrub the GraphRun
+  AF-->>FE: reply
 ```
 
 ---

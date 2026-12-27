@@ -128,11 +128,14 @@ Borderless learning evidence for ambassadors. Entry: artifact topbar **`mentor-r
 
 **Validation cards:** one per official attempt, with modality, date and grade by criterion; human topic title (`formatNodeTitleForDisplay`); score + status; structured **Mentor summary** (gaps / correct answers / next step) — `data-testid="mentor-report-entry-{node_id}"`.
 
+### 6e. Study (`/study`)
+One Node: Practice, Concepts, References, Evidence. Resumes where the learner stopped. Focus mode hides the topbar. Tutor and Mentor share one panel (`assistant-drawer`) and pause during an official attempt (ADR-014).
+
 ### 7. Mastery Validation (`/validate/:topic`)
 Choice of mock interview, technical interview or practical challenge (`assessment-chooser`), then questions, then the grade by criterion. Only the last two count (ADR-013).
 
 ### 8. Adaptive Roadmap (`/roadmap` updated)
-Roadmap reacts after an official assessment. A card above the spine names the Next Node and why (`roadmap-recommendation`). Subtitle + highlighted node on spine; no mission banner on canvas. Mentor via node drawer only. `?adaptive=1` without stored session → silent server fallback.
+Roadmap reacts after an official assessment. A card above the spine names the Next Node and why (`roadmap-recommendation`). Subtitle + highlighted node on spine; no mission banner on canvas. Mentor from the line above the spine (`open-mentor`); Tutor from the node drawer or Study. `?adaptive=1` without stored session → silent server fallback.
 
 ---
 

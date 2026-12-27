@@ -39,3 +39,7 @@ The text is editorial and live. A forge does not write it.
 - A Goal written in only one locale still appears, in that locale.
 
 Section ingest (chapter, lab, study guide, checkpoint) is [FUNDAMENTALS-INGESTION.md](../engineering/FUNDAMENTALS-INGESTION.md).
+
+## Amendment 2026-12-26 — Concepts link to chapters (LABS01-251)
+
+The Concepts section of a Node links to the chapters that teach its skill, and to the full guide. The link is editorial: `data/fundamentals/skills.json` maps a must-have skill to section ids. A Node with no entry shows only the full guide. The reading stays the same for every learner, and it stays outside the Roadmap. This changes "a Node does not link to it" in the decision above.

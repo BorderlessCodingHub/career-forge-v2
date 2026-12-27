@@ -71,7 +71,8 @@ Registered names:
 | `roadmap_forge` | `build_roadmap_forge_graph` | Live forge SSE |
 | `validation` | `build_validation_graph` | Mastery validation |
 | `mock_interview` | `build_mock_interview_graph` | Mock interview loop |
-| `mentor` | `build_mentor_agent` | Contextual mentor |
+| `mentor` | `build_mentor_agent` | About one Roadmap; model `MENTOR_MODEL` (ADR-014) |
+| `tutor` | `build_tutor_agent` | About one Node; model `TUTOR_MODEL` (ADR-014) |
 
 Extend via `factory.register(name, builder_fn)`.
 

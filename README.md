@@ -35,7 +35,7 @@ Full product and architecture overview: [docs/CHECKPOINT.md](./docs/CHECKPOINT.m
 - **AI mastery validation** — interview-based validation; passing unlocks every eligible node, and a later weak attempt never removes a mastery.
 - **Adaptive memory (knowledge gaps)** — wrong answers become structured gaps that feed mock interviews, the mentor, and remediation tasks.
 - **MCQ mock interview** — free practice that never counts, with agent-generated questions with deterministic, server-side scoring.
-- **Chapter Q&A tutor** — grounded tutor per roadmap node (key concepts + official references).
+- **Study page and Tutor** — practice, concepts, references and private evidence per node; the Tutor gives a hint, an example or a commented solution, and pauses during official assessments.
 - **Contextual mentor + evidence report** — chat with full progress context and a mentor-facing evidence report.
 - **Welcome** — marketing landpage at `/welcome`. The body follows the locale cookie; with no cookie it stays English.
 - **Identity and paywall** — Career Forge password, or Continue with Borderless. An unpaid `external` forges once; the next diagnosis or forge start is 402 until USD $7/mo. BASE/PSP stay included.

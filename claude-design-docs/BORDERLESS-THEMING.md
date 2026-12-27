@@ -148,7 +148,6 @@ UX flow from [UX-FLOW.md](./UX-FLOW.md) does **not** change:
 
 | Element | Spec |
 |---------|------|
-| **`MentorAvatar`** | `bg-gradient-to-br from-accent-mint to-accent` — brand ribbon; used in `MentorDrawer` header |
 | **`trail-progress-ring`** | ~44px compact SVG ring, `accent-mint` stroke, center `%` — centered in page intro below subtitle; `getTrailChecklistProgressPct`: per-topic `getChecklistProgress` stats item-pooled; **Study progress** label; hidden when no checklist items |
 | **Topbar actions** | Trail title on the left. `mentor-report-link` is the only filled control (`h-9`, `bg-accent`, `FileText`). Fundamentals, Coding agent, Feedback, and sign out are quiet text. Locale stays a segmented control after a divider |
 | **Spine selection** | Active row dot: `border-accent-mint`, `shadow-[0_0_12px_var(--mint-glow)]` |
