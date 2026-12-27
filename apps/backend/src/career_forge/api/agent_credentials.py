@@ -39,7 +39,12 @@ def get_agent_credentials(
     rows = list_credentials(db, external_id=external_id)
     return AgentCredentialList(
         credentials=[
-            AgentCredentialSummary(id=row.id, name=row.name, created_at=row.created_at)
+            AgentCredentialSummary(
+                id=row.id,
+                name=row.name,
+                created_at=row.created_at,
+                last_used_at=row.last_used_at,
+            )
             for row in rows
         ],
     )

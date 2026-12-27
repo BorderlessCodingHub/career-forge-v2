@@ -14,6 +14,7 @@ from career_forge.db.session import get_db
 from career_forge.errors import (
     BadRequestError,
     ChecklistItemNotFoundError,
+    ConflictError,
     ForbiddenError,
     NotFoundError,
 )
@@ -22,6 +23,7 @@ from career_forge.services.coding_agent_oauth import authenticate_access
 from career_forge.services.learner_agent_credential import (
     LearnerAgentCredentialRejected,
     authenticate_secret,
+    record_use,
 )
 from career_forge.services.teach_next_node import teach_next_node
 
@@ -40,10 +42,14 @@ _TOOLS = (
     },
     {
         "name": "set_checklist_item",
-        "description": "Mark or unmark one Task or one Reference on a Node that is not locked.",
+        "description": (
+            "Mark or unmark one Task or one Reference on a Node that is not locked. "
+            "Send the roadmap_id you read, so a tick cannot land on another Roadmap."
+        ),
         "inputSchema": {
             "type": "object",
             "properties": {
+                "roadmap_id": {"type": "string"},
                 "node_id": {"type": "string"},
                 "item_type": {"type": "string", "enum": ["task", "reference"]},
                 "item_id": {"type": "string"},
@@ -56,10 +62,15 @@ _TOOLS = (
     {
         "name": "teach_next_node",
         "description": (
-            "Return the skill for the Next Node. "
-            "Call this only after the learner asks to be taught the Node she is on."
+            "Return the skill for the Next Node, or for the open Node she chose. "
+            "Call this only after the learner asks to be taught. Send node_id only when "
+            "she named another Node. Her choice does not change the Next Node."
         ),
-        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+        "inputSchema": {
+            "type": "object",
+            "properties": {"node_id": {"type": "string"}},
+            "additionalProperties": False,
+        },
     },
 )
 
@@ -98,6 +109,7 @@ _TOOL_ERRORS = (
     ForbiddenError,
     BadRequestError,
     ChecklistItemNotFoundError,
+    ConflictError,
 )
 
 
@@ -128,9 +140,12 @@ def _tool_payload(
             item_type,
             str(arguments.get("item_id") or ""),
             bool(arguments.get("done")),
+            roadmap_id=str(arguments.get("roadmap_id") or "") or None,
         ).model_dump(mode="json")
     if name == "teach_next_node":
-        return teach_next_node(session, external_id, client_name)
+        return teach_next_node(
+            session, external_id, client_name, str(arguments.get("node_id") or "") or None,
+        )
     return JSONResponse(
         status_code=400,
         content={"jsonrpc": "2.0", "error": {"code": -32601, "message": "Unknown tool"}},
@@ -144,8 +159,10 @@ def _caller(session: Session, token: str) -> tuple[str, str]:
         user = session.get(User, row.user_id)
         if user is None or not user.external_id:
             raise LearnerAgentCredentialRejected()
+        record_use(session, row)
         return user.external_id, row.name
     credential, external_id = authenticate_access(session, token)
+    record_use(session, credential)
     return external_id, credential.name
 
 

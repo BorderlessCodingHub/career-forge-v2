@@ -27,6 +27,7 @@ from career_forge.services import mock_interview as mock_interview_service
 from career_forge.services import planning as planning_service
 from career_forge.services import validation as validation_service
 from career_forge.services.assessment_persistence import record_official_attempt
+from career_forge.services.open_assessments import close_assessment
 from career_forge.services.roadmap import get_user_roadmap
 from career_forge.services.provider_switch import stamp_run_provider
 from career_forge.services.mock_interview_session import (
@@ -86,6 +87,7 @@ async def run_validation(db: Session, body: ValidationRequest) -> ValidationRunR
     # Grading takes seconds. Judge the lock by the Roadmap as it is now.
     target = validation_service.find_target(db, body.user_id, body.node_id, attempt.roadmap_id)
     record_official_attempt(db, target, attempt, validation)
+    close_assessment(db, target, body.modality)
 
     roadmap = get_user_roadmap(db, body.user_id, artifact=target.artifact)
     node = next(item for item in roadmap.nodes if item.node_id == body.node_id)

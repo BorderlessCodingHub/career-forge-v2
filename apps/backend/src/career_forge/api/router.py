@@ -28,6 +28,7 @@ from career_forge.api import (
     privacy,
     reference,
     roadmap,
+    study,
     tutor,
     validation,
 )
@@ -58,6 +59,7 @@ api_router.include_router(reference.router, prefix="/reference", tags=["referenc
 api_router.include_router(learn.router, prefix="/learn", tags=["learn"])
 api_router.include_router(fundamentals.router, prefix="/fundamentals", tags=["fundamentals"])
 api_router.include_router(roadmap.router, prefix="/roadmap", tags=["roadmap"])
+api_router.include_router(study.router, prefix="/study", tags=["study"])
 api_router.include_router(validation.router, prefix="/validation", tags=["validation"])
 api_router.include_router(mentor.router, prefix="/mentor", tags=["mentor"])
 api_router.include_router(

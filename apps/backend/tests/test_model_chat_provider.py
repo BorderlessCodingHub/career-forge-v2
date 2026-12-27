@@ -37,8 +37,8 @@ from career_forge.schemas.tutor import TutorContext
 from career_forge.services.provider_switch import stamp_run_provider, write_provider_switch
 
 _BARE_MODELS = ("gpt-5.4", "gpt-4.1-nano", "gpt-5.4-mini")
-_MODEL_CHAT_GRAPHS = ("roadmap_forge", "tutor", "mock_interview")
-_DIRECT_ONLY_GRAPHS = ("diagnosis_interview", "diagnosis", "mentor", "validation")
+_MODEL_CHAT_GRAPHS = ("roadmap_forge", "tutor", "mentor", "mock_interview")
+_DIRECT_ONLY_GRAPHS = ("diagnosis_interview", "diagnosis", "validation")
 
 
 def _access_operator(session: Session) -> OperatorPrincipal:
@@ -231,7 +231,7 @@ async def test_mid_run_flip_keeps_the_provider_captured_at_creation(
 
 
 @pytest.mark.parametrize("graph_name", _DIRECT_ONLY_GRAPHS)
-def test_diagnosis_mentor_and_rubric_graphs_stay_on_the_direct_provider(
+def test_diagnosis_and_rubric_graphs_stay_on_the_direct_provider(
     switch_session: Session,
     monkeypatch: pytest.MonkeyPatch,
     graph_name: str,

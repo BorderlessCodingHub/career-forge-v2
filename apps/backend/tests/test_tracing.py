@@ -168,10 +168,13 @@ def test_tutor_forwards_trace_via_client(monkeypatch: pytest.MonkeyPatch) -> Non
     )
     tutor._invoke(
         message="What is venv?",
+        help_level="hint",
+        evidence=[],
         history=[],
         context=MagicMock(
             node_title="Chapter",
             node_id="n2",
+            exercises=[],
             key_concepts=["venv"],
             references=[],
             open_gaps=[],

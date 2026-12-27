@@ -14,7 +14,6 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from career_forge.db.models.forge_artifact import ForgeArtifact
-from career_forge.db.repositories.user import ensure_user
 from career_forge.errors import BadRequestError, NodeNotFoundError
 from career_forge.schemas.roadmap import RoadmapNode, RoadmapResponse
 from career_forge.schemas.validation import (
@@ -28,8 +27,8 @@ from career_forge.services.assessment_rubric import QUESTION_LABELS, question_sh
 from career_forge.services.forge_locale import is_portuguese
 from career_forge.services.learner_locale import account_output_locale
 from career_forge.services.roadmap import (
-    find_artifact,
-    get_user_roadmap,
+    LearnerRoadmap,
+    learner_roadmap,
     resolve_skill_node_catalog_entry,
 )
 
@@ -75,9 +74,16 @@ _CHALLENGE_PT = (
 class AssessmentTarget:
     """One Node on one of the learner's Roadmaps."""
 
-    artifact: ForgeArtifact | None
-    roadmap: RoadmapResponse
+    on: LearnerRoadmap
     node: RoadmapNode
+
+    @property
+    def artifact(self) -> ForgeArtifact | None:
+        return self.on.artifact
+
+    @property
+    def roadmap(self) -> RoadmapResponse:
+        return self.on.roadmap
 
 
 def _criteria(node: dict[str, Any], *, portuguese: bool) -> list[str]:
@@ -176,13 +182,11 @@ def build_validation_questions(
 def find_target(
     session: Session, user_id: str, node_id: str, roadmap_id: uuid.UUID | None = None,
 ) -> AssessmentTarget:
-    user = ensure_user(session, user_id)
-    artifact = find_artifact(session, user, roadmap_id)
-    roadmap = get_user_roadmap(session, user_id, artifact=artifact)
-    node = roadmap.find(node_id)
+    on = learner_roadmap(session, user_id, roadmap_id)
+    node = on.roadmap.find(node_id)
     if node is None:
         raise NodeNotFoundError(f"Unknown skill node: {node_id}")
-    return AssessmentTarget(artifact=artifact, roadmap=roadmap, node=node)
+    return AssessmentTarget(on=on, node=node)
 
 
 def prepare_attempt(

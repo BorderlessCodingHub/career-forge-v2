@@ -9,7 +9,7 @@ from __future__ import annotations
 import hashlib
 import secrets
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
@@ -166,6 +166,14 @@ def authenticate_secret(session: Session, secret: str) -> LearnerAgentCredential
     if row is None:
         raise LearnerAgentCredentialRejected()
     return row
+
+
+def record_use(session: Session, credential: LearnerAgentCredential) -> None:
+    """Tell two authorizations of the same client apart. Once a minute is enough."""
+    now = datetime.now(UTC)
+    if credential.last_used_at is None or now - credential.last_used_at > timedelta(minutes=1):
+        credential.last_used_at = now
+        session.commit()
 
 
 def learner_external_id(session: Session, secret: str) -> str:

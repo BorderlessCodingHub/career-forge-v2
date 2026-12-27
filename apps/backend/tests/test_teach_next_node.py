@@ -200,3 +200,75 @@ def test_teach_next_node_fails_without_a_next_node(raw_client: TestClient) -> No
         assert "structuredContent" not in no_tasks.json()
     finally:
         _clear_credentials()
+
+
+def test_she_can_ask_for_a_lesson_on_another_open_node(raw_client: TestClient) -> None:
+    user = "user-teach-chosen"
+    token = _learner(user, email="ana-teach-chosen@example.com")
+    access, _refresh, _credential_id = grant_coding_agent(raw_client, token)
+    graph = [
+        _node("next-node", status=SkillStatus.RECOMENDADO, title="Next", outcome="Do next"),
+        _node("open-node", status=SkillStatus.EM_ESTUDO, title="Open", outcome="Do open"),
+        _node(
+            "shut-node", status=SkillStatus.BLOQUEADO, title="Shut", outcome="Do shut",
+            prerequisites=["next-node"],
+        ),
+    ]
+    persist_graph_ready(
+        user, {"type": "graph_ready", "graph": graph},
+        graph_run_id="run-teach-chosen", goal_id="rag-engineer",
+    )
+    try:
+        chosen = mcp_tool(raw_client, access, "teach_next_node", {"node_id": "open-node"})
+        assert "Node id: open-node" in chosen.json()["skill"]
+        default = mcp_tool(raw_client, access, "teach_next_node")
+        assert "Node id: next-node" in default.json()["skill"]
+        recommendation = mcp_tool(raw_client, access, "read_roadmap").json()["recommendation"]
+        assert recommendation["node_id"] == "next-node"
+        assert mcp_tool(raw_client, access, "teach_next_node", {"node_id": "shut-node"}).json().get("isError")
+        assert mcp_tool(raw_client, access, "teach_next_node", {"node_id": "nope"}).json().get("isError")
+    finally:
+        _clear_credentials()
+
+
+def test_a_tick_for_a_roadmap_she_left_is_refused(raw_client: TestClient) -> None:
+    user = "user-tick-switched"
+    token = _learner(user, email="ana-tick-switched@example.com")
+    access, _refresh, _credential_id = grant_coding_agent(raw_client, token)
+    graph = {
+        "type": "graph_ready",
+        "graph": [_node("same-node", status=SkillStatus.RECOMENDADO, title="Same", outcome="Do")],
+    }
+    try:
+        persist_graph_ready(user, graph, graph_run_id="run-tick-a", goal_id="rag-engineer")
+        read = mcp_tool(raw_client, access, "read_roadmap").json()["roadmap_id"]
+        persist_graph_ready(user, graph, graph_run_id="run-tick-b", goal_id="rag-engineer")
+        tick = {
+            "node_id": "same-node", "item_type": "task", "item_id": "same-node-task", "done": True,
+        }
+        stale = mcp_tool(raw_client, access, "set_checklist_item", {**tick, "roadmap_id": read})
+        assert stale.json().get("isError")
+        now = mcp_tool(raw_client, access, "read_roadmap").json()
+        assert now["nodes"][0]["tasks"][0]["done"] is False
+        done = mcp_tool(
+            raw_client, access, "set_checklist_item", {**tick, "roadmap_id": now["roadmap_id"]},
+        )
+        assert done.json()["nodes"][0]["tasks"][0]["done"] is True
+    finally:
+        _clear_credentials()
+
+
+def test_each_authorization_shows_when_it_was_last_used(raw_client: TestClient) -> None:
+    token = _learner("user-two-cursors", email="ana-two-cursors@example.com")
+    access, _refresh, used_id = grant_coding_agent(raw_client, token, name="Cursor")
+    grant_coding_agent(raw_client, token, name="Cursor")
+    try:
+        mcp_tool(raw_client, access, "list_roadmaps")
+        listed = raw_client.get(
+            "/me/agent-credentials", headers={"Authorization": f"Bearer {token}"},
+        ).json()["credentials"]
+        assert {row["id"]: row["last_used_at"] is not None for row in listed}[used_id] is True
+        assert sum(row["last_used_at"] is not None for row in listed) == 1
+        assert [row["name"] for row in listed] == ["Cursor", "Cursor"]
+    finally:
+        _clear_credentials()

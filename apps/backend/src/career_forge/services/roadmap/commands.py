@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import uuid
-from typing import Literal
+from dataclasses import dataclass
+from typing import Any, Literal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -70,6 +71,32 @@ def _new_row(
         evidence=_evidence_from_node(node, sort_order=sort_order),
         checklist_progress={},
     )
+
+
+@dataclass(frozen=True)
+class LearnerRoadmap:
+    """One learner on one of her Roadmaps. ``artifact`` is None without a forge."""
+
+    user: User
+    artifact: ForgeArtifact | None
+    roadmap: RoadmapResponse
+
+    @property
+    def id(self) -> int | None:
+        return scope_id(self.artifact)
+
+    def owns(self, model: Any) -> tuple[Any, Any]:
+        """Conditions that keep a query on this learner and this Roadmap."""
+        return model.user_id == self.user.id, model.artifact_id == self.id
+
+
+def learner_roadmap(
+    session: Session, user_id: str, roadmap_id: uuid.UUID | None = None,
+) -> LearnerRoadmap:
+    """The Roadmap with this id, or the active one. Another learner's is a 404."""
+    user = ensure_user(session, user_id)
+    artifact = find_artifact(session, user, roadmap_id)
+    return LearnerRoadmap(user, artifact, get_user_roadmap(session, user_id, artifact=artifact))
 
 
 def ensure_state_rows(

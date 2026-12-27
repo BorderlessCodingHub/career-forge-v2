@@ -379,7 +379,7 @@ def test_a_new_learner_never_sees_the_demo_progress(client: TestClient, learner:
     assert all(item["mastery_score"] == 0 for item in trail(client, learner).values())
     context = client.get("/mentor/context", params={"user_id": learner}).json()
     assert context["validation_count"] == 0
-    assert context["failed_nodes"] == []
+    assert context["suggestions"] == []
 
 
 def test_the_browser_cannot_rewrite_a_forged_roadmap(client: TestClient, learner: str) -> None:

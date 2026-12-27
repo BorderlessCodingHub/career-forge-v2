@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+import uuid
+
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from career_forge.api.deps import EmailExternalId
@@ -20,14 +22,15 @@ router = APIRouter()
 @router.get("/current", response_model=RoadmapResponse)
 def get_roadmap(
     external_id: EmailExternalId,
+    roadmap_id: uuid.UUID | None = Query(None),
     db: Session = Depends(get_db),
 ) -> RoadmapResponse:
-    """Return the user's steady-state trail.
+    """Return one of the learner's Roadmaps; the active one when none is named.
 
     ``GET /roadmap/current`` is preferred behind Next.js (App Router page occupies
     ``/roadmap``). ``GET /roadmap/`` remains for direct API / tests.
     """
-    return roadmap_service.get_user_roadmap(db, external_id)
+    return roadmap_service.learner_roadmap(db, external_id, roadmap_id).roadmap
 
 
 @router.post("/sync", response_model=RoadmapResponse)

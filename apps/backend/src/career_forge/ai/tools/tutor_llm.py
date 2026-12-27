@@ -6,29 +6,23 @@ gaps. Falls back to a deterministic, still-grounded reply when no API key is set
 
 from __future__ import annotations
 
+from typing import Any
+
 from pydantic import BaseModel, Field
 
 from career_forge.ai.llm.client import StructuredToolClient
 from career_forge.ai.llm.model_chat import ModelGatewayKeyMissing
+from career_forge.ai.prompts.assistants import HELP_LEVELS, TUTOR_SYSTEM
 from career_forge.ai.tracing import LlmTraceContext
-from career_forge.schemas.tutor import TutorContext, TutorMessage
+from career_forge.schemas.assistant import ChatMessage
+from career_forge.schemas.tutor import HelpLevel, TutorContext
 from career_forge.services.forge_locale import is_portuguese
 from career_forge.learner_text import TUTOR_FIELDS, with_learner_instruction
 
-_TUTOR_BODY = (
-    "You are a Career Forge technical tutor focused on ONE study chapter. "
-    "Answer the learner's question in a clear, concise way (max ~6 sentences). "
-    "Ground the explanation in the key concepts and official references "
-    "provided, citing them by title when relevant. If the learner has open gaps, "
-    "address them proactively. Do not invent references. List in "
-    "`used_concepts` the key concepts you actually used. Leave those concept "
-    "strings as given."
-)
-
-
-def tutor_system(locale: str | None) -> str:
-    """English tutor body plus the locale instruction for the reply."""
-    return with_learner_instruction(_TUTOR_BODY, locale, TUTOR_FIELDS)
+def tutor_system(locale: str | None, help_level: HelpLevel = "hint") -> str:
+    """English tutor body, the level of help, and the locale instruction."""
+    body = f"{TUTOR_SYSTEM}\n{HELP_LEVELS[help_level]}"
+    return with_learner_instruction(body, locale, TUTOR_FIELDS)
 
 
 class TutorReplyDraft(BaseModel):
@@ -38,6 +32,8 @@ class TutorReplyDraft(BaseModel):
 
 def _format_context(context: TutorContext) -> str:
     lines = [f"Chapter: {context.node_title or context.node_id or 'trail'}"]
+    if context.exercises:
+        lines.append("Exercises: " + "; ".join(context.exercises))
     if context.key_concepts:
         lines.append("Chapter key concepts: " + "; ".join(context.key_concepts))
     if context.references:
@@ -49,20 +45,26 @@ def _format_context(context: TutorContext) -> str:
     return "\n".join(lines)
 
 
-def _format_history(history: list[TutorMessage]) -> str:
+def format_history(history: list[ChatMessage]) -> str:
     if not history:
         return ""
-    turns = [f"{m.role}: {m.content}" for m in history[-6:]]
+    turns = [f"{m.role}: {m.content}" for m in history]
     return "\n\n## Prior conversation\n" + "\n".join(turns)
 
 
+def _format_evidence(evidence: list[dict[str, Any]]) -> str:
+    if not evidence:
+        return ""
+    items = [f"[{item['kind']}] {item['title']}\n{item['body']}" for item in evidence]
+    return "\n\n## Evidence the learner picked\n" + "\n\n".join(items)
+
+
 def _fallback_reply(
-    message: str,
     context: TutorContext,
+    help_level: HelpLevel,
     *,
     locale: str | None = None,
 ) -> TutorReplyDraft:
-    del message
     title = context.node_title or ("este capítulo" if is_portuguese(locale) else "this chapter")
     if is_portuguese(locale):
         parts = [f"Sobre {title}: vamos destrinchar a sua pergunta."]
@@ -74,6 +76,9 @@ def _fallback_reply(
             )
         if context.open_gaps:
             parts.append(f"Fique de olho na lacuna aberta: {context.open_gaps[0]}.")
+        if help_level != "hint":
+            asked = "a solução comentada" if help_level == "solution" else "um exemplo"
+            parts.insert(0, f"Não consegui preparar {asked} agora. Tente de novo em instantes.")
         if context.references:
             parts.append(f"Referência para ir mais fundo: {context.references[0].title}.")
     else:
@@ -86,6 +91,9 @@ def _fallback_reply(
             )
         if context.open_gaps:
             parts.append(f"Watch your open gap: {context.open_gaps[0]}.")
+        if help_level != "hint":
+            asked = "the commented solution" if help_level == "solution" else "an example"
+            parts.insert(0, f"I could not prepare {asked} right now. Try again in a moment.")
         if context.references:
             parts.append(f"Reference to go deeper: {context.references[0].title}.")
     return TutorReplyDraft(reply=" ".join(parts), used_concepts=context.key_concepts[:4])
@@ -105,14 +113,17 @@ class OpenAiTutor:
         self,
         *,
         message: str,
-        history: list[TutorMessage],
+        help_level: HelpLevel,
+        history: list[ChatMessage],
+        evidence: list[dict[str, Any]],
         context: TutorContext,
         trace: LlmTraceContext | None = None,
         locale: str | None = None,
     ) -> TutorReplyDraft:
-        system = tutor_system(locale)
+        system = tutor_system(locale, help_level)
         user = (
-            f"{_format_context(context)}{_format_history(history)}\n\n"
+            f"{_format_context(context)}{format_history(history)}"
+            f"{_format_evidence(evidence)}\n\n"
             f"## Learner question\n{message}\n\nAnswer now."
         )
         return self._client.invoke(
@@ -126,8 +137,10 @@ class OpenAiTutor:
 def generate_tutor_reply(
     *,
     message: str,
-    history: list[TutorMessage],
+    history: list[ChatMessage],
     context: TutorContext,
+    help_level: HelpLevel = "hint",
+    evidence: list[dict[str, Any]] | None = None,
     trace: LlmTraceContext | None = None,
     locale: str | None = None,
 ) -> TutorReplyDraft:
@@ -137,14 +150,16 @@ def generate_tutor_reply(
     except ModelGatewayKeyMissing:
         raise
     except RuntimeError:
-        return _fallback_reply(message, context, locale=locale)
+        return _fallback_reply(context, help_level, locale=locale)
     try:
         return tutor._invoke(
             message=message,
+            help_level=help_level,
             history=history,
+            evidence=evidence or [],
             context=context,
             trace=trace,
             locale=locale,
         )
     except Exception:
-        return _fallback_reply(message, context, locale=locale)
+        return _fallback_reply(context, help_level, locale=locale)

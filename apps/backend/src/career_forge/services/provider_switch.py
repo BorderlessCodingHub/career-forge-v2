@@ -61,7 +61,7 @@ def read_provider_switch(session: Session) -> ProviderSwitchView:
     )
 
 
-_MODEL_CHAT_GRAPHS = frozenset({"roadmap_forge", "tutor", "mock_interview"})
+_MODEL_CHAT_GRAPHS = frozenset({"roadmap_forge", "tutor", "mentor", "mock_interview"})
 
 
 def stamp_run_provider(run: GraphRun, session: Session) -> GraphRun:

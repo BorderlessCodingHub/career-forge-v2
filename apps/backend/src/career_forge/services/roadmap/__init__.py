@@ -27,8 +27,10 @@ from career_forge.services.roadmap.catalog import (
     resolve_skill_node_catalog_entry,
 )
 from career_forge.services.roadmap.commands import (
+    LearnerRoadmap,
     ensure_state_rows,
     get_user_roadmap,
+    learner_roadmap,
     sync_user_graph,
     toggle_checklist_item,
 )
@@ -43,12 +45,14 @@ from career_forge.services.roadmap.repository import (
 
 __all__ = [
     "DEFAULT_DEMO_STATE",
+    "LearnerRoadmap",
     "ROADMAP_PATH",
     "assemble_trail_source",
     "build_roadmap_from_catalog",
     "ensure_state_rows",
     "find_artifact",
     "get_user_roadmap",
+    "learner_roadmap",
     "load_roadmap_catalog",
     "resolve_skill_node_catalog_entry",
     "scope_id",

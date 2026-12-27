@@ -26,6 +26,13 @@ from career_forge.db.models.skill_node import SkillNode
 from career_forge.db.models.usage_monthly import GLOBAL_USAGE_USER_ID, UsageMonthly
 from career_forge.db.models.revoked_token_jti import RevokedTokenJti
 from career_forge.db.models.skill_content import SkillContent
+from career_forge.db.models.study import (
+    ConversationMessage,
+    DismissedSuggestion,
+    OpenAssessment,
+    StudyEvidence,
+    StudyPosition,
+)
 from career_forge.db.models.user import User
 from career_forge.db.models.user_skill_node import UserSkillNode
 from career_forge.db.models.validation import Validation
@@ -35,7 +42,9 @@ __all__ = [
     "BillingPilotEmail",
     "BillingPilotEmailAudit",
     "CodingAgentConnect",
+    "ConversationMessage",
     "DiagnosisSessionRecord",
+    "DismissedSuggestion",
     "EmailOtp",
     "EmbedHost",
     "EmbedHostAudit",
@@ -49,6 +58,7 @@ __all__ = [
     "OAuthAuthorization",
     "OAuthClient",
     "LearnerFeedbackNote",
+    "OpenAssessment",
     "Operator",
     "OperatorAccessAudit",
     "PendingEmailAdopt",
@@ -58,6 +68,8 @@ __all__ = [
     "RevokedTokenJti",
     "SkillContent",
     "SkillNode",
+    "StudyEvidence",
+    "StudyPosition",
     "UsageMonthly",
     "UserSkillNode",
     "Validation",
