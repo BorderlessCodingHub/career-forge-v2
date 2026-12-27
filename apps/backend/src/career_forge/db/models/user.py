@@ -76,6 +76,9 @@ class User(Base):
     deletion_requested_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    deletion_completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True,
+    )
     continuity_accepted_presence_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )

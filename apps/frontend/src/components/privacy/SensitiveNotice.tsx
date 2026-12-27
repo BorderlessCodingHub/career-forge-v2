@@ -16,7 +16,9 @@ type SensitiveNoticeProps = {
 /** What looks like a secret or personal data, before the evidence goes anywhere. */
 export function SensitiveNotice({ findings, title, revealed = false, onReveal }: SensitiveNoticeProps) {
   const t = useTranslations("sensitive");
-  if (findings.length === 0) return null;
+  if (findings.length === 0) {
+    return <p className="text-sm text-text-secondary">{t("limits")}</p>;
+  }
   return (
     <div
       className="rounded-md border border-warning/40 bg-surface px-4 py-3 text-sm text-text-secondary"

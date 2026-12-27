@@ -19,18 +19,19 @@ Career Forge kept the résumé file and its text on the profile, on the diagnosi
 2. **Deleting a conversation makes the AI forget it.** Tutor and Mentor have no memory besides the conversation. A reply that was being written from a deleted conversation is dropped. Evidence, notes and assessments stay.
 3. **Evidence is checked before it leaves.** A search for keys, emails, phones, documents and card numbers runs on the server. What it finds is hidden in what the Tutor receives and in shared copies, unless she chooses to send it as written, for that evidence, that time. The screen says the search can miss something.
 4. **A shared link can include evidence she ticks.** She sees the final copy before the link exists, and the server refuses a link when the content changed after that preview. Deleting the evidence takes it out of every link. Editing it does not change a copy already approved.
-5. **The export has five groups.** Profile, Roadmaps, assessments, evidence and conversations, in a ZIP with JSON and readable text. No passwords, credentials or links. It waits while an official attempt is open, because it would show the conversations the pause hides.
+5. **The export has five groups.** Profile, Roadmaps, assessments, evidence and conversations, in a ZIP with JSON and readable text. Account credentials and private link fields stay out. Both formats mask recognized secrets in free text. Detection can miss unexpected formats. It waits while an official attempt is open, because it would show the conversations the pause hides.
 6. **Private runs keep no content.** The Tutor, the Mentor and every turn of an interview with a résumé run as private. Their record has cost, status and dates only, and they do not go to LangSmith. Error reports carry no variable values.
 7. **The deletion screen says what is known.** What stops now, what will be erased, what may remain, and where the request stands. `ACCOUNT_DELETION_DAYS` and `BACKUP_RETENTION_DAYS` hold the terms. While they are empty, the screen says the term is not set.
 8. **Old copies are removed.** Migration 045 deletes stored résumé files, the copies of old Tutor and Mentor exchanges in run records, and résumé signals in forge runs. It cannot be undone.
 
 ## Consequences
 
-- **Nothing erases the account yet.** The request stops links, agents and reminders. Someone has to erase the data. The terms, the retained categories and who does it must be decided before production.
+- **Deletion is reviewed offline.** The request stops links, agents and reminders immediately. Migration 046 adds a completion receipt. An operator can process a single confirmed request offline after retention review, with application writers stopped. The transaction erases learner content and contact data and marks the identity closed. The receipt can be seen in a still-authorized session. This does not change billing or remove third-party records.
+- The internal identifiers, dates, access audits, payment records, backups and records held by external processors may remain. The retention policy, review owner and external handling remain open before production. No automatic deadline is assumed.
 - Résumé data is shown and exported. It does not feed the forge.
 - The search covers evidence. It does not read messages she types, and it cannot promise to find everything.
 - A conversation may quote evidence deleted later. She deletes the conversation apart.
 - LangSmith, when tracing is on, still receives the interview without the résumé, the forge and the assessments.
 - Backups made before 045 still hold what it removed, until they expire.
-- Old Tutor and Mentor exchanges, from before conversations had their own table, are not listed or exported. 045 removes them.
+- Before clearing the old run payloads, 045 moves each recognized exchange into a separate private history entry for its owner. It has no Roadmap or active assistant memory. It can be exported or deleted. Unrecognized exchanges stop the migration. This cannot restore records already erased by a previous version of 045.
 - An interview she never confirms keeps its signals until she removes them on `/privacy`. An expiry for it belongs with the open terms.

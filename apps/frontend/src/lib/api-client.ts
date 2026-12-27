@@ -1101,6 +1101,7 @@ export async function verifyOtp(
 export async function fetchSharedForge(token: string): Promise<SharedRoadmap> {
   const res = await fetch(
     `${backendUrl}/public/share/${encodeURIComponent(token)}`,
+    { cache: "no-store", signal: AbortSignal.timeout(8000) },
   );
   if (!res.ok) {
     throw await readApiError(res);

@@ -109,13 +109,13 @@ Copied links use **app** paths (`/share/…`, `/resume/…`), not `/public/…`.
 One page, one section per subject ([ADR-015](../docs/decisions/ADR-015-learner-data-control.md)):
 
 1. Study reminders, off until she chooses.
-2. Public links, revoked one at a time. A link with evidence says how many.
+2. The link receipt and revocation list show the same number. A link with evidence says how many items it includes. Open copies recheck every 15 seconds and when the tab becomes visible. A failed check removes the visible content.
 3. Résumé data: remove one item or all of it.
 4. Conversations with Tutor and Mentor: delete one or all, each after asking in place.
 5. Export: one ZIP. During an official attempt it explains why it waits.
-6. Account deletion: what stops now, what will be erased, what may remain, then a confirmation. After the request, the same place shows its status. When the team has not set a term, the page says so. The request does not erase data by itself.
+6. Account deletion: what stops now, what will be erased, what may remain, then a confirmation. After the request, the same place shows its status. When the team has not set a term, the page says so. After manual processing the page shows a completion receipt in a still-authorized session.
 
-Before an evidence goes to the Tutor or into a public link, the screen lists what looks like a secret or personal data. Those parts are hidden unless she says otherwise.
+Before an evidence goes to the Tutor or into a public link, the screen lists what looks like a secret or personal data. Permission to reveal a detected item is limited to the reviewed version and one message. Publication requires a matching preview.
 
 On `/onboarding/edit`, she removes what she does not want to keep from the résumé before confirming.
 

@@ -17,11 +17,17 @@ from career_forge.errors import NOT_ALLOWED_CODE, NOT_ALLOWED_MESSAGE, Forbidden
 from career_forge.services.billing_pilot_emails import pilot_email_is_listed
 
 
-def get_principal(request: Request) -> AuthPrincipal:
+def get_principal(request: Request, db: Session = Depends(get_db)) -> AuthPrincipal:
     """Return principal set by :class:`BearerAuthMiddleware`."""
     principal = getattr(request.state, "principal", None)
     if principal is None:
         raise HTTPException(status_code=401, detail="Not authenticated")
+    # An old browser session may read its deletion receipt only. In particular
+    # it cannot create a new profile on top of the closed identity.
+    if request.method != "GET" or getattr(request.scope.get("route"), "name", "") != "read_privacy":
+        owner = get_by_external_id(db, principal.external_id)
+        if owner is not None and owner.deletion_completed_at is not None:
+            raise ForbiddenError("Account closed", code="account_closed")
     return principal
 
 

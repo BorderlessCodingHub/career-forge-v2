@@ -20,7 +20,7 @@ class ForgeLinkMintResponse(BaseModel):
 class ForgeShareMintRequest(EvidencePick, extra="forbid"):
     expires_in_days: Literal[1, 7, 30] = 7
     preview_version: str | None = Field(
-        default=None, description="The preview she approved. Refused when it no longer matches",
+        default=None, description="Required to disclose. Missing and stale versions are rejected after ownership checks",
     )
 
     @field_validator("expires_in_days", mode="before")

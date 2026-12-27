@@ -37,6 +37,9 @@ def _newest(
     session: Session, on: LearnerRoadmap, assistant: Assistant, node_id: str | None, limit: int,
 ) -> list[ConversationMessage]:
     """The last messages, in the order they were said."""
+    # Archived exchanges have no reliable Roadmap and never become model memory.
+    if node_id and node_id.startswith("archive:"):
+        return []
     newest = session.scalars(
         select(ConversationMessage)
         .where(
@@ -159,7 +162,7 @@ def list_conversations(session: Session, user: User) -> list[ConversationSummary
 def _node_title(
     session: Session, artifact: ForgeArtifact | None, node_id: str | None,
 ) -> str | None:
-    if node_id is None:
+    if node_id is None or node_id.startswith("archive:"):
         return None
     for node in artifact.snapshot if artifact else []:
         if node.get("node_id") == node_id and node.get("title"):

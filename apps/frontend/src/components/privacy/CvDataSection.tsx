@@ -23,7 +23,10 @@ export function CvDataSection() {
     setBusy(true);
     setNotice(null);
     try {
-      setData(await save());
+      const result = await save();
+      clearCvAttachment();
+      setCvSignals(null);
+      setData(result);
       setNotice({ text: t("removed") });
       heading.current?.focus();
       return true;
@@ -37,9 +40,6 @@ export function CvDataSection() {
 
   async function removeAll(): Promise<CvData> {
     await removeCvData();
-    // This browser may still hold the file, or what waits for her review.
-    clearCvAttachment();
-    setCvSignals(null);
     return { confirmed: null, waiting: null };
   }
 

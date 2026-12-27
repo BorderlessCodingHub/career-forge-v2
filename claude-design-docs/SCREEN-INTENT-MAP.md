@@ -32,7 +32,7 @@ Breadcrumb: **Goal → Diagnosis → Review → Forge → Explore → Validate**
 | 1b | `/forges` | — | `forges-list` | — | Scan & open: Open + Rename visible; review sharing/resume/revoke all in ⋯; expiry notice for old links; untitled shows goal_id; optional re-forge CTA | Visual polish |
 | 1c | `/share/[token]` | — | `share-readonly` | — | Read-only frozen copy with an expiry; no session adopt | Visual polish |
 | 1d | `/resume/[token]` | — | `resume-consume` | — | Conflict chooser when local forges ≠ owner; else adopt; fail on reuse/expiry | Copy polish |
-| 1e | `/privacy` | — | — (`data-testid="privacy"`) | — | Study reminders, public links, résumé data, conversations, export, account deletion | Automatic erasure, terms not set yet |
+| 1e | `/privacy` | — | — (`data-testid="privacy"`) | — | Study reminders, public links, résumé data, conversations, export, deletion request and receipt | Manual review and unresolved retention terms |
 | 2 | `/onboarding` | `diag` | `diagnostic` | — | Chat layout, 4–6 Q thread, recap of goal | Streaming vs batch API |
 | 3 | `/onboarding/edit` | `result` ⚠️ | `diagnosis-editable` | — | **Editable** lists, add/remove, CTA **"Generate roadmap"**; also profile-hydrate entry | Drag-reorder, autosave |
 | 4 | `/forge` | `forge` ⚠️ | `forge-stream` | **P0** | **Timeline only**, numbered steps, **no graph during stream** | SSE reconnect, scroll |
@@ -75,7 +75,7 @@ hosts from live learner evidence without PII, requires sandbox preview + explici
 confirmation before Liberate, and lists liberated hosts for Revoke. No learner or Mentor chrome.
 
 ### 1. Goal Picker (`/`)
-Specialization, Express or Personalized, objective, experience and hours.  
+Specialization, Express or Personalized, objective, experience and hours.
 **Início:** with a trail, `StudioHome` goes on with the active one (`studio-home`). `/?new=1` or no trail: `GoalPicker` (`goal-picker`). A saved diagnosis without a trail: `landing-recovery`.
 
 ### 1b. Forges list (`/forges`) — CAR-31

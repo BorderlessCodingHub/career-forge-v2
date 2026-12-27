@@ -26,6 +26,7 @@ def _settings(user: User) -> PrivacySettings:
     return PrivacySettings(
         study_reminders=user.study_reminders_consent_at is not None,
         deletion_requested_at=user.deletion_requested_at,
+        deletion_completed_at=user.deletion_completed_at,
         deletion_within_days=settings.account_deletion_days,
         backups_kept_days=settings.backup_retention_days,
     )

@@ -219,6 +219,9 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
     read.current += 1;
     setMessages((current) => [...current, { role: "user", content: message }]);
     setDraft("");
+    // One disclosure per message, including when the request fails.
+    setPicked([]);
+    setRevealed([]);
     setSending(true);
     setError(null);
     try {
@@ -231,6 +234,10 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
               help,
               evidence_ids: picked,
               reveal_ids: revealed,
+              reviewed_at: Object.fromEntries(
+                evidence.filter((item) => revealed.includes(item.id))
+                  .map((item) => [item.id, item.updated_at]),
+              ),
             })
           : await sendMentorMessage({ message, roadmap_id: roadmapId });
       if (!mounted.current) return;
@@ -260,6 +267,8 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
       await deleteConversations(conversationId);
       if (!mounted.current) return true;
       setMessages([]);
+      setPicked([]);
+      setRevealed([]);
       setConversationId(null);
       input.current?.focus();
       return true;

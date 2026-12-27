@@ -4,8 +4,8 @@ Earlier releases kept the résumé PDF and its text on the profile, on the
 diagnosis session and on run records, and a copy of every Tutor and Mentor
 exchange on run records. She could not reach or delete those copies.
 
-Nothing keeps what is removed here, so a downgrade cannot bring it back. The
-runs keep their cost, status and dates.
+Keep old dialogue in the owner's private history, apart from live memory.
+The discarded technical copies and résumé attachments cannot be restored.
 """
 
 import json
@@ -19,9 +19,25 @@ down_revision = "044_study_assistance"
 branch_labels = None
 depends_on = None
 
+# 044 parks conversation_messages across rollback. A rerun sees empty inputs
+# for migrated exchanges. Never guess an owner or attach an old run to a trail.
+_ARCHIVE = """
+    INSERT INTO conversation_messages
+        (user_id, assistant, skill_node_id, role, content, created_at)
+    SELECT u.id, r.graph_name, 'archive:' || r.id, msg.role, msg.body, r.created_at
+    FROM graph_runs r
+    JOIN users u ON u.external_id = r.user_id
+    CROSS JOIN LATERAL (VALUES
+        (1, 'user', r.input ->> 'message'),
+        (2, 'assistant', COALESCE(r.output #>> '{output,reply}', r.output ->> 'reply'))
+    ) AS msg(seq, role, body)
+    WHERE r.graph_name IN ('tutor','mentor') AND msg.body IS NOT NULL
+    ORDER BY r.created_at, r.id, msg.seq
+"""
+
 _EMPTY_RUNS = """
     UPDATE graph_runs
-    SET input = '{}', output = NULL, raw_events = '[]', normalized_events = '[]'
+    SET input = '{}', output = NULL, raw_events = '[]', normalized_events = '[]', error = NULL
     WHERE graph_name IN ('tutor', 'mentor')
        OR (graph_name = 'diagnosis_interview' AND (
             input::text LIKE '%content_base64%' OR raw_events::text LIKE '%content_base64%'
@@ -53,6 +69,23 @@ def _cleaned(value: Any, *, signals: bool) -> Any:
 
 def upgrade() -> None:
     connection = op.get_bind()
+    connection.execute(sa.text("LOCK TABLE graph_runs IN SHARE ROW EXCLUSIVE MODE"))
+    unknown = connection.scalar(sa.text("""
+        SELECT EXISTS (
+            SELECT 1 FROM graph_runs r LEFT JOIN users u ON u.external_id = r.user_id
+            WHERE r.graph_name IN ('mentor', 'tutor')
+              AND ((r.input - 'user_id' - 'help' - '_trace') <> '{}'
+                   OR (r.output IS NOT NULL AND r.output <> 'null'::jsonb)
+                   OR r.raw_events <> '[]'
+                   OR r.normalized_events <> '[]')
+              AND (u.id IS NULL OR r.input ->> 'message' IS NULL
+                   OR (r.output IS NOT NULL AND r.output <> 'null'::jsonb
+                       AND COALESCE(r.output #>> '{output,reply}', r.output ->> 'reply') IS NULL))
+        )
+    """))
+    if unknown:
+        raise RuntimeError("045 stopped before cleanup. Reconcile unrecognized historical dialogue.")
+    connection.execute(sa.text(_ARCHIVE))
     connection.execute(sa.text(_EMPTY_RUNS))
     for table, columns in _COLUMNS.items():
         signals = table == "graph_runs"

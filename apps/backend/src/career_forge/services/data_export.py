@@ -29,6 +29,7 @@ from career_forge.services.export_text import readable_copy
 from career_forge.services.me_profile import public_email
 from career_forge.services.open_assessments import require_assistance
 from career_forge.services.roadmap import get_user_roadmap, learner_roadmap
+from career_forge.services.sensitive_data import hide_sensitive
 
 _NODE_FIELDS = {
     "node_id", "title", "category", "description", "prerequisites", "outcomes", "status",
@@ -191,6 +192,17 @@ def _collect(session: Session, user: User) -> dict[str, Any]:
     }
 
 
+def _redact(value: Any) -> Any:
+    """Apply the same secret filter to both formats, including nested free text."""
+    if isinstance(value, str):
+        return hide_sensitive(value, credentials_only=True)
+    if isinstance(value, dict):
+        return {key: _redact(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_redact(item) for item in value]
+    return value
+
+
 def export_archive(session: Session, external_id: str) -> bytes:
     """A ZIP with one JSON file and one to read.
 
@@ -199,7 +211,9 @@ def export_archive(session: Session, external_id: str) -> bytes:
     on = learner_roadmap(session, external_id)
     require_assistance(session, on)
     # One round trip through JSON, so both files say exactly the same.
-    encoded = json.dumps(_collect(session, on.user), ensure_ascii=False, indent=2, default=_plain)
+    encoded = json.dumps(
+        _redact(_collect(session, on.user)), ensure_ascii=False, indent=2, default=_plain,
+    )
     session.rollback()
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:

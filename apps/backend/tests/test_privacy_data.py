@@ -182,7 +182,10 @@ def test_flagged_text_is_hidden_from_the_tutor_unless_she_says_otherwise(
 
     ask(client, learner, "tutor", "look", node_id="root", evidence_ids=[note])
     assert hidden not in model[-1]["user"]
-    ask(client, learner, "tutor", "look", node_id="root", evidence_ids=[note], reveal_ids=[note])
+    ask(
+        client, learner, "tutor", "look", node_id="root", evidence_ids=[note],
+        reveal_ids=[note], reviewed_at={note: item["updated_at"]},
+    )
     assert hidden in model[-1]["user"] or json.dumps(hidden)[1:-1] in model[-1]["user"]
 
 
@@ -215,7 +218,8 @@ def share(client: TestClient, learner: str, roadmap: str, **body: Any) -> tuple[
     who = {"user_id": learner}
     preview = client.get(f"/me/forges/{roadmap}/share-preview", params={**who, **body})
     assert preview.status_code == 200, preview.text
-    minted = client.post(f"/me/forges/{roadmap}/share", params=who, json=body)
+    approved = {**body, "preview_version": preview.json()["version"]}
+    minted = client.post(f"/me/forges/{roadmap}/share", params=who, json=approved)
     assert minted.status_code == 200, minted.text
     seen = preview.json()
     assert seen.pop("version")
@@ -268,6 +272,8 @@ def test_a_link_is_only_made_from_the_copy_she_saw(client: TestClient, learner: 
         return client.post(f"/me/forges/{roadmap}/share", params=who, json=body).status_code
 
     before = seen()
+    denied = client.post(f"/me/forges/{roadmap}/share", params=who, json=pick)
+    assert denied.status_code == 409
     client.put(
         f"/study/evidence/{note}", params=who, json={"kind": "explanation", "body": KEY},
     )

@@ -136,6 +136,9 @@ it("hides what looks sensitive unless she says otherwise, each time she ticks it
   await type("one");
   await waitFor(() => expect(api.sendTutorMessage).toHaveBeenCalledTimes(1));
   await screen.findByText("ok");
+  const pick = screen.getByRole<HTMLInputElement>("checkbox", { name: "Mine" });
+  expect(pick.checked).toBe(false);
+  fireEvent.click(pick);
   const reveal = () => screen.getByRole<HTMLInputElement>("checkbox", { name: /Do not hide/ });
   fireEvent.click(reveal());
   await type("two");
@@ -143,8 +146,7 @@ it("hides what looks sensitive unless she says otherwise, each time she ticks it
   expect(vi.mocked(api.sendTutorMessage).mock.calls.map(([body]) => body.reveal_ids)).toEqual([
     [], ["e1"],
   ]);
-  const pick = screen.getByRole("checkbox", { name: "Mine" });
-  fireEvent.click(pick);
+  expect(pick.checked).toBe(false);
   fireEvent.click(pick);
   expect(reveal().checked).toBe(false);
 });

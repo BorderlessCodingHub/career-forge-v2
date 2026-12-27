@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { getCvAttachment, setCvAttachment } from "@/lib/onboarding-session";
+import { getCvAttachment, getCvSignals, setCvAttachment, setCvSignals } from "@/lib/onboarding-session";
 
 import { PrivacyPanel } from "./PrivacyPanel";
 
@@ -32,7 +32,7 @@ function api(handler: Handler) {
 
 function settings(change = {}) {
   return {
-    study_reminders: false, deletion_requested_at: null,
+    study_reminders: false, deletion_requested_at: null, deletion_completed_at: null,
     deletion_within_days: null, backups_kept_days: null, ...change,
   };
 }
@@ -144,9 +144,11 @@ it("lists links when reminders fail to load, and treats an already revoked link 
 
 it("removes one résumé detail or all of them, and says when that fails", async () => {
   setCvAttachment({ filename: "cv.pdf", size: 1, mimeType: "application/pdf", dataBase64: "x" });
-  let confirmed: Record<string, unknown> | null = {
+  expect(window.sessionStorage.getItem("career-forge.cv-attachment")).toBeNull();
+  let confirmed: ReturnType<typeof getCvSignals> = {
     skills: ["Python", "Excel"], roles: ["Analyst"], years_hint: "3-5", education: [], evidence_snippets: [],
   };
+  setCvSignals(confirmed);
   let fail = true;
   api((path, init) => {
     if (path !== "/me/privacy/cv") return null;
@@ -168,6 +170,7 @@ it("removes one résumé detail or all of them, and says when that fails", async
   fireEvent.click(screen.getByRole("button", { name: "Remove Excel" }));
   await waitFor(() => expect(screen.queryByText("Excel")).toBeNull());
   expect(screen.getByText("Python")).toBeTruthy();
+  expect(getCvSignals()?.skills ?? []).not.toContain("Excel");
 
   expect(screen.getByText("3–5 years")).toBeTruthy();
   const all = () => screen.getByRole("button", { name: "Delete all résumé data" });
@@ -260,4 +263,15 @@ it("shows what waits for review apart from what she confirmed", async () => {
   await waitFor(() => expect(screen.queryByTestId("cv-signals")).toBeNull());
   expect(screen.getByText(/waiting for your review/)).toBeTruthy();
   expect(screen.queryByText("Newer")).toBeNull();
+});
+
+it("shows a receipt instead of pending controls once the data was erased", async () => {
+  api((url) => url === "/me/privacy" ? Response.json(settings({
+    deletion_requested_at: "2026-12-24T15:00:00Z",
+    deletion_completed_at: "2026-12-26T15:00:00Z",
+  })) : null);
+  render(<PrivacyPanel />);
+  expect(await screen.findByText(/Your learner data was erased on/)).toBeTruthy();
+  expect(screen.queryByRole("switch")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Request account deletion" })).toBeNull();
 });

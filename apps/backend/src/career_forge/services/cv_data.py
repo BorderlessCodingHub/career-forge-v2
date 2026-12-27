@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from career_forge.db.models.diagnosis_session import DiagnosisSessionRecord
@@ -50,7 +50,7 @@ def _sessions(
         select(DiagnosisSessionRecord)
         .where(
             DiagnosisSessionRecord.user_id == external_id,
-            DiagnosisSessionRecord.cv_signals.is_not(None),
+            func.jsonb_typeof(DiagnosisSessionRecord.cv_signals) == "object",
         )
         .order_by(DiagnosisSessionRecord.updated_at.desc())
     )

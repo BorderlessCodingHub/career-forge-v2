@@ -63,6 +63,7 @@ export function ShareLinks() {
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0 text-xs leading-5 text-text-secondary">
                   <p className="break-words text-sm text-text-primary">{trailTitle(share.forge_title)}</p>
+                  <p>{t("linkNumber", { id: share.id })}</p>
                   <p>{t("shareCreated", { date: formatDateTime(share.created_at, locale) })}</p>
                   <p>{t("shareExpires", { date: formatDateTime(share.expires_at, locale) })}</p>
                   {share.evidence_count > 0 ? (

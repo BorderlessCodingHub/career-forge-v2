@@ -67,12 +67,22 @@ def test_mint_share_requires_bearer(raw_client: TestClient) -> None:
     assert res.status_code == 401
 
 
+def _approved(client: TestClient, path: str, *, headers=None, params=None, **options):
+    """Every disclosure in these expiry fixtures must match its approved preview."""
+    preview = client.get(f"{path}-preview", headers=headers, params=params)
+    assert preview.status_code == 200
+    return client.post(
+        path, headers=headers, params=params,
+        json={**options, "preview_version": preview.json()["version"]},
+    )
+
+
 def test_share_defaults_to_seven_days(raw_client: TestClient) -> None:
     owner = "share-default-user"
     artifact = _persist(owner, "run-share-default")
     headers = _auth_headers(raw_client, owner)
 
-    mint = raw_client.post(f"/me/forges/{artifact.public_id}/share", headers=headers)
+    mint = _approved(raw_client, f"/me/forges/{artifact.public_id}/share", headers=headers)
     assert mint.status_code == 200, mint.text
     data = mint.json()
     assert datetime.fromisoformat(data["expires_at"]) - datetime.fromisoformat(
@@ -84,10 +94,10 @@ def test_share_defaults_to_seven_days(raw_client: TestClient) -> None:
 def test_share_owner_chooses_expiry(raw_client: TestClient, days: int) -> None:
     owner = "share-ttl-user"
     artifact = _persist(owner, "run-share-ttl")
-    mint = raw_client.post(
-        f"/me/forges/{artifact.public_id}/share",
+    mint = _approved(
+        raw_client, f"/me/forges/{artifact.public_id}/share",
         headers=_auth_headers(raw_client, owner),
-        json={"expires_in_days": days},
+        expires_in_days=days,
     )
     assert mint.status_code == 200, mint.text
     data = mint.json()
@@ -113,10 +123,10 @@ def test_share_stops_working_at_expiry(
 ) -> None:
     owner = "share-expiry-user"
     artifact = _persist(owner, "run-share-expiry")
-    mint = raw_client.post(
-        f"/me/forges/{artifact.public_id}/share",
+    mint = _approved(
+        raw_client, f"/me/forges/{artifact.public_id}/share",
         headers=_auth_headers(raw_client, owner),
-        json={"expires_in_days": 1},
+        expires_in_days=1,
     ).json()
     path = f"/public/share/{mint['token']}"
     assert raw_client.get(path).status_code == 200
@@ -136,7 +146,7 @@ def test_share_is_read_only_and_public(raw_client: TestClient) -> None:
     assert artifact is not None
     headers = _auth_headers(raw_client, owner)
 
-    mint = raw_client.post(f"/me/forges/{artifact.public_id}/share", headers=headers)
+    mint = _approved(raw_client, f"/me/forges/{artifact.public_id}/share", headers=headers)
     assert mint.status_code == 200, mint.text
     token = mint.json()["token"]
     path = mint.json()["path"]
@@ -183,12 +193,12 @@ def test_share_keeps_only_the_roadmap_at_issuance(client: TestClient) -> None:
     artifact = _persist(owner, "run-share-frozen")
     path = f"/me/forges/{artifact.public_id}/share"
     params = {"user_id": owner}
-    first = client.post(path, params=params).json()["token"]
+    first = _approved(client, path, params=params).json()["token"]
 
     _approve_all(owner)
     switch = client.post(f"/me/forges/{other.public_id}/open", params=params)
     assert switch.status_code == 200
-    second = client.post(path, params=params).json()["token"]
+    second = _approved(client, path, params=params).json()["token"]
 
     assert client.get(f"/public/share/{second}").json()["nodes"][0]["status"] == "aprovado"
     assert client.get(f"/public/share/{first}").json()["nodes"][0]["status"] == "recomendado"
@@ -204,7 +214,7 @@ def test_share_of_the_active_roadmap_includes_a_fresh_approval(client: TestClien
     preview = client.get(f"{root}/share-preview", params=params)
     assert preview.status_code == 200, preview.text
     assert [node["status"] for node in preview.json()["nodes"]] == ["aprovado"]
-    token = client.post(f"{root}/share", params=params).json()["token"]
+    token = _approved(client, f"{root}/share", params=params).json()["token"]
     seen = preview.json()
     assert seen.pop("version")
     assert client.get(f"/public/share/{token}").json() == seen
@@ -222,7 +232,7 @@ def test_preview_is_private_and_uses_the_title_the_learner_chose(raw_client: Tes
     preview = raw_client.get(f"{root}/share-preview", headers=headers).json()
     assert preview["track"]["title"] == "Minha transição"
     assert preview["nodes"][0]["tasks"] == []
-    token = raw_client.post(f"{root}/share", headers=headers).json()["token"]
+    token = _approved(raw_client, f"{root}/share", headers=headers).json()["token"]
     # A later rename stays out of a link already approved.
     raw_client.patch(root, headers=headers, json={"title": "Outro nome"})
     assert preview.pop("version")
@@ -237,7 +247,7 @@ def test_revoking_a_trail_also_closes_its_expired_links(raw_client: TestClient) 
     artifact = _persist(owner, f"run-{owner}")
     headers = _auth_headers(raw_client, owner)
     root = f"/me/forges/{artifact.public_id}"
-    share_id = raw_client.post(f"{root}/share", headers=headers).json()["id"]
+    share_id = _approved(raw_client, f"{root}/share", headers=headers).json()["id"]
     with SessionLocal() as session:
         session.get(ForgeAccessToken, share_id).expires_at = datetime.now(UTC) - timedelta(days=1)
         session.commit()
@@ -260,8 +270,8 @@ def test_share_only_discloses_map_titles_and_approvals(raw_client: TestClient) -
         owner, {"type": "graph_ready", "graph": graph},
         graph_run_id="private-run", goal_id="rag-engineer",
     )
-    mint = raw_client.post(
-        f"/me/forges/{artifact.public_id}/share", headers=_auth_headers(raw_client, owner),
+    mint = _approved(
+        raw_client, f"/me/forges/{artifact.public_id}/share", headers=_auth_headers(raw_client, owner),
     ).json()
     shared = raw_client.get(f"/public/share/{mint['token']}")
     assert shared.status_code == 200
@@ -336,9 +346,9 @@ def test_only_owner_lists_active_share_metadata(raw_client: TestClient) -> None:
     other = _auth_headers(raw_client, "share-list-other")
     root = f"/me/forges/{first.public_id}"
     raw_client.post(f"{root}/share/revoke", headers=headers)
-    raw_client.post(f"/me/forges/{second.public_id}/share", headers=headers)
+    _approved(raw_client, f"/me/forges/{second.public_id}/share", headers=headers)
     raw_client.post(f"{root}/resume", headers=headers)
-    mint = raw_client.post(f"{root}/share", headers=headers).json()
+    mint = _approved(raw_client, f"{root}/share", headers=headers).json()
 
     assert raw_client.get("/me/shares").status_code == 401
     assert raw_client.get("/me/shares", headers=other).json() == {"items": []}
@@ -364,8 +374,8 @@ def test_only_owner_can_revoke_one_share_of_the_correct_artifact(raw_client: Tes
     headers = _auth_headers(raw_client, owner)
     outsider = _auth_headers(raw_client, "share-individual-outsider")
     raw_client.post(f"{root}/share/revoke", headers=headers)
-    link = raw_client.post(f"{root}/share", headers=headers).json()
-    keep = raw_client.post(f"{root}/share", headers=headers).json()
+    link = _approved(raw_client, f"{root}/share", headers=headers).json()
+    keep = _approved(raw_client, f"{root}/share", headers=headers).json()
     revoke_path = f"{root}/shares/{link['id']}"
     wrong_artifact = f"/me/forges/{another.public_id}/shares/{link['id']}"
 
@@ -387,7 +397,7 @@ def test_revoke_share_then_404(raw_client: TestClient) -> None:
     assert artifact is not None
     headers = _auth_headers(raw_client, owner)
 
-    mint = raw_client.post(f"/me/forges/{artifact.public_id}/share", headers=headers)
+    mint = _approved(raw_client, f"/me/forges/{artifact.public_id}/share", headers=headers)
     assert mint.status_code == 200
     token = mint.json()["token"]
 

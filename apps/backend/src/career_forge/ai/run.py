@@ -68,7 +68,10 @@ class GraphRun(BaseModel):
 
     def as_stored(self) -> GraphRun:
         """What the record keeps. Of a private run, only the cost, status and plain input."""
-        private = {"output": None, "raw_events": [], "normalized_events": []} if self.private else {}
+        private = (
+            {"output": None, "raw_events": [], "normalized_events": [], "error": None}
+            if self.private else {}
+        )
         return self.model_copy(update={"private_input": {}, **private})
 
 

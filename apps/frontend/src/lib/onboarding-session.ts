@@ -68,15 +68,23 @@ export function getDiagnosisMode(): DiagnosisMode {
   return readString(DIAGNOSIS_MODE_KEY) === "express" ? "express" : "personalized";
 }
 
+// Raw files are transient. Drop any copy written by an older tab version.
+let pendingAttachment: CvAttachment | null = null;
+if (typeof window !== "undefined") {
+  removeItem(CV_ATTACHMENT_KEY);
+  window.addEventListener("pagehide", clearCvAttachment);
+}
+
 export function getCvAttachment(): CvAttachment | null {
-  return readJson<CvAttachment>(CV_ATTACHMENT_KEY);
+  return pendingAttachment;
 }
 
 export function setCvAttachment(attachment: CvAttachment) {
-  writeJson(CV_ATTACHMENT_KEY, attachment);
+  if (typeof window !== "undefined") pendingAttachment = attachment;
 }
 
 export function clearCvAttachment() {
+  pendingAttachment = null;
   removeItem(CV_ATTACHMENT_KEY);
 }
 
@@ -116,6 +124,12 @@ export function getCvSignals(): CvSignals | null {
 export function setCvSignals(signals: CvSignals | null | undefined) {
   if (signals) writeJson(CV_SIGNALS_KEY, signals);
   else removeItem(CV_SIGNALS_KEY);
+}
+
+export function clearPrivateIntake() {
+  clearStoredDiagnosis();
+  clearCvAttachment();
+  removeItems([GOAL_KEY, MOTIVATION_KEY, YEARS_XP_KEY, WEEKLY_HOURS_KEY, DIAGNOSIS_MODE_KEY]);
 }
 
 export function clearStoredDiagnosis() {

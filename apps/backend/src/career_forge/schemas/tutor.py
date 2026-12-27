@@ -6,6 +6,7 @@ Distinct from the Mentor, who looks at the whole Roadmap.
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -33,6 +34,7 @@ class TutorContext(BaseModel):
 
 
 class TutorRequest(AssistantRequest, EvidencePick):
+    reviewed_at: dict[uuid.UUID, datetime] = Field(default_factory=dict, max_length=5)
     node_id: str = Field(min_length=1)
     help: HelpLevel = Field(default="hint", description="A solution only when she asks for one")
     evidence_ids: list[uuid.UUID] = Field(

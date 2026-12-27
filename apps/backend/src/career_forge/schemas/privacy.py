@@ -12,6 +12,7 @@ from career_forge.schemas.diagnosis_interview import CvSignals
 class PrivacySettings(BaseModel):
     study_reminders: bool
     deletion_requested_at: datetime | None
+    deletion_completed_at: datetime | None
     deletion_within_days: int | None = Field(
         default=None, description="Term to erase the account. None while the team has not set it",
     )

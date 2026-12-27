@@ -1,7 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { clearPrivateIntake } from "@/lib/onboarding-session";
 
 import { ConversationHistory } from "@/components/privacy/ConversationHistory";
 import { CvDataSection } from "@/components/privacy/CvDataSection";
@@ -17,6 +18,26 @@ export function PrivacyPanel() {
   const { data: settings, failed, setData, retry } = usePrivateData(getPrivacySettings);
   const [requests, setRequests] = useState(0);
   const t = useTranslations("privacyControls");
+  const pending = Boolean(settings?.deletion_requested_at && !settings.deletion_completed_at);
+  useEffect(() => {
+    if (!pending) return;
+    const timer = window.setInterval(retry, 60000);
+    window.addEventListener("focus", retry);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", retry);
+    };
+  }, [pending, retry]);
+
+  useEffect(() => {
+    if (settings?.deletion_completed_at) {
+      clearPrivateIntake();
+    }
+  }, [settings?.deletion_completed_at]);
+
+  if (settings?.deletion_completed_at) {
+    return <DeleteAccount settings={settings} onChange={setData} />;
+  }
   return (
     <>
       {settings?.deletion_requested_at ? (

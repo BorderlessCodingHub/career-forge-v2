@@ -195,7 +195,9 @@ curl -N -H "Accept: text/event-stream" "https://$API_DOMAIN/forge/<run_id>/strea
 
 ## 7) Rollback
 
-Migration `045_discard_private_text` removes résumé files and their text from stored rows, and the Tutor and Mentor exchanges kept in run records. **It cannot be undone.** Older images run on the 045 schema, but they store that content again, and a new upgrade does not repeat the cleanup. Backups made before it still hold the content.
+Migration `045_discard_private_text` moves recognized Tutor and Mentor messages to private history before removing technical copies and résumé files. It stops before cleanup if an exchange has an unknown owner or format. Reconcile the records without guessing ownership. **The cleanup cannot be undone.** Earlier deployments that already discarded messages cannot recover them from this migration. Old backups can still contain private text.
+
+Migration `046_deletion_receipt` protects completed requests against rollback. The operator must review retention and external obligations before processing a confirmed request. The offline processor in `apps/backend/scripts/complete_deletion.py` requires a matching account identifier, the exact request timestamp and an explicit commitment. Stop application and background writers before an erasure. The operation is irreversible. No scheduled job processes the queue. See [ADR-015](../decisions/ADR-015-learner-data-control.md) for the data that can remain.
 
 Migration `044_study_assistance` adds study positions, evidence, conversations and open attempts. Before rolling back past it, run `alembic downgrade 043_roadmap_history` with the current image. The tables are parked as `*_parked_044`, and the next upgrade puts them back. An older image does not pause the assistants during an official attempt.
 

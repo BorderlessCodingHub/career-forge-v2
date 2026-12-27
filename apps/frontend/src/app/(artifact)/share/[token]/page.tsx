@@ -16,25 +16,56 @@ export default function ShareForgePage() {
   const trailTitle = useTrailTitle();
   const params = useParams<{ token: string }>();
   const token = params.token;
-  const [roadmap, setRoadmap] = useState<SharedRoadmap | null>(null);
+  const [copy, setCopy] = useState<{ token: string; data: SharedRoadmap } | null>(null);
+  const roadmap = copy?.token === token ? copy.data : null;
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!token) return;
-    let cancelled = false;
-    (async () => {
+    let version = 0;
+    let timer: number | undefined;
+    function hide() {
+      version++;
+      window.clearTimeout(timer);
+      setCopy(null);
+    }
+    async function verify() {
+      window.clearTimeout(timer);
+      if (document.hidden) return hide();
+      const request = ++version;
       try {
         const data = await fetchSharedForge(token);
-        if (!cancelled) setRoadmap(data);
+        if (request !== version) return;
+        setCopy({ token, data });
+        setFailed(false);
+        timer = window.setTimeout(verify, 15000);
       } catch {
-        if (!cancelled) setFailed(true);
+        if (request !== version) return;
+        setCopy(null);
+        setFailed(true);
       } finally {
-        if (!cancelled) setLoading(false);
+        if (request === version) setLoading(false);
       }
-    })();
+    }
+    function refresh() {
+      hide();
+      void verify();
+    }
+    refresh();
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("pageshow", refresh);
+    window.addEventListener("pagehide", hide);
+    window.addEventListener("offline", hide);
+    window.addEventListener("online", refresh);
     return () => {
-      cancelled = true;
+      version++;
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("pageshow", refresh);
+      window.removeEventListener("pagehide", hide);
+      window.removeEventListener("offline", hide);
+      window.removeEventListener("online", refresh);
     };
   }, [token]);
 

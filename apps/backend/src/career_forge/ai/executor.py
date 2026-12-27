@@ -48,7 +48,7 @@ class GraphExecutor:
         self._cost_guard_override = cost_guard
 
     def _fail_run(self, run: GraphRun, exc: Exception) -> None:
-        redacted = redact_provider_secrets(str(exc))
+        redacted = "Private request failed" if run.private else redact_provider_secrets(str(exc))
         logger.error("graph run failed for %s: %s", run.graph_name, redacted)
         finalize_run(run, error=redacted)
 
@@ -102,7 +102,8 @@ class GraphExecutor:
                 self._cost_guard().record(run)
             except Exception as exc:  # noqa: BLE001
                 self._fail_run(run, exc)
-                yield dump_stream_event(ForgeErrorEvent(message=public_stream_error(str(exc))))
+                message = public_stream_error("" if run.private else str(exc))
+                yield dump_stream_event(ForgeErrorEvent(message=message))
                 raise
             finally:
                 self._store.save(run)

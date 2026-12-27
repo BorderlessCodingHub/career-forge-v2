@@ -43,5 +43,5 @@ def draft_reply(
     try:
         return client.invoke(system=system, user=user, schema=schema, trace=trace)
     except Exception:
-        logger.warning("%s call failed", model_env, exc_info=True)
+        logger.warning("%s call failed", model_env)
         return None

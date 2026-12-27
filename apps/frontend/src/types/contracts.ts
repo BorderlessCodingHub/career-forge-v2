@@ -209,6 +209,7 @@ export type ForgeShareSummary = {
 export type PrivacySettings = {
   study_reminders: boolean;
   deletion_requested_at: string | null;
+  deletion_completed_at: string | null;
   /** Null while the team has not set the term. */
   deletion_within_days: number | null;
   backups_kept_days: number | null;
@@ -497,6 +498,7 @@ export type TutorRequest = {
   evidence_ids?: string[];
   /** Evidence she sends without hiding what looks sensitive. */
   reveal_ids?: string[];
+  reviewed_at?: Record<string, string>;
 };
 
 export type TutorRunResponse = {

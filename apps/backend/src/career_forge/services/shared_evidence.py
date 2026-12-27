@@ -7,6 +7,7 @@ the evidence takes it out of every copy already shared.
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import select
@@ -15,12 +16,15 @@ from sqlalchemy.orm import Session
 from career_forge.db.models.forge_access_token import ForgeAccessToken
 from career_forge.db.models.forge_artifact import ForgeArtifact
 from career_forge.db.models.study import StudyEvidence
-from career_forge.errors import NotFoundError
+from career_forge.errors import ConflictError, NotFoundError
 from career_forge.schemas.study import EvidencePick
 from career_forge.services.sensitive_data import hide_sensitive
 
 
-def pick_evidence(session: Session, pick: EvidencePick, *owned: Any) -> list[StudyEvidence]:
+def pick_evidence(
+    session: Session, pick: EvidencePick, *owned: Any,
+    reviewed_at: dict[uuid.UUID, datetime] | None = None,
+) -> list[StudyEvidence]:
     """The picked rows, detached and ready to leave. ``owned`` limits whose they are."""
     if not pick.evidence_ids:
         return []
@@ -32,6 +36,10 @@ def pick_evidence(session: Session, pick: EvidencePick, *owned: Any) -> list[Stu
     if len(rows) != len(set(pick.evidence_ids)):
         raise NotFoundError("Evidence not found")
     revealed = set(pick.reveal_ids)
+    if reviewed_at is not None and any(
+        row.id in revealed and reviewed_at.get(row.id) != row.updated_at for row in rows
+    ):
+        raise ConflictError("Review the current evidence before disclosing sensitive text")
     return [
         StudyEvidence(
             id=row.id,

@@ -190,7 +190,7 @@ def create_share_token(
     artifact = _owned_artifact(session, external_id, public_id)
     lock_active_account(session, artifact.user_id)
     snapshot = _copy_to_share(session, external_id, artifact, pick or EvidencePick())
-    if preview_version is not None and preview_version != _version(snapshot):
+    if not preview_version or preview_version != _version(snapshot):
         session.rollback()
         raise ConflictError("The content changed after the preview")
     raw = _mint_raw_token()

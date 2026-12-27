@@ -30,6 +30,7 @@ def test_existing_account_has_no_implicit_consent(raw_client: TestClient) -> Non
     assert result.json() == {
         "study_reminders": False,
         "deletion_requested_at": None,
+        "deletion_completed_at": None,
         "deletion_within_days": None,
         "backups_kept_days": None,
     }
@@ -97,3 +98,45 @@ def test_pending_deletion_cannot_be_undone_by_a_new_external_grant(raw_client: T
     denied = raw_client.post("/me/agent-credentials", headers=owner, json={"name": "Test"})
     assert denied.status_code == 403
     assert raw_client.get("/me/agent-credentials", headers=owner).json() == {"credentials": []}
+
+
+def test_only_confirmed_owner_can_reach_erasure_and_see_a_receipt(raw_client: TestClient) -> None:
+    import pytest
+
+    from career_forge.db.models.study import StudyEvidence
+    from career_forge.services.account_erasure import complete_request
+    from career_forge.errors import ConflictError
+
+    owner, headers = _owner()
+    other, other_headers = _owner()
+    with SessionLocal() as db:
+        user = ensure_user(db, owner)
+        untouched = ensure_user(db, other)
+        for member in (user, untouched):
+            db.add(StudyEvidence(
+                user_id=member.id, skill_node_id="test", kind="code", body="private",
+            ))
+        db.commit()
+        key = user.id
+        with pytest.raises(ConflictError):
+            complete_request(db, key, datetime.now(UTC))
+        db.rollback()
+    pending = raw_client.post(
+        "/me/privacy/deletion-request", headers=headers, json={"confirm": True},
+    ).json()
+    requested = datetime.fromisoformat(pending["deletion_requested_at"])
+    with SessionLocal() as db:
+        with pytest.raises(ConflictError):
+            complete_request(db, key, requested + timedelta(days=1))
+        db.rollback()
+        completed = complete_request(db, key, requested)
+        db.commit()
+        assert complete_request(db, key, requested) == completed
+        assert db.query(StudyEvidence).filter_by(user_id=key).count() == 0
+        assert db.query(StudyEvidence).filter_by(user_id=ensure_user(db, other).id).count() == 1
+        closed = ensure_user(db, owner)
+        assert not (closed.email or closed.password_hash or closed.phone)
+    receipt = raw_client.get("/me/privacy", headers=headers).json()
+    assert datetime.fromisoformat(receipt["deletion_completed_at"]) == completed
+    assert raw_client.get("/me/privacy", headers=other_headers).json()["deletion_completed_at"] is None
+    assert raw_client.get("/me/export", headers=headers).status_code == 403

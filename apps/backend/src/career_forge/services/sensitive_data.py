@@ -129,10 +129,12 @@ class _Found:
     kind: SensitiveKind
 
 
-def _find(text: str) -> list[_Found]:
+def _find(text: str, *, credentials_only: bool = False) -> list[_Found]:
     """In reading order, without overlaps. The earlier detector wins a tie."""
     every = [
-        _Found(start, end, kind) for kind, detect in _DETECTORS for start, end in detect(text)
+        _Found(start, end, kind) for kind, detect in _DETECTORS
+        if not credentials_only or kind == "secret"
+        for start, end in detect(text)
     ]
     kept: list[_Found] = []
     for item in sorted(every, key=lambda found: (found.start, -found.end)):
@@ -152,10 +154,10 @@ def find_sensitive(*texts: str) -> list[SensitiveFinding]:
     ]
 
 
-def hide_sensitive(text: str) -> str:
+def hide_sensitive(text: str, *, credentials_only: bool = False) -> str:
     parts: list[str] = []
     at = 0
-    for item in _find(text):
+    for item in _find(text, credentials_only=credentials_only):
         parts += [text[at : item.start], HIDDEN]
         at = item.end
     return "".join([*parts, text[at:]])

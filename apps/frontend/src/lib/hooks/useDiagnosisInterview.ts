@@ -219,15 +219,15 @@ export function useDiagnosisInterview() {
       clearStoredDiagnosis();
 
       try {
+        const attachment = getCvAttachment();
+        clearCvAttachment();
         const response = await streamDiagnosisInterviewStart(
-          buildInterviewIntake({ ...readyIntake, cv: getCvAttachment() }),
+          buildInterviewIntake({ ...readyIntake, cv: attachment }),
           (event) => {
             if (cancelled) return;
             dispatchStreamEvent(event);
           },
         );
-        // The server has read the file and does not keep it. Neither does this browser.
-        clearCvAttachment();
         if (cancelled) return;
 
         const completed = applyTurnResponse(response);

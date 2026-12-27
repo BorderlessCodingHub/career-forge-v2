@@ -6,6 +6,7 @@ import importlib.util
 import json
 from pathlib import Path
 
+import pytest
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from sqlalchemy import text
@@ -29,8 +30,14 @@ def test_only_the_private_copies_leave() -> None:
         for statement in (
             "CREATE TABLE profiles (id INT, diagnosis JSONB)",
             "CREATE TABLE diagnosis_sessions (id INT, intake JSONB)",
+            "CREATE TABLE users (id INT, external_id TEXT)",
+            "INSERT INTO users VALUES (1, 'owner')",
+            """CREATE TABLE conversation_messages (
+                user_id INT, assistant TEXT, skill_node_id TEXT, role TEXT, content TEXT,
+                created_at TIMESTAMPTZ)""",
             """CREATE TABLE graph_runs (id INT, graph_name TEXT, input JSONB, output JSONB, raw_events JSONB,
-                normalized_events JSONB)""",
+                normalized_events JSONB, user_id TEXT DEFAULT 'owner', error TEXT,
+                created_at TIMESTAMPTZ DEFAULT now())""",
             "INSERT INTO profiles VALUES (2, NULL), (3, '{\"cv\": \"a plain word\"}')",
         ):
             connection.execute(text(statement))
@@ -45,7 +52,7 @@ def test_only_the_private_copies_leave() -> None:
         for row_id, name, payload in (
             (1, "roadmap_forge", {"profile_diagnosis": {"intake": intake}}),
             (2, "diagnosis_interview", {"session": {"intake": intake}}),
-            (3, "tutor", {"message": "RAW question"}),
+            (3, "tutor", {"message": "RAW question", "reply": "RAW answer"}),
             (4, "validation", {"answers": ["mine"]}),
             (5, "diagnosis_interview", {"phase": "start"}),
         ):
@@ -55,8 +62,18 @@ def test_only_the_private_copies_leave() -> None:
                 {"id": row_id, "name": name, "it": json.dumps(payload)},
             )
         with Operations.context(MigrationContext.configure(connection)):
+            connection.execute(text("UPDATE graph_runs SET user_id = 'unknown' WHERE id = 3"))
+            with pytest.raises(RuntimeError, match="Reconcile"):
+                module.upgrade()
+            assert connection.scalar(text("SELECT input ->> 'message' FROM graph_runs WHERE id = 3"))
+            connection.execute(text("UPDATE graph_runs SET user_id = 'owner' WHERE id = 3"))
             module.upgrade()
             module.downgrade()
+            module.upgrade()
+        assert connection.scalar(text("SELECT count(*) FROM conversation_messages")) == 2
+        assert set(connection.scalars(text("SELECT content FROM conversation_messages"))) == {
+            "RAW question", "RAW answer",
+        }
         profiles = dict(connection.execute(text("SELECT id, diagnosis FROM profiles")).all())
         held = connection.scalar(text("SELECT intake FROM diagnosis_sessions"))
         runs = {

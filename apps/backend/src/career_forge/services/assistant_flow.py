@@ -61,6 +61,7 @@ async def ask_tutor(db: Session, body: TutorRequest) -> TutorRunResponse:
                 for row in pick_evidence(
                     db, body, *target.on.owns(StudyEvidence),
                     StudyEvidence.skill_node_id == body.node_id,
+                    reviewed_at=body.reviewed_at,
                 )
             ],
             "context_snapshot": load_tutor_context(db, body.user_id, target).model_dump(),

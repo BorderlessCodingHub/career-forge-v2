@@ -17,6 +17,7 @@ type ShareReceiptProps = {
 /** The server keeps only a hash, so this is the one place the address can be read. */
 export function ShareReceipt({ publicId, link, onRevoked }: ShareReceiptProps) {
   const t = useTranslations("sharePrivacy");
+  const privacy = useTranslations("privacyControls");
   const locale = useLocale();
   const url = absoluteAppUrl(link.path);
   const [copied, setCopied] = useState<boolean | null>(null);
@@ -50,6 +51,7 @@ export function ShareReceipt({ publicId, link, onRevoked }: ShareReceiptProps) {
 
   return (
     <div className="mt-4 space-y-3 text-sm text-text-secondary" data-testid="share-receipt">
+      <p>{privacy("linkNumber", { id: link.id })}</p>
       <p role="status">
         {copied === null ? null : `${t(copied ? "copied" : "copyFailed")} `}
         <time dateTime={link.expires_at}>

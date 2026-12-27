@@ -37,6 +37,22 @@ export function DeleteAccount({ settings, onChange }: DeleteAccountProps) {
     }
   }
 
+  if (settings.deletion_completed_at) {
+    return (
+      <PrivacySection
+        ref={heading}
+        id="delete-account"
+        title={t("receipt")}
+        about={t("retained")}
+        notice={null}
+      >
+        <p role="status" className="mt-3 text-sm text-text-primary">
+          {t("completed", { date: formatDateTime(settings.deletion_completed_at, locale) })}
+        </p>
+      </PrivacySection>
+    );
+  }
+
   const effects = [
     { name: "now", text: t("nowBody") },
     {
@@ -45,7 +61,7 @@ export function DeleteAccount({ settings, onChange }: DeleteAccountProps) {
     },
     {
       name: "outside",
-      text: `${t("outsideBody")} ${backups ? t("backupTerm", { days: backups }) : t("backupTermUnset")}`,
+      text: `${t("outsideBody")} ${t("retained")} ${backups ? t("backupTerm", { days: backups }) : t("backupTermUnset")}`,
     },
   ] as const;
 

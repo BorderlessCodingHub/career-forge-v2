@@ -282,6 +282,8 @@ def _signals_to_review(session: DiagnosisSession) -> CvSignals | None:
 def _graph_output_to_response(
     graph_output: dict, session: DiagnosisSession,
 ) -> InterviewTurnResponse:
+    if session.cv_signals is not None and session.cv_signals.is_empty():
+        return _session_to_turn_response(session)
     return InterviewTurnResponse(
         session_id=graph_output["session_id"],
         mode=session.intake.mode,
@@ -383,9 +385,9 @@ class DiagnosisSessionService:
                         )
                         updated = self._sessions.save(updated)
                         # A copy, because the run records the event itself.
-                        signals = _signals_to_review(updated)
-                        shown = signals.model_dump() if signals else None
-                        event = {**event, "output": {**graph_output, "cv_signals": shown}}
+                        # Serialize only the public response, never graph state or stale notes.
+                        shown = _graph_output_to_response(graph_output, updated)
+                        event = {**event, "output": shown.model_dump(mode="json")}
                 yield event
 
         async for line in events_to_sse(_events()):
