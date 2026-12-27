@@ -210,9 +210,11 @@ At the start of a session involving implementation work, read in order:
 | `/health` | Health probe |
 | `/diagnosis/interview/start`, `/{session_id}/turn` | Multi-turn CTRR diagnosis |
 | `/forge`, `/forge/stream`, `/forge/{run_id}/stream` | Forge run + SSE; **402 paywall** after free forge for `external` |
+| `/billing/summary`, `/billing/portal` | Plan, quota, renewal and receipts; Stripe portal with `action`: `card` or `cancel` |
 | `/billing/checkout`, `/billing/sync`, `/billing/stripe/webhook` | Stripe Checkout, paid-return sync, webhook. Sync does not start a forge. |
 | `/roadmap/`, `/roadmap/sync` | Steady-state trail |
-| `/me/privacy`, `/me/privacy/deletion-request` | Reminder consent; deletion request (stops access; an operator erases later) and its receipt |
+| `/me/profile` | GET; PATCH changes name, objective, experience and hours ([ADR-018](./docs/decisions/ADR-018-account-reminders-subscription.md)) |
+| `/me/privacy`, `/me/privacy/deletion-request` | Reminder consent, days and time (`reminder_schedule`); deletion request (stops access; an operator erases later) and its receipt |
 | `/me/privacy/cv` | GET, PUT and DELETE the résumé data she confirmed ([ADR-015](./docs/decisions/ADR-015-learner-data-control.md)) |
 | `/me/conversations`, `/me/conversations/{id}` | List, read and delete Tutor and Mentor conversations |
 | `/me/export` | ZIP with her data. 409 during an official attempt |
@@ -235,15 +237,18 @@ At the start of a session involving implementation work, read in order:
 | `(setup)/welcome/plg` | Product-led exploration (Granola rhythm) |
 | `/welcome/premium-a` | CAR-41 bake-off clone A (static HTML rewrite, unlinked, `noindex`) |
 | `/welcome/premium-b` | Redirect → `/welcome` (CAR-56) |
-| `(setup)/` | Início: goes on with the active trail. `/?new=1` or no trail: specialization + Express or personalized diagnosis |
+| `(setup)/` | Início: goes on with the active trail. `/?new=1` or no trail: the Bancada (illustrative), then specialization + Express or personalized diagnosis |
 | `(setup)/onboarding` | Diagnosis: Express (at most one question) or personalized interview |
 | `(setup)/onboarding/edit` | Proposed profile: objective, experience, hours, strengths, gaps, priorities |
 | `(setup)/forge` | Live forge timeline SSE. Does not handle Checkout return. |
 | `/billing/return` | Checkout success or cancel. Syncs a paid session, then links to `/forges`. Does not start a forge. |
 | `(setup)/forges` | Forge list. Destination after Checkout return. |
+| `(setup)/account` | My account: plan and quota, links to the account screens, language, sign out |
+| `(setup)/account/preferences` | Name, objective, experience, hours, reminder days and time |
+| `(setup)/account/subscription` | Plan, quota, renewal, receipts; card and cancellation at Stripe |
 | `(setup)/privacy` | Study reminders, public links, résumé data, conversations, export, account deletion |
 | `(setup)/forge/complete` | Post-forge transition |
-| `(artifact)/roadmap` | Skill map with real prerequisites |
+| `(artifact)/roadmap` | Skill map with real prerequisites, and the panel of the selected Node |
 | `(artifact)/learn/[skillId]` | Old skill-lesson address; does not present the lesson |
 | `(artifact)/reference` | CAR-85 in-product Node Reference viewer |
 | `(artifact)/study` | Study one Node: practice, concepts, references, evidence |

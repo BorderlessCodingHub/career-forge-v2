@@ -38,7 +38,7 @@ Breadcrumb: **Goal → Diagnosis → Review → Forge → Explore → Validate**
 | 4 | `/forge` | `forge` ⚠️ | `forge-stream` | **P0** | **Timeline only**, numbered steps, **no graph during stream** | SSE reconnect, scroll |
 | 4b | `/forge/complete` | (inline reveal) ⚠️ | `forge-reveal` | **P0** | Items fly into vertical layout; resume copy-once; optional email store | Animation library |
 | 5 | `/roadmap` | `roadmap` ⚠️ | `roadmap` | **P0** | Map of zones with lines from real prerequisites; tiles show status, needs and study `x/y`; drawer has the full checklist | Zoom, collapse of zones |
-| 5b | `/reference?node=&item=` | — | `reference-viewer` | — | One Node Reference; live allowlist controls preview vs source card; revoke applies without deploy; same checklist command; return restores Node drawer | Host-specific adapters after proof |
+| 5b | `/reference?node=&item=` | — | `reference-viewer` | — | One Node Reference; live allowlist controls preview vs source card; revoke applies without deploy; same checklist command; the way back goes to Study or to the Node | Host-specific adapters after proof |
 | 5c | `/learn/[skillId]` | — | — | — | LABS01-222: does not present the skill lesson; leaves for the Roadmap. A Node does not link here | — |
 | 5d | `/fundamentals/[goalId]` | — | `fundamentals` | — | LABS01-221 published Goals in catalog order; a Roadmap opens that Goal, other signed-in screens open the first published guide; English and pt-BR | — |
 | 6 | `/validate/:topic` | `validate` | `validation` | **P0** | Interview headline, Q progress, ScoreRing result | Question count (3±) |
@@ -104,13 +104,13 @@ Steady state — roadmap.sh-style vertical layout + optional AI sidebar. Referen
 
 **Canvas cards:** When `checklist_total > 0`, `SkillNode` shows compact `ChecklistProgress` (`roadmap-node-{id}-checklist-progress`) — `x/y` + thin mint bar only.
 
-**Navigation:** `StudioTopbar`: Home, My roadmaps, Fundamentals, Report, Coding agent and the account menu. A bar at the bottom on phones.
+**Navigation:** `StudioTopbar`: Home, Roadmaps, Fundamentals, Report, Agents and the avatar, which opens the account. A bar at the bottom on phones.
 
 **Page heading:** the trail is the title; the tag counts validated skills.
 
-**Node drawer (HAC-63):** Header title + red dismiss **✕**; Escape closes. Description callout when no knowledge gaps. Status/mastery, study progress, collapsible outcomes/refs/tasks (default expanded), optional `open-tutor-drawer`, sticky `validate-node-cta`. Persist via `PATCH /roadmap/nodes/{node_id}/checklist` (adaptive: local-only).
+**Node panel:** beside the map on desktop, a sheet on phones (Escape closes). State, description, what it needs, study progress, gaps of the last attempt, and the actions. Activities and references are in Study.
 
-**Map:** Nodes on one level do not depend on each other. Lines follow `prerequisites`. Each tile also says what it needs.
+**Map:** Numbered stages that fold; Nodes in one stage do not depend on each other. Lines follow `prerequisites`. Each tile also says what it needs.
 
 **Loading:** `skill-map-skeleton`.
 
@@ -129,7 +129,10 @@ Borderless learning evidence for ambassadors. Entry: **Report** in the navigatio
 **Validation cards:** one per official attempt, with modality, date and grade by criterion; human topic title (`formatNodeTitleForDisplay`); score + status; structured **Mentor summary** (gaps / correct answers / next step) — `data-testid="mentor-report-entry-{node_id}"`.
 
 ### 6e. Study (`/study`)
-One Node: Practice, Concepts, References, Evidence. Resumes where the learner stopped. Focus mode hides the navigation. Tutor and Mentor share one panel (`assistant-drawer`) and pause during an official attempt (ADR-014).
+One Node in three columns: steps, reading, assistant. Practice (with the illustrative experiment), Concepts, References, Evidence. Resumes where the learner stopped. Focus mode (F, Escape leaves) hides the navigation. Tutor and Mentor share one panel (`assistant-drawer`) and pause during an official attempt (ADR-014).
+
+### 6f. Account (`/account`, `/account/preferences`, `/account/subscription`)
+The avatar opens the account: identity, plan and quota, and links to every account screen, with language and sign out. Preferences: name, objective, experience, hours, and the days and time of a reminder. Subscription: plan, quota, renewal, price and receipts from Stripe; card and cancellation open the Stripe portal (ADR-018).
 
 ### 7. Mastery Validation (`/validate/:topic`)
 Choice of mock interview, technical interview or practical challenge (`assessment-chooser`), then questions, then the grade by criterion. Only the last two count (ADR-013).

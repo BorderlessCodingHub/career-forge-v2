@@ -372,7 +372,7 @@ Health response must be:
 
 ## 7. Rollback
 
-Read [DEPLOY-VPS §7](./engineering/DEPLOY-VPS.md#7-rollback) before a deploy or a rollback that crosses migrations `045_discard_private_text` or `046_deletion_receipt`. 045 cannot be undone and can stop the deploy. After the first processed account deletion, the downgrades below no longer work.
+Read [DEPLOY-VPS §7](./engineering/DEPLOY-VPS.md#7-rollback) before a deploy or a rollback that crosses migrations `045_discard_private_text` or `046_deletion_receipt`. 045 cannot be undone and can stop the deploy. After the first processed account deletion, the downgrades below no longer work. The same section covers `047_reminder_schedule`, and the section before it has the hourly job that sends study reminders.
 
 Migration `044_study_assistance` adds study positions, evidence, conversations and open attempts. Before rolling back past it, run `alembic downgrade 043_roadmap_history` with the current image. The tables are parked as `*_parked_044`, and the next upgrade puts them back. An older image does not pause the assistants during an official attempt.
 

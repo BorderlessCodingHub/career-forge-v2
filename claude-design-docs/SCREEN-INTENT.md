@@ -128,6 +128,7 @@ Direct URL only. **Do not** link from `/welcome` / `/welcome/plg`. Premium B pre
 | Cards | **Four** v2 LLM tracks (all active): `rag-engineer`, `agent-engineer`, `llm-evals`, `fine-tuning` — labels from `CAREER_GOALS` in `onboarding-data.ts` |
 | Default | The specialization she follows; else `rag-engineer` |
 | Diagnosis | **Express** (hours required, at most one question) or **Personalized** (up to two rounds) — ADR-016 |
+| Bancada | A new trail opens with an illustrative experiment (`bench`), labeled as an example; **Skip** goes to the form. Nothing in it is sent or graded |
 | Layout | Art and title beside one form; one column on phones |
 | Motivation | Required in happy path — feeds downstream AI |
 | CTA | Single primary action to onboarding |
@@ -141,9 +142,9 @@ Direct URL only. **Do not** link from `/welcome` / `/welcome/plg`. Premium B pre
 
 | Constraint | Detail |
 |------------|--------|
-| `/forges` | Scan & open: primary **Open** + **Rename**; Review sharing / Copy resume / Revoke all public links in page-local **⋯** overflow; sharing requires the exact preview and an expiry; the new address stays on screen; a trail without a name shows its specialization in her language; only the active trail has the filled button; active badge; optional re-forge from profile when diagnosis exists |
+| `/forges` | One card per trail with its art, validated skills and study progress: primary **Open** + **Rename**; Review sharing / Copy resume / Revoke all public links in page-local **⋯** overflow; sharing requires the exact preview and an expiry; the new address stays on screen; a trail without a name shows its specialization in her language; only the active trail has the filled button; active badge; optional re-forge from profile when diagnosis exists |
 | Share | App route `/share/[token]` (read-only copy of approved titles, approvals and expressly selected evidence, subject to expiry and withdrawal); API `GET /public/share/{token}` — **never** adopts owner session |
-| Privacy | `/privacy`, from the account menu: study reminders (off by default), public links, résumé data, conversations, export, deletion request and completed receipt |
+| Privacy | `/privacy`, from the account: study reminders (off by default), public links, résumé data, conversations, export, deletion request and completed receipt |
 | Resume | App route `/resume/[token]`; API `POST /public/resume/{token}` — if local forges exist for a **different** `external_id` → chooser (**Keep local** / **Switch to resume**) before `adoptSession`; else auto-adopt → roadmap; second use / expiry must fail clearly |
 | Forge complete | Resume link **copy once** after reveal (`forge-resume-copy`); optional email store (`forge-email-store`) — **no SMTP** |
 | Landing / forges | When `GET /me/profile` has diagnosis → **Forge again from last diagnosis** (`landing-reforge-profile` / `forges-reforge-profile`) — hydrate session → `/onboarding/edit` or forge from profile; **New from scratch** still → GoalPicker + interview |
@@ -226,13 +227,13 @@ Direct URL only. **Do not** link from `/welcome` / `/welcome/plg`. Premium B pre
 | Constraint | Detail |
 |------------|--------|
 | App mode | **`artifact`** — finished personalized roadmap.sh page; distinct from **`setup`** (onboarding + forge) |
-| Layout | Zones by category; Nodes on one level do not depend on each other; lines from real `prerequisites`; on phones each tile says what it needs |
+| Layout | Numbered stages that fold; Nodes in one stage do not depend on each other; lines from real `prerequisites`; on phones each tile says what it needs; the Node panel beside the map |
 | Reference | [roadmap-sh-reference-full.png](./references/roadmap-sh-reference-full.png) · [roadmap-sh-vertical-ai-tutor.png](./references/roadmap-sh-vertical-ai-tutor.png) |
 | Chrome | **No** onboarding stepper (01 Goal … 07 Adaptation); **no** fixed progress/evidence/mentor sidebar |
-| Navigation | `StudioTopbar` with four destinations, Coding agent and the account menu; bottom bar on phones |
+| Navigation | `StudioTopbar` with four destinations, Agents and the avatar, which opens the account; bottom bar on phones |
 | Page heading | The trail is the `<h1>`; the tag counts validated skills. One panel holds the only filled button |
-| Canvas nodes | **Uniform** Borderless purple cards — status in text (open, locked, validated, review, recommended next) + compact **study** progress (`x/y` + mint bar) when checklist items exist; the **grade** stays in **node drawer** only |
-| Interaction | **Click node** → right drawer: title, red **✕** dismiss, Escape to close, status/mastery, study progress, description callout when no gaps, collapsible outcomes/refs/tasks (default expanded), optional tutor row, sticky CTA **Study this skill**, then **Practice or validate this skill**, which opens the choice of modality |
+| Canvas nodes | **Uniform** Borderless purple cards — status in text (open, locked, validated, review, recommended next) + compact **study** progress (`x/y` + mint bar) when checklist items exist; the **grade** stays in the **Node panel** only |
+| Interaction | **Click node** → panel beside the map (sheet on phones, Escape closes): state, description, what it needs, study progress, gaps, CTA **Open module**, then **Validate mastery**, which opens the choice of modality |
 | Personalization | The Roadmap reacts to official assessments only; the grade stays in the drawer |
 | Forbidden | Forge streaming as steady state; MissionBanner hero on artifact canvas; status-colored node grid |
 
@@ -246,7 +247,7 @@ Direct URL only. **Do not** link from `/welcome` / `/welcome/plg`. Premium B pre
 |------------|--------|
 | Identity | ProductEntryGate; Reference belongs to the learner's current Roadmap |
 | Address | `/reference?node=<node_id>&item=<reference_id>` — never raw external URL |
-| Context | Node title, selected Reference, sibling References (one preview slot), explicit return to the Node drawer |
+| Context | Node title, selected Reference, sibling References (one preview slot), explicit return to Study or to the Node on the map |
 | Progress | Existing Reference checklist checkbox; opening does **not** imply `done` and no “opened” event is persisted |
 | Default slot | Source card: Reference title, source hostname, available `outcome` or honest fallback copy, and primary **Open original** action in a new tab |
 | Preview | Sandboxed iframe only for a domain returned by the authenticated live allowlist GET; allowlisted embeds keep the escape hatch visible and revoke takes effect without deploy |

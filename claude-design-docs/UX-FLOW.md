@@ -213,30 +213,26 @@ After the animation → navigates to steady state (`/roadmap`).
 
 **References:** [roadmap-sh-reference-full.png](./references/roadmap-sh-reference-full.png) · [trail-dashboard-polluted-current.png](./references/trail-dashboard-polluted-current.png) (anti-pattern)
 
-**Career Forge difference:** Adaptive roadmap — status/mastery appear in the **node drawer**, not polluting the canvas.
+**Career Forge difference:** Adaptive roadmap — status/mastery appear in the **Node panel**, not polluting the canvas.
 
 **Canvas cards:** when there are `tasks[]` / `references[]`, a compact mint bar + `x/y` fraction on the card (no disclaimer).
 
-**Map:** zones by category; Nodes on one level do not depend on each other; lines follow `prerequisites`, and each tile says what it needs.
+**Map:** numbered stages that fold; Nodes in one stage do not depend on each other; lines follow `prerequisites`, and each tile says what it needs.
 
 **Navigation (`StudioTopbar`):**
 - Home, My roadmaps, Fundamentals and Report; a bar at the bottom on phones. The trail is the title of the page
-- Coding agent beside them; language, privacy, feedback and sign out in the account menu. Account pages highlight no destination
+- Agents beside them; the avatar opens the account, with preferences, subscription, privacy, feedback, language and sign out. Account pages highlight no destination
 
 **Page heading:** the tag counts validated skills. Study progress is on Início, apart from mastery.
 
 **Mentor report (`/report`):** accessible via **Report** in the navigation — human titles per topic; study progress and validated mastery side by side; every official attempt with modality, date and grade by criterion; **Previous history** apart.
 
-**Node drawer:**
-- Title in the header + red **✕** (`aria-label="Fechar detalhes"`) + **Escape** to close
-- **Description** callout in the drawer when there are no knowledge gaps; a gaps block replaces the callout after a failed validation
-- Collapsible sections — **Expected outcomes**, **Practical tasks**, and **References** open by default (user can collapse); fixed validate CTA in the footer
-- **Practical tasks** section when the graph comes from `StudyPlan` — checkbox per item (optional, does not block mastery)
-- **References** section (real links when they come from web search) — opens `/reference?node=&item=` inside Career Forge; mark as studied remains a separate act
-- **Study progress** bar (`x/y` completed) when there are items; copy makes clear this does not replace AI validation
-- **Chapter tutor** (`open-tutor-drawer`) — optional technical Q&A; no inline mentor chat in the drawer
+**Node panel:** beside the map on desktop, a sheet on phones.
+- State, description, what it needs, study progress, and the gaps of the last attempt
 - Mastery shows **Validated at N/100** or **Not validated yet**, apart from study progress
-- CTA **Practice or validate this skill** opens the choice of modality; a locked Node says it can be proven early
+- CTA **Open module**, then **Validate mastery**, which opens the choice of modality; a locked Node says it can be proven early
+- Activities and references are in Study, where they are ticked. A Reference opens `/reference?node=&item=` inside Career Forge
+
 
 ---
 
@@ -247,7 +243,7 @@ After the animation → navigates to steady state (`/roadmap`).
 | | |
 |---|---|
 | **Address** | `node` + Reference `item`; never a raw `url` query |
-| **Chrome** | Node title, this Reference's `done` control, sibling References, CTA back to the Node drawer |
+| **Chrome** | Node title, this Reference's `done` control, sibling References, CTA back to Study or to the Node on the map |
 | **Default slot** | Source card with Reference title, hostname, available `outcome` (or honest fallback), and primary **Open original** action in a new tab |
 | **Preview** | Sandboxed iframe only for domains returned by the authenticated live allowlist GET; embeds keep the escape hatch visible and revocation restores the source card without deploy |
 | **Invalid** | Missing/unknown Node or item returns to `/roadmap`; no empty viewer |
@@ -284,7 +280,7 @@ Opening a Reference never marks it done. The viewer uses the existing checklist 
 
 ### 6e. Study (`/study`) — LABS01-251
 
-Entry: **Study this skill** in the node drawer, or **Continue where you stopped** on the Roadmap. Practice, Concepts, References and Evidence keep their place. A chapter or a Reference opened from here returns here. Tutor and Mentor open beside the page and pause while an official attempt is open.
+Entry: **Open module** in the Node panel, or **Continue where you stopped** on the Roadmap. Practice, Concepts, References and Evidence keep their place. A chapter or a Reference opened from here returns here. Tutor and Mentor open beside the page and pause while an official attempt is open.
 
 ### 7. Mastery validation (`/validate/:topic`)
 
@@ -305,7 +301,7 @@ Same place in the flow. Emotional peak #2.
 | | |
 |---|---|
 | **Old** | Graph diff + separate Mentor drawer |
-| **New** | The map updates Nodes and status; adaptive signal = subtitle + map highlight + node drawer (no `MissionBanner` on the canvas); `?adaptive=1` without a session → silent fallback to the server roadmap |
+| **New** | The map updates Nodes and status; adaptive signal = subtitle + map highlight + Node panel (no `MissionBanner` on the canvas); `?adaptive=1` without a session → silent fallback to the server roadmap |
 | **Route** | `/roadmap` · `data-screen="adaptive-state"` |
 
 ---

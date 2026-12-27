@@ -193,9 +193,25 @@ Forge SSE (through nginx):
 curl -N -H "Accept: text/event-stream" "https://$API_DOMAIN/forge/<run_id>/stream"
 ```
 
+### Study reminders
+
+Nothing in the stack sends reminders by itself. Without the job below, **no reminder leaves**, even for a learner who asked for them. Add it to the crontab of the user that runs the stack, with the path of this deploy:
+
+```cron
+5 * * * * cd /home/ubuntu/career-forge && docker compose -f docker-compose.prod.yml exec -T backend python -m scripts.continuity_sweep >> continuity.log 2>&1
+```
+
+Keep it hourly: a learner can choose the days and the time, and a daily run misses most of them. It prints how many e-mails were accepted. It needs `MAILER_BACKEND=smtp` and `FRONTEND_URL`.
+
+### Stripe portal
+
+The Subscription screen sends card changes and cancellation to the Stripe customer portal. Enable both in the portal settings, or the cancel button opens the portal without that option.
+
 ## 7) Rollback
 
 **Account deletions stop the rollback.** After the first processed deletion, `alembic downgrade` refuses to go below 046, so the steps below no longer apply. Do not start an image from before 046 either: it treats a closed account as an open one. Correct the problem in a new release.
+
+Migration `047_reminder_schedule` adds the days, time and time zone of a reminder to `users`, all optional. Before rolling back past it, run `alembic downgrade 046_deletion_receipt` with the current image. The chosen days are lost. An older image runs on this schema and ignores them.
 
 Migration `046_deletion_receipt` keeps the receipt of each processed deletion. Nothing is processed on a schedule. To process a request, run these in `apps/backend`:
 
