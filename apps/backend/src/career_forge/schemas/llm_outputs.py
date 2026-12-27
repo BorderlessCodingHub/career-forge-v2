@@ -84,6 +84,12 @@ class InterviewerOutput(BaseModel):
     questions: list[InterviewQuestion] = Field(default_factory=list, max_length=MAX_QUESTIONS_PER_TURN)
 
 
+class ClarificationOutput(BaseModel):
+    """Structured Express output. Null when nothing essential is missing."""
+
+    question: InterviewQuestion | None
+
+
 class EstimatedMasteryEntry(BaseModel):
     """OpenAI strict JSON schema friendly alternative to dict[str, int]."""
 

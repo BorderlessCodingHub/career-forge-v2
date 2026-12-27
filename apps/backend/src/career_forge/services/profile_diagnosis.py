@@ -68,6 +68,7 @@ def confirm_diagnosis(
         goal_id=body.goal_id,
         motivation=body.motivation,
         years_xp=body.years_xp,
+        weekly_hours=body.weekly_hours,
         answers=body.answers,
         cv_signals=body.cv_signals,
     )
@@ -128,5 +129,6 @@ def load_forge_motor_input(session: Session, external_id: str) -> dict[str, Any]
         "goal_id": intake["goal_id"],
         "motivation": intake["motivation"],
         "years_xp": intake.get("years_xp"),
+        "weekly_hours": intake.get("weekly_hours"),
         "answers": intake.get("answers") or {},
     }

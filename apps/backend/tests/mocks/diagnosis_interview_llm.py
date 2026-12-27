@@ -253,6 +253,16 @@ class MockDiagnosisInterviewLlm:
             locale=locale,
         )
 
+    async def clarify_essential(
+        self,
+        belief: BeliefState,
+        intake: DiagnosisIntake,
+        *,
+        locale: str | None = None,
+    ) -> InterviewQuestion | None:
+        del belief, intake, locale
+        return None
+
     async def finalize_diagnosis(
         self,
         belief: BeliefState,
@@ -273,7 +283,7 @@ class MockDiagnosisInterviewLlm:
             int(velocity * 100),
             int(min(1.0, proof + 0.1) * 70),
             int(min(1.0, proof) * 65),
-            int(min(1.0, proof - 0.1) * 60),
+            int(max(0.0, min(1.0, proof - 0.1)) * 60),
             int(belief.dimensions["background_transfer"].confidence * 50),
             0,
             0,

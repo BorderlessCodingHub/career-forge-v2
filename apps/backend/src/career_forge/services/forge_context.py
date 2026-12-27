@@ -20,6 +20,7 @@ class LearnerForgeContext(BaseModel):
     goal_id: str
     motivation: str
     years_xp: str | None = None
+    weekly_hours: int | None = None
     diagnosis: DiagnosisResponse
     interview_answers: dict[str, str] = Field(default_factory=dict)
     must_have_node_ids: list[str] = Field(default_factory=list)
@@ -36,6 +37,7 @@ class LearnerForgeContext(BaseModel):
                 f"goal_id: {self.goal_id}",
                 f"motivation: {self.motivation}",
                 f"years_xp: {self.years_xp or 'not provided'}",
+                f"weekly_hours: {self.weekly_hours}" if self.weekly_hours else "",
                 f"profile: {self.diagnosis.profile.label}",
                 f"strengths: {'; '.join(self.diagnosis.strengths)}",
                 f"gaps: {'; '.join(self.diagnosis.gaps)}",
@@ -68,6 +70,7 @@ def build_forge_context_from_input(
         goal_id=str(input_data.get("goal_id") or intake.goal_id),
         motivation=str(input_data.get("motivation") or intake.motivation),
         years_xp=str(input_data.get("years_xp") or intake.years_xp or "") or None,
+        weekly_hours=input_data.get("weekly_hours") or intake.weekly_hours,
         diagnosis=profile_record.diagnosis,
         interview_answers=_answers_from_input(input_data, intake),
         must_have_node_ids=must_ids,
@@ -90,6 +93,7 @@ def _profile_record_from_input(
             goal_id=str(input_data.get("goal_id") or diagnosis.profile.track_id),
             motivation=str(input_data.get("motivation") or ""),
             years_xp=input_data.get("years_xp"),
+            weekly_hours=input_data.get("weekly_hours"),
             answers=dict(input_data.get("answers") or {}),
         ),
     )

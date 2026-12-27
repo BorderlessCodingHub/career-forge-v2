@@ -260,6 +260,7 @@ def _session_to_turn_response(session: DiagnosisSession) -> InterviewTurnRespons
 
     return InterviewTurnResponse(
         session_id=session.session_id,
+        mode=session.intake.mode,
         status=session.status,
         round_count=session.round_count,
         questions=questions,
@@ -284,6 +285,7 @@ def _graph_output_to_response(
 ) -> InterviewTurnResponse:
     return InterviewTurnResponse(
         session_id=graph_output["session_id"],
+        mode=session.intake.mode,
         status=graph_output["status"],
         round_count=session.round_count,
         questions=graph_output.get("questions") or [],

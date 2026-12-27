@@ -261,6 +261,7 @@ def build_judge_user_message(
         f"- goal_id: {intake.goal_id}",
         f"- motivation: {intake.motivation}",
         f"- years_xp: {intake.years_xp or 'not provided'}",
+        f"- weekly_hours: {intake.weekly_hours or 'not provided'}",
     ]
     if cv_signals:
         sections.append(f"- cv_signals: {cv_signals}")
@@ -314,6 +315,7 @@ def build_interviewer_user_message(
         "## intake",
         f"- motivation: {intake.motivation}",
         f"- years_xp: {intake.years_xp or 'not provided'}",
+        f"- weekly_hours: {intake.weekly_hours or 'not provided'}",
         "## belief_snapshot",
     ]
     for item in build_belief_snapshot(belief):

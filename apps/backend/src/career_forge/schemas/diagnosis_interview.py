@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -75,11 +75,15 @@ def dimension_description(key: RubricDimensionKey, locale: str | None = None) ->
 
 SATURATION_CONFIDENCE_THRESHOLD = 0.75
 MAX_INTERVIEW_ROUNDS = 2
+# Express may ask one essential question before the profile (ADR-016).
+MAX_EXPRESS_ROUNDS = 1
 MAX_QUESTIONS_PER_TURN = 2
 
 DiagnosisSessionStatus = Literal["asking", "complete"]
 RubricDimensionStatus = Literal["pending", "mapped", "needs_clarification"]
 YearsXpRange = Literal["0-1", "1-3", "3-5", "5+"]
+DiagnosisMode = Literal["express", "personalized"]
+WeeklyHours = Annotated[int, Field(ge=1, le=60, description="Study hours she has in a week")]
 
 
 class RubricDimension(BaseModel):
@@ -184,6 +188,8 @@ class DiagnosisIntake(BaseModel):
     goal_id: str = Field(description="Selected career goal slug")
     motivation: str = Field(min_length=1, max_length=280)
     years_xp: YearsXpRange | None = None
+    weekly_hours: WeeklyHours | None = None
+    mode: DiagnosisMode = "personalized"
     cv: CvAttachment | None = None
 
 
@@ -278,16 +284,20 @@ class DiagnosisSession(BaseModel):
     def is_complete(self) -> bool:
         return self.status == "complete"
 
-    def should_finalize(
-        self,
-        *,
-        max_rounds: int = MAX_INTERVIEW_ROUNDS,
-    ) -> bool:
-        return self.round_count >= max_rounds
+    def should_finalize(self) -> bool:
+        express = self.intake.mode == "express"
+        return self.round_count >= (MAX_EXPRESS_ROUNDS if express else MAX_INTERVIEW_ROUNDS)
 
 
 class InterviewStartRequest(DiagnosisIntake):
     """POST /diagnosis/interview/start body."""
+
+    @model_validator(mode="after")
+    def express_needs_hours(self) -> InterviewStartRequest:
+        if self.mode == "express" and self.weekly_hours is None:
+            msg = "express needs weekly_hours"
+            raise ValueError(msg)
+        return self
 
 
 class InterviewTurnRequest(BaseModel):
@@ -300,6 +310,7 @@ class InterviewTurnResponse(BaseModel):
     """Shared response shape for start + turn endpoints."""
 
     session_id: str
+    mode: DiagnosisMode = "personalized"
     status: DiagnosisSessionStatus
     round_count: int = Field(default=0, ge=0, le=MAX_INTERVIEW_ROUNDS)
     questions: list[InterviewQuestion] = Field(default_factory=list, max_length=MAX_QUESTIONS_PER_TURN)

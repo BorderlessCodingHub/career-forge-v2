@@ -64,6 +64,8 @@ def _profile(session: Session, user: User) -> dict[str, Any]:
                 "goal_id": item.intake.get("goal_id"),
                 "motivation": item.intake.get("motivation"),
                 "years_xp": item.intake.get("years_xp"),
+                "weekly_hours": item.intake.get("weekly_hours"),
+                "mode": item.intake.get("mode"),
                 "cv_signals": item.cv_signals,
                 "turns": item.transcript,
             }

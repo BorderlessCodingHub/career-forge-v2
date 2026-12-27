@@ -3,6 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Status** | **Keys live in production** (`motivation_goal` … `constraints`). Not a full product rewrite — Judge/Interviewer loop stays [ADR-001](./ADR-001-adaptive-diagnosis-ctrr.md) (CTRR brand). **No new dimension migration** in F2. Soft gate uses `profile_score = mean(5 confidences)` per [V2-PLAN.md](../V2-PLAN.md) F2.8. |
+| **Amended by** | [ADR-016](./ADR-016-express-diagnosis.md): Express diagnosis, round limits, hours per week |
 | **Date** | 2026-05-25 · annotated 2026-07-21 · keys-in-prod note 2026-08-02 (CAR-32) |
 | **Deciders** | Career Forge team (hackathon-era) |
 | **Supersedes (partial)** | [ADR-001](./ADR-001-adaptive-diagnosis-ctrr.md) — dimension **keys** only; Judge/Interviewer loop + CTRR brand remain in ADR-001 |

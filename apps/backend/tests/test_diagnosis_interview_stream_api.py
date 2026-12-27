@@ -76,6 +76,7 @@ def test_start_stream_emits_status_mapping_and_complete(client) -> None:
     assert output["status"] == "asking"
     assert output["session_id"]
     assert output["questions"]
+    assert output["round_count"] == 1
 
 
 def test_turn_stream_emits_progress_until_complete(client) -> None:
@@ -114,6 +115,8 @@ def test_turn_stream_emits_progress_until_complete(client) -> None:
 
         payload = events[-1]["output"]
         rounds += 1
+        # The page needs the count to know which round is the last.
+        assert payload["round_count"] == (rounds + 1 if payload["status"] == "asking" else rounds)
 
     assert payload["status"] == "complete"
     assert payload["diagnosis"] is not None

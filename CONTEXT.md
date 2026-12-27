@@ -21,7 +21,7 @@ _Avoid_: Backend / Frontend / Data (legacy prototype goals)
 ### Loop
 
 **Diagnosis**:
-The multi-turn interview that maps where the learner is before any roadmap is forged.
+What maps where the learner is before any Roadmap is forged. She chooses **Express**, which uses what she declares and asks at most one question, or the **personalized interview**, of up to two rounds. Both end in a proposed profile that she corrects and confirms.
 _Avoid_: onboarding quiz, static form, CTRR (internal rubric name — ban from marketing)
 
 **Live Roadmap Forge**:
@@ -91,7 +91,7 @@ One skill step on a learner's Roadmap, with status, tasks, and references.
 _Avoid_: lesson, card, module, graph vertex (engineering)
 
 **Next Node**:
-The first Node on the Roadmap spine that is neither approved nor locked.
+The first Node on the Roadmap, in its order, that is neither approved nor locked.
 _Avoid_: focus gap, the Node they last opened, a later review ahead of an earlier step
 
 **Task**:

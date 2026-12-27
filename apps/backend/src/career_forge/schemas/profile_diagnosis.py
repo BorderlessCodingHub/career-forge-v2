@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from career_forge.schemas.diagnosis import DiagnosisResponse
 from career_forge.schemas.diagnosis_interview import (
     CvSignals,
+    WeeklyHours,
     YearsXpRange,
 )
 
@@ -21,6 +22,7 @@ class DiagnosisMotorIntake(BaseModel):
     goal_id: str
     motivation: str
     years_xp: YearsXpRange | None = None
+    weekly_hours: WeeklyHours | None = None
     answers: dict[str, str] = Field(default_factory=dict)
     cv_signals: CvSignals | None = None
 
@@ -41,6 +43,7 @@ class DiagnosisConfirmRequest(BaseModel):
     goal_id: str = Field(min_length=1)
     motivation: str = Field(min_length=1, max_length=280)
     years_xp: YearsXpRange | None = None
+    weekly_hours: WeeklyHours | None = None
     answers: dict[str, str] = Field(default_factory=dict)
     cv_signals: CvSignals | None = Field(default=None, description="Only what she kept")
     display_name: str | None = Field(default=None, max_length=120)

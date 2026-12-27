@@ -57,6 +57,16 @@ def _load_round_questions(
     )[:MAX_QUESTIONS_PER_TURN]
 
 
+async def _opening_questions(
+    session: DiagnosisSession, llm: Any, *, locale: str | None = None,
+) -> list[InterviewQuestion]:
+    """The first round. Express may have none: then the profile comes next."""
+    if session.intake.mode == "express":
+        question = await llm.clarify_essential(session.belief, session.intake, locale=locale)
+        return [question] if question else []
+    return _load_round_questions(session.round_count, locale=locale)
+
+
 async def _finalize_session(
     session: DiagnosisSession,
     intake: DiagnosisIntake,
@@ -105,11 +115,11 @@ async def run_interview_phase(
             },
         )
 
-        if session.should_finalize():
+        questions = await _opening_questions(session, llm, locale=locale)
+        if not questions:
             session, diagnosis = await _finalize_session(session, intake, llm, locale=locale)
             return _build_output(session, questions=[], diagnosis=diagnosis, locale=locale)
 
-        questions = _load_round_questions(session.round_count, locale=locale)
         turn = InterviewTurn(questions=questions, answers=[])
         session = session.model_copy(
             update={
@@ -180,6 +190,7 @@ def _build_output(
         "session": session.model_dump(),
         "session_id": session.session_id,
         "status": session.status,
+        "round_count": session.round_count,
         "questions": [question.model_dump() for question in questions],
         "mapping_progress": [item.model_dump() for item in mapping],
         "diagnosis": diagnosis.model_dump() if diagnosis else session.diagnosis.model_dump()
@@ -235,7 +246,9 @@ async def _run_start_phase_streaming(
     async for chunk in _yield_mapping_progress(session.belief, locale=locale):
         yield chunk
 
-    if session.should_finalize():
+    yield {"type": "interview_status", "phase": "loading_questions"}
+    questions = await _opening_questions(session, llm, locale=locale)
+    if not questions:
         yield {"type": "interview_status", "phase": "finalizing"}
         session, diagnosis = await _finalize_session(session, intake, llm, locale=locale)
         yield {
@@ -244,8 +257,6 @@ async def _run_start_phase_streaming(
         }
         return
 
-    yield {"type": "interview_status", "phase": "loading_questions"}
-    questions = _load_round_questions(session.round_count, locale=locale)
     turn = InterviewTurn(questions=questions, answers=[])
     session = session.model_copy(
         update={
