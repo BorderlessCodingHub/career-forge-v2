@@ -5,9 +5,8 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { GoalPicker } from "@/components/diagnosis";
-import { PaywallPanel } from "@/components/billing/PaywallPanel";
+import { FirstTrail } from "@/components/home/FirstTrail";
 import { StudioHome } from "@/components/home/StudioHome";
-import { PageHeading } from "@/components/studio";
 import { Button, ButtonLink } from "@/components/ui";
 import {
   getMyProfile,
@@ -41,7 +40,9 @@ function pickContinueTarget(items: ForgeArtifactSummary[]): ForgeArtifactSummary
 export function LandingRecoveryGate() {
   const router = useRouter();
   const t = useTranslations("recovery");
-  const startingNew = useSearchParams().get("new") === "1";
+  const params = useSearchParams();
+  const newTrail = params.get("new");
+  const startingNew = newTrail === "1" || newTrail === "start";
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<GateState>({ status: "loading" });
   const [busy, setBusy] = useState(false);
@@ -134,6 +135,15 @@ export function LandingRecoveryGate() {
     }
   }
 
+  const picker = (suggestedGoal?: string | null) => (
+    <GoalPicker
+      key={newTrail}
+      suggestedGoal={suggestedGoal}
+      chosenGoal={params.get("goal")}
+      startAt={newTrail === "start" ? "form" : "bench"}
+    />
+  );
+
   if (state.status === "loading") {
     return (
       <main className="studio-page" data-width="wide">
@@ -145,7 +155,7 @@ export function LandingRecoveryGate() {
   }
 
   if (state.status === "error") {
-    if (startingNew) return <GoalPicker />;
+    if (startingNew) return picker();
     return (
       <main className="mx-auto w-[90%] max-w-lg space-y-4 py-11" data-screen="landing-recovery">
         <p role="alert" className="text-text-secondary">
@@ -172,7 +182,7 @@ export function LandingRecoveryGate() {
 
   if (state.status === "ready") {
     const current = pickContinueTarget(state.items);
-    if (startingNew) return <GoalPicker suggestedGoal={current.goal_id} />;
+    if (startingNew) return picker(current.goal_id);
     return (
       <StudioHome
         current={current}
@@ -186,34 +196,13 @@ export function LandingRecoveryGate() {
     );
   }
 
-  if (!state.hasDiagnosis || startingNew) return <GoalPicker />;
-
+  if (startingNew) return picker();
   return (
-    <main className="studio-page" data-width="text" data-screen="landing-recovery">
-      <PageHeading title={t("welcome")} lead={t("savedDiagnosis")} />
-      <div className="flex flex-wrap gap-3">
-        <Button
-          variant={paywall ? "ghost" : "primary"}
-          data-testid="landing-reforge-profile"
-          disabled={busy}
-          onClick={() => void handleReforgeFromProfile()}
-        >
-          {t("reforge")}
-        </Button>
-        <Button
-          variant="ghost"
-          data-testid="landing-new-forge"
-          disabled={busy}
-          onClick={() => router.push("/?new=1")}
-        >
-          {t("newFromScratch")}
-        </Button>
-      </div>
-      {paywall ? (
-        <div className="mt-8">
-          <PaywallPanel checkoutAvailable={paywall.checkoutAvailable} />
-        </div>
-      ) : null}
-    </main>
+    <FirstTrail
+      hasDiagnosis={state.hasDiagnosis}
+      busy={busy}
+      paywall={paywall}
+      onResume={() => void handleReforgeFromProfile()}
+    />
   );
 }

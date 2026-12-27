@@ -17,7 +17,7 @@ Marketing: /welcome (CAR-56 Premium B, CAR-92 honesty) — CTA Start diagnosis �
 Operator (separate identity): /operator → Operator OTP → Access | Content desk rooms. Desks outside the seat grant are hidden; no learner or Mentor chrome.
 ```
 
-**Mental breadcrumb:** (Welcome) → Identity overlay (OTP / pilot / Borderless password) → Goal → Diagnosis → Review diagnosis → Forge roadmap → Explore roadmap · Recovery: Continue / forges / share / resume / re-forge from profile
+**Mental breadcrumb:** (Welcome) → Bancada → Identity overlay (OTP / pilot / Borderless password) → Goal → Diagnosis → Review diagnosis → Forge roadmap → Explore roadmap · Recovery: Continue / forges / share / resume / re-forge from profile
 
 5-min demo: [CHECKPOINT](../docs/CHECKPOINT.md#demo-script-5-min)
 
@@ -63,7 +63,7 @@ Operator session gates the route; learner sessions never open it.
 
 ### 0e. Product identity overlay (CAR-57 / CAR-106)
 
-`ProductEntryGate` wraps product routes. **No** `/sign-in` route. Welcome stays public.
+`ProductEntryGate` wraps product routes. Only the Bancada at `/` is shown without an account. **No** `/sign-in` route. Welcome stays public.
 
 | | |
 |---|---|
@@ -75,14 +75,14 @@ Operator session gates the route; learner sessions never open it.
 
 ### 1. Goal Picker (`/`)
 
-She chooses a specialization, says what she wants to be able to do, and picks **Express** or **Personalized** ([ADR-016](../docs/decisions/ADR-016-express-diagnosis.md)). Either way she reviews the proposed profile, with objective, experience and hours, before the trail is created. With a trail, `/` is Início instead.
+She chooses a specialization, says what she wants to be able to do, and picks **Express** or **Personalized** ([ADR-016](../docs/decisions/ADR-016-express-diagnosis.md)). Either way she reviews the proposed profile, with objective, experience and hours, before the trail is created. A visitor sees only the Bancada; the account comes before the form ([ADR-005](../docs/decisions/ADR-005-identity-gate-product-entry.md) §7). Signed in, `/` is Início, with or without a trail.
 
 | | |
 |---|---|
 | **Old** | Hero + 3–4 hackathon career cards + motivation textarea |
 | **New** | 4 specializations (hers is preselected), Express or Personalized, objective, experience, hours (required for Express), optional résumé |
 | **Return visit** | Início: the Node where she stopped, mastery and study apart, the recommendation, her Roadmaps, the last diagnosis. A saved diagnosis without a trail offers to reuse it |
-| **Route** | `/` · `studio-home`; `/?new=1` · `goal-picker`; `landing-recovery` |
+| **Route** | `/` · `bench` (visitor), `studio-home`, `first-trail`; `/?new=1` · `bench`; `/?new=start` · `goal-picker`; `/?signin=1` · identity |
 
 ---
 

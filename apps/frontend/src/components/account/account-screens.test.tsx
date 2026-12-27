@@ -43,7 +43,7 @@ const privacy = {
   deletion_requested_at: null, deletion_completed_at: null,
 } as PrivacySettings;
 const free: BillingSummary = {
-  plan: "free", used: 0, limit: 1, checkout_available: false, portal_available: false,
+  plan: "free", used: 0, limit: 1, can_create: true, checkout_available: false, portal_available: false,
   price: null, subscription: null, receipts: [], payment_data_failed: false,
 };
 

@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen, ChartNoAxesColumn, House, Layers, Terminal, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, BookOpen, ChartNoAxesColumn, House, Layers, Terminal, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { LocaleSwitch } from "@/components/i18n/LocaleSwitch";
+import { ButtonLink } from "@/components/ui";
 import { BrandLockup } from "@/components/ui/BrandLockup";
 import { isRoadmapScreen } from "@/lib/fundamentals";
 import { useFundamentalsHref } from "@/lib/hooks/useFundamentalsHref";
@@ -19,7 +20,14 @@ const ICONS: Record<StudioDestination, LucideIcon> = {
   report: ChartNoAxesColumn,
 };
 
-export function StudioTopbar({ pathname, signedIn }: { pathname: string; signedIn: boolean }) {
+type StudioTopbarProps = {
+  pathname: string;
+  signedIn: boolean;
+  /** Where a visitor opens her account. */
+  signInHref?: string;
+};
+
+export function StudioTopbar({ pathname, signedIn, signInHref }: StudioTopbarProps) {
   return (
     <header
       className="relative z-30 border-b border-border"
@@ -27,9 +35,24 @@ export function StudioTopbar({ pathname, signedIn }: { pathname: string; signedI
     >
       <div className="mx-auto flex h-16 w-[90%] max-w-[1320px] items-center justify-between gap-6 min-[901px]:h-[78px]">
         <BrandLockup markSize={32} className="shrink-0" />
-        {signedIn ? <SignedIn pathname={pathname} /> : <LocaleSwitch />}
+        {signedIn ? <SignedIn pathname={pathname} /> : (
+          <div className="flex shrink-0 items-center gap-4">
+            <LocaleSwitch />
+            {signInHref ? <SignInLink href={signInHref} /> : null}
+          </div>
+        )}
       </div>
     </header>
+  );
+}
+
+function SignInLink({ href }: { href: string }) {
+  const t = useTranslations("chrome");
+  return (
+    <ButtonLink href={href} variant="quiet" data-testid="visitor-sign-in">
+      {t("signIn")}
+      <ArrowUpRight className="h-4 w-4" aria-hidden />
+    </ButtonLink>
   );
 }
 

@@ -1,14 +1,11 @@
 import { Suspense } from "react";
 
-import { LandingRecoveryGate } from "@/components/recovery";
-import { ProductEntryGate } from "@/components/auth";
+import { HomeEntry } from "@/components/recovery";
 
 export default function HomePage() {
   return (
-    <ProductEntryGate>
-      <Suspense>
-        <LandingRecoveryGate />
-      </Suspense>
-    </ProductEntryGate>
+    <Suspense>
+      <HomeEntry />
+    </Suspense>
   );
 }

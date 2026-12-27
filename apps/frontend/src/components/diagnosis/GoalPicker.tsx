@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { Bench } from "@/components/bench";
 import { SplitPage, StudioArt } from "@/components/studio";
 import { Button } from "@/components/ui";
+import { getBillingSummary } from "@/lib/api-client";
 import { trackMessageKey } from "@/lib/goal-copy";
 import { CAREER_GOALS } from "@/lib/onboarding-data";
 import {
@@ -35,12 +36,15 @@ const MIN_MOTIVATION = 20;
 type GoalPickerProps = {
   /** The specialization she already follows. */
   suggestedGoal?: string | null;
+  /** The specialization she chose on the bench before signing in. */
+  chosenGoal?: string | null;
+  startAt?: "bench" | "form";
 };
 
-export function GoalPicker({ suggestedGoal }: GoalPickerProps) {
+export function GoalPicker({ suggestedGoal, chosenGoal, startAt = "bench" }: GoalPickerProps) {
   const router = useRouter();
   const t = useTranslations("goal");
-  const [step, setStep] = useState<"bench" | "form">("bench");
+  const [step, setStep] = useState(startAt);
   const heading = useRef<HTMLSpanElement>(null);
   const [goal, setGoal] = useState("rag-engineer");
   const [mode, setMode] = useState<DiagnosisMode>("personalized");
@@ -51,18 +55,32 @@ export function GoalPicker({ suggestedGoal }: GoalPickerProps) {
   const [touched, setTouched] = useState(false);
 
   useEffect(() => {
-    const known = CAREER_GOALS.find((item) => item.id === suggestedGoal)?.id;
-    setGoal((current) => getSelectedGoal() ?? known ?? current);
+    const known = (id?: string | null) => CAREER_GOALS.find((item) => item.id === id)?.id;
+    setGoal((current) => known(chosenGoal) ?? getSelectedGoal() ?? known(suggestedGoal) ?? current);
     setMode(getDiagnosisMode());
     setMotivation(getMotivation());
     setYearsXp(getYearsXp() ?? "");
     setWeeklyHours(getWeeklyHours());
     setCv(getCvAttachment());
-  }, [suggestedGoal]);
+  }, [suggestedGoal, chosenGoal]);
 
   useEffect(() => {
     if (step === "form") heading.current?.focus();
   }, [step]);
+
+  useEffect(() => {
+    if (step !== "form") return;
+    // Say it before she fills the form. If this fails, the server still decides.
+    let left = false;
+    getBillingSummary()
+      .then((summary) => {
+        if (!left && !summary.can_create) router.replace("/account/subscription");
+      })
+      .catch(() => undefined);
+    return () => {
+      left = true;
+    };
+  }, [step, router]);
 
   const short = motivation.trim().length < MIN_MOTIVATION;
   const hoursMissing = mode === "express" && weeklyHours === null;

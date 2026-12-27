@@ -92,6 +92,7 @@ def read_summary(session: Session, external_id: str) -> BillingSummary:
         plan=plan,
         used=used,
         limit=limit,
+        can_create=decision.allowed,
         checkout_available=configured and not decision.allowed and decision.reason == "paywall",
         portal_available=configured and bool(user.stripe_customer_id),
     )

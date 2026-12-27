@@ -11,7 +11,7 @@ import { LandingRecoveryGate } from "./LandingRecoveryGate";
 const nav = vi.hoisted(() => ({ push: vi.fn(), search: "" }));
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: nav.push, refresh: vi.fn() }),
+  useRouter: () => ({ push: nav.push, replace: vi.fn(), refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams(nav.search),
 }));
 
@@ -22,6 +22,7 @@ vi.mock("@/lib/api-client", () => ({
   getStudyDesk: vi.fn(),
   openForge: vi.fn(),
   startForgeRunFromProfile: vi.fn(),
+  getBillingSummary: vi.fn(async () => ({ can_create: true })),
 }));
 
 function node(id: string, extra: Partial<RoadmapNode> = {}): RoadmapNode {
@@ -177,12 +178,32 @@ describe("Início", () => {
     await waitFor(() => expect(goal.getAttribute("aria-pressed")).toBe("true"));
   });
 
-  it("asks a newcomer for a goal", async () => {
+  it("shows a newcomer an empty Início, not the bench", async () => {
     vi.mocked(listForges).mockResolvedValue({ items: [] });
     vi.mocked(getMyProfile).mockResolvedValue({ has_diagnosis: false } as Awaited<
       ReturnType<typeof getMyProfile>
     >);
     render(<LandingRecoveryGate />);
-    expect(await screen.findByTestId("bench")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Your first roadmap" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open the bench" }).getAttribute("href")).toBe("/?new=1");
+    expect(screen.queryByRole("button", { name: "Resume diagnosis" })).toBeNull();
+    expect(screen.queryByTestId("bench")).toBeNull();
+  });
+
+  it("offers the saved diagnosis to someone without a trail", async () => {
+    vi.mocked(listForges).mockResolvedValue({ items: [] });
+    vi.mocked(getMyProfile).mockResolvedValue({ has_diagnosis: true } as never);
+    render(<LandingRecoveryGate />);
+    expect(await screen.findByRole("button", { name: "Resume diagnosis" })).toBeTruthy();
+  });
+
+  it("opens the form with the specialization she chose before signing in", async () => {
+    returning();
+    nav.search = "new=start&goal=llm-evals";
+    render(<LandingRecoveryGate />);
+    expect(await screen.findByTestId("goal-picker")).toBeTruthy();
+    expect(screen.queryByTestId("bench")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Bench" }));
+    expect((await screen.findByTestId("goal-llm-evals")).getAttribute("aria-pressed")).toBe("true");
   });
 });

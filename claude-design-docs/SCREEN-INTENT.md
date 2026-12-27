@@ -29,7 +29,7 @@ Supersedes CAR-35 screen-intent for this route. Spec lock: CAR-54.
 | Font | `Plus_Jakarta_Sans` via `next/font` on Welcome shell only. Product stays Inter |
 | CSS | `welcome/welcome.css` imported only from Welcome shell. No Welcome confetti |
 | Out | Real Stripe / waitlist / email on Welcome · Google Fonts `<link>` |
-| Product `/` | Unchanged — `LandingRecoveryGate` / GoalPicker |
+| Product `/` | A visitor sees the public Bancada (§1) |
 | Hook | `data-screen="marketing-welcome"` · `data-testid="welcome-cta-start"` |
 | Redirect | `/welcome/premium-b` → `/welcome` (permanent) |
 
@@ -110,7 +110,7 @@ Direct URL only. **Do not** link from `/welcome` / `/welcome/plg`. Premium B pre
 |------------|--------|
 | Surface | `ProductEntryGate` overlay — **no** `/sign-in` route; Welcome public |
 | Password layout | Career Forge email, password, Sign in, Forgot, Don’t have an account? Sign up. Divider, then outlined **Continue with Borderless** (BrandMark + label) opens the Borderless password form. CF tokens. No GitHub/Google OAuth. No EN/PT radio. English |
-| Chrome | Same product topbar bar as the artifact and setup headers: `BrandLockup` (28px) once, then locale and Back to Welcome as quiet text after a divider. No trail title, no mentor report. Logo not in the card. Backdrop = Welcome hero (`bg-slate-950` + indigo dots + soft blobs). Shared by OTP/pilot and password |
+| Chrome | Same product topbar bar as the artifact and setup headers: `BrandLockup` (28px) once, then the locale; the way back to the Bancada sits over the title. No trail title, no mentor report. Logo not in the card. Backdrop = Welcome hero (`bg-slate-950` + indigo dots + soft blobs). Shared by OTP/pilot and password |
 | Forgot | Career Forge forgot stays on the card. Borderless `forgot_password_url` from identity-mode, new tab; hide if empty |
 | Sign up | Career Forge sign-up stays on the card. Borderless sign-up is a modal (does not navigate immediately); primary opens Borderless signup `_blank`; secondary closes modal |
 | API | Career Forge password: `POST /auth/account/signin`. Borderless password: `POST /auth/signin` |
@@ -128,11 +128,13 @@ Direct URL only. **Do not** link from `/welcome` / `/welcome/plg`. Premium B pre
 | Cards | **Four** v2 LLM tracks (all active): `rag-engineer`, `agent-engineer`, `llm-evals`, `fine-tuning` — labels from `CAREER_GOALS` in `onboarding-data.ts` |
 | Default | The specialization she follows; else `rag-engineer` |
 | Diagnosis | **Express** (hours required, at most one question) or **Personalized** (up to two rounds) — ADR-016 |
+| Entry | A visitor at `/` sees the Bancada with **Sign in** (`visitor-sign-in`). Create, Skip or Sign in opens the identity screen, with a way back to the Bancada. From Create or Skip she lands on the form with her specialization; from Sign in, on Início |
 | Bancada | A new trail opens with an illustrative experiment (`bench`), labeled as an example; **Skip** goes to the form. Nothing in it is sent or graded |
 | Layout | Art and title beside one form; one column on phones |
 | Motivation | Required in happy path — feeds downstream AI |
 | CTA | Single primary action to onboarding |
-| Início | With a trail, `/` goes on with the active one (`landing-continue`), links to the map and to `/forges` (`landing-view-all`), and offers a new trail (`landing-new-forge`) or the last diagnosis (`landing-reforge-profile`) |
+| Início, no trail | `first-trail`: "Your first roadmap", **Open the bench** (`landing-new-forge`) and, with a saved diagnosis, **Resume diagnosis** (`landing-reforge-profile`) |
+| Início | With a trail, `/` goes on with the active one (`landing-continue`), links to the map and to `/forges` (`landing-view-all`), and offers a new trail (`landing-new-forge`) |
 
 **Can evolve:** hover states, validation toast, animation library
 

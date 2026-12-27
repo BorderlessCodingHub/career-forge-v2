@@ -18,6 +18,7 @@ import {
   resendCareerForgeConfirmation,
   signInWithCareerForgePassword,
 } from "@/lib/api-client";
+import { rememberReturnPath } from "@/lib/entry";
 import { DEFAULT_PHONE_COUNTRY, signupPhone } from "@/lib/phone";
 
 type PasswordIdentityGateProps = {
@@ -382,6 +383,7 @@ export function PasswordIdentityGate({
                   </div>
                   <a
                     href={borderlessStart}
+                    onClick={rememberReturnPath}
                     data-button="ghost"
                     data-testid="identity-gate-borderless"
                   >

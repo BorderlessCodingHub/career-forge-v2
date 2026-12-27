@@ -16,7 +16,7 @@ No mesmo ambiente, o aluno encontra a prática, os conceitos, as fontes e o que 
 
 **Escopo revisto em 27/12/2026.** Pedro aprovou igualar as telas ao protótipo, com dados reais:
 
-- A Bancada abre uma nova trilha e aparece, compacta, na Prática. Leva o aviso "Exemplo ilustrativo", não dá nota e não entra no diagnóstico ([ADR-017](../decisions/ADR-017-studio-identity.md)). Só aparece depois da identificação.
+- A Bancada abre uma nova trilha e aparece, compacta, na Prática. Leva o aviso "Exemplo ilustrativo", não dá nota e não entra no diagnóstico ([ADR-017](../decisions/ADR-017-studio-identity.md)). É a primeira tela de quem visita `/` sem conta. A conta só é pedida em Criar minha trilha, Pular desafio ou Entrar ([ADR-005](../decisions/ADR-005-identity-gate-product-entry.md), item 7). Quem entra sem trilha vê o Início vazio.
 - Minha conta, Preferências e Assinatura passam a existir. A tela de assinatura informa plano, cota e recibos, e não muda quem tem acesso ([ADR-018](../decisions/ADR-018-account-reminders-subscription.md)).
 - Os dias e o horário escolhidos definem quando o lembrete pode sair. Continua um só e-mail por pausa de 7 dias.
 - Ficam fora "Outros dispositivos conectados" e "Como prefere aprender".
@@ -165,7 +165,7 @@ Usar dados fictícios e cenários reproduzíveis em português e inglês. Aprove
 
 ## Out of Scope
 
-- Cadastro, contratação, cobrança e liberação de acesso, inclusive a proposta de disponibilizar a Bancada antes da identificação. O escopo preserva as condições atuais de elegibilidade. A experiência visual não altera essas condições.
+- Cadastro, contratação, cobrança e liberação de acesso. A Bancada pública, decidida em 27/12/2026, não libera diagnóstico nem geração. O escopo preserva as condições atuais de elegibilidade. A experiência visual não altera essas condições.
 - Redesenho de Welcome, páginas legais ou Operator console. Mudanças na identidade da área do aluno não devem afetar essas superfícies.
 - Tema claro, versões descartadas da galeria, personagens de demonstração, respostas simuladas, controles de teste e dados fictícios em produção.
 - Migração automática de resultados antigos para novas notas, aprovação por checklist, atribuição de domínio a agentes externos ou publicação automática de evidências.

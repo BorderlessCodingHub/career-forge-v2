@@ -42,14 +42,15 @@
     "signOutFailed": "We could not confirm sign-out. Your session may still be active on this device.",
     "retrySignOut": "Try signing out again",
     "language": "Language",
-    "backToWelcome": "Back to Welcome",
     "navigation": "Studio",
     "destination": {
       "home": "Home",
       "trails": "Roadmaps",
       "fundamentals": "Fundamentals",
       "report": "Report"
-    }
+    },
+    "bench": "Bench",
+    "signIn": "Sign in"
   },
   "codingAgent": {
     "link": "Agents",
@@ -751,7 +752,9 @@
     "confirmTitle": "Confirm your email",
     "confirmLead": "The link in the message completes your sign-up and opens your account.",
     "resetTitle": "Recover your access",
-    "resetLead": "The new password is for Career Forge."
+    "resetLead": "The new password is for Career Forge.",
+    "newTrailTitle": "Create your roadmap",
+    "newTrailLead": "Sign in or create an account. Then you tell us your goal and set the pace."
   },
   "goal": {
     "step": "Diagnosis",
@@ -1206,10 +1209,6 @@
   },
   "recovery": {
     "checking": "Opening your studio…",
-    "welcome": "Welcome back",
-    "savedDiagnosis": "You have a saved diagnosis. Create a roadmap from it without another interview, or start from scratch.",
-    "reforge": "Forge again from last diagnosis",
-    "newFromScratch": "New from scratch",
     "noDiagnosis": "No saved diagnosis to reuse.",
     "failedLoad": "Your roadmaps could not be loaded",
     "failedOpen": "The roadmap could not be opened",
@@ -1490,7 +1489,12 @@
     "firstTrail": "First roadmap",
     "milestoneNote": "Shown on {date}. Look at the criteria you already met.",
     "firstTrailNote": "Your plan is ready. Go at your own pace.",
-    "achievements": "My achievements"
+    "achievements": "My achievements",
+    "firstTitle": "Your first roadmap",
+    "firstLead": "Choose a specialization on the bench. Then a short diagnosis decides what to study.",
+    "firstLeadDiagnosis": "Choose a specialization on the bench or go back to your saved diagnosis.",
+    "openBench": "Open the bench",
+    "resumeDiagnosis": "Resume diagnosis"
   },
   "resumeLink": {
     "restoring": "Restoring your session…",

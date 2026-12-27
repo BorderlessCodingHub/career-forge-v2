@@ -4,7 +4,7 @@ The product loop requires **Email identity** before any step. Unpaid `external` 
 
 | Field | Value |
 |-------|-------|
-| **Status** | **Accepted** — grill 2026-08-22 (Founder Engineer) · **Amend 2026-09-12:** password entry = Borderless credential check, CF still IdP ([ADR-008](./ADR-008-borderless-password-credential-check.md)) · **Amend 2026-10-07:** public price USD $7/mo ([price lock](https://linear.app/one-percent-better/issue/CAR-120/dollar15-stripe-price-vs-welcome-copy-lock)) · **Amend 2026-10-08:** one lifetime forge for `external`, then the subscription; BASE/PSP stay at 2 completed forges per UTC month ([V3-PLAN](../V3-PLAN.md) § Freemium) |
+| **Status** | **Accepted** — grill 2026-08-22 (Founder Engineer) · **Amend 2026-09-12:** password entry = Borderless credential check, CF still IdP ([ADR-008](./ADR-008-borderless-password-credential-check.md)) · **Amend 2026-10-07:** public price USD $7/mo ([price lock](https://linear.app/one-percent-better/issue/CAR-120/dollar15-stripe-price-vs-welcome-copy-lock)) · **Amend 2026-10-08:** one lifetime forge for `external`, then the subscription; BASE/PSP stay at 2 completed forges per UTC month ([V3-PLAN](../V3-PLAN.md) § Freemium) · **Amend 2026-12-27:** the Bancada at `/` is public (§7) |
 | **Date** | 2026-08-22 |
 | **Deciders** | Pedro Alano |
 | **Linear (v2)** | [CAR-57](https://linear.app/career-forge-v2/issue/CAR-57) · project F3b — Email OTP auth + membership |
@@ -83,6 +83,20 @@ This amends §2. The title’s “paywall before diagnosis” is the 2026-08-22 
 | Password mode | `borderless_user_id` alone does not include the learner. |
 | Career Forge password | Signup stores a name and password and emails a confirmation link. The session opens when that link is consumed. Later access uses that password. The same email on Borderless sign-in is the same account. A Borderless sign-in on a still-pending signup confirms the email and drops the pending password. |
 | Existing Roadmap | Still not withheld. Welcome still does not host checkout. |
+
+### 7. The Bancada is public (2026-12-27)
+
+This amends §1. A visitor who opens `/` sees the Bancada, not the sign-in screen.
+
+| Concern | Decision |
+|---------|----------|
+| Public | Only the Bancada at `/`. It runs in the browser, calls no model and writes nothing to the server. |
+| Account asked | On **Create my roadmap**, **Skip the challenge** and **Sign in**. |
+| Still protected | The new roadmap form, diagnosis, forge and every other product screen. Server enforcement does not change. |
+| After sign-in | From the Bancada: the form of the new roadmap, with the specialization she chose, even if she already has a roadmap. From **Sign in**: Início. |
+| Quota spent | The form gives way to the subscription screen. `GET /billing/summary` says so in `can_create`, by the same rule as the forge. |
+| New account | The confirmation link opens the form. If it opens in another browser or tab, the specialization has to be chosen again. |
+| Sign out, new password | Both open the sign-in screen. |
 
 ---
 

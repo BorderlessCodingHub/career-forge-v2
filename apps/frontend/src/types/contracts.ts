@@ -221,6 +221,8 @@ export type BillingSummary = {
   limit: number | null;
   checkout_available: boolean;
   portal_available: boolean;
+  /** Whether a new roadmap is allowed now. */
+  can_create: boolean;
   price: { amount: number; currency: string; interval: string | null } | null;
   subscription: {
     status: string;

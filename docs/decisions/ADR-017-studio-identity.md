@@ -20,7 +20,7 @@ Each learner screen had its own header, width and hierarchy. The approved protot
 4. **Home goes on with the work.** `/` opens the Node where she stopped. A new trail starts at `/?new=1` with her specialization preselected.
 5. **The map shows the real structure.** Levels and lines come from `prerequisites`. State has an icon and words, and each tile says what it needs. Phones show only the words. A forged Roadmap comes as one group, so its levels are the numbered stages that fold; the seed catalog has several groups.
 6. **At most one filled action per screen.** When a panel asks for a decision, such as the subscription, the action of the page becomes quiet.
-7. **The Bancada is an illustration, and says so.** Amended on 2026-12-27. It opens a new trail at `/?new=1`, and a compact version sits in the Practice of a Node. Its numbers are fixed examples under the label "Illustrative example". Nothing she does there is sent, graded or used by the diagnosis, and she can skip it. Before this date it was left out as simulated content.
+7. **The Bancada is an illustration, and says so.** Amended on 2026-12-27. It is the first screen of a visitor at `/` ([ADR-005](./ADR-005-identity-gate-product-entry.md) §7), it opens a new trail at `/?new=1`, and a compact version sits in the Practice of a Node. Its numbers are fixed examples under the label "Illustrative example". Nothing she does there is sent, graded or used by the diagnosis, and she can skip it. Before this date it was left out as simulated content.
 8. **One place for each thing.** The panel of a Node on the map says its state, what it needs and its gaps. Activities and references are ticked in Study.
 
 ## Consequences

@@ -3,30 +3,35 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   BorderlessOAuthError,
   completeBorderlessOAuth,
 } from "@/lib/api-client";
+import { SIGN_IN_PATH, takeReturnPath } from "@/lib/entry";
 
 export default function BorderlessCallbackPage() {
   const t = useTranslations("identity");
   const router = useRouter();
   const [message, setMessage] = useState<string | null>(null);
+  const backRef = useRef<string | null>(null);
 
   useEffect(() => {
+    // Read before the sign-in, which may clear what this browser kept.
+    const back = (backRef.current ??= takeReturnPath());
+    const failed = `${back}${back.includes("?") ? "&" : "?"}oauth=failed`;
     const params = new URLSearchParams(window.location.search);
     const code = params.get("code");
     const state = params.get("state");
     if (params.get("error") || !code || !state) {
-      router.replace("/?oauth=failed");
+      router.replace(failed);
       return;
     }
     let cancelled = false;
     void completeBorderlessOAuth(code, state)
       .then(() => {
-        if (!cancelled) router.replace("/");
+        if (!cancelled) router.replace(back);
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -37,7 +42,7 @@ export default function BorderlessCallbackPage() {
           setMessage(err.message);
           return;
         }
-        router.replace("/?oauth=failed");
+        router.replace(failed);
       });
     return () => {
       cancelled = true;
@@ -52,7 +57,7 @@ export default function BorderlessCallbackPage() {
         </p>
         {message ? (
           <Link
-            href="/"
+            href={SIGN_IN_PATH}
             className="mt-4 text-sm text-accent-ink underline-offset-2 hover:underline"
             data-testid="borderless-oauth-back"
           >

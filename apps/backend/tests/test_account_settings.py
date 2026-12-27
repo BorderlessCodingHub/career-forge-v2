@@ -194,6 +194,7 @@ def test_the_summary_follows_the_forge_rules(
     _, headers = _learner(**fields)
     body = raw_client.get("/billing/summary", headers=headers).json()
     assert (body["plan"], body["used"], body["limit"], body["checkout_available"]) == expected
+    assert body["can_create"] is (body["limit"] is None or body["used"] < body["limit"])
     # The price is for who may still subscribe.
     assert (body["price"] is not None) is (body["plan"] == "free")
 

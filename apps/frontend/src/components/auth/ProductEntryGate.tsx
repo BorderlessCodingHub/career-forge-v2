@@ -12,6 +12,8 @@ import type { IdentityMethod } from "@/types/contracts";
 
 type ProductEntryGateProps = {
   children: ReactNode;
+  /** Shown in place of the sign-in screen to someone without a session. */
+  visitor?: ReactNode;
 };
 
 type GateState =
@@ -19,6 +21,8 @@ type GateState =
   | { status: "error"; message: string }
   | {
       status: "gate";
+      /** She has a session that this door does not accept. */
+      refused: boolean;
       method: IdentityMethod;
       emailOtpRequired: boolean;
       signupUrl: string;
@@ -28,7 +32,7 @@ type GateState =
   | { status: "closed" }
   | { status: "in" };
 
-export function ProductEntryGate({ children }: ProductEntryGateProps) {
+export function ProductEntryGate({ children, visitor }: ProductEntryGateProps) {
   const t = useTranslations("product");
   const [state, setState] = useState<GateState>({ status: "loading" });
   useSyncStoredLocale(state.status === "in");
@@ -46,6 +50,7 @@ export function ProductEntryGate({ children }: ProductEntryGateProps) {
       if (!externalId) {
         setState({
           status: "gate",
+          refused: false,
           method: mode.method,
           emailOtpRequired: mode.email_otp_required,
           signupUrl,
@@ -62,6 +67,7 @@ export function ProductEntryGate({ children }: ProductEntryGateProps) {
       if (!allowed) {
         setState({
           status: "gate",
+          refused: true,
           method: mode.method,
           emailOtpRequired: false,
           signupUrl,
@@ -109,6 +115,7 @@ export function ProductEntryGate({ children }: ProductEntryGateProps) {
   if (state.status === "closed") return <ClosedAccount />;
 
   if (state.status === "gate") {
+    if (visitor && !state.refused) return visitor;
     return (
       <IdentityGate
         method={state.method}

@@ -1,5 +1,6 @@
 /** Email identity session — HttpOnly cookie, in-memory probe (ADR-012). */
 
+import { SIGN_IN_PATH } from "@/lib/entry";
 import {
   clearCareerForgeStorage,
   readString,
@@ -164,9 +165,10 @@ export function hasInProgressWork(): boolean {
   );
 }
 
+/** Signing out opens the sign-in screen, not the bench. */
 function productEntryPath(): string {
   const base = (process.env.NEXT_PUBLIC_BASE_PATH ?? "").replace(/\/$/, "");
-  return `${base}/` || "/";
+  return `${base}${SIGN_IN_PATH}`;
 }
 
 export type SignOutResult = "signed-out" | "cancelled" | "failed";

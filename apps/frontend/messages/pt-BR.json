@@ -42,14 +42,15 @@
     "signOutFailed": "Não conseguimos confirmar sua saída. Sua sessão pode continuar ativa neste dispositivo.",
     "retrySignOut": "Tentar sair novamente",
     "language": "Idioma",
-    "backToWelcome": "Voltar para o Welcome",
     "navigation": "Estúdio",
     "destination": {
       "home": "Início",
       "trails": "Trilhas",
       "fundamentals": "Fundamentos",
       "report": "Relatório"
-    }
+    },
+    "bench": "Bancada",
+    "signIn": "Entrar"
   },
   "codingAgent": {
     "link": "Agentes",
@@ -751,7 +752,9 @@
     "confirmTitle": "Confirme o e-mail",
     "confirmLead": "O link da mensagem conclui o cadastro e abre sua conta.",
     "resetTitle": "Recupere o acesso",
-    "resetLead": "A nova senha vale para o Career Forge."
+    "resetLead": "A nova senha vale para o Career Forge.",
+    "newTrailTitle": "Crie sua trilha",
+    "newTrailLead": "Entre ou crie uma conta. Em seguida, você conta seu objetivo e define o ritmo."
   },
   "goal": {
     "step": "Diagnóstico",
@@ -1206,10 +1209,6 @@
   },
   "recovery": {
     "checking": "Abrindo seu estúdio…",
-    "welcome": "Que bom te ver de novo",
-    "savedDiagnosis": "Você tem um diagnóstico salvo. Crie uma trilha a partir dele sem refazer a entrevista ou comece do zero.",
-    "reforge": "Forjar de novo a partir do último diagnóstico",
-    "newFromScratch": "Novo do zero",
     "noDiagnosis": "Não há diagnóstico salvo para reutilizar.",
     "failedLoad": "Não foi possível carregar suas trilhas",
     "failedOpen": "Não foi possível abrir a trilha",
@@ -1490,7 +1489,12 @@
     "firstTrail": "Primeira trilha",
     "milestoneNote": "Competência demonstrada em {date}. Consulte os critérios que você já atingiu.",
     "firstTrailNote": "Seu plano está pronto. Avance no seu ritmo.",
-    "achievements": "Minhas conquistas"
+    "achievements": "Minhas conquistas",
+    "firstTitle": "Sua primeira trilha",
+    "firstLead": "Escolha uma especialização na bancada. Depois, um diagnóstico rápido define o que estudar.",
+    "firstLeadDiagnosis": "Escolha uma especialização na bancada ou retome o diagnóstico salvo.",
+    "openBench": "Abrir bancada",
+    "resumeDiagnosis": "Retomar diagnóstico"
   },
   "resumeLink": {
     "restoring": "Restaurando sua sessão…",

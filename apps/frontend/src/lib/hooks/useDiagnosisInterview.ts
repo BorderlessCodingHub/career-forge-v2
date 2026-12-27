@@ -113,7 +113,7 @@ export function useDiagnosisInterview() {
 
   useEffect(() => {
     if (!intake) {
-      router.replace("/");
+      router.replace("/?new=1");
       return;
     }
     if (getStoredDiagnosis()) {

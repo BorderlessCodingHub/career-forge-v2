@@ -37,6 +37,8 @@ class BillingSummary(BaseModel):
     used: int
     # None: this plan has no ceiling of its own.
     limit: int | None
+    # Whether a new Roadmap is allowed now, by the rule the forge applies.
+    can_create: bool
     checkout_available: bool
     # She has a subscription that Stripe's portal can open.
     portal_available: bool

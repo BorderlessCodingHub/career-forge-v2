@@ -9,6 +9,7 @@ import { IdentityGateShell } from "@/components/auth/IdentityGateShell";
 import { Button } from "@/components/ui";
 import { isExpiredAccountLink } from "@/lib/account-link";
 import { resetCareerForgePassword } from "@/lib/api-client";
+import { SIGN_IN_PATH } from "@/lib/entry";
 
 const PASSWORD_MIN_LENGTH = 8;
 
@@ -39,7 +40,7 @@ export default function ResetCareerForgePasswordPage() {
     setError(null);
     try {
       await resetCareerForgePassword(token, password);
-      router.push("/");
+      router.push(SIGN_IN_PATH);
     } catch (err) {
       if (isExpiredAccountLink(err)) setExpired(true);
       else setError(t("couldNotSavePassword"));

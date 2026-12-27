@@ -237,7 +237,7 @@ At the start of a session involving implementation work, read in order:
 | `(setup)/welcome/plg` | Product-led exploration (Granola rhythm) |
 | `/welcome/premium-a` | CAR-41 bake-off clone A (static HTML rewrite, unlinked, `noindex`) |
 | `/welcome/premium-b` | Redirect → `/welcome` (CAR-56) |
-| `(setup)/` | Início: goes on with the active trail. `/?new=1` or no trail: the Bancada (illustrative), then specialization + Express or personalized diagnosis |
+| `(setup)/` | Visitor: the public Bancada (illustrative); the account is asked for when she goes on ([ADR-005](./docs/decisions/ADR-005-identity-gate-product-entry.md) §7). Signed in: Início goes on with the active trail, or offers the first one. `/?new=1`: the Bancada for a new trail. `/?new=start&goal=`: its form, with Express or personalized diagnosis. `/?signin=1`: sign-in |
 | `(setup)/onboarding` | Diagnosis: Express (at most one question) or personalized interview |
 | `(setup)/onboarding/edit` | Proposed profile: objective, experience, hours, strengths, gaps, priorities |
 | `(setup)/forge` | Live forge timeline SSE. Does not handle Checkout return. |

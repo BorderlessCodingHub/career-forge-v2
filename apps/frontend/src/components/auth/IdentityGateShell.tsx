@@ -1,6 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { LocaleSwitch } from "@/components/i18n/LocaleSwitch";
@@ -16,9 +17,21 @@ type IdentityGateShellProps = {
   screen?: string;
 };
 
-export function IdentityGateShell({ title, lead, children, screen }: IdentityGateShellProps) {
+export function IdentityGateShell(props: IdentityGateShellProps) {
+  // The account pages are built ahead of time, where there is no address to read.
+  return (
+    <Suspense>
+      <Shell {...props} />
+    </Suspense>
+  );
+}
+
+function Shell({ title, lead, children, screen }: IdentityGateShellProps) {
   const t = useTranslations("identity");
   const tc = useTranslations("chrome");
+  const params = useSearchParams();
+  // She pressed "Create my roadmap" on the bench.
+  const starting = params.get("new") === "start";
   return (
     <div data-testid="identity-gate" {...(screen ? { "data-screen": screen } : {})}>
       <header className="relative z-30 border-b border-border" data-testid="identity-gate-topbar">
@@ -29,13 +42,13 @@ export function IdentityGateShell({ title, lead, children, screen }: IdentityGat
       </header>
       <SplitPage
         back={
-          <BackLink href="/welcome" data-testid="identity-gate-back-welcome">
-            {tc("backToWelcome")}
+          <BackLink href="/" data-testid="identity-gate-back">
+            {tc("bench")}
           </BackLink>
         }
-        title={title ?? t("gateTitle")}
-        lead={lead ?? t("gateLead")}
-        art={<StudioArt goalId="rag-engineer" />}
+        title={title ?? t(starting ? "newTrailTitle" : "gateTitle")}
+        lead={lead ?? t(starting ? "newTrailLead" : "gateLead")}
+        art={<StudioArt goalId={params.get("goal") ?? "rag-engineer"} />}
       >
         <div className="st-panel st-form">{children}</div>
       </SplitPage>

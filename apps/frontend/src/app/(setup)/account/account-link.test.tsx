@@ -15,6 +15,7 @@ const navigation = vi.hoisted(() => ({
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: navigation.push }),
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
 vi.mock("next/link", () => ({
@@ -59,7 +60,7 @@ describe("account link pages", () => {
 
     fireEvent.click(screen.getByTestId("account-link-retry"));
     await waitFor(() => {
-      expect(navigation.push).toHaveBeenCalledWith("/");
+      expect(navigation.push).toHaveBeenCalledWith("/?new=start");
     });
     expect(confirmCareerForgeEmail).toHaveBeenNthCalledWith(2, "still-good");
   });
