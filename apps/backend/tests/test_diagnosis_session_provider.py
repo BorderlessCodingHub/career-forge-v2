@@ -143,14 +143,14 @@ async def test_flip_between_turn_2_and_turn_3_keeps_one_provider_for_the_session
     assert "run_provider" not in pinned.model_dump()
     assert started.status == "asking"
 
-    turn_2 = await service.submit_turn(started.session_id, _answers(started.questions))
+    turn_2 = await service.submit_turn(started.session_id, "learner-137", _answers(started.questions))
     assert turn_2.status == "asking"
     assert turn_2.questions
 
     _arm(switch_session, principal, on=False)
     before_turn_3 = len(interview_llm.providers)
 
-    turn_3 = await service.submit_turn(turn_2.session_id, _answers(turn_2.questions))
+    turn_3 = await service.submit_turn(turn_2.session_id, "learner-137", _answers(turn_2.questions))
 
     assert turn_3.status == "complete"
     assert interview_llm.providers
@@ -232,6 +232,7 @@ async def test_missing_gateway_key_fails_the_turn_without_using_openai(
         with pytest.raises(DiagnosisInterviewLlmError):
             await service.submit_turn(
                 session.session_id,
+                "learner-137",
                 InterviewTurnRequest(
                     answers=[InterviewAnswer(question_id="q-open", text=_BLAND)],
                 ),
@@ -281,6 +282,7 @@ async def test_missing_direct_key_fails_the_turn_without_using_the_gateway(
         with pytest.raises(DiagnosisInterviewLlmError):
             await service.submit_turn(
                 session.session_id,
+                "learner-137",
                 InterviewTurnRequest(
                     answers=[InterviewAnswer(question_id="q-open", text=_BLAND)],
                 ),
@@ -328,7 +330,7 @@ async def test_returning_to_an_unfinished_session_keeps_the_provider_from_its_st
 
     returned = DiagnosisSessionService(session_store=store)
     _arm(switch_session, principal, on=False)
-    turn = await returned.submit_turn(started.session_id, _answers(started.questions))
+    turn = await returned.submit_turn(started.session_id, "learner-137", _answers(started.questions))
 
     assert turn.session_id == started.session_id
     assert set(interview_llm.providers) == {"gateway"}

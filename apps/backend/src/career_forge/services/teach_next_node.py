@@ -23,8 +23,8 @@ def teach_next_node(
 ) -> dict[str, str]:
     """The skill for the Next Node, or for the open Node she chose.
 
-    Her choice leaves the recommendation alone. A locked Node is refused, and a
-    Node with no Tasks is a 404.
+    Her choice leaves the recommendation alone. A locked Node is refused. A Node
+    with no Tasks is taught from its outcomes.
     """
     roadmap = read_active_roadmap(session, external_id)
     node = roadmap.find(node_id) if node_id else _next(roadmap)
@@ -32,12 +32,9 @@ def teach_next_node(
         raise NotFoundError(f"Node {node_id} not found" if node_id else "No Next Node")
     if node.status == SkillStatus.BLOQUEADO:
         raise ForbiddenError("A locked Node is refused", code="locked_node")
-    tasks = _tasks(node)
-    if not tasks:
-        raise NotFoundError("This Node has no Tasks to teach" if node_id else "No Next Node")
     skill = _render(
         node,
-        tasks,
+        _tasks(node) or _tasks_from_outcomes(node),
         client_name.strip() or "unknown",
         _lesson_language(session, external_id),
     )
@@ -75,6 +72,12 @@ def _tasks(node: RoadmapNode) -> list[dict[str, str]]:
             },
         )
     return tasks
+
+
+def _tasks_from_outcomes(node: RoadmapNode) -> list[dict[str, str]]:
+    aims = [item.strip() for item in node.outcomes if item.strip()] or [node.title]
+    evidence = "A small piece of work that shows it, and its result"
+    return [{"title": aim, "outcome": "", "evidence": evidence} for aim in aims]
 
 
 def _filename(node_id: str) -> str:

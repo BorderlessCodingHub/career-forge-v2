@@ -19,7 +19,7 @@ from career_forge.schemas.study import (
     StudyPositionUpdate,
 )
 from career_forge.services import study as study_service
-from career_forge.services.roadmap import learner_node
+from career_forge.services.roadmap import learner_node, learner_roadmap
 
 router = APIRouter()
 
@@ -47,10 +47,14 @@ def put_position(
 @router.get("/evidence", response_model=EvidenceList)
 def get_evidence(
     external_id: EmailExternalId,
-    node_id: str = Query(..., min_length=1),
+    node_id: str | None = Query(None, min_length=1),
     roadmap_id: uuid.UUID | None = Query(None),
     db: Session = Depends(get_db),
 ) -> EvidenceList:
+    """Evidence of one Node. Without a Node, of the whole Roadmap."""
+    if node_id is None:
+        on = learner_roadmap(db, external_id, roadmap_id)
+        return study_service.list_roadmap_evidence(db, on)
     target = learner_node(db, external_id, node_id, roadmap_id)
     return study_service.list_evidence(db, target)
 

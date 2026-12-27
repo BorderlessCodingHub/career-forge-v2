@@ -32,7 +32,7 @@ def get_me_profile(session: Session, external_id: str) -> MeProfileResponse:
     )
     return MeProfileResponse(
         external_id=external_id,
-        email=_public_email(user.email),
+        email=public_email(user.email),
         membership_label=user.membership_label,
         membership_entitled=bool(user.membership_entitled),
         billing_entitled=bool(user.billing_entitled),
@@ -75,7 +75,7 @@ def _public_locale(value: str | None) -> str | None:
     return None
 
 
-def _public_email(email: str | None) -> str | None:
+def public_email(email: str | None) -> str | None:
     """Hide synthetic demo emails from clients (treat as unset)."""
     if not email or email.endswith(_DEMO_EMAIL_SUFFIX):
         return None

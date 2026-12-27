@@ -110,14 +110,6 @@ class TestProcessCvAttachment:
         assert result.signals is not None
         assert "Python" in result.signals.skills
 
-    def test_attach_extracted_text_sets_extracted_text(self) -> None:
-        from career_forge.services.cv import attach_extracted_text
-
-        attachment = _attachment_from_text("Python developer with Git experience.")
-        enriched = attach_extracted_text(attachment)
-        assert enriched.extracted_text is not None
-        assert "Python" in enriched.extracted_text
-
     def test_invalid_base64_fails_open(self) -> None:
         attachment = CvAttachment(
             filename="bad.pdf",

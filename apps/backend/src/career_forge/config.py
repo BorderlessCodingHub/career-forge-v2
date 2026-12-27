@@ -30,6 +30,11 @@ class Settings(BaseSettings):
     cost_p95_brl_per_run: float = 1.3639  # F2 re-cost forge P95 (CAR-33; docs/reports/2026-08-06-cost-gate.md)
     cost_buffer_factor: float = 1.10
 
+    # LABS01-251 — terms shown before she asks to delete the account. Empty says
+    # that the term is not set yet. Fill in only what the team really does.
+    account_deletion_days: int | None = Field(default=None, ge=1)
+    backup_retention_days: int | None = Field(default=None, ge=1)
+
     # Auth scaffold (CAR-23 / ADR-003) — anon JWT; email OTP IdP in F3b (CAR-44)
     jwt_secret: str = DEV_JWT_SECRET
     jwt_anon_ttl_days: int = 90
@@ -108,6 +113,12 @@ class Settings(BaseSettings):
         if self.env.lower() in {"local", "test"}:
             return "/"
         return self.email_session_cookie_path
+
+    @field_validator("account_deletion_days", "backup_retention_days", mode="before")
+    @classmethod
+    def _empty_term_is_unset(cls, value: object) -> object:
+        """Compose passes an unset variable as an empty string."""
+        return None if value == "" else value
 
     @field_validator("identity_method")
     @classmethod

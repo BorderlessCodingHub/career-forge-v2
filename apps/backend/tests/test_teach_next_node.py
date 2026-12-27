@@ -171,7 +171,7 @@ def test_teach_next_node_uses_her_language(raw_client: TestClient) -> None:
         _clear_credentials()
 
 
-def test_teach_next_node_fails_without_a_next_node(raw_client: TestClient) -> None:
+def test_teach_next_node_needs_a_roadmap_and_not_tasks(raw_client: TestClient) -> None:
     user = "user-teach-empty"
     token = _learner(user, email="ana-teach-empty@example.com")
     access, _refresh, _credential_id = grant_coding_agent(raw_client, token)
@@ -193,11 +193,10 @@ def test_teach_next_node_fails_without_a_next_node(raw_client: TestClient) -> No
             graph_run_id="run-teach-empty",
             goal_id="rag-engineer",
         )
-        no_tasks = mcp_tool(raw_client, access, "teach_next_node")
-        assert no_tasks.status_code == 200, no_tasks.text
-        assert no_tasks.json()["isError"] is True
-        assert no_tasks.json()["content"] == [{"type": "text", "text": "No Next Node"}]
-        assert "structuredContent" not in no_tasks.json()
+        # A Node with no Tasks still gets a lesson, from what it aims at.
+        skill = mcp_tool(raw_client, access, "teach_next_node").json()["skill"]
+        assert "Node id: empty-node" in skill
+        assert "1. Empty" in skill
     finally:
         _clear_credentials()
 

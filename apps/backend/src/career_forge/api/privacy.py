@@ -2,18 +2,22 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
 from career_forge.api.deps import EmailExternalId
+from career_forge.config import settings
 from career_forge.db.models.user import User
 from career_forge.db.session import get_db
+from career_forge.schemas.assistant import ConversationList
+from career_forge.schemas.diagnosis_interview import CvSignals
 from career_forge.schemas.privacy import (
+    CvData,
     DeletionRequest,
     PrivacySettings,
     ReminderConsentRequest,
 )
-from career_forge.services import privacy
+from career_forge.services import conversations, cv_data, data_export, privacy
 
 router = APIRouter()
 
@@ -22,6 +26,8 @@ def _settings(user: User) -> PrivacySettings:
     return PrivacySettings(
         study_reminders=user.study_reminders_consent_at is not None,
         deletion_requested_at=user.deletion_requested_at,
+        deletion_within_days=settings.account_deletion_days,
+        backups_kept_days=settings.backup_retention_days,
     )
 
 
@@ -42,3 +48,55 @@ def request_deletion(
     body: DeletionRequest, external_id: EmailExternalId, db: Session = Depends(get_db)
 ) -> PrivacySettings:
     return _settings(privacy.request_deletion(db, external_id))
+
+
+@router.get("/privacy/cv")
+def read_cv(external_id: EmailExternalId, db: Session = Depends(get_db)) -> CvData:
+    return cv_data.read_cv_data(db, external_id)
+
+
+@router.put("/privacy/cv")
+def keep_cv(
+    body: CvSignals, external_id: EmailExternalId, db: Session = Depends(get_db),
+) -> CvData:
+    return cv_data.keep_cv_data(db, external_id, body)
+
+
+@router.delete("/privacy/cv", status_code=204)
+def remove_cv(external_id: EmailExternalId, db: Session = Depends(get_db)) -> None:
+    cv_data.remove_cv_data(db, external_id)
+
+
+@router.get("/conversations")
+def list_conversations(
+    external_id: EmailExternalId, db: Session = Depends(get_db),
+) -> ConversationList:
+    user = privacy.get_owner(db, external_id)
+    return ConversationList(items=conversations.list_conversations(db, user))
+
+
+@router.delete("/conversations", status_code=204)
+def delete_all_conversations(
+    external_id: EmailExternalId, db: Session = Depends(get_db),
+) -> None:
+    conversations.delete_conversations(db, external_id)
+
+
+@router.delete("/conversations/{conversation_id}", status_code=204)
+def delete_conversation(
+    conversation_id: str, external_id: EmailExternalId, db: Session = Depends(get_db),
+) -> None:
+    conversations.delete_conversations(db, external_id, conversation_id)
+
+
+@router.get("/export", response_class=Response)
+def export_my_data(external_id: EmailExternalId, db: Session = Depends(get_db)) -> Response:
+    """A ZIP with her own copy: one JSON file and one to read."""
+    return Response(
+        content=data_export.export_archive(db, external_id),
+        media_type="application/zip",
+        headers={
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": 'attachment; filename="career-forge.zip"',
+        },
+    )

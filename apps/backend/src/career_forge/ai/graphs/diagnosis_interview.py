@@ -12,11 +12,11 @@ from career_forge.ai.llm.diagnosis_interview import (
     get_diagnosis_interview_llm,
 )
 from career_forge.paths import normalize_catalog_track_id
+from career_forge.schemas.cv import CvParseResult
 from career_forge.schemas.diagnosis import DiagnosisResponse
 from career_forge.schemas.diagnosis_interview import (
     MAX_QUESTIONS_PER_TURN,
     BeliefState,
-    CvSignals,
     DiagnosisIntake,
     DiagnosisSession,
     InterviewAnswer,
@@ -24,7 +24,6 @@ from career_forge.schemas.diagnosis_interview import (
     InterviewTurn,
     build_rubric_map,
 )
-from career_forge.services.cv import parse_cv_attachment
 from career_forge.services.forge_locale import forge_output_locale
 
 GraphPhase = Literal["start", "turn"]
@@ -38,13 +37,6 @@ from career_forge.ai.streaming.langchain_events import (
     emit_chain_error,
     new_run_id,
 )
-
-
-def _extract_cv_text(intake: DiagnosisIntake) -> tuple[str | None, CvSignals | None]:
-    if intake.cv is None:
-        return None, None
-    result = parse_cv_attachment(intake.cv)
-    return result.text, result.signals
 
 
 def _load_round_questions(
@@ -95,28 +87,20 @@ async def run_interview_phase(
     phase: GraphPhase,
     session: DiagnosisSession,
     answers: list[InterviewAnswer] | None = None,
+    cv: CvParseResult | None = None,
     locale: str | None = None,
 ) -> dict[str, Any]:
     """Execute one graph phase — start (turn 1) or turn (update + next/finalize)."""
     llm = get_diagnosis_interview_llm()
     intake = session.intake
     locale = forge_output_locale(locale)
+    cv = cv or CvParseResult()
 
     if phase == "start":
-        cv_text, cv_signals = _extract_cv_text(intake)
-        if intake.cv and cv_text:
-            intake = intake.model_copy(
-                update={
-                    "cv": intake.cv.model_copy(update={"extracted_text": cv_text}),
-                },
-            )
-            session = session.model_copy(update={"intake": intake})
-
-        belief = await llm.initialize_belief(intake, cv_signals, cv_text, locale=locale)
+        belief = await llm.initialize_belief(intake, cv.signals, cv.text, locale=locale)
         session = session.model_copy(
             update={
                 "belief": belief,
-                "cv_signals": cv_signals,
                 "round_count": 0,
             },
         )
@@ -225,31 +209,25 @@ async def _yield_mapping_progress(
 async def _run_start_phase_streaming(
     session: DiagnosisSession,
     *,
+    cv: CvParseResult | None = None,
     locale: str | None = None,
 ) -> AsyncIterator[dict[str, Any]]:
     """Start phase with SSE chunks; final yield is `_output` sentinel."""
     llm = get_diagnosis_interview_llm()
     intake = session.intake
     locale = forge_output_locale(locale)
+    cv = cv or CvParseResult()
 
     yield {"type": "interview_status", "phase": "analyzing_intake"}
 
-    cv_text, cv_signals = _extract_cv_text(intake)
-    if intake.cv and cv_text:
+    if cv.text:
         yield {"type": "interview_status", "phase": "analyzing_cv"}
-        intake = intake.model_copy(
-            update={
-                "cv": intake.cv.model_copy(update={"extracted_text": cv_text}),
-            },
-        )
-        session = session.model_copy(update={"intake": intake})
 
     yield {"type": "interview_status", "phase": "judging"}
-    belief = await llm.initialize_belief(intake, cv_signals, cv_text, locale=locale)
+    belief = await llm.initialize_belief(intake, cv.signals, cv.text, locale=locale)
     session = session.model_copy(
         update={
             "belief": belief,
-            "cv_signals": cv_signals,
             "round_count": 0,
         },
     )
@@ -374,7 +352,11 @@ class DiagnosisInterviewGraphRunnable:
             output: dict[str, Any] | None = None
 
             if phase == "start":
-                stream = _run_start_phase_streaming(session, locale=locale)
+                stream = _run_start_phase_streaming(
+                    session,
+                    cv=CvParseResult.model_validate(input_data.get("cv") or {}),
+                    locale=locale,
+                )
             else:
                 stream = _run_turn_phase_streaming(session, answers, locale=locale)
 

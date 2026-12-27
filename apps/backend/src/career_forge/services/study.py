@@ -28,6 +28,8 @@ from career_forge.schemas.study import (
 )
 from career_forge.services.fundamentals import chapters_for_skill
 from career_forge.services.open_assessments import paused_by
+from career_forge.services.sensitive_data import find_sensitive
+from career_forge.services.shared_evidence import withdraw_evidence
 from career_forge.services.roadmap import (
     LearnerNode,
     LearnerRoadmap,
@@ -109,9 +111,16 @@ def save_position(session: Session, body: StudyPositionUpdate) -> StudyPosition:
     return StudyPosition(section=body.section, reference_id=body.reference_id, focus=focus)
 
 
-def _public(row: rows.StudyEvidence) -> Evidence:
+def _public(row: rows.StudyEvidence, node_title: str | None = None) -> Evidence:
     return Evidence(
-        id=row.id, kind=row.kind, title=row.title, body=row.body, updated_at=row.updated_at,
+        id=row.id,
+        node_id=row.skill_node_id,
+        node_title=node_title,
+        kind=row.kind,
+        title=row.title,
+        body=row.body,
+        updated_at=row.updated_at,
+        sensitive=find_sensitive(row.title, row.body),
     )
 
 
@@ -149,18 +158,6 @@ def list_evidence(session: Session, target: LearnerNode) -> EvidenceList:
     )
 
 
-def pick_evidence(
-    session: Session, target: LearnerNode, ids: list[uuid.UUID],
-) -> list[dict[str, str]]:
-    """The items she ticked for one message, as the Tutor reads them."""
-    if not ids:
-        return []
-    found = session.scalars(_on_node(target).where(rows.StudyEvidence.id.in_(ids))).all()
-    if len(found) != len(set(ids)):
-        raise NotFoundError("Evidence not found")
-    return [{"kind": row.kind, "title": row.title, "body": row.body} for row in found]
-
-
 def add_evidence(session: Session, body: EvidenceCreate) -> Evidence:
     target = learner_node(session, body.user_id, body.node_id, body.roadmap_id)
     row = rows.StudyEvidence(
@@ -174,6 +171,21 @@ def add_evidence(session: Session, body: EvidenceCreate) -> Evidence:
     session.add(row)
     session.commit()
     return _public(row)
+
+
+def list_roadmap_evidence(session: Session, on: LearnerRoadmap) -> EvidenceList:
+    """All she saved on one Roadmap, to choose what a shared copy shows."""
+    titles = {node.node_id: node.title for node in on.roadmap.nodes}
+    found = session.scalars(
+        select(rows.StudyEvidence)
+        .where(*on.owns(rows.StudyEvidence))
+        .order_by(rows.StudyEvidence.created_at),
+    )
+    return EvidenceList(
+        evidence=[
+            _public(row, titles.get(row.skill_node_id, row.skill_node_id)) for row in found
+        ],
+    )
 
 
 def _mine(session: Session, user_id: str, evidence_id: uuid.UUID) -> rows.StudyEvidence:
@@ -194,5 +206,10 @@ def edit_evidence(
 
 
 def delete_evidence(session: Session, user_id: str, evidence_id: uuid.UUID) -> None:
-    session.delete(_mine(session, user_id, evidence_id))
+    """Delete it here and in every copy she shared."""
+    # Held until commit, so no link is created with it meanwhile.
+    get_by_external_id(session, user_id, lock=True)
+    row = _mine(session, user_id, evidence_id)
+    withdraw_evidence(session, row.user_id, row.id)
+    session.delete(row)
     session.commit()

@@ -15,10 +15,12 @@ from career_forge.persistence.store_mode import resolve_persistence_backend
 from career_forge.db.models.diagnosis_session import DiagnosisSessionRecord
 from career_forge.db.models.provider_switch import RunProvider
 from career_forge.db.session import SessionLocal
+from career_forge.schemas.cv import CvParseResult
 from career_forge.schemas.diagnosis_interview import (
     MAX_INTERVIEW_ROUNDS,
     MAX_QUESTIONS_PER_TURN,
     BeliefState,
+    CvSignals,
     DiagnosisSession,
     InterviewStartRequest,
     InterviewTurnRequest,
@@ -27,7 +29,7 @@ from career_forge.schemas.diagnosis_interview import (
     InterviewQuestion,
     build_rubric_map,
 )
-from career_forge.services.cv import attach_extracted_text
+from career_forge.services.cv import parse_cv_attachment
 from career_forge.services.learner_locale import account_output_locale
 from career_forge.services.provider_switch import read_provider_switch
 
@@ -178,12 +180,25 @@ def _run_provider_at_start() -> RunProvider:
         db.close()
 
 
-def _keep_pinned_provider(
-    session: DiagnosisSession,
-    updated: DiagnosisSession,
-) -> DiagnosisSession:
-    """The session row holds the pin. A graph payload must not replace it."""
-    return updated.model_copy(update={"run_provider": session.run_provider})
+def _new_session(
+    body: InterviewStartRequest,
+) -> tuple[DiagnosisSession, CvParseResult | None]:
+    """Read the résumé now. The file and its text go no further than this turn."""
+    cv = parse_cv_attachment(body.cv) if body.cv else None
+    session = DiagnosisSession(
+        session_id=str(uuid4()),
+        intake=body.model_copy(update={"cv": None}, deep=True),
+        cv_signals=cv.signals if cv else None,
+        run_provider=_run_provider_at_start(),
+    )
+    return session, cv
+
+
+def _keep_held(session: DiagnosisSession, updated: DiagnosisSession) -> DiagnosisSession:
+    """The session row holds the pin and the résumé signals. The graph never returns them."""
+    return updated.model_copy(
+        update={"run_provider": session.run_provider, "cv_signals": session.cv_signals},
+    )
 
 
 def _graph_input(
@@ -195,7 +210,7 @@ def _graph_input(
     """Re-read the account on this call. A client-supplied locale is not accepted."""
     return {
         "phase": phase,
-        "session": session.model_dump(),
+        "session": session.model_dump(exclude={"cv_signals"}),
         "answers": [answer.model_dump() for answer in answers or []],
         "output_locale": account_output_locale(session.intake.user_id),
     }
@@ -206,15 +221,21 @@ def _graph_run(
     phase: str,
     session: DiagnosisSession,
     answers: list | None,
+    cv: CvParseResult | None = None,
 ) -> GraphRun:
     """One GraphRun for this turn. Its provider is a copy of the session pin.
 
     The session row is the pin. This copy only binds model chat for the turn.
+    With a résumé, every turn is private: the Judge's notes may quote it.
     """
+    private = {}
+    if cv is not None or session.cv_signals is not None:
+        private = {"cv": cv.model_dump() if cv else None}
     return GraphRun(
         graph_name="diagnosis_interview",
         user_id=session.intake.user_id,
         input=_graph_input(phase=phase, session=session, answers=answers),
+        private_input=private,
         run_provider=session.run_provider,
     )
 
@@ -236,11 +257,17 @@ def _session_to_turn_response(session: DiagnosisSession) -> InterviewTurnRespons
             locale=account_output_locale(session.intake.user_id),
         ),
         diagnosis=session.diagnosis,
+        cv_signals=_signals_to_review(session),
     )
 
 
-def _graph_output_to_response(graph_output: dict) -> InterviewTurnResponse:
-    session = DiagnosisSession.model_validate(graph_output["session"])
+def _signals_to_review(session: DiagnosisSession) -> CvSignals | None:
+    return session.cv_signals if session.is_complete() else None
+
+
+def _graph_output_to_response(
+    graph_output: dict, session: DiagnosisSession,
+) -> InterviewTurnResponse:
     return InterviewTurnResponse(
         session_id=graph_output["session_id"],
         status=graph_output["status"],
@@ -248,6 +275,7 @@ def _graph_output_to_response(graph_output: dict) -> InterviewTurnResponse:
         questions=graph_output.get("questions") or [],
         mapping_progress=graph_output.get("mapping_progress") or [],
         diagnosis=graph_output.get("diagnosis"),
+        cv_signals=_signals_to_review(session),
     )
 
 
@@ -266,61 +294,44 @@ class DiagnosisSessionService:
         self._executor = executor or GraphExecutor(store=self._graph_store)
 
     async def start_interview(self, body: InterviewStartRequest) -> InterviewTurnResponse:
-        intake = body.model_copy(deep=True)
-        if intake.cv is not None:
-            intake = intake.model_copy(update={"cv": attach_extracted_text(intake.cv)})
-
-        session_id = str(uuid4())
-        session = DiagnosisSession(
-            session_id=session_id,
-            intake=intake,
-            run_provider=_run_provider_at_start(),
-        )
+        session, cv = _new_session(body)
         self._sessions.save(session)
 
         graph_output = await self._execute_graph(
             phase="start",
             session=session,
             answers=None,
+            cv=cv,
         )
-        updated = _keep_pinned_provider(
+        updated = _keep_held(
             session,
             DiagnosisSession.model_validate(graph_output["session"]),
         )
         self._sessions.save(updated)
-        return _graph_output_to_response(graph_output)
+        return _graph_output_to_response(graph_output, updated)
 
     async def stream_interview_start(
         self,
         body: InterviewStartRequest,
     ) -> AsyncIterator[str]:
-        intake = body.model_copy(deep=True)
-        if intake.cv is not None:
-            intake = intake.model_copy(update={"cv": attach_extracted_text(intake.cv)})
-
-        session_id = str(uuid4())
-        session = DiagnosisSession(
-            session_id=session_id,
-            intake=intake,
-            run_provider=_run_provider_at_start(),
-        )
+        session, cv = _new_session(body)
         self._sessions.save(session)
 
         async for line in self._stream_graph(
             phase="start",
             session=session,
             answers=None,
+            cv=cv,
         ):
             yield line
 
     async def stream_interview_turn(
         self,
         session_id: str,
+        user_id: str,
         body: InterviewTurnRequest,
     ) -> AsyncIterator[str]:
-        session = self._sessions.get(session_id)
-        if session is None:
-            raise DiagnosisSessionNotFoundError(session_id)
+        session = self._mine(session_id, user_id)
         if session.is_complete():
             raise DiagnosisSessionCompleteError(session_id)
 
@@ -339,8 +350,9 @@ class DiagnosisSessionService:
         phase: str,
         session: DiagnosisSession,
         answers: list | None,
+        cv: CvParseResult | None = None,
     ) -> AsyncIterator[str]:
-        run = _graph_run(phase=phase, session=session, answers=answers)
+        run = _graph_run(phase=phase, session=session, answers=answers, cv=cv)
         self._graph_store.save(run)
         event_iter = await self._executor.execute(run, stream=True)
         assert not isinstance(event_iter, GraphRunResult)
@@ -350,30 +362,37 @@ class DiagnosisSessionService:
                 if event.get("type") == "graph_complete":
                     graph_output = event.get("output") or {}
                     if isinstance(graph_output, dict) and "session" in graph_output:
-                        updated = _keep_pinned_provider(
+                        updated = _keep_held(
                             session,
                             DiagnosisSession.model_validate(graph_output["session"]),
                         )
                         self._sessions.save(updated)
+                        # A copy, because the run records the event itself.
+                        signals = _signals_to_review(updated)
+                        shown = signals.model_dump() if signals else None
+                        event = {**event, "output": {**graph_output, "cv_signals": shown}}
                 yield event
 
         async for line in events_to_sse(_events()):
             yield line
 
-    def get_session(self, session_id: str) -> InterviewTurnResponse:
+    def _mine(self, session_id: str, user_id: str) -> DiagnosisSession:
         session = self._sessions.get(session_id)
-        if session is None:
+        if session is None or session.intake.user_id != user_id:
             raise DiagnosisSessionNotFoundError(session_id)
+        return session
+
+    def get_session(self, session_id: str, user_id: str) -> InterviewTurnResponse:
+        session = self._mine(session_id, user_id)
         return _session_to_turn_response(session)
 
     async def submit_turn(
         self,
         session_id: str,
+        user_id: str,
         body: InterviewTurnRequest,
     ) -> InterviewTurnResponse:
-        session = self._sessions.get(session_id)
-        if session is None:
-            raise DiagnosisSessionNotFoundError(session_id)
+        session = self._mine(session_id, user_id)
         if session.is_complete():
             raise DiagnosisSessionCompleteError(session_id)
 
@@ -384,12 +403,12 @@ class DiagnosisSessionService:
             session=session,
             answers=body.answers,
         )
-        updated = _keep_pinned_provider(
+        updated = _keep_held(
             session,
             DiagnosisSession.model_validate(graph_output["session"]),
         )
         self._sessions.save(updated)
-        return _graph_output_to_response(graph_output)
+        return _graph_output_to_response(graph_output, updated)
 
     def _validate_turn(
         self,
@@ -424,8 +443,9 @@ class DiagnosisSessionService:
         phase: str,
         session: DiagnosisSession,
         answers: list | None,
+        cv: CvParseResult | None = None,
     ) -> dict:
-        run = _graph_run(phase=phase, session=session, answers=answers)
+        run = _graph_run(phase=phase, session=session, answers=answers, cv=cv)
         self._graph_store.save(run)
         try:
             result = await self._executor.execute(run, stream=False)

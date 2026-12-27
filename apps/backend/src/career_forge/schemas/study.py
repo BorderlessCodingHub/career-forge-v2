@@ -14,6 +14,21 @@ from career_forge.schemas.roadmap import RoadmapNode
 
 StudySection = Literal["practice", "concepts", "references", "evidence"]
 EvidenceKind = Literal["explanation", "code", "result", "link"]
+SensitiveKind = Literal["secret", "email", "phone", "document", "card"]
+
+
+class EvidencePick(BaseModel):
+    """What she lets out. Text that looks sensitive is hidden unless revealed."""
+
+    evidence_ids: list[uuid.UUID] = Field(default_factory=list, max_length=20)
+    reveal_ids: list[uuid.UUID] = Field(
+        default_factory=list, max_length=20, description="Evidence she sends without hiding",
+    )
+
+
+class SensitiveFinding(BaseModel):
+    kind: SensitiveKind
+    text: str
 
 
 class StudyWhere(BaseModel):
@@ -80,10 +95,15 @@ class EvidenceCreate(StudyWhere, EvidenceDraft):
 
 class Evidence(BaseModel):
     id: uuid.UUID
+    node_id: str
+    node_title: str | None = Field(default=None, description="When a whole Roadmap is listed")
     kind: EvidenceKind
     title: str
     body: str
     updated_at: datetime
+    sensitive: list[SensitiveFinding] = Field(
+        default_factory=list, description="What looks like a secret or personal data",
+    )
 
 
 class EvidenceList(BaseModel):

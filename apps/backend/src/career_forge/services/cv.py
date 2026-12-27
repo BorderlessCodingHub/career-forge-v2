@@ -154,11 +154,3 @@ def parse_cv_attachment(attachment: CvAttachment | None) -> CvParseResult:
 
     signals = extract_cv_signals(text)
     return CvParseResult(text=text, signals=signals, parse_ok=True)
-
-
-def attach_extracted_text(attachment: CvAttachment) -> CvAttachment:
-    """Return attachment with extracted_text populated when parse succeeds."""
-    result = parse_cv_attachment(attachment)
-    if not result.parse_ok or result.text is None:
-        return attachment
-    return attachment.model_copy(update={"extracted_text": result.text})

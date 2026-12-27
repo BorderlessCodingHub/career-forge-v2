@@ -71,10 +71,9 @@ async def get_diagnosis_session(
     external_id: EmailExternalId,
 ) -> InterviewTurnResponse:
     """Resume an in-progress or completed diagnosis interview session."""
-    _ = external_id  # Bearer required (ADR-003)
     service = get_diagnosis_session_service()
     try:
-        return service.get_session(session_id)
+        return service.get_session(session_id, external_id)
     except DiagnosisSessionNotFoundError as exc:
         raise HTTPException(status_code=404, detail="Session not found.") from exc
 
@@ -86,10 +85,9 @@ async def submit_diagnosis_turn(
     external_id: EmailExternalId,
 ) -> InterviewTurnResponse:
     """Submit answers for current round → next questions or final diagnosis."""
-    _ = external_id
     service = get_diagnosis_session_service()
     try:
-        return await service.submit_turn(session_id, body)
+        return await service.submit_turn(session_id, external_id, body)
     except DiagnosisSessionNotFoundError as exc:
         raise HTTPException(status_code=404, detail="Session not found.") from exc
     except DiagnosisSessionCompleteError as exc:
@@ -110,12 +108,11 @@ async def submit_diagnosis_turn_stream(
     external_id: EmailExternalId,
 ) -> StreamingResponse:
     """SSE stream — live mapping progress while processing a turn."""
-    _ = external_id
     service = get_diagnosis_session_service()
 
     async def sse_body():
         try:
-            async for line in service.stream_interview_turn(session_id, body):
+            async for line in service.stream_interview_turn(session_id, external_id, body):
                 yield line
         except DiagnosisSessionNotFoundError:
             yield format_sse({"type": "error", "message": "Session not found."})

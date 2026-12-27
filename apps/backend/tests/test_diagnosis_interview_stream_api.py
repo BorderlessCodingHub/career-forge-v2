@@ -99,6 +99,7 @@ def test_turn_stream_emits_progress_until_complete(client) -> None:
         with client.stream(
             "POST",
             f"/diagnosis/interview/{session_id}/turn/stream",
+            params={"user_id": "test-user"},
             json={"answers": answers},
         ) as response:
             assert response.status_code == 200

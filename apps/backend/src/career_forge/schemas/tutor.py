@@ -11,6 +11,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from career_forge.schemas.assistant import AssistantRequest
+from career_forge.schemas.study import EvidencePick
 
 HelpLevel = Literal["hint", "example", "solution"]
 
@@ -31,7 +32,7 @@ class TutorContext(BaseModel):
     open_gaps: list[str] = Field(default_factory=list)
 
 
-class TutorRequest(AssistantRequest):
+class TutorRequest(AssistantRequest, EvidencePick):
     node_id: str = Field(min_length=1)
     help: HelpLevel = Field(default="hint", description="A solution only when she asks for one")
     evidence_ids: list[uuid.UUID] = Field(

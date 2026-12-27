@@ -157,15 +157,11 @@ class BeliefState(BaseModel):
 
 
 class CvAttachment(BaseModel):
-    """PDF CV payload from Screen 1."""
+    """PDF CV payload from Screen 1. Read once and never stored."""
 
     filename: str = Field(min_length=1)
     mime_type: Literal["application/pdf"]
     content_base64: str = Field(min_length=1)
-    extracted_text: str | None = Field(
-        default=None,
-        description="Plain text after PDF extract (no LLM)",
-    )
 
 
 class CvSignals(BaseModel):
@@ -306,6 +302,9 @@ class InterviewTurnResponse(BaseModel):
     questions: list[InterviewQuestion] = Field(default_factory=list, max_length=MAX_QUESTIONS_PER_TURN)
     mapping_progress: list[RubricMapItem] = Field(default_factory=list)
     diagnosis: DiagnosisResponse | None = None
+    cv_signals: CvSignals | None = Field(
+        default=None, description="What was read in the résumé, for her to review when it ends",
+    )
 
     @field_validator("questions")
     @classmethod

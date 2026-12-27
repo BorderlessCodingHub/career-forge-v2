@@ -27,7 +27,12 @@ def test_existing_account_has_no_implicit_consent(raw_client: TestClient) -> Non
     _, headers = _owner()
     result = raw_client.get("/me/privacy", headers=headers)
     assert result.status_code == 200, result.text
-    assert result.json() == {"study_reminders": False, "deletion_requested_at": None}
+    assert result.json() == {
+        "study_reminders": False,
+        "deletion_requested_at": None,
+        "deletion_within_days": None,
+        "backups_kept_days": None,
+    }
     assert raw_client.get("/me/privacy").status_code == 401
 
 

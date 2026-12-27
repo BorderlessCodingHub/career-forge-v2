@@ -15,6 +15,7 @@ from career_forge.ai.langsmith_capture import (
     apply_langsmith_capture,
     attach_usage_callback,
     langsmith_parent_trace,
+    private_run_untraced,
     usage_capture_context,
 )
 from career_forge.ai.recording import (
@@ -115,9 +116,10 @@ class GraphExecutor:
 
         try:
             with bound_run_provider(run.run_provider):
-                with usage_capture_context(usage_bag):
+                with usage_capture_context(usage_bag), private_run_untraced(run):
                     with langsmith_parent_trace(run, config) as parent_trace_id:
-                        async for lc_event in self._astream_events_v2(runnable, run.input, config):
+                        payload_in = {**run.input, **run.private_input}
+                        async for lc_event in self._astream_events_v2(runnable, payload_in, config):
                             record_raw_event(run, lc_event)
                             payload = self._normalize_to_payload(lc_event, run.graph_name)
                             if payload is not None:

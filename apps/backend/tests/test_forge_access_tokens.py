@@ -348,6 +348,7 @@ def test_only_owner_lists_active_share_metadata(raw_client: TestClient) -> None:
             "created_at": mint["created_at"],
             "expires_at": mint["expires_at"],
             "is_legacy": False,
+            "evidence_count": 0,
         }
     ]
 

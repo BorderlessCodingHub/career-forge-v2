@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from career_forge.api.deps import ExternalId, get_principal
@@ -18,6 +18,7 @@ from career_forge.schemas.forge_access_tokens import (
     ForgeShareMintResponse,
     ForgeShareRevokeResponse,
     ResumeEmailResponse,
+    SharedRoadmap,
 )
 from career_forge.schemas.forge_artifacts import (
     ForgeArtifactListResponse,
@@ -25,6 +26,7 @@ from career_forge.schemas.forge_artifacts import (
     ForgeArtifactUpdateRequest,
 )
 from career_forge.schemas.roadmap import RoadmapResponse
+from career_forge.schemas.study import EvidencePick
 from career_forge.services import forge_access_tokens as forge_access_tokens_service
 from career_forge.services import forge_artifacts as forge_artifacts_service
 
@@ -74,18 +76,20 @@ def mint_share_link(
     db: Session = Depends(get_db),
 ) -> ForgeShareMintResponse:
     result = forge_access_tokens_service.create_share_token(
-        db, external_id, public_id, expires_in_days=body.expires_in_days,
+        db, external_id, public_id, expires_in_days=body.expires_in_days, pick=body,
     )
     return ForgeShareMintResponse.model_validate(result)
 
 
-@router.get("/forges/{public_id}/share-preview", response_model=RoadmapResponse)
+@router.get("/forges/{public_id}/share-preview", response_model=SharedRoadmap)
 def preview_share_link(
     public_id: UUID,
     external_id: ExternalId,
+    pick: Annotated[EvidencePick, Query()],
     db: Session = Depends(get_db),
-) -> RoadmapResponse:
-    return forge_access_tokens_service.preview_share(db, external_id, public_id)
+) -> SharedRoadmap:
+    """Exactly what a link created now would show."""
+    return forge_access_tokens_service.preview_share(db, external_id, public_id, pick)
 
 
 @router.get("/shares", response_model=ForgeShareListResponse)

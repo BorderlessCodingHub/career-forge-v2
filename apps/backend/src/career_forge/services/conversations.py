@@ -1,25 +1,42 @@
 """Conversations with Tutor and Mentor, kept per learner, Roadmap and Node.
 
-The server is the only memory. What the browser claims was said is not used.
+The server is the only memory. What the browser claims was said is not used, and
+nothing else is learned from a conversation, so deleting it is forgetting it.
 """
 
 from __future__ import annotations
 
-from sqlalchemy import select
+from collections import defaultdict
+from typing import Any
+
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from career_forge.db.models.forge_artifact import ForgeArtifact
+from career_forge.db.models.skill_node import SkillNode
 from career_forge.db.models.study import ConversationMessage
-from career_forge.schemas.assistant import Assistant, ChatMessage, Conversation
+from career_forge.db.models.user import User
+from career_forge.db.repositories.user import get_by_external_id
+from career_forge.errors import ConflictError, NotFoundError
+from career_forge.schemas.assistant import (
+    Assistant,
+    ChatMessage,
+    Conversation,
+    ConversationSummary,
+    Memory,
+)
 from career_forge.services.open_assessments import paused_by
 from career_forge.services.roadmap import LearnerRoadmap
 
 _REMEMBERED = 6
 _SHOWN = 200
+_NONE = "-"
 
 
-def _messages(
+def _newest(
     session: Session, on: LearnerRoadmap, assistant: Assistant, node_id: str | None, limit: int,
-) -> list[ChatMessage]:
+) -> list[ConversationMessage]:
+    """The last messages, in the order they were said."""
     newest = session.scalars(
         select(ConversationMessage)
         .where(
@@ -31,14 +48,19 @@ def _messages(
         .order_by(ConversationMessage.id.desc())
         .limit(limit),
     ).all()
-    return [ChatMessage(role=row.role, content=row.content) for row in reversed(newest)]
+    return list(reversed(newest))
 
 
-def recent_messages(
+def _said(rows: list[ConversationMessage]) -> list[ChatMessage]:
+    return [ChatMessage(role=row.role, content=row.content) for row in rows]
+
+
+def recall(
     session: Session, on: LearnerRoadmap, assistant: Assistant, node_id: str | None = None,
-) -> list[ChatMessage]:
+) -> Memory:
     """What the assistant remembers when it answers."""
-    return _messages(session, on, assistant, node_id, _REMEMBERED)
+    rows = _newest(session, on, assistant, node_id, _REMEMBERED)
+    return Memory(messages=_said(rows), last_id=rows[-1].id if rows else None)
 
 
 def read_conversation(
@@ -46,8 +68,13 @@ def read_conversation(
 ) -> Conversation:
     """What was said. While an official attempt is open, only why it is paused."""
     paused = paused_by(session, on)
-    shown = [] if paused else _messages(session, on, assistant, node_id, _SHOWN)
-    return Conversation(messages=shown, paused_by=paused)
+    rows = [] if paused else _newest(session, on, assistant, node_id, _SHOWN)
+    public_id = on.artifact.public_id if on.artifact else None
+    return Conversation(
+        id=_public_id(assistant, public_id, node_id) if rows else None,
+        messages=_said(rows),
+        paused_by=paused,
+    )
 
 
 def record_exchange(
@@ -58,7 +85,15 @@ def record_exchange(
     *,
     question: str,
     reply: str,
+    memory: Memory,
 ) -> None:
+    """Keep both turns, unless she deleted what the reply was written from."""
+    get_by_external_id(session, on.user.external_id, lock=True)
+    if memory.last_id is not None and not session.scalar(
+        select(ConversationMessage.id).where(ConversationMessage.id == memory.last_id),
+    ):
+        session.rollback()
+        raise ConflictError("This conversation was deleted while the reply was being written")
     for role, content in (("user", question), ("assistant", reply)):
         session.add(
             ConversationMessage(
@@ -72,4 +107,90 @@ def record_exchange(
         )
         # One by one, so the reply always gets the later id.
         session.flush()
+    session.commit()
+
+
+def _public_id(assistant: str, roadmap_id: Any, node_id: str | None) -> str:
+    return f"{assistant}.{roadmap_id or _NONE}.{node_id or _NONE}"
+
+
+_WHICH = (
+    ConversationMessage.assistant, ConversationMessage.artifact_id, ConversationMessage.skill_node_id,
+)
+
+
+def list_conversations(session: Session, user: User) -> list[ConversationSummary]:
+    """Every conversation, with the ones from before her first Roadmap. Newest first."""
+    artifacts = {
+        row.id: row
+        for row in session.scalars(select(ForgeArtifact).where(ForgeArtifact.user_id == user.id))
+    }
+    last_at = func.max(ConversationMessage.created_at)
+    groups = session.execute(
+        select(*_WHICH, func.count(), last_at)
+        .where(ConversationMessage.user_id == user.id)
+        .group_by(*_WHICH)
+        .order_by(last_at.desc()),
+    ).all()
+    found: list[ConversationSummary] = []
+    for assistant, artifact_id, node_id, count, at in groups:
+        artifact = artifacts.get(artifact_id)
+        roadmap_id = artifact.public_id if artifact else None
+        found.append(
+            ConversationSummary(
+                id=_public_id(assistant, roadmap_id, node_id),
+                assistant=assistant,
+                roadmap_id=roadmap_id,
+                roadmap_title=artifact.title if artifact else None,
+                node_id=node_id,
+                node_title=_node_title(session, artifact, node_id),
+                messages=count,
+                last_at=at,
+            ),
+        )
+    return found
+
+
+def _node_title(
+    session: Session, artifact: ForgeArtifact | None, node_id: str | None,
+) -> str | None:
+    if node_id is None:
+        return None
+    for node in artifact.snapshot if artifact else []:
+        if node.get("node_id") == node_id and node.get("title"):
+            return node["title"]
+    row = session.get(SkillNode, node_id)
+    return row.title if row else node_id
+
+
+def messages_by_conversation(session: Session, user: User) -> dict[str, list[ConversationMessage]]:
+    """Everything that was said, by conversation id."""
+    public = {
+        row.id: row.public_id
+        for row in session.scalars(select(ForgeArtifact).where(ForgeArtifact.user_id == user.id))
+    }
+    said: dict[str, list[ConversationMessage]] = defaultdict(list)
+    for row in session.scalars(
+        select(ConversationMessage)
+        .where(ConversationMessage.user_id == user.id)
+        .order_by(ConversationMessage.id),
+    ):
+        key = _public_id(row.assistant, public.get(row.artifact_id), row.skill_node_id)
+        said[key].append(row)
+    return said
+
+
+def delete_conversations(
+    session: Session, external_id: str, conversation_id: str | None = None,
+) -> None:
+    """One conversation, or all. Notes, evidence and official results stay."""
+    # Held until commit, so a reply being written cannot bring it back.
+    user = get_by_external_id(session, external_id, lock=True)
+    said = messages_by_conversation(session, user) if user else {}
+    if conversation_id is not None and conversation_id not in said:
+        session.rollback()
+        raise NotFoundError("Conversation not found")
+    chosen = said.values() if conversation_id is None else [said[conversation_id]]
+    ids = [row.id for rows in chosen for row in rows]
+    session.execute(delete(ConversationMessage).where(ConversationMessage.id.in_(ids)))
     session.commit()

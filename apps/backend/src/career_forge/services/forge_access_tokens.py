@@ -6,10 +6,10 @@ import hashlib
 import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import TypedDict
+from typing import Any, TypedDict
 
 from pydantic import ValidationError
-from sqlalchemy import ColumnElement, and_, select, update
+from sqlalchemy import ColumnElement, and_, func, select, update
 from sqlalchemy.orm import Session, joinedload
 
 from career_forge.auth.jwt_tokens import EMAIL_PROVIDER
@@ -21,11 +21,13 @@ from career_forge.db.models.forge_access_token import (
     ForgeAccessToken,
 )
 from career_forge.db.models.forge_artifact import ForgeArtifact
+from career_forge.db.models.study import StudyEvidence
 from career_forge.db.repositories.user import ensure_user, get_by_external_id
 from career_forge.errors import BadRequestError, GoneError, NotFoundError
 from career_forge.schemas.common import SkillStatus
-from career_forge.schemas.forge_access_tokens import ForgeShareSummary
+from career_forge.schemas.forge_access_tokens import ForgeShareSummary, SharedRoadmap
 from career_forge.schemas.roadmap import RoadmapNode, RoadmapResponse, RoadmapTrack
+from career_forge.schemas.study import EvidencePick
 from career_forge.services.account_lock import lock_active_account
 from career_forge.services.forge_artifacts import (
     ForgeArtifactNotFoundError,
@@ -35,6 +37,7 @@ from career_forge.services.forge_artifacts import (
 from career_forge.services.forge_persistence import artifact_title
 from career_forge.services.learner_letter_url import learner_letter_url
 from career_forge.services.mailer import Mailer, get_mailer
+from career_forge.services.shared_evidence import pick_evidence
 
 _DEMO_EMAIL_SUFFIX = "@demo.careerforge.local"
 
@@ -127,11 +130,42 @@ def _current_public_roadmap(
     return roadmap
 
 
+def _copy_to_share(
+    session: Session, external_id: str, artifact: ForgeArtifact, pick: EvidencePick,
+) -> dict[str, Any]:
+    """What she approves now. Her evidence ids stay in it, to honour a later deletion."""
+    roadmap = _current_public_roadmap(session, external_id, artifact)
+    titles = {node.node_id: node.title for node in roadmap.nodes}
+    picked = pick_evidence(
+        session, pick,
+        StudyEvidence.user_id == artifact.user_id, StudyEvidence.artifact_id == artifact.id,
+    )
+    return {
+        **roadmap.model_dump(mode="json", exclude_defaults=True),
+        "evidence": [
+            {
+                "id": str(row.id),
+                "node_title": titles.get(row.skill_node_id, row.skill_node_id),
+                "kind": row.kind,
+                "title": row.title,
+                "body": row.body,
+            }
+            for row in picked
+        ],
+    }
+
+
+def _as_shared(snapshot: dict[str, Any]) -> SharedRoadmap:
+    """A stored copy as anyone with the link reads it."""
+    roadmap = _public_roadmap(RoadmapResponse.model_validate(snapshot))
+    return SharedRoadmap(**dict(roadmap), evidence=snapshot.get("evidence") or [])
+
+
 def preview_share(
-    session: Session, external_id: str, public_id: uuid.UUID,
-) -> RoadmapResponse:
+    session: Session, external_id: str, public_id: uuid.UUID, pick: EvidencePick,
+) -> SharedRoadmap:
     artifact = _owned_artifact(session, external_id, public_id)
-    return _current_public_roadmap(session, external_id, artifact)
+    return _as_shared(_copy_to_share(session, external_id, artifact, pick))
 
 
 def create_share_token(
@@ -140,6 +174,7 @@ def create_share_token(
     public_id: uuid.UUID,
     *,
     expires_in_days: int,
+    pick: EvidencePick | None = None,
 ) -> ShareMintResult:
     artifact = _owned_artifact(session, external_id, public_id)
     lock_active_account(session, artifact.user_id)
@@ -152,8 +187,8 @@ def create_share_token(
         token_hash=_hash_token(raw),
         created_at=created_at,
         expires_at=expires_at,
-        shared_snapshot=_current_public_roadmap(session, external_id, artifact).model_dump(
-            mode="json", exclude_defaults=True,
+        shared_snapshot=_copy_to_share(
+            session, external_id, artifact, pick or EvidencePick(),
         ),
     )
     session.add(row)
@@ -266,6 +301,9 @@ def list_share_tokens(session: Session, external_id: str) -> list[ForgeShareSumm
             ForgeAccessToken.created_at,
             ForgeAccessToken.expires_at,
             ForgeAccessToken.legacy_share.label("is_legacy"),
+            func.coalesce(
+                func.jsonb_array_length(ForgeAccessToken.shared_snapshot["evidence"]), 0,
+            ).label("evidence_count"),
         )
         .join(ForgeArtifact, ForgeArtifact.id == ForgeAccessToken.artifact_id)
         .where(ForgeArtifact.user_id == user.id, _active_share())
@@ -314,7 +352,7 @@ def revoke_account_links(session: Session, *, user_id: uuid.UUID) -> int:
     return _revoke_links(session, ForgeAccessToken.artifact_id.in_(owned))
 
 
-def resolve_share(session: Session, token: str) -> RoadmapResponse:
+def resolve_share(session: Session, token: str) -> SharedRoadmap:
     row = session.scalar(
         select(ForgeAccessToken).where(
             ForgeAccessToken.token_hash == _hash_token(token),
@@ -328,8 +366,8 @@ def resolve_share(session: Session, token: str) -> RoadmapResponse:
         if row.legacy_share:
             # Migration 042 froze artifact data. Never fall back to a live artifact.
             frozen = ForgeArtifact(goal_id=snapshot["goal_id"], snapshot=snapshot["snapshot"])
-            return _public_roadmap(roadmap_from_snapshot(frozen))
-        return _public_roadmap(RoadmapResponse.model_validate(snapshot))
+            return SharedRoadmap(**dict(_public_roadmap(roadmap_from_snapshot(frozen))))
+        return _as_shared(snapshot)
     except (ValidationError, KeyError, TypeError, OSError) as exc:
         raise ForgeAccessTokenNotFoundError("Share link not found") from exc
 

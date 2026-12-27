@@ -28,7 +28,32 @@ class PausedBy(BaseModel):
     opened_at: datetime
 
 
+class Memory(BaseModel):
+    """Earlier turns given to the model, and the last one it saw."""
+
+    messages: list[ChatMessage] = Field(default_factory=list)
+    last_id: int | None = None
+
+
+class ConversationSummary(BaseModel):
+    """One conversation in her history, without what was said."""
+
+    id: str
+    assistant: Assistant
+    roadmap_id: uuid.UUID | None = None
+    roadmap_title: str | None = Field(default=None, description="None before her first Roadmap")
+    node_id: str | None = None
+    node_title: str | None = None
+    messages: int
+    last_at: datetime
+
+
+class ConversationList(BaseModel):
+    items: list[ConversationSummary] = Field(default_factory=list)
+
+
 class Conversation(BaseModel):
+    id: str | None = Field(default=None, description="To delete it. None while empty or paused")
     messages: list[ChatMessage] = Field(default_factory=list)
     paused_by: PausedBy | None = None
 
