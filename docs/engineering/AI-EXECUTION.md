@@ -24,6 +24,8 @@ api/forge.py  ──►  GraphExecutor  ──►  AgentFactory.get(name)
 
 **Rule:** Never call LangGraph/LangChain streaming directly from `api/` or per-graph modules. Always go through `GraphExecutor`.
 
+**Rule:** An `async` route or service does no database work on the event loop, and holds no connection while a model answers. Use `off_loop` for the work, and `off_loop_then_release` for the last work before a model call. Both are in `db/session.py`. The pool has 15 connections, and one wait for a locked row on the event loop stops every request.
+
 ---
 
 ## GraphRun entity

@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from career_forge.api.deps import EmailExternalId, ExternalId
 from career_forge.config import settings
 from career_forge.db.repositories.user import ensure_user
-from career_forge.db.session import get_db
+from career_forge.db.session import get_db, off_loop
 from career_forge.errors import BadRequestError
 from career_forge.schemas.billing import BillingSummary
 from career_forge.services.billing_email import apply_billing_email, portal_return_url
@@ -187,12 +187,17 @@ async def stripe_webhook(
         event = _json_object(payload)
     except BadRequestError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if await off_loop(_apply_event, db, event):
+        raise HTTPException(status_code=502, detail="billing email was rejected")
+    return {"received": True}
+
+
+def _apply_event(db: Session, event: dict[str, Any]) -> bool:
+    """True when the e-mail about it was rejected."""
     apply_stripe_event(db, event)
     rejected = apply_billing_email(db, event, get_mailer())
     db.commit()
-    if rejected:
-        raise HTTPException(status_code=502, detail="billing email was rejected")
-    return {"received": True}
+    return bool(rejected)
 
 
 def _json_object(payload: bytes) -> dict[str, Any]:

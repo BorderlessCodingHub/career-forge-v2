@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import AsyncIterator
-from typing import Protocol, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 from uuid import UUID, uuid4
 
 from career_forge.ai.executor import GraphExecutor, get_graph_executor
@@ -14,7 +14,7 @@ from career_forge.ai.streaming.sse import events_to_sse
 from career_forge.persistence.store_mode import resolve_persistence_backend
 from career_forge.db.models.diagnosis_session import DiagnosisSessionRecord
 from career_forge.db.models.provider_switch import RunProvider
-from career_forge.db.session import SessionLocal
+from career_forge.db.session import SessionLocal, off_loop
 from career_forge.schemas.cv import CvParseResult
 from career_forge.schemas.diagnosis_interview import (
     MAX_QUESTIONS_PER_TURN,
@@ -315,9 +315,22 @@ class DiagnosisSessionService:
         self._sessions = session_store or get_diagnosis_session_store()
         self._executor = executor or GraphExecutor(store=self._graph_store)
 
-    async def start_interview(self, body: InterviewStartRequest) -> InterviewTurnResponse:
+    def _open(self, body: InterviewStartRequest) -> tuple[DiagnosisSession, CvParseResult | None]:
         session, cv = _new_session(body)
         self._sessions.save(session)
+        return session, cv
+
+    def _new_run(self, **turn: Any) -> GraphRun:
+        run = _graph_run(**turn)
+        self._graph_store.save(run)
+        return run
+
+    def _keep_turn(self, session: DiagnosisSession, graph_output: dict) -> InterviewTurnResponse:
+        updated = _keep_held(session, DiagnosisSession.model_validate(graph_output["session"]))
+        return _graph_output_to_response(graph_output, self._sessions.save(updated))
+
+    async def start_interview(self, body: InterviewStartRequest) -> InterviewTurnResponse:
+        session, cv = await off_loop(self._open, body)
 
         graph_output = await self._execute_graph(
             phase="start",
@@ -325,19 +338,13 @@ class DiagnosisSessionService:
             answers=None,
             cv=cv,
         )
-        updated = _keep_held(
-            session,
-            DiagnosisSession.model_validate(graph_output["session"]),
-        )
-        updated = self._sessions.save(updated)
-        return _graph_output_to_response(graph_output, updated)
+        return await off_loop(self._keep_turn, session, graph_output)
 
     async def stream_interview_start(
         self,
         body: InterviewStartRequest,
     ) -> AsyncIterator[str]:
-        session, cv = _new_session(body)
-        self._sessions.save(session)
+        session, cv = await off_loop(self._open, body)
 
         async for line in self._stream_graph(
             phase="start",
@@ -353,7 +360,7 @@ class DiagnosisSessionService:
         user_id: str,
         body: InterviewTurnRequest,
     ) -> AsyncIterator[str]:
-        session = self._mine(session_id, user_id)
+        session = await off_loop(self._mine, session_id, user_id)
         if session.is_complete():
             raise DiagnosisSessionCompleteError(session_id)
 
@@ -374,8 +381,7 @@ class DiagnosisSessionService:
         answers: list | None,
         cv: CvParseResult | None = None,
     ) -> AsyncIterator[str]:
-        run = _graph_run(phase=phase, session=session, answers=answers, cv=cv)
-        self._graph_store.save(run)
+        run = await off_loop(self._new_run, phase=phase, session=session, answers=answers, cv=cv)
         event_iter = await self._executor.execute(run, stream=True)
         assert not isinstance(event_iter, GraphRunResult)
 
@@ -384,14 +390,9 @@ class DiagnosisSessionService:
                 if event.get("type") == "graph_complete":
                     graph_output = event.get("output") or {}
                     if isinstance(graph_output, dict) and "session" in graph_output:
-                        updated = _keep_held(
-                            session,
-                            DiagnosisSession.model_validate(graph_output["session"]),
-                        )
-                        updated = self._sessions.save(updated)
                         # A copy, because the run records the event itself.
                         # Serialize only the public response, never graph state or stale notes.
-                        shown = _graph_output_to_response(graph_output, updated)
+                        shown = await off_loop(self._keep_turn, session, graph_output)
                         event = {**event, "output": shown.model_dump(mode="json")}
                 yield event
 
@@ -414,7 +415,7 @@ class DiagnosisSessionService:
         user_id: str,
         body: InterviewTurnRequest,
     ) -> InterviewTurnResponse:
-        session = self._mine(session_id, user_id)
+        session = await off_loop(self._mine, session_id, user_id)
         if session.is_complete():
             raise DiagnosisSessionCompleteError(session_id)
 
@@ -425,12 +426,7 @@ class DiagnosisSessionService:
             session=session,
             answers=body.answers,
         )
-        updated = _keep_held(
-            session,
-            DiagnosisSession.model_validate(graph_output["session"]),
-        )
-        updated = self._sessions.save(updated)
-        return _graph_output_to_response(graph_output, updated)
+        return await off_loop(self._keep_turn, session, graph_output)
 
     def _validate_turn(
         self,
@@ -467,8 +463,7 @@ class DiagnosisSessionService:
         answers: list | None,
         cv: CvParseResult | None = None,
     ) -> dict:
-        run = _graph_run(phase=phase, session=session, answers=answers, cv=cv)
-        self._graph_store.save(run)
+        run = await off_loop(self._new_run, phase=phase, session=session, answers=answers, cv=cv)
         try:
             result = await self._executor.execute(run, stream=False)
         except DiagnosisInterviewLlmError:

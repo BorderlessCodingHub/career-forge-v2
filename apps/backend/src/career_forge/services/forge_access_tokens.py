@@ -262,26 +262,31 @@ def email_resume_link(
 
     artifact = _owned_artifact(session, external_id, public_id)
     lock_active_account(session, artifact.user_id)
+    artifact_id, owner_id, locale = artifact.id, artifact.user_id, user.ui_locale
+    # A mail server can take seconds. Do not hold her row, or a connection, meanwhile.
+    session.rollback()
     raw = _mint_raw_token()
     path = f"/resume/{raw}"
-    row = ForgeAccessToken(
-        artifact_id=artifact.id,
-        role=ROLE_RESUME,
-        token_hash=_hash_token(raw),
-        expires_at=datetime.now(UTC) + timedelta(days=settings.jwt_resume_ttl_days),
-    )
     try:
         resume_url = learner_letter_url(
             path,
             base=settings.frontend_url,
             mailer_backend=settings.mailer_backend,
         )
-        session.add(row)
-        session.flush()
         (mailer or get_mailer()).send_resume_link(
             to_email=email,
             resume_url=resume_url,
-            locale=user.ui_locale,
+            locale=locale,
+        )
+        # She may have asked to delete the account meanwhile. Then the link opens nothing.
+        lock_active_account(session, owner_id)
+        session.add(
+            ForgeAccessToken(
+                artifact_id=artifact_id,
+                role=ROLE_RESUME,
+                token_hash=_hash_token(raw),
+                expires_at=datetime.now(UTC) + timedelta(days=settings.jwt_resume_ttl_days),
+            ),
         )
         session.commit()
     except Exception as exc:

@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from career_forge.db.models.user import User
-from career_forge.db.session import get_db
+from career_forge.db.session import get_db, off_loop
 from career_forge.errors import (
     BadRequestError,
     ChecklistItemNotFoundError,
@@ -175,12 +175,16 @@ def _unauthorized() -> JSONResponse:
 
 @router.post("/mcp")
 async def post_mcp(request: Request, db: Session = Depends(get_db)) -> JSONResponse:
+    return await off_loop(_answer, request, await request.body(), db)
+
+
+def _answer(request: Request, body: bytes, db: Session) -> JSONResponse:
     try:
         external_id, client_name = _caller(db, _bearer(request))
     except LearnerAgentCredentialRejected:
         return _unauthorized()
     try:
-        message = json.loads((await request.body()).decode("utf-8"))
+        message = json.loads(body.decode("utf-8"))
     except json.JSONDecodeError:
         return JSONResponse(
             status_code=400,

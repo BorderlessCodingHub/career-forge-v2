@@ -27,6 +27,7 @@ from career_forge.ai.run import GraphRun, GraphRunResult, GraphRunStore, get_gra
 from career_forge.ai.streaming.langchain_events import LangChainStreamEvent, parse_langchain_event
 from career_forge.ai.streaming.normalize import normalize_langchain_event
 from career_forge.ai.tracing import build_trace_config
+from career_forge.db.session import off_loop
 from career_forge.schemas.forge import ForgeErrorEvent
 from career_forge.schemas.stream_events import dump_stream_event
 from career_forge.services.cost_guard import CostGuard, get_cost_guard
@@ -66,47 +67,47 @@ class GraphExecutor:
         *,
         stream: bool = False,
     ) -> GraphRunResult | AsyncIterator[dict[str, Any]]:
-        self._cost_guard().check(run)
+        await off_loop(self._cost_guard().check, run)
         if stream:
-            return self._execute_stream(run)
+            return await self._execute_stream(run)
         return await self._execute_collect(run)
 
     async def _execute_collect(self, run: GraphRun) -> GraphRunResult:
         runnable = self._factory.get(run.graph_name)
         run.status = "running"
-        self._store.save(run)
+        await off_loop(self._store.save, run)
 
         try:
             async for _ in self._iter_normalized_events(run, runnable):
                 pass
             finalize_run(run)
-            self._cost_guard().record(run)
+            await off_loop(self._cost_guard().record, run)
         except Exception as exc:  # noqa: BLE001 — record run failure centrally
             self._fail_run(run, exc)
-            self._store.save(run)
+            await off_loop(self._store.save, run)
             raise
 
-        self._store.save(run)
+        await off_loop(self._store.save, run)
         return GraphRunResult(run=run, events=list(run.normalized_events))
 
-    def _execute_stream(self, run: GraphRun) -> AsyncIterator[dict[str, Any]]:
+    async def _execute_stream(self, run: GraphRun) -> AsyncIterator[dict[str, Any]]:
         runnable = self._factory.get(run.graph_name)
         run.status = "running"
-        self._store.save(run)
+        await off_loop(self._store.save, run)
 
         async def _generator() -> AsyncIterator[dict[str, Any]]:
             try:
                 async for payload in self._iter_normalized_events(run, runnable):
                     yield payload
                 finalize_run(run)
-                self._cost_guard().record(run)
+                await off_loop(self._cost_guard().record, run)
             except Exception as exc:  # noqa: BLE001
                 self._fail_run(run, exc)
                 message = public_stream_error("" if run.private else str(exc))
                 yield dump_stream_event(ForgeErrorEvent(message=message))
                 raise
             finally:
-                self._store.save(run)
+                await off_loop(self._store.save, run)
 
         return _generator()
 

@@ -18,8 +18,11 @@ from career_forge.ai.run import (
     get_graph_run_store,
     unwrap_graph_output,
 )
+from career_forge.db.session import off_loop, off_loop_then_release
 from career_forge.schemas.mock_interview import MockInterviewRequest, MockInterviewRunResponse
+from career_forge.schemas.roadmap import RoadmapNode, RoadmapResponse
 from career_forge.schemas.validation import (
+    AssessmentInput,
     Modality,
     ValidationQuestionsResponse,
     ValidationRequest,
@@ -33,7 +36,7 @@ from career_forge.services import validation as validation_service
 from career_forge.services.assessment_persistence import record_official_attempt
 from career_forge.services.learner_locale import account_output_locale
 from career_forge.services.open_assessments import hand_in, open_assessment, require_open
-from career_forge.services.roadmap import get_user_roadmap, learner_node
+from career_forge.services.roadmap import LearnerNode, get_user_roadmap, learner_node
 from career_forge.services.provider_switch import stamp_run_provider
 from career_forge.services.mock_interview_session import (
     MockInterviewSessionRecord,
@@ -41,21 +44,20 @@ from career_forge.services.mock_interview_session import (
 )
 
 
-async def _execute_graph(
-    graph_name: str,
-    body: ValidationRequest | MockInterviewRequest,
-    db: Session,
-) -> tuple[str, str, list[dict], ValidationResponse]:
-    """Run a deterministic assessment graph; return run metadata + validation."""
-    store = get_graph_run_store()
+def _new_run(
+    db: Session, graph_name: str, body: ValidationRequest | MockInterviewRequest,
+) -> GraphRun:
     run = stamp_run_provider(
         GraphRun(graph_name=graph_name, user_id=body.user_id, input=body.model_dump(mode="json")),
         db,
     )
-    store.save(run)
+    get_graph_run_store().save(run)
+    return run
 
-    executor = get_graph_executor()
-    result = await executor.execute(run, stream=False)
+
+async def _execute(run: GraphRun) -> tuple[str, str, list[dict], ValidationResponse]:
+    """Run an assessment graph; return run metadata + validation."""
+    result = await get_graph_executor().execute(run, stream=False)
     assert isinstance(result, GraphRunResult)
 
     validation = unwrap_graph_output(result.run.output, ValidationResponse)
@@ -107,18 +109,9 @@ async def run_validation(db: Session, body: ValidationRequest) -> ValidationRunR
     A failure to grade or to record is an error. The learner never sees a grade
     that was not saved.
     """
-    target = learner_node(db, body.user_id, body.node_id, body.roadmap_id)
-    require_open(db, target, body.modality, body.attempt_id)
-    attempt = validation_service.prepare_attempt(db, body, target)
-    run_id, status, events, validation = await _execute_graph("validation", attempt, db)
-    # Grading takes seconds. Judge the lock by the Roadmap as it is now.
-    target = learner_node(db, body.user_id, body.node_id, attempt.roadmap_id)
-    # She may have left it from another tab meanwhile. Then nothing is recorded.
-    hand_in(db, target, body.modality, body.attempt_id)
-    record_official_attempt(db, target, attempt, validation)
-
-    roadmap = get_user_roadmap(db, body.user_id, artifact=target.artifact)
-    node = next(item for item in roadmap.nodes if item.node_id == body.node_id)
+    attempt, run = await off_loop_then_release(db, _official_run, db, body)
+    run_id, status, events, validation = await _execute(run)
+    node, roadmap = await off_loop(_record, db, body, attempt, validation)
     return ValidationRunResponse(
         run_id=run_id,
         status=status,
@@ -136,6 +129,26 @@ async def run_validation(db: Session, body: ValidationRequest) -> ValidationRunR
     )
 
 
+def _official_run(db: Session, body: ValidationRequest) -> tuple[AssessmentInput, GraphRun]:
+    target = learner_node(db, body.user_id, body.node_id, body.roadmap_id)
+    require_open(db, target, body.modality, body.attempt_id)
+    attempt = validation_service.prepare_attempt(db, body, target)
+    return attempt, _new_run(db, "validation", attempt)
+
+
+def _record(
+    db: Session, body: ValidationRequest, attempt: AssessmentInput, validation: ValidationResponse,
+) -> tuple[RoadmapNode, RoadmapResponse]:
+    # Grading takes seconds. Judge the lock by the Roadmap as it is now.
+    target = learner_node(db, body.user_id, body.node_id, attempt.roadmap_id)
+    # She may have left it from another tab meanwhile. Then nothing is recorded.
+    hand_in(db, target, body.modality, body.attempt_id)
+    record_official_attempt(db, target, attempt, validation)
+
+    roadmap = get_user_roadmap(db, body.user_id, artifact=target.artifact)
+    return next(item for item in roadmap.nodes if item.node_id == body.node_id), roadmap
+
+
 async def run_mock_interview(
     db: Session,
     body: MockInterviewRequest,
@@ -147,21 +160,11 @@ async def run_mock_interview(
     status = "completed"
 
     if body.session_id:
-        validation, mcq_session = mock_interview_service.evaluate_mcq_session(body)
-        # Before the session ends: a missing Node must not cost her the answers.
-        target = learner_node(db, body.user_id, body.node_id, mcq_session.roadmap_id)
+        validation, target, mcq_session = await off_loop_then_release(db, _hand_in_mock, db, body)
         _schedule_gap_capture(background_tasks, mcq_session, body)
-        consume_mock_interview_session(mcq_session.session_id)
     else:
-        target = learner_node(db, body.user_id, body.node_id, body.roadmap_id)
-        if not body.rubric:
-            questions = mock_interview_service.build_mock_interview_questions(
-                body.node_id, db, study_block=target.node.model_dump(),
-            )
-            body = body.model_copy(
-                update={"rubric": [question.rubric_criterion for question in questions.questions]},
-            )
-        run_id, status, events, validation = await _execute_graph("mock_interview", body, db)
+        target, run = await off_loop_then_release(db, _mock_run, db, body)
+        run_id, status, events, validation = await _execute(run)
 
     return MockInterviewRunResponse(
         run_id=run_id,
@@ -173,3 +176,25 @@ async def run_mock_interview(
         mastery_score=target.node.mastery_score,
         roadmap=target.roadmap,
     )
+
+
+def _hand_in_mock(
+    db: Session, body: MockInterviewRequest,
+) -> tuple[ValidationResponse, LearnerNode, MockInterviewSessionRecord]:
+    validation, mcq_session = mock_interview_service.evaluate_mcq_session(body)
+    # Before the session ends: a missing Node must not cost her the answers.
+    target = learner_node(db, body.user_id, body.node_id, mcq_session.roadmap_id)
+    consume_mock_interview_session(mcq_session.session_id)
+    return validation, target, mcq_session
+
+
+def _mock_run(db: Session, body: MockInterviewRequest) -> tuple[LearnerNode, GraphRun]:
+    target = learner_node(db, body.user_id, body.node_id, body.roadmap_id)
+    if not body.rubric:
+        questions = mock_interview_service.build_mock_interview_questions(
+            body.node_id, db, study_block=target.node.model_dump(),
+        )
+        body = body.model_copy(
+            update={"rubric": [question.rubric_criterion for question in questions.questions]},
+        )
+    return target, _new_run(db, "mock_interview", body)

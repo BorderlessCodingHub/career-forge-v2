@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from career_forge.ai.tools.mock_interview_mcq import generate_mcq_mock_interview
 from career_forge.api.deps import EmailExternalId
-from career_forge.db.session import get_db
+from career_forge.db.session import get_db, off_loop
 from career_forge.schemas.mock_interview import (
     MockInterviewQuestionsResponse,
     MockInterviewRequest,
@@ -32,10 +32,11 @@ async def get_mock_interview_questions(
 ) -> MockInterviewQuestionsResponse:
     try:
         # The interview belongs to the Roadmap she sees now, also if she opens another.
-        target = learner_node(db, external_id, node_id, roadmap_id)
+        target = await off_loop(learner_node, db, external_id, node_id, roadmap_id)
         roadmap_id = target.roadmap.roadmap_id
-        study_block, learner = build_mock_interview_context(
-            db, user_id=external_id, node_id=node_id, roadmap_id=roadmap_id
+        study_block, learner = await off_loop(
+            build_mock_interview_context,
+            db, user_id=external_id, node_id=node_id, roadmap_id=roadmap_id,
         )
         return await generate_mcq_mock_interview(
             user_id=external_id,

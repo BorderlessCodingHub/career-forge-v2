@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
 from career_forge.api.deps import EmailExternalId
-from career_forge.db.session import get_db
+from career_forge.db.session import get_db, off_loop
 from career_forge.schemas.validation import (
     Modality,
     ValidationQuestionsResponse,
@@ -68,7 +68,7 @@ async def run_validation(
         )
         from career_forge.services.continuity import record_roadmap_presence
 
-        record_roadmap_presence(db, external_id)
+        await off_loop(record_roadmap_presence, db, external_id)
         return result
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc

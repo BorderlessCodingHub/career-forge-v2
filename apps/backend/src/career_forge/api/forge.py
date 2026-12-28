@@ -20,7 +20,7 @@ from career_forge.auth.stream_tickets import (
     stream_ticket_ttl_seconds,
 )
 from career_forge.db.repositories.user import get_by_external_id
-from career_forge.db.session import get_db
+from career_forge.db.session import get_db, off_loop
 from career_forge.schemas.forge import (
     ForgeRunRequest,
     ForgeRunResponse,
@@ -86,7 +86,7 @@ def _validate_stream_ticket(run_id: str, ticket: str | None) -> GraphRun:
 
 @router.post("", response_model=ForgeRunResponse, status_code=202)
 @router.post("/runs", response_model=ForgeRunResponse, status_code=202)
-async def forge_run(
+def forge_run(
     body: ForgeRunRequest,
     external_id: EmailExternalId,
     db: Session = Depends(get_db),
@@ -133,7 +133,7 @@ async def forge_run(
 
 
 @router.post("/{run_id}/stream-ticket", response_model=ForgeStreamTicketResponse)
-async def forge_stream_ticket(
+def forge_stream_ticket(
     run_id: str,
     external_id: EmailExternalId,
 ) -> ForgeStreamTicketResponse:
@@ -156,7 +156,7 @@ async def forge_stream(
     Requires ``?ticket=`` from ``POST /forge/{run_id}/stream-ticket`` (CAR-26).
     Path remains Bearer-exempt so EventSource / query-ticket clients work.
     """
-    run = _validate_stream_ticket(run_id, ticket)
+    run = await off_loop(_validate_stream_ticket, run_id, ticket)
 
     executor = get_graph_executor()
     event_iter = await executor.execute(run, stream=True)
@@ -169,7 +169,8 @@ async def forge_stream(
                 graph_ready_event = event
             yield format_sse(event)
         goal_id = extract_goal_id(run.input if isinstance(run.input, dict) else None)
-        artifact = persist_graph_ready(
+        artifact = await off_loop(
+            persist_graph_ready,
             run.user_id,
             graph_ready_event,
             graph_run_id=run.id,
