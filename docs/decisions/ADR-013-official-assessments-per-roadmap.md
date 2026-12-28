@@ -16,7 +16,7 @@ A mock interview could change a grade. A weak retry could withdraw an approval a
 ## Decision
 
 1. **Two official modalities.** The technical interview and the practical challenge count. The mock interview gives feedback and practice gaps, and never writes a grade, an attempt, a status or a mastery score.
-2. **The server decides.** It sets the questions and criteria from the learner's own Node, and ignores criteria sent by the browser. `/roadmap/sync` changes nothing once the learner has a forge. The model scores each criterion. The code averages them with equal weight, rounds down and applies the cutoff of 70. If grading or recording fails, the learner gets an error and nothing is recorded. The keyword score runs only when no model key exists.
+2. **The server decides.** It sets the questions and criteria from the learner's own Node, and ignores criteria sent by the browser. `/roadmap/sync` changes nothing once the learner has a forge. The model scores each criterion. The code averages them with equal weight, rounds down and applies the cutoff of 70. If grading or recording fails, the learner gets an error and nothing is recorded. The keyword score runs only outside production, when no model key exists. Practice suggested by a mock interview is never a criterion.
 3. **Approval is never withdrawn.** A later attempt below 70 is recorded and marks **review recommended**. The best grade stays. A new pass clears the mark.
 4. **Unlocking is derived.** A locked Node opens when all its prerequisites on that Roadmap are approved, and at once when it has none. Prerequisites that are not on the Roadmap are ignored; if none is left, the Node before it is required. An approval also writes down what it opened, for an older release to read. One Node is recommended, with a reason: the Next Node.
 5. **Early mastery.** A learner may take an official assessment on a locked Node. A pass approves that Node only. A failure leaves it locked.
@@ -25,6 +25,7 @@ A mock interview could change a grade. A weak retry could withdraw an approval a
 
 ## Consequences
 
+- Grading follows the Provider switch ([ADR-009](./ADR-009-provider-switch-openrouter.md), amended 2026-12-28).
 - The practical challenge does not run code. The learner shows the test and its output, and the screen says so.
 - Opening a Roadmap still refreshes the snapshot of the one being closed, because an older release reads progress from there.
 - An older release must not run on the 043 schema. See the rollback steps in [DEPLOY-VPS](../engineering/DEPLOY-VPS.md).

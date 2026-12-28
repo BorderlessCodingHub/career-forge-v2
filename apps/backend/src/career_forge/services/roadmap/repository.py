@@ -62,22 +62,12 @@ def _delete_stale_generated_rows(
 
 
 def _ensure_skill_node(session: Session, node: UserSkillNode, *, sort_order: int) -> None:
-    existing = session.get(SkillNode, node.node_id)
-    if existing is not None:
-        if existing.track_id == "ai-generated":
-            existing.title = node.title or node.node_id
-            existing.description = node.rationale
-            existing.sort_order = sort_order
-            existing.prerequisites = node.prerequisites
-            existing.key_concepts = list(node.key_concepts or [])
-            existing.outcomes = [
-                task.get("outcome", "") for task in node.tasks if task.get("outcome")
-            ]
-            existing.rubric = [
-                task.get("evidence_prompt", "")
-                for task in node.tasks
-                if task.get("evidence_prompt")
-            ]
+    """The row other records point at. Every learner whose plan uses this id shares it.
+
+    So it holds the id, a title and a place, and a later plan does not change it.
+    What the plan says belongs to her Roadmap (ADR-019).
+    """
+    if session.get(SkillNode, node.node_id) is not None:
         return
     session.add(
         SkillNode(
@@ -85,18 +75,9 @@ def _ensure_skill_node(session: Session, node: UserSkillNode, *, sort_order: int
             track_id="ai-generated",
             title=node.title or node.node_id,
             category="ai_generated",
-            description=node.rationale,
             icon="sparkles",
             side="left" if sort_order % 2 == 0 else "right",
             sort_order=sort_order,
-            prerequisites=node.prerequisites,
-            key_concepts=list(node.key_concepts or []),
-            outcomes=[task.get("outcome", "") for task in node.tasks if task.get("outcome")],
-            rubric=[
-                task.get("evidence_prompt", "")
-                for task in node.tasks
-                if task.get("evidence_prompt")
-            ],
         ),
     )
 

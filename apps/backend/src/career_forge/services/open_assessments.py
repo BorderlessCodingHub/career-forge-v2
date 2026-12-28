@@ -122,6 +122,8 @@ def paused_by(session: Session, on: LearnerRoadmap) -> PausedBy | None:
     )
 
 
-def require_assistance(session: Session, on: LearnerRoadmap) -> None:
+def require_assistance(
+    session: Session, on: LearnerRoadmap, *, who: str = "Tutor and Mentor",
+) -> None:
     if paused_by(session, on) is not None:
-        raise ConflictError("Tutor and Mentor are paused while an official assessment is open")
+        raise ConflictError(f"{who} are paused while an official assessment is open")

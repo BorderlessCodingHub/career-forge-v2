@@ -84,13 +84,20 @@ def build_mock_interview_questions(
     session: Session | None = None,
     *,
     locale: str | None = None,
+    study_block: dict[str, Any] | None = None,
 ) -> MockInterviewQuestionsResponse:
     """Generate 5–7 contextual mock interview questions from rubric, gaps, and outcomes.
 
     Resolves catalog nodes and persisted AI-generated StudyPlan nodes (HAC-64),
     where the rubric maps to per-task evidence prompts and outcomes to task results.
+    ``study_block`` is the Node of the learner's own Roadmap, and wins.
     """
     node = resolve_skill_node_catalog_entry(session, node_id)
+    if study_block is not None:
+        node = {
+            **node,
+            **{key: study_block[key] for key in ("title", "rubric", "outcomes") if study_block.get(key)},
+        }
     raw_rubric: list[str] = node.get("rubric") or []
     rubric = _pad_rubric(raw_rubric, node["title"], 3)
     outcomes: list[str] = node.get("outcomes") or []

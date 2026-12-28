@@ -243,3 +243,12 @@ def test_mentor_report_reads_v2_profile_envelope(
     assert payload["user_id"] == external_user_id
     assert payload["profile_label"]
     assert isinstance(payload["validations"], list)
+
+
+def test_a_new_learner_sees_nothing_of_the_demo_learner(client) -> None:
+    report = client.get("/roadmap/current", params={"user_id": "report-fresh"})
+    assert report.status_code == 200
+    ensure = client.get("/me/profile", params={"user_id": "report-fresh"})
+    assert ensure.status_code == 200
+    report = client.get("/mentor-report", params={"user_id": "report-fresh"}).json()
+    assert (report["goal"], report["profile_label"], report["learner_gaps"]) == ("", "", [])

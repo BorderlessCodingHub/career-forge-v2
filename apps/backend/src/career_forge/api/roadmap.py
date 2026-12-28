@@ -11,9 +11,8 @@ from career_forge.api.deps import EmailExternalId
 from career_forge.db.session import get_db
 from career_forge.schemas.roadmap import ChecklistToggleRequest, RoadmapResponse, RoadmapSyncRequest
 from career_forge.services import roadmap as roadmap_service
+from career_forge.services.browser_graph import keep_browser_graph
 from career_forge.services.continuity import record_roadmap_presence
-from career_forge.services.roadmap.progression import without_mastery
-from career_forge.services.video_references import merge_stored_video_references
 
 router = APIRouter()
 
@@ -39,16 +38,8 @@ def sync_roadmap(
     external_id: EmailExternalId,
     db: Session = Depends(get_db),
 ) -> RoadmapResponse:
-    """Keep a graph the browser holds, for a learner without a forge.
-
-    A forge saves its own Roadmap on the server. Writing over it from here could
-    change the criteria of an assessment, or put one Roadmap's Tasks on another.
-    """
-    current = roadmap_service.get_user_roadmap(db, external_id)
-    if current.roadmap_id is not None:
-        return current
-    nodes = merge_stored_video_references(db, external_id, without_mastery(body.nodes))
-    return roadmap_service.sync_user_graph(db, external_id, nodes)
+    """Keep a graph the browser holds, for a learner without a forge."""
+    return keep_browser_graph(db, external_id, body.nodes)
 
 
 @router.post("/presence")

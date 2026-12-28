@@ -37,8 +37,8 @@ from career_forge.schemas.tutor import TutorContext
 from career_forge.services.provider_switch import stamp_run_provider, write_provider_switch
 
 _BARE_MODELS = ("gpt-5.4", "gpt-4.1-nano", "gpt-5.4-mini")
-_MODEL_CHAT_GRAPHS = ("roadmap_forge", "tutor", "mentor", "mock_interview")
-_DIRECT_ONLY_GRAPHS = ("diagnosis_interview", "diagnosis", "validation")
+_MODEL_CHAT_GRAPHS = ("roadmap_forge", "tutor", "mentor", "mock_interview", "validation")
+_DIRECT_ONLY_GRAPHS = ("diagnosis_interview", "diagnosis")
 
 
 def _access_operator(session: Session) -> OperatorPrincipal:
@@ -231,7 +231,7 @@ async def test_mid_run_flip_keeps_the_provider_captured_at_creation(
 
 
 @pytest.mark.parametrize("graph_name", _DIRECT_ONLY_GRAPHS)
-def test_diagnosis_and_rubric_graphs_stay_on_the_direct_provider(
+def test_diagnosis_graphs_stay_on_the_direct_provider(
     switch_session: Session,
     monkeypatch: pytest.MonkeyPatch,
     graph_name: str,
@@ -271,3 +271,27 @@ def test_diagnosis_interview_client_follows_the_bound_provider(
     assert kwargs["model"] == "openai/gpt-5.4"
     assert kwargs["api_key"] == "sk-or"
     assert kwargs["base_url"] == "https://openrouter.ai/api/v1"
+
+
+@pytest.mark.parametrize(("env", "graded"), [("local", True), ("production", False)])
+def test_keywords_never_grade_in_production(
+    monkeypatch: pytest.MonkeyPatch, env: str, graded: bool,
+) -> None:
+    from career_forge.ai.tools.assessment_evaluator import EvaluationRequest, evaluate_attempt
+    from career_forge.config import settings
+    from career_forge.errors import AssessmentUnavailableError
+    from career_forge.schemas.validation import AssessmentInput
+
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setattr(settings, "env", env)
+    request = EvaluationRequest(
+        AssessmentInput(
+            node_id="n", node_title="N", rubric=["a", "b", "c"],
+            answers=[{"question_id": f"q{index}", "answer": "a"} for index in range(3)],
+        ),
+    )
+    if graded:
+        assert len(evaluate_attempt(request).criteria) == 3
+    else:
+        with pytest.raises(AssessmentUnavailableError):
+            evaluate_attempt(request)

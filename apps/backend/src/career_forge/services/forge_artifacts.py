@@ -9,7 +9,6 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from career_forge.db.models.forge_artifact import ForgeArtifact
-from career_forge.db.models.skill_node import SkillNode
 from career_forge.db.models.user import User
 from career_forge.db.models.validation import Validation
 from career_forge.db.repositories.user import ensure_user, get_by_external_id
@@ -22,8 +21,14 @@ from career_forge.schemas.roadmap import (
     RoadmapResponse,
     RoadmapTrack,
 )
-from career_forge.services.roadmap import ensure_state_rows, get_user_roadmap, trails_progress
+from career_forge.services.roadmap import (
+    ensure_state_rows,
+    get_user_roadmap,
+    key_concepts_by_node,
+    trails_progress,
+)
 from career_forge.services.roadmap.catalog import load_roadmap_catalog
+from career_forge.services.roadmap.evidence import planned_items
 
 
 class ForgeArtifactNotFoundError(NotFoundError):
@@ -44,13 +49,13 @@ def _persistable_checklist_items(items: list[dict]) -> list[dict[str, str]]:
 def live_user_skill_nodes(
     session: Session, external_id: str, artifact: ForgeArtifact,
 ) -> list[UserSkillNode]:
-    """Rebuild snapshot-shaped nodes from the live roadmap (includes post-forge progress)."""
+    """Rebuild snapshot-shaped nodes from the live roadmap (includes post-forge progress).
+
+    Practice a mock interview suggested stays out: the criteria of an official
+    assessment come from the snapshot.
+    """
     roadmap = get_user_roadmap(session, external_id, artifact=artifact)
-    node_ids = [node.node_id for node in roadmap.nodes]
-    concepts_by_id: dict[str, list[str]] = {}
-    if node_ids:
-        rows = session.scalars(select(SkillNode).where(SkillNode.id.in_(node_ids))).all()
-        concepts_by_id = {row.id: list(row.key_concepts or []) for row in rows}
+    concepts_by_id = key_concepts_by_node(session, None, artifact)
     return [
         UserSkillNode(
             node_id=node.node_id,
@@ -61,7 +66,7 @@ def live_user_skill_nodes(
             rationale=node.rationale,
             prerequisites=list(node.prerequisites or []),
             key_concepts=concepts_by_id.get(node.node_id, []),
-            tasks=_persistable_checklist_items(node.tasks),
+            tasks=_persistable_checklist_items(planned_items(node.tasks)),
             references=_persistable_checklist_items(node.references),
         )
         for node in roadmap.nodes

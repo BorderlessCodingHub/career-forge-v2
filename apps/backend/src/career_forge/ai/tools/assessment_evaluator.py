@@ -1,9 +1,9 @@
 """Grade an official attempt, one score per criterion (LABS01-251).
 
 The model scores each criterion and writes the feedback. It never sees the
-cutoff and never decides approval. Without a model key (tests, offline) the
-keyword score stands in. A model failure is an error: a mastery grade is not
-replaced by a guess.
+cutoff and never decides approval. Outside production, and only without a model
+key, the keyword score stands in. A model failure is an error: a mastery grade is
+not replaced by a guess.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from career_forge.ai.llm.client import StructuredToolClient
 from career_forge.ai.llm.model_chat import ModelGatewayKeyMissing
 from career_forge.ai.prompts.assessment import CHALLENGE_NOTE, EVALUATION_FIELDS, GRADER_SYSTEM
 from career_forge.ai.tracing import LlmTraceContext
+from career_forge.config import settings
 from career_forge.errors import AssessmentUnavailableError
 from career_forge.learner_text import with_learner_instruction
 from career_forge.schemas.validation import (
@@ -129,6 +130,9 @@ def evaluate_attempt(request: EvaluationRequest) -> EvaluationDraft:
         logger.exception("Assessment evaluation failed for %s", request.payload.node_id)
         raise AssessmentUnavailableError() from exc
     if draft is None:
+        if settings.env.strip().lower() == "production":
+            logger.error("No model key to grade %s", request.payload.node_id)
+            raise AssessmentUnavailableError()
         return _keyword_evaluation(request.payload)
     if len(draft.criteria) != len(request.payload.answers):
         logger.error("Assessment evaluation returned %s criteria", len(draft.criteria))

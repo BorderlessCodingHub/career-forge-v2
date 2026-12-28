@@ -507,3 +507,18 @@ def test_the_study_shows_no_internal_note(client: TestClient, learner: str) -> N
     forge(learner, [injected])
     shown = desk(client, learner, node_id="extra")["node"]
     assert "Injected" not in f"{shown['rationale']} {shown['description']}"
+
+
+def test_the_mentor_suggests_nothing_during_an_attempt(
+    client: TestClient, learner: str, model: list, validate,
+) -> None:
+    roadmap = forge(learner, BRANCHES)
+    validate("root", 40)
+    context = {"user_id": learner}
+    key = client.get("/mentor/context", params=context).json()["suggestions"][0]["key"]
+    exam = _exam(client, learner, roadmap)
+    assert client.get("/mentor/context", params=context).status_code == 409
+    ignored = client.post("/mentor/suggestions/dismiss", json={**context, "key": key})
+    assert ignored.status_code == 409
+    _leave(client, learner, exam)
+    assert client.get("/mentor/context", params=context).json()["suggestions"][0]["key"] == key

@@ -15,6 +15,8 @@ from career_forge.schemas.common import SkillStatus
 from career_forge.schemas.roadmap import RoadmapNode, RoadmapResponse
 from career_forge.services.agent_roadmap import read_active_roadmap
 from career_forge.services.continuity import SpineNode
+from career_forge.services.open_assessments import require_assistance
+from career_forge.services.roadmap import learner_roadmap
 from career_forge.services.roadmap.progression import next_node
 
 
@@ -24,9 +26,10 @@ def teach_next_node(
     """The skill for the Next Node, or for the open Node she chose.
 
     Her choice leaves the recommendation alone. A locked Node is refused. A Node
-    with no Tasks is taught from its outcomes.
+    with no Tasks is taught from its outcomes. No lesson during an official attempt.
     """
     roadmap = read_active_roadmap(session, external_id)
+    require_assistance(session, learner_roadmap(session, external_id), who="Lessons")
     node = roadmap.find(node_id) if node_id else _next(roadmap)
     if node is None:
         raise NotFoundError(f"Node {node_id} not found" if node_id else "No Next Node")

@@ -16,6 +16,7 @@ from career_forge.services.roadmap.catalog import DEFAULT_DEMO_STATE, load_roadm
 from career_forge.services.roadmap.evidence import (
     EvidenceEnvelope,
     _format_checklist_item,
+    planned_items,
     read_evidence,
 )
 
@@ -147,7 +148,12 @@ def _evidence_from_node(node: UserSkillNode, *, sort_order: int) -> dict[str, An
             *({"type": "task", **task} for task in node.tasks),
             *({"type": "reference", **reference} for reference in node.references),
         ],
-        metadata={"sort_order": sort_order},
+        metadata={
+            "sort_order": sort_order,
+            "title": node.title,
+            "prerequisites": list(node.prerequisites or []),
+            "key_concepts": list(node.key_concepts or []),
+        },
     )
     return envelope.to_storage()
 
@@ -169,10 +175,7 @@ def _source_node_from_snapshot(
     rationale = raw.get("rationale")
     if rationale is None and row is not None:
         rationale = getattr(row, "rationale", None)
-    prerequisites = list(raw.get("prerequisites") or [])
-    if not prerequisites and skill is not None:
-        prerequisites = list(getattr(skill, "prerequisites", None) or [])
-    tasks = raw.get("tasks") or []
+    tasks = planned_items(raw.get("tasks") or [])
     return {
         "id": node_id,
         "title": str(title),
@@ -181,17 +184,10 @@ def _source_node_from_snapshot(
         "icon": "sparkles",
         "side": "left" if index % 2 == 0 else "right",
         "sort_order": index,
-        "prerequisites": prerequisites,
-        "outcomes": [
-            str(task.get("outcome", ""))
-            for task in tasks
-            if isinstance(task, dict) and task.get("outcome")
-        ],
-        "rubric": [
-            str(task.get("evidence_prompt", ""))
-            for task in tasks
-            if isinstance(task, dict) and task.get("evidence_prompt")
-        ],
+        # Only hers. The shared row of this id may come from another learner's plan.
+        "prerequisites": list(raw.get("prerequisites") or []),
+        "outcomes": [str(task["outcome"]) for task in tasks if task.get("outcome")],
+        "rubric": [str(task["evidence_prompt"]) for task in tasks if task.get("evidence_prompt")],
     }
 
 
@@ -235,17 +231,22 @@ def assemble_trail_source(
 def _catalog_node_from_generated_row(
     row: UserSkillNodeRow,
 ) -> dict[str, Any]:
-    tasks = read_evidence(row.evidence).task_items()
+    envelope = read_evidence(row.evidence)
+    tasks = planned_items(envelope.task_items())
     sort_order = _generated_row_sort_order(row)
+    own = envelope.metadata
+    # Rows from before ADR-019 have their order only in the shared row.
+    shared = row.skill_node.prerequisites if row.skill_node else []
     return {
         "id": row.skill_node_id,
-        "title": row.skill_node.title if row.skill_node else row.skill_node_id,
+        "title": own.get("title")
+        or (row.skill_node.title if row.skill_node else row.skill_node_id),
         "category": "ai_generated",
         "description": row.rationale or "",
         "icon": "sparkles",
         "side": "left" if sort_order % 2 == 0 else "right",
         "sort_order": sort_order,
-        "prerequisites": row.skill_node.prerequisites if row.skill_node else [],
+        "prerequisites": own.get("prerequisites", shared),
         "outcomes": [task.get("outcome", "") for task in tasks if task.get("outcome")],
         "rubric": [
             task.get("evidence_prompt", "")

@@ -32,8 +32,8 @@ def test_key_concepts_persist_and_surface(client) -> None:
     assert response.status_code == 200
 
     with SessionLocal() as session:
-        ctx = resolve_skill_node_catalog_entry(session, NODE_ID)
-        assert ctx["key_concepts"] == CONCEPTS
+        # The shared row of a generated Node says nothing about her plan.
+        assert resolve_skill_node_catalog_entry(session, NODE_ID)["key_concepts"] == []
 
         study_block, _ = build_mock_interview_context(
             session, user_id="kc-user", node_id=NODE_ID

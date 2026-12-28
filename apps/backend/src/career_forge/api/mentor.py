@@ -19,6 +19,7 @@ from career_forge.schemas.mentor import (
 from career_forge.services import assistant_flow
 from career_forge.services import mentor as mentor_service
 from career_forge.services.conversations import read_conversation
+from career_forge.services.open_assessments import require_assistance
 from career_forge.services.roadmap import learner_roadmap
 
 router = APIRouter()
@@ -31,7 +32,9 @@ def get_mentor_context(
     db: Session = Depends(get_db),
 ) -> MentorContextSnapshot:
     """What the Mentor knows about this Roadmap, with the reviews it suggests."""
-    return mentor_service.load_mentor_context(db, learner_roadmap(db, external_id, roadmap_id))
+    on = learner_roadmap(db, external_id, roadmap_id)
+    require_assistance(db, on)
+    return mentor_service.load_mentor_context(db, on)
 
 
 @router.get("/conversation", response_model=Conversation)
@@ -50,9 +53,9 @@ def dismiss_suggestion(
     db: Session = Depends(get_db),
 ) -> None:
     """Ignore one suggestion. The Roadmap does not change."""
-    mentor_service.dismiss_suggestion(
-        db, learner_roadmap(db, external_id, body.roadmap_id), body.key,
-    )
+    on = learner_roadmap(db, external_id, body.roadmap_id)
+    require_assistance(db, on)
+    mentor_service.dismiss_suggestion(db, on, body.key)
 
 
 @router.post("", response_model=MentorRunResponse)

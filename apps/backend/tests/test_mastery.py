@@ -447,3 +447,69 @@ def test_an_answer_cannot_close_its_own_fence() -> None:
     fences = re.findall(r"^</answer-[0-9a-f]{16}>$", prompt, re.M)
     assert len(fences) == 3
     assert len(set(fences)) == 1
+
+
+def test_another_learners_forge_never_locks_my_node(client: TestClient, learner: str) -> None:
+    free = f"free-{uuid4().hex[:8]}"
+    forge(learner, [node("root", "recomendado"), node(free, "bloqueado")])
+    before = trail(client, learner)[free]
+    forge(f"other-{uuid4().hex[:8]}", [node("root", "recomendado"), node(free, "bloqueado", "x")])
+    after = trail(client, learner)[free]
+    assert before["status"] != "bloqueado"
+    assert (after["status"], after["prerequisites"]) == (before["status"], [])
+
+
+def test_practice_from_a_mock_never_becomes_a_criterion(client: TestClient, learner: str) -> None:
+    short = node("root", "recomendado")
+    short["tasks"] = short["tasks"][:1]
+    first = forge(learner, [short])
+    with SessionLocal() as session:
+        user = ensure_user(session, learner)
+        scope = {
+            "user_id": user.id,
+            "skill_node_id": "root",
+            "artifact_id": find_artifact(session, user).id,
+        }
+        gap = KnowledgeGapDraft(
+            concept="HNSW", severity="high", evidence="Missed", suggested_remediation="Practice",
+        )
+        upsert_knowledge_gap(session, draft=gap, **scope)
+        session.flush()
+        sync_remediation_tasks(session, **scope)
+        session.commit()
+    params = {"user_id": learner, "node_id": "root", "roadmap_id": first}
+
+    def criteria() -> list[str]:
+        exam = client.get("/validation/questions", params=params).json()
+        return [question["rubric_criterion"] for question in exam["questions"]]
+
+    before = criteria()
+    second = forge(learner, BRANCHES)
+    # Opening another Roadmap refreshes the snapshot of the one she leaves.
+    for roadmap in (first, second):
+        assert client.post(f"/me/forges/{roadmap}/open", params={"user_id": learner}).status_code == 200
+    assert criteria() == before
+
+
+def test_two_first_ticks_at_once_both_stay(client: TestClient, learner: str) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
+    from sqlalchemy import delete
+
+    from career_forge.db.models.user_skill_node import UserSkillNode as Row
+
+    forge(learner, BRANCHES)
+    with SessionLocal() as session:
+        user = ensure_user(session, learner)
+        session.execute(delete(Row).where(Row.user_id == user.id))
+        session.commit()
+
+    def tick(item: str) -> int:
+        return client.patch(
+            "/roadmap/nodes/root/checklist",
+            json={"user_id": learner, "item_type": "task", "item_id": item, "done": True},
+        ).status_code
+
+    with ThreadPoolExecutor(3) as pool:
+        assert list(pool.map(tick, ["root-1", "root-2", "root-3"])) == [200] * 3
+    assert trail(client, learner)["root"]["checklist_completed"] == 3

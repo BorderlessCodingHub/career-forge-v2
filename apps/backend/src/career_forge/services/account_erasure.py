@@ -7,7 +7,7 @@ limit, scheduled deletion or remote service action is inferred from settings.
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from career_forge.db.models.coding_agent_connect import CodingAgentConnect
@@ -22,6 +22,7 @@ from career_forge.db.models.learner_feedback import LearnerFeedbackNote
 from career_forge.db.models.oauth_authorization import OAuthAuthorization
 from career_forge.db.models.pending_email_adopt import PendingEmailAdopt
 from career_forge.db.models.profile import Profile
+from career_forge.db.models.skill_node import SkillNode
 from career_forge.db.models.study import (
     ConversationMessage,
     DismissedSuggestion,
@@ -42,6 +43,8 @@ _BY_USER = (
     ConversationMessage, DismissedSuggestion, OpenAssessment, StudyEvidence,
     StudyPosition, Validation, KnowledgeGap, UserSkillNode, ForgeArtifact, Profile,
 )
+# What points at a skill shared by every learner whose plan uses it.
+_BY_NODE = (Validation, KnowledgeGap, UserSkillNode)
 _BY_EXTERNAL_ID = (GraphRunRecord, DiagnosisSessionRecord, UsageMonthly)
 # A test compares this with the tables that name a learner.
 ERASED_TABLES = {
@@ -62,6 +65,33 @@ def waiting_requests(session: Session) -> list[tuple[UUID, datetime]]:
     ]
 
 
+def _generated_nodes(session: Session, user_id: UUID) -> set[str]:
+    """Shared skills her plans created or used."""
+    used = set()
+    for owned in _BY_NODE:
+        used |= set(session.scalars(select(owned.skill_node_id).where(owned.user_id == user_id)))
+    for snapshot in session.scalars(
+        select(ForgeArtifact.snapshot).where(ForgeArtifact.user_id == user_id),
+    ):
+        used |= {str(node["node_id"]) for node in snapshot or [] if node.get("node_id")}
+    return set(session.scalars(
+        select(SkillNode.id).where(SkillNode.id.in_(used), SkillNode.track_id == "ai-generated"),
+    ))
+
+
+def _forget_shared_nodes(session: Session, node_ids: set[str]) -> None:
+    """The title may be hers. Without another learner the row goes, or else its title."""
+    for node_id in sorted(node_ids):
+        shared = any(
+            session.scalar(select(owned.id).where(owned.skill_node_id == node_id).limit(1))
+            for owned in _BY_NODE
+        )
+        if shared:
+            session.execute(update(SkillNode).where(SkillNode.id == node_id).values(title=node_id))
+        else:
+            session.execute(delete(SkillNode).where(SkillNode.id == node_id))
+
+
 def complete_request(session: Session, user_id: UUID, requested_at: datetime) -> datetime:
     """Match the exact request under lock. The caller owns commit or rollback."""
     user = session.get(User, user_id, with_for_update=True, populate_existing=True)
@@ -73,6 +103,7 @@ def complete_request(session: Session, user_id: UUID, requested_at: datetime) ->
     if user.deletion_completed_at:
         return user.deletion_completed_at
 
+    planned = _generated_nodes(session, user_id)
     credentials = select(LearnerAgentCredential.id).where(LearnerAgentCredential.user_id == user_id)
     for model in _BY_CREDENTIAL:
         session.execute(delete(model).where(model.credential_id.in_(credentials)))
@@ -80,6 +111,7 @@ def complete_request(session: Session, user_id: UUID, requested_at: datetime) ->
         session.execute(delete(owned).where(owned.user_id == user_id))
     for record in _BY_EXTERNAL_ID:
         session.execute(delete(record).where(record.user_id == user.external_id))
+    _forget_shared_nodes(session, planned)
     session.execute(delete(PendingEmailAdopt).where(
         PendingEmailAdopt.external_id == user.external_id,
     ))

@@ -85,7 +85,7 @@ The assistant for one Roadmap. It suggests reviews with their reason and changes
 _Avoid_: Tutor, Borderless mentor (a person)
 
 **Paused assistance**:
-Tutor and Mentor stay silent while the learner has an official attempt open.
+Tutor and Mentor stay silent, and a Coding agent receives no lesson, while the learner has an official attempt open. The agent can still list and read her Roadmaps and mark items.
 _Avoid_: blocked, proctoring
 
 **Product loop**:
@@ -225,15 +225,15 @@ OpenRouter — the single front Career Forge uses for model chat and Forge searc
 _Avoid_: Open Route, a second LLM stack, a library swap
 
 **Model chat**:
-A structured model call behind the diagnosis interview, forge planning, gap classification, tutoring, plan evaluation, and mock interview.
-_Avoid_: Forge web search, embeddings, the mentor reply, rubric validation, the rule-based diagnosis graph
+A structured model call behind the diagnosis interview, forge planning, gap classification, Tutor, Mentor, plan evaluation, mock interview, and the grading of an official assessment.
+_Avoid_: Forge web search, embeddings, the rule-based diagnosis graph
 
 **Provider switch**:
 The one live control on the Access desk, written by the Access role, that chooses the Run provider for model chat and Forge search. One switch for the whole product. Remembered across restarts. No stored choice means the Direct provider. It can be turned on only when the Model gateway is configured, and turned off only when the Direct provider is configured. A missing key after that does not fall back to the other provider. The last write records which Operator did it and when. Cost burn still groups by the configured model name. Not per learner, not per graph, and not automatic failover.
 _Avoid_: feature flag, model router, a deploy-time env change, an Editor-only write, a click history
 
 **Run provider**:
-The provider a diagnosis session, a forge, or a single-shot model chat holds for its whole life. A diagnosis session takes it at start, and every turn uses it until the session is complete. A forge takes it when that forge is created; model chat and Forge search in that forge use it. Tutor and mock interview take it when that call is created. The Provider switch does not change a life that has already started.
+The provider a diagnosis session, a forge, or a single-shot model chat holds for its whole life. A diagnosis session takes it at start, and every turn uses it until the session is complete. A forge takes it when that forge is created; model chat and Forge search in that forge use it. Tutor, Mentor, mock interview and the grading of an official assessment take it when that call is created. The Provider switch does not change a life that has already started.
 _Avoid_: per-turn routing inside one diagnosis, per-request routing inside one forge, automatic failover
 
 **Forge search**:

@@ -22,11 +22,8 @@ from career_forge.schemas.validation import (
 from career_forge.services.assessment_rubric import QUESTION_LABELS, question_shells
 from career_forge.services.forge_locale import is_portuguese
 from career_forge.services.learner_locale import account_output_locale
-from career_forge.services.roadmap import (
-    LearnerRoadmap,
-    learner_roadmap,
-    resolve_skill_node_catalog_entry,
-)
+from career_forge.services.roadmap import LearnerNode, resolve_skill_node_catalog_entry
+from career_forge.services.roadmap.evidence import planned_items
 
 _CRITERIA = 3
 
@@ -99,9 +96,7 @@ def _interview(node: dict[str, Any], locale: str | None) -> list[ValidationQuest
 def _challenge(
     node: dict[str, Any], tasks: list[dict[str, Any]], locale: str | None,
 ) -> tuple[str, list[ValidationQuestion]]:
-    task = next(
-        (item for item in tasks if item.get("outcome") and item.get("source") != "gap"), {},
-    )
+    task = next((item for item in tasks if item.get("outcome")), {})
     portuguese = is_portuguese(locale)
     outcome = str(task.get("outcome") or _criteria(node, portuguese=portuguese)[0]).rstrip(".")
     questions = [
@@ -135,7 +130,7 @@ def build_validation_questions(
         # The learner's own Roadmap first. The shared catalog row of a generated
         # Node may hold another learner's version of it.
         on_roadmap = target.node
-        tasks = on_roadmap.tasks
+        tasks = planned_items(on_roadmap.tasks)
         node = {**on_roadmap.model_dump(), "id": node_id}
         if not (on_roadmap.rubric or on_roadmap.outcomes):
             try:

@@ -7,7 +7,7 @@ A locked Node is refused here. The product checklist is a different command.
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -26,7 +26,12 @@ from career_forge.schemas.agent_roadmap import AgentRoadmapSummary
 from career_forge.schemas.common import SkillStatus
 from career_forge.schemas.roadmap import RoadmapResponse
 from career_forge.services.forge_artifacts import list_forges
-from career_forge.services.roadmap import get_user_roadmap, toggle_checklist_item
+from career_forge.services.open_assessments import paused_by
+from career_forge.services.roadmap import (
+    get_user_roadmap,
+    learner_roadmap,
+    toggle_checklist_item,
+)
 
 
 def _active_artifact(session: Session, external_id: str) -> ForgeArtifact | None:
@@ -84,6 +89,26 @@ def read_active_roadmap(session: Session, external_id: str) -> RoadmapResponse:
     if snapshot_ids.isdisjoint(returned):
         raise NotFoundError("No active Roadmap")
     return roadmap
+
+
+def for_agent(session: Session, external_id: str, roadmap: RoadmapResponse) -> dict[str, Any]:
+    """What the Coding agent reads. During an official attempt, nothing that answers it.
+
+    Titles, state, progress and the ids to mark stay (ADR-014).
+    """
+    payload = roadmap.model_dump(mode="json")
+    paused = paused_by(session, learner_roadmap(session, external_id))
+    if paused is None:
+        return payload
+    for node in payload["nodes"]:
+        node |= {"description": "", "rationale": None, "outcomes": [], "rubric": []}
+        for kind in ("tasks", "references"):
+            node[kind] = [
+                {key: item[key] for key in ("id", "title", "done") if key in item}
+                for item in node[kind]
+            ]
+    payload["recommendation"] = None
+    return payload | {"paused_by": paused.model_dump(mode="json")}
 
 
 def update_checklist_item(

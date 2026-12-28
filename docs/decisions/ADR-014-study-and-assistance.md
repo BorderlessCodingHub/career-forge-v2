@@ -20,6 +20,7 @@ Study happened inside the node drawer. Nothing remembered where the learner stop
 3. **Two assistants, one panel.** The Tutor speaks about one Node. The Mentor speaks about one Roadmap. The server keeps each conversation, and the browser cannot supply history. The last six messages go to the model.
 4. **The learner sets the help.** Hint, example or commented solution, chosen for each message. It returns to hint after each reply. Without a model, the Tutor says what it knows and does not claim to have a solution.
 5. **Assistance pauses in official attempts.** Fetching the questions opens the attempt. Until it is handed in or left, both assistants answer 409 on every Roadmap of the learner, in every tab, and their conversations stay hidden. A reply still being written when the attempt opens is dropped. An abandoned attempt expires after four hours. The mock interview and the review of a result have assistance.
+   **The Coding agent pauses too** (2026-12-28). `teach_next_node` answers that lessons are paused. `read_roadmap` and `set_checklist_item` still work, but return only titles, state, progress and the ids to mark, without reasons, outcomes or criteria. The Mentor's suggestions pause with it.
    **An ended attempt cannot be handed in.** The answers carry the id of their attempt. Two tabs share one attempt, and it counts once. After it is left, handed in or expired, the server refuses its answers and records nothing. The learner keeps her text and can start a new attempt.
 6. **The Mentor suggests and does not act.** A suggestion shows the attempt behind it and can be ignored. Ignoring it changes nothing on the Roadmap, and a newer attempt can raise a new one.
 7. **Runs do not keep the text.** The GraphRun of a Tutor or Mentor call never stores the message, evidence or reply. The conversation table is the only copy in our database.
@@ -31,6 +32,6 @@ Study happened inside the node drawer. Nothing remembered where the learner stop
 - She can still leave an attempt, ask for help and open a new one with the same questions. The questions do not vary yet.
 - Conversations from before the first Roadmap show on `/privacy`, to delete ([ADR-015](./ADR-015-learner-data-control.md)).
 - The Mentor now calls a model (`MENTOR_MODEL`), so it costs money on each message. The cost gate has no Mentor sample yet.
-- The pause covers Career Forge. It cannot stop a tool outside it.
+- The pause covers Career Forge. It cannot stop a tool outside it, or a lesson the agent already wrote. The Study page still shows the Tasks. It reduces help and is not proctoring.
 - Tutor and Mentor calls are not sent to LangSmith, and evidence is checked for secrets before it leaves ([ADR-015](./ADR-015-learner-data-control.md)).
 - An older release ignores the 044 tables. See the rollback steps in [DEPLOY-VPS](../engineering/DEPLOY-VPS.md).

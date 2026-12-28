@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import uuid
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -31,6 +32,7 @@ from career_forge.services.roadmap import (
     get_user_roadmap,
     resolve_skill_node_catalog_entry,
 )
+from career_forge.services.roadmap.evidence import planned_items
 
 _NODE_ID_PREFIX = re.compile(r"^node-\d+-", re.IGNORECASE)
 _SLUG_PATTERN = re.compile(r"^[a-z0-9-]+$")
@@ -161,7 +163,14 @@ def _previous_gaps(session: Session, user: User) -> list[MentorReportGapEntry]:
 
 def _planned_activities(node: RoadmapNode) -> list[dict[str, Any]]:
     """Without the practice a mock interview suggested: it leaves the report alone."""
-    return [item for item in [*node.tasks, *node.references] if item.get("source") != "gap"]
+    return planned_items([*node.tasks, *node.references])
+
+
+def _diagnosis(stored: dict[str, Any] | None) -> DiagnosisResponse | None:
+    """Hers, or nothing. The demo learner's never stands in for it."""
+    if not stored:
+        return None
+    return diagnosis_response_from_profile(stored) or DiagnosisResponse.model_validate(stored)
 
 
 def get_mentor_report(
@@ -172,16 +181,16 @@ def get_mentor_report(
     artifact = find_artifact(session, user, roadmap_id)
 
     profile = session.scalar(select(Profile).where(Profile.user_id == user.id))
-    diagnosis_raw = profile.diagnosis if profile and profile.diagnosis else load_demo_diagnosis()
-    diagnosis = diagnosis_response_from_profile(diagnosis_raw)
-    if diagnosis is None:
-        diagnosis = DiagnosisResponse.model_validate(diagnosis_raw)
+    stored = profile.diagnosis if profile else None
+    if not stored and user_id == DEMO_ANA_EXTERNAL_ID:
+        stored = load_demo_diagnosis()
+    diagnosis = _diagnosis(stored)
 
     roadmap = get_user_roadmap(session, user_id, artifact=artifact)
     raw_goal = (
         (artifact.goal_id if artifact else None)
         or (profile.goal if profile and profile.goal else None)
-        or diagnosis.profile.label
+        or (diagnosis.profile.label if diagnosis else "")
     )
     titles = {node.node_id: node.title for node in roadmap.nodes}
     return MentorReportResponse(
@@ -189,7 +198,7 @@ def get_mentor_report(
         display_name=user.display_name or user.external_id.replace("-", " ").title(),
         goal=_resolve_goal_display(raw_goal),
         track_title=roadmap.track.title,
-        profile_label=diagnosis.profile.label,
+        profile_label=diagnosis.profile.label if diagnosis else "",
         roadmap_id=roadmap.roadmap_id,
         skills=[
             MentorReportSkill(
@@ -210,5 +219,5 @@ def get_mentor_report(
         ),
         previous_study=_previous_study(session, user) if artifact else [],
         previous_gaps=_previous_gaps(session, user) if artifact else [],
-        learner_gaps=list(diagnosis.gaps),
+        learner_gaps=list(diagnosis.gaps) if diagnosis else [],
     )

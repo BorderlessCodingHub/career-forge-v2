@@ -273,3 +273,52 @@ def test_each_authorization_shows_when_it_was_last_used(raw_client: TestClient) 
         assert [row["name"] for row in listed] == ["Cursor", "Cursor"]
     finally:
         _clear_credentials()
+
+
+def test_an_official_attempt_gives_the_agent_no_help(raw_client: TestClient) -> None:
+    user = "user-teach-paused"
+    token = _learner(user, email="ana-paused@example.com")
+    access, _refresh, _id = grant_coding_agent(raw_client, token, name="Codex")
+    persist_graph_ready(
+        user,
+        {
+            "type": "graph_ready",
+            "graph": [
+                _node(
+                    "exam-node", status=SkillStatus.RECOMENDADO, title="Retrieval",
+                    outcome="SECRET OUTCOME", evidence="SECRET CRITERION",
+                ),
+            ],
+        },
+        graph_run_id="run-teach-paused",
+        goal_id="rag-engineer",
+    )
+    headers = {"Authorization": f"Bearer {token}"}
+    where = {"node_id": "exam-node"}
+
+    def act(name: str, arguments: dict | None = None):
+        return mcp_tool(raw_client, access, name, arguments or {}).json()
+
+    open_ = act("read_roadmap")
+    assert "SECRET CRITERION" in str(open_)
+    assert raw_client.get("/validation/questions", params=where, headers=headers).status_code == 200
+
+    lesson = act("teach_next_node")
+    assert lesson["isError"] and "official assessment" in lesson["content"][0]["text"]
+    read = act("read_roadmap")
+    assert "isError" not in read
+    assert "SECRET" not in str(read) and "why now" not in str(read)
+    paused = read
+    assert paused["paused_by"]["node_id"] == "exam-node"
+    task = paused["nodes"][0]["tasks"][0]
+    assert task == {"id": "exam-node-task", "title": "Practice Retrieval", "done": False}
+    ticked = act(
+        "set_checklist_item",
+        {"roadmap_id": paused["roadmap_id"], **where, "item_type": "task",
+         "item_id": task["id"], "done": True},
+    )
+    assert "isError" not in ticked and "SECRET" not in str(ticked)
+    assert ticked["nodes"][0]["tasks"][0]["done"] is True
+
+    assert raw_client.delete("/validation/attempt", params=where, headers=headers).status_code == 204
+    assert "SECRET CRITERION" in act("teach_next_node")["skill"]

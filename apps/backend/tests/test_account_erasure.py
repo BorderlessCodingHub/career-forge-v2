@@ -122,3 +122,42 @@ def test_the_operator_sees_which_requests_wait(raw_client: TestClient, closed: t
         ).all())
     assert ids[waiting] in listed
     assert ids[closed[0]] not in listed
+
+
+def test_nothing_she_planned_stays_in_the_shared_skills(raw_client: TestClient) -> None:
+    from career_forge.schemas.common import SkillStatus, UserSkillNode
+    from career_forge.services.forge_persistence import persist_graph_ready
+    from tests.privacy_support import stored_in
+
+    marker, hers, both = f"m{uuid4().hex[:8]}", f"only-{uuid4().hex[:8]}", f"both-{uuid4().hex[:8]}"
+    gone, stays = f"gone-{uuid4()}", f"stays-{uuid4()}"
+
+    def plan(owner: str, title: str, *ids: str) -> None:
+        nodes = [
+            UserSkillNode(
+                node_id=node_id, title=title, status=SkillStatus.RECOMENDADO,
+                mastery_score=0, rationale=title,
+                key_concepts=[title],
+                tasks=[{"id": "t", "title": title, "outcome": title, "evidence_prompt": title}],
+            ).model_dump(mode="json")
+            for node_id in ids
+        ]
+        persist_graph_ready(
+            owner, {"type": "graph_ready", "graph": nodes},
+            graph_run_id=f"run-{uuid4().hex}", goal_id="rag-engineer",
+        )
+
+    plan(gone, marker, hers, both)
+    plan(stays, "Hers alone", both)
+    headers = {"Authorization": f"Bearer {get_auth_provider().mint_email(gone)}"}
+    asked = raw_client.post(
+        "/me/privacy/deletion-request", headers=headers, json={"confirm": True},
+    ).json()
+    with SessionLocal() as db:
+        user = db.scalar(select(User).where(User.external_id == gone))
+        complete_request(db, user.id, datetime.fromisoformat(asked["deletion_requested_at"]))
+        db.commit()
+    assert stored_in(marker) == [] and stored_in(hers) == []
+    other = {"Authorization": f"Bearer {get_auth_provider().mint_email(stays)}"}
+    kept = raw_client.get("/roadmap/current", headers=other).json()["nodes"]
+    assert [(item["node_id"], item["title"]) for item in kept] == [(both, "Hers alone")]

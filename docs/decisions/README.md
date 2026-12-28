@@ -22,6 +22,7 @@ Immutable **business + architecture decisions** for Career Forge. Agents must re
 | [ADR-016](./ADR-016-express-diagnosis.md) | **Accepted** | Express diagnosis beside the interview; the learner corrects the premises |
 | [ADR-017](./ADR-017-studio-identity.md) | **Accepted** | Studio identity for the learner area only, reversible |
 | [ADR-018](./ADR-018-account-reminders-subscription.md) | **Accepted** | Account, Preferences and Subscription screens; days and time of a reminder |
+| [ADR-019](./ADR-019-generated-skill-belongs-to-the-roadmap.md) | **Accepted** | A generated skill belongs to the Roadmap; the shared row is only an anchor |
 
 v2 execution decisions (cost pool, auth platform, goals): [V2-PLAN.md](../V2-PLAN.md) decision log.
 

@@ -29,7 +29,7 @@ from career_forge.services.roadmap.assembler import (
     row_checklist_counts,
 )
 from career_forge.services.roadmap.catalog import load_roadmap_catalog
-from career_forge.services.roadmap.evidence import read_evidence
+from career_forge.services.roadmap.evidence import planned_items, read_evidence
 from career_forge.services.roadmap.progression import open_eligible, recommend
 from career_forge.services.roadmap.repository import (
     _delete_stale_generated_rows,
@@ -54,7 +54,7 @@ def _snapshot_nodes(artifact: ForgeArtifact | None) -> list[UserSkillNode]:
     if artifact is None:
         return []
     return [
-        UserSkillNode.model_validate(raw)
+        UserSkillNode.model_validate({**raw, "tasks": planned_items(raw.get("tasks") or [])})
         for raw in (artifact.snapshot or [])
         if isinstance(raw, dict) and raw.get("node_id")
     ]
@@ -134,7 +134,12 @@ def ensure_state_rows(
 ) -> dict[str, UserSkillNodeRow]:
     """State rows of a Roadmap, creating from its snapshot the ones not stored yet."""
     rows = user_state_map(session, user, artifact)
-    for index, node in enumerate(_snapshot_nodes(artifact)):
+    planned = _snapshot_nodes(artifact)
+    if any(node.node_id not in rows for node in planned):
+        # Two first ticks may arrive together. Only one of them creates the rows.
+        get_by_external_id(session, user.external_id, lock=True)
+        rows = user_state_map(session, user, artifact)
+    for index, node in enumerate(planned):
         if node.node_id in rows:
             continue
         if session.get(SkillNode, node.node_id) is None:
@@ -143,6 +148,20 @@ def ensure_state_rows(
         session.add(rows[node.node_id])
     session.flush()
     return rows
+
+
+def key_concepts_by_node(
+    session: Session, user: User | None, artifact: ForgeArtifact | None,
+) -> dict[str, list[str]]:
+    """What the plan of this Roadmap named for each generated Node."""
+    if artifact is not None:
+        return {node.node_id: node.key_concepts for node in _snapshot_nodes(artifact)}
+    if user is None:
+        return {}
+    return {
+        node_id: list(read_evidence(row.evidence).metadata.get("key_concepts") or [])
+        for node_id, row in user_state_map(session, user, None).items()
+    }
 
 
 @dataclass(frozen=True)
@@ -344,7 +363,12 @@ def toggle_checklist_item(
 
     row = ensure_state_rows(session, user, artifact).get(node_id)
     if row is None:
+        get_by_external_id(session, user_id, lock=True)
+        row = user_state_map(session, user, artifact).get(node_id)
+    if row is None:
         row = ensure_catalog_row(session, user, node_id, roadmap, artifact)
+    # Another tick may be saving this same Node.
+    session.refresh(row, with_for_update=True)
 
     progress = dict(row.checklist_progress or {})
     bucket_key = "tasks" if item_type == "task" else "references"

@@ -64,3 +64,7 @@ A diagnosis session, a forge, and a single-shot model chat each hold one Run pro
 ## Amendment 2026-12-26 — Mentor (LABS01-251)
 
 The Mentor calls a model and follows the switch like the Tutor. See [ADR-014](./ADR-014-study-and-assistance.md).
+
+## Amendment 2026-12-28 — official grading (LABS01-251)
+
+Grading an official assessment calls a model, so it is model chat. It takes the Run provider when the learner hands in. This replaces "rubric validation" in "outside model chat" above. Only the rule-based diagnosis graph stays outside. In production, a missing key fails the grading and records nothing. See [ADR-013](./ADR-013-official-assessments-per-roadmap.md).

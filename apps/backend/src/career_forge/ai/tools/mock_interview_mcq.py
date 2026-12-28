@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import uuid
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -102,9 +102,12 @@ def _fallback_mcq_from_templates(
     session_db,
     *,
     locale: str | None = None,
+    study_block: dict[str, Any] | None = None,
 ) -> MockInterviewQuestionsResponse:
     """Deterministic MCQ when LLM is unavailable (tests / missing API key)."""
-    template = build_mock_interview_questions(node_id, session_db, locale=locale)
+    template = build_mock_interview_questions(
+        node_id, session_db, locale=locale, study_block=study_block,
+    )
     questions: list[MockInterviewQuestion] = []
     title = template.node_title
     if is_portuguese(locale):
@@ -273,7 +276,9 @@ async def generate_mcq_mock_interview(
     except ModelGatewayKeyMissing:
         raise
     except RuntimeError:
-        public = _fallback_mcq_from_templates(node_id, session_db, locale=locale)
+        public = _fallback_mcq_from_templates(
+            node_id, session_db, locale=locale, study_block=study_block,
+        )
         answer_key = {
             question.id: "A"
             for question in public.questions

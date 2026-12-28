@@ -27,7 +27,7 @@ Recorded 2026-12-27. Branch `LABS01-251-estudio-privacy`. Nothing below is on `m
 | Look | Studio identity in the learner area only | [ADR-017](./decisions/ADR-017-studio-identity.md) |
 | Account | `/account`, preferences, reminder days and time, subscription | [ADR-018](./decisions/ADR-018-account-reminders-subscription.md) |
 
-**Deploy:** Alembic `042` through `047`. Recreate the backend and the frontend together. 045 cannot be undone and can stop the deploy: read [DEPLOY-VPS](./engineering/DEPLOY-VPS.md) §7 first.
+**Deploy:** Alembic `042` through `048`. Recreate the backend and the frontend together. 045 and 048 cannot be undone, and 045 can stop the deploy: read [DEPLOY-VPS](./engineering/DEPLOY-VPS.md) §7 first.
 
 **Left before the merge:** triple QA gate, and a full code review of the branch.
 

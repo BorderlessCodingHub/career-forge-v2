@@ -148,19 +148,21 @@ async def run_mock_interview(
 
     if body.session_id:
         validation, mcq_session = mock_interview_service.evaluate_mcq_session(body)
+        # Before the session ends: a missing Node must not cost her the answers.
+        target = learner_node(db, body.user_id, body.node_id, mcq_session.roadmap_id)
         _schedule_gap_capture(background_tasks, mcq_session, body)
         consume_mock_interview_session(mcq_session.session_id)
-        roadmap_id = mcq_session.roadmap_id
     else:
+        target = learner_node(db, body.user_id, body.node_id, body.roadmap_id)
         if not body.rubric:
-            questions = mock_interview_service.build_mock_interview_questions(body.node_id, db)
+            questions = mock_interview_service.build_mock_interview_questions(
+                body.node_id, db, study_block=target.node.model_dump(),
+            )
             body = body.model_copy(
                 update={"rubric": [question.rubric_criterion for question in questions.questions]},
             )
         run_id, status, events, validation = await _execute_graph("mock_interview", body, db)
-        roadmap_id = body.roadmap_id
 
-    target = learner_node(db, body.user_id, body.node_id, roadmap_id)
     return MockInterviewRunResponse(
         run_id=run_id,
         status=status,

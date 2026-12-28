@@ -128,12 +128,14 @@ def _tool_payload(
             ],
         }
     if name == "read_roadmap":
-        return agent_roadmap_service.read_active_roadmap(session, external_id).model_dump(mode="json")
+        return agent_roadmap_service.for_agent(
+            session, external_id, agent_roadmap_service.read_active_roadmap(session, external_id),
+        )
     if name == "set_checklist_item":
         item_type = arguments.get("item_type")
         if item_type not in ("task", "reference"):
             raise BadRequestError("item_type is task or reference")
-        return agent_roadmap_service.update_checklist_item(
+        updated = agent_roadmap_service.update_checklist_item(
             session,
             external_id,
             str(arguments.get("node_id") or ""),
@@ -141,7 +143,8 @@ def _tool_payload(
             str(arguments.get("item_id") or ""),
             bool(arguments.get("done")),
             roadmap_id=str(arguments.get("roadmap_id") or ""),
-        ).model_dump(mode="json")
+        )
+        return agent_roadmap_service.for_agent(session, external_id, updated)
     if name == "teach_next_node":
         return teach_next_node(
             session, external_id, client_name, str(arguments.get("node_id") or "") or None,

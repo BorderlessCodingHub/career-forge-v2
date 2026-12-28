@@ -14,6 +14,7 @@ from career_forge.services.profile_diagnosis import load_forge_motor_input
 from career_forge.services.roadmap import (
     find_artifact,
     get_user_roadmap,
+    key_concepts_by_node,
     resolve_skill_node_catalog_entry,
 )
 
@@ -61,7 +62,10 @@ def build_mock_interview_context(
         session, user_id=user_id, node_id=node_id, roadmap_id=roadmap_id,
     )
 
-    if roadmap_node is not None and artifact is not None:
+    concepts = key_concepts_by_node(session, user, artifact).get(node_id)
+    if concepts:
+        node = {**node, "key_concepts": concepts}
+    if roadmap_node is not None:
         # Her own Roadmap wins over the catalog row other learners may share.
         mine = roadmap_node.model_dump(
             include={"title", "description", "prerequisites", "outcomes", "rubric"},
