@@ -15,7 +15,7 @@ Linear: [borderless-coding](https://linear.app/borderless-coding) · team **Bord
 
 ## In progress — LABS01-251 Estúdio Borderless (not merged)
 
-Recorded 2026-12-27. Branch `LABS01-251-estudio-privacy`. Nothing below is on `main` or on Labs. Until the merge, the rows further down describe the version before it.
+Recorded 2026-12-28. Branch `LABS01-251-estudio-privacy`. Nothing below is on `main` or on Labs. Until the merge, the rows further down describe the version before it.
 
 | Area | What changes | Decision |
 |------|--------------|----------|
@@ -29,7 +29,7 @@ Recorded 2026-12-27. Branch `LABS01-251-estudio-privacy`. Nothing below is on `m
 
 **Deploy:** Alembic `042` through `049`. Recreate the backend and the frontend together. 045 and 048 cannot be undone, and 045 can stop the deploy: read [DEPLOY-VPS](./engineering/DEPLOY-VPS.md) §7 first.
 
-**Left before the merge:** triple QA gate, and a full code review of the branch.
+**Before the merge:** the code review and the three gates are done ([review](./reviews/LABS01-251-code-review.md): SHIP, PASS, VERIFIED on 2026-12-28). A diagnosis and a forge with the real model were not run, because the test stack had no `OPENAI_API_KEY`.
 
 **Left for production:**
 
@@ -37,7 +37,7 @@ Recorded 2026-12-27. Branch `LABS01-251-estudio-privacy`. Nothing below is on `m
 - Cancellation enabled in the Stripe portal.
 - Terms still open: deletion days, backup retention, retained categories, who processes deletions, expiry of unconfirmed interviews, Privacy Policy text, start of the 30 days for old links ([ADR-015](./decisions/ADR-015-learner-data-control.md)). While they are empty, the screen says the term is not set.
 
-**Known limits:** about 100 simultaneous signed-in requests still block the API for 25 to 30 s. A confirmation link opened in another tab loses the chosen specialization.
+**Known limits:** about 100 simultaneous signed-in requests still block the API for 30 s, `/health` included. The likely cause, not proven: each request keeps its connection until its answer is built, and the threads that would build it wait for a connection.
 
 ---
 

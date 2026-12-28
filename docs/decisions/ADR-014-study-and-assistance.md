@@ -26,6 +26,7 @@ Study happened inside the node drawer. Nothing remembered where the learner stop
 7. **Runs do not keep the text.** The GraphRun of a Tutor or Mentor call never stores the message, evidence or reply. The conversation table is the only copy in our database.
 
 8. **Study kept before the first Roadmap.** It belongs to no Roadmap, and it is not assigned to one. The evidence shows apart, to edit or delete.
+9. **What she has not sent is hers** (2026-12-28). A message not sent stays in the memory of the tab, one per conversation. It does not go to the server or to browser storage. A reload, signing out or another account drops it. To edit another evidence with an unsaved one open, she confirms first.
 
 ## Consequences
 
