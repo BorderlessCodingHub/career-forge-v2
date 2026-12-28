@@ -76,13 +76,13 @@ def _decode_pdf_bytes(attachment: CvAttachment) -> bytes | None:
     try:
         raw = base64.b64decode(attachment.content_base64, validate=True)
     except (binascii.Error, ValueError):
-        logger.warning("CV base64 decode failed for %s", attachment.filename)
+        logger.warning("CV base64 decode failed")
         return None
     if not raw or len(raw) > MAX_CV_BYTES:
-        logger.warning("CV payload empty or too large for %s", attachment.filename)
+        logger.warning("CV payload empty or too large")
         return None
     if not raw.startswith(b"%PDF"):
-        logger.warning("CV payload is not a PDF for %s", attachment.filename)
+        logger.warning("CV payload is not a PDF")
         return None
     return raw
 

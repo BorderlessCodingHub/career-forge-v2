@@ -16,8 +16,8 @@ from career_forge.errors import NotFoundError
 from career_forge.schemas.billing import BillingSummary, Plan, Price, Receipt, Subscription
 from career_forge.services.entitlement import (
     INCLUDED_MONTHLY_COMPLETED_FORGES,
+    current_entitlement,
     forge_history_for,
-    stored_entitlement,
     stripe_configured,
 )
 from career_forge.services.stripe_billing import get_stripe_client
@@ -76,7 +76,7 @@ def read_summary(session: Session, external_id: str) -> BillingSummary:
     user = get_by_external_id(session, external_id)
     if user is None:
         raise NotFoundError("Learner not found")
-    decision = stored_entitlement(session, user)
+    decision = current_entitlement(session, user)
     history = forge_history_for(user)
     plan: Plan = "free"
     used, limit = int(history.lifetime_spent), 1

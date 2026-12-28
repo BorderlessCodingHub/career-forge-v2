@@ -109,7 +109,12 @@ def test_reminder_days_are_kept_exported_and_erased(raw_client: TestClient) -> N
         body = {"study_reminders": True, "reminder_schedule": {**SCHEDULE, **change}}
         assert raw_client.patch("/me/privacy", headers=headers, json=body).status_code == 422, change
     only_days = {"reminder_schedule": SCHEDULE}
-    assert raw_client.patch("/me/privacy", headers=headers, json=only_days).status_code == 422
+    # Left out, the consent stays as it is.
+    assert save(**only_days)["study_reminders"] is True
+    save(study_reminders=False)
+    assert save(**only_days)["study_reminders"] is False
+    save(study_reminders=True)
+    assert raw_client.patch("/me/privacy", headers=headers, json={}).status_code == 422
 
     with SessionLocal() as session:
         user = ensure_user(session, owner)
@@ -186,7 +191,7 @@ def test_the_summary_follows_the_forge_rules(
     raw_client: TestClient, stripe: _Stripe, monkeypatch: pytest.MonkeyPatch,
     fields: dict, history: ForgeHistory, expected: tuple,
 ) -> None:
-    for module in (billing_summary, billing_summary.stored_entitlement.__globals__):
+    for module in (billing_summary, billing_summary.current_entitlement.__globals__):
         if isinstance(module, dict):
             monkeypatch.setitem(module, "forge_history_for", lambda user: history)
         else:

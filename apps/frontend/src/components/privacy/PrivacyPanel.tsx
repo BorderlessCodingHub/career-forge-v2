@@ -14,7 +14,7 @@ import { ExportData } from "@/components/privacy/ExportData";
 import { ShareLinks } from "@/components/privacy/ShareLinks";
 import { usePrivateData } from "@/components/privacy/usePrivateData";
 import { Button } from "@/components/ui/Button";
-import { getPrivacySettings, setStudyReminders } from "@/lib/api-client";
+import { getPrivacySettings, updateStudyReminders } from "@/lib/api-client";
 import type { PrivacySettings } from "@/types/contracts";
 
 export function PrivacyPanel() {
@@ -94,7 +94,7 @@ function ReminderSettings({ settings, failed, onChange, onRetry }: ReminderSetti
     setBusy(true);
     setNotice(null);
     try {
-      const saved = await setStudyReminders(enabled);
+      const saved = await updateStudyReminders({ study_reminders: enabled });
       onChange(saved);
       setNotice(saved.study_reminders ? "savedOn" : "savedOff");
     } catch {

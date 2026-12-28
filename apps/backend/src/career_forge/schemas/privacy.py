@@ -6,7 +6,7 @@ from datetime import datetime, time
 from typing import Annotated
 from zoneinfo import ZoneInfo
 
-from pydantic import BaseModel, Field, StrictBool, field_validator
+from pydantic import BaseModel, Field, StrictBool, field_validator, model_validator
 
 from career_forge.schemas.diagnosis_interview import CvSignals
 
@@ -56,9 +56,17 @@ class PrivacySettings(BaseModel):
 
 
 class ReminderConsentRequest(BaseModel, extra="forbid"):
-    study_reminders: StrictBool
-    # Left out keeps the saved one. Null goes back to any day, any time.
+    """A field left out stays as it is."""
+
+    study_reminders: StrictBool = False
+    # Null goes back to any day, any time.
     reminder_schedule: ReminderSchedule | None = None
+
+    @model_validator(mode="after")
+    def require_a_change(self) -> ReminderConsentRequest:
+        if not self.model_fields_set:
+            raise ValueError("Nothing to change")
+        return self
 
 
 class DeletionRequest(BaseModel, extra="forbid"):

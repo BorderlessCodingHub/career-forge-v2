@@ -18,7 +18,7 @@ import {
   resendCareerForgeConfirmation,
   signInWithCareerForgePassword,
 } from "@/lib/api-client";
-import { rememberReturnPath } from "@/lib/entry";
+import { rememberReturnPath, rememberSignupGoal } from "@/lib/entry";
 import { DEFAULT_PHONE_COUNTRY, signupPhone } from "@/lib/phone";
 
 type PasswordIdentityGateProps = {
@@ -134,6 +134,7 @@ export function PasswordIdentityGate({
     }
     setBusy(true);
     resetFeedback();
+    rememberSignupGoal();
     try {
       const ack = phone.e164
         ? await registerCareerForgeAccount(trimmedName, trimmedEmail, password, phone.e164)

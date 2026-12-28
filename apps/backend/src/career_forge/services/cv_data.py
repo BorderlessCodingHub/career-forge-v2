@@ -27,8 +27,10 @@ def forget_analysis(row: DiagnosisSessionRecord) -> None:
     Her answers and the progress stay. Each question keeps only what it was about.
 
     Empty signals, not null: the session still knows it had a résumé, so it
-    stays private, and a turn being written cannot bring the signals back.
+    stays private. ``cv_removed`` stops a turn being written from bringing the
+    signals back, and leaves the questions written after it alone.
     """
+    row.cv_removed = True
     row.cv_signals = CvSignals().model_dump()
     belief = row.belief_state or {}
     row.belief_state = {
@@ -47,10 +49,6 @@ def forget_analysis(row: DiagnosisSessionRecord) -> None:
 def _without_wording(question: dict[str, Any]) -> dict[str, Any]:
     about = PROFILE_DIMENSION_LABELS[question["rubric_key"]]
     return {**question, "topic": about, "question": about, "example_of_answer": about}
-
-
-def was_removed(row: DiagnosisSessionRecord) -> bool:
-    return row.cv_signals is not None and CvSignals.model_validate(row.cv_signals).is_empty()
 
 
 def _sessions(
@@ -79,7 +77,8 @@ def keep_only_confirmed(
         row for row in _sessions(session, external_id, lock=True) if row.status == "complete"
     ]
     for row in finished:
-        forget_analysis(row)
+        if not row.cv_removed:
+            forget_analysis(row)
         # An older proposal was replaced by this one.
         row.diagnosis = None
     if finished:
@@ -140,5 +139,6 @@ def remove_cv_data(session: Session, external_id: str) -> None:
     if profile is not None and _confirmed(profile) is not None:
         _store(session, profile, None)
     for row in _sessions(session, external_id, lock=True):
-        forget_analysis(row)
+        if not row.cv_removed:
+            forget_analysis(row)
     session.commit()

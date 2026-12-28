@@ -118,14 +118,15 @@ class StructuredLlmClient:
         try:
             result = await structured.ainvoke(messages)
             return schema.model_validate(result)
-        except ValidationError as exc:
-            logger.exception("Structured output validation failed for %s", schema.__name__)
-            raise error_type(RETRY_MESSAGE) from exc
+        except ValidationError:
+            # The error quotes the answer, and the answer may quote her.
+            logger.error("Structured output validation failed for %s", schema.__name__)
+            raise error_type(RETRY_MESSAGE) from None
         except LlmError:
             raise
         except Exception as exc:
-            logger.exception("Structured LLM call failed for %s", schema.__name__)
-            raise error_type(RETRY_MESSAGE) from exc
+            logger.error("Structured LLM call failed for %s: %s", schema.__name__, type(exc).__name__)
+            raise error_type(RETRY_MESSAGE) from None
 
 
 class StructuredToolClient:

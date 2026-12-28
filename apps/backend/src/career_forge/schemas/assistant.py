@@ -8,6 +8,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+from career_forge.schemas.common import FreeText
 from career_forge.schemas.validation import Modality
 
 Assistant = Literal["tutor", "mentor"]
@@ -65,7 +66,7 @@ class AssistantRequest(BaseModel):
     """One message. The server holds the earlier ones."""
 
     user_id: str = "demo-ana"
-    message: str = Field(min_length=1, max_length=4000)
+    message: FreeText = Field(min_length=1, max_length=4000)
     roadmap_id: uuid.UUID | None = Field(
         default=None, description="Roadmap on screen; the active one when omitted",
     )

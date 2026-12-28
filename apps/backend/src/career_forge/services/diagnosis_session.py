@@ -29,7 +29,7 @@ from career_forge.schemas.diagnosis_interview import (
     build_rubric_map,
 )
 from career_forge.services.cv import parse_cv_attachment
-from career_forge.services.cv_data import forget_analysis, was_removed
+from career_forge.services.cv_data import forget_analysis
 from career_forge.services.learner_locale import account_output_locale
 from career_forge.services.provider_switch import read_provider_switch
 
@@ -91,11 +91,11 @@ class PostgresDiagnosisSessionStore:
                 )
                 db.commit()
                 return session
-            removed = was_removed(existing)
+            removed_meanwhile = existing.cv_removed and not session.cv_removed
             for key, value in payload.items():
                 setattr(existing, key, value)
-            if removed:
-                # She removed the résumé data while this turn was being written.
+            if removed_meanwhile:
+                # The question being written still came from the résumé.
                 forget_analysis(existing)
             kept = _record_to_session(existing)
             db.commit()
@@ -137,6 +137,7 @@ def _record_to_session(record: DiagnosisSessionRecord) -> DiagnosisSession:
         status=record.status,
         round_count=record.round_count,
         diagnosis=record.diagnosis,
+        cv_removed=record.cv_removed,
         run_provider=record.run_provider,  # type: ignore[arg-type]
     )
 
@@ -205,9 +206,13 @@ def _new_session(
 
 
 def _keep_held(session: DiagnosisSession, updated: DiagnosisSession) -> DiagnosisSession:
-    """The session row holds the pin and the résumé signals. The graph never returns them."""
+    """The session row holds the pin and what it knows of the résumé. The graph never returns them."""
     return updated.model_copy(
-        update={"run_provider": session.run_provider, "cv_signals": session.cv_signals},
+        update={
+            "run_provider": session.run_provider,
+            "cv_signals": session.cv_signals,
+            "cv_removed": session.cv_removed,
+        },
     )
 
 
@@ -282,7 +287,7 @@ def _signals_to_review(session: DiagnosisSession) -> CvSignals | None:
 def _graph_output_to_response(
     graph_output: dict, session: DiagnosisSession,
 ) -> InterviewTurnResponse:
-    if session.cv_signals is not None and session.cv_signals.is_empty():
+    if session.cv_removed:
         return _session_to_turn_response(session)
     return InterviewTurnResponse(
         session_id=graph_output["session_id"],

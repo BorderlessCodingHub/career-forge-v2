@@ -211,7 +211,9 @@ The Subscription screen sends card changes and cancellation to the Stripe custom
 
 **Account deletions stop the rollback.** After the first processed deletion, `alembic downgrade` refuses to go below 046, so the steps below no longer apply. Do not start an image from before 046 either: it treats a closed account as an open one. Correct the problem in a new release.
 
-Migration `048_generated_skill_owner` empties the text of generated skills in the shared `skill_nodes` table, after each Roadmap has its own copy ([ADR-019](../decisions/ADR-019-generated-skill-belongs-to-the-roadmap.md)). **The cleanup cannot be undone.** `alembic downgrade 047_reminder_schedule` changes no data. An older image runs on this schema, but its forges write private text to the shared rows again. After going back to this version, run in `apps/backend`: `alembic downgrade 047_reminder_schedule`, then `alembic upgrade head`.
+Migration `049_cv_removed` adds one column to `diagnosis_sessions`, false by default. An older image runs on this schema and ignores it.
+
+Migration `048_generated_skill_owner` empties the text of generated skills in the shared `skill_nodes` table, after each Roadmap has its own copy ([ADR-019](../decisions/ADR-019-generated-skill-belongs-to-the-roadmap.md)). **The cleanup cannot be undone.** `alembic downgrade 047_reminder_schedule` does not bring the text back. An older image runs on this schema, but its forges write private text to the shared rows again. After going back to this version, run in `apps/backend`: `alembic downgrade 047_reminder_schedule`, then `alembic upgrade head`.
 
 Migration `047_reminder_schedule` adds the days, time and time zone of a reminder to `users`, all optional. Before rolling back past it, run `alembic downgrade 046_deletion_receipt` with the current image. The chosen days are lost. An older image runs on this schema and ignores them.
 

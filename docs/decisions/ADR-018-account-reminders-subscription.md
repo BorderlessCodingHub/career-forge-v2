@@ -17,8 +17,9 @@ The approved prototype has three screens the product did not have: My account, P
 1. **One page for the account.** The avatar opens `/account`, which links to every account screen and holds the language and sign out. The menu is gone.
 2. **Preferences edit the profile that exists.** Objective, experience and hours are written to the intake of her last diagnosis, and the next forge reads them. Without a diagnosis only the name and the reminders can change. A Roadmap already forged does not change.
 3. **Days and time say when, not how often.** They limit when the existing notice may leave, in her time zone. It is still one e-mail per 7-day pause. No choice means any day and any time, as before.
-4. **Consent stays explicit.** Choosing days does not turn reminders on. Turning them off clears nothing else and stops the e-mails.
+4. **Consent stays explicit.** Choosing days does not turn reminders on. Turning them off clears nothing else and stops the e-mails. Preferences sends only what she changed in the form, so an old tab does not turn them on again (2026-12-28).
 5. **The subscription screen reports, it does not decide.** Plan and quota come from the rules that already allow a forge. Price, renewal and receipts are read from Stripe when the page opens and are not stored. If Stripe does not answer, those fields are absent and the rest of the page works.
+   **Amended 2026-12-28.** When the stored state would say she cannot create a Roadmap, and she has a Borderless link, the summary asks Borderless before it answers. So a new member is not sent to the payment page. It asks once at a time for each learner, because each answer replaces the refresh token. If Borderless fails, the stored state holds. Someone who left BASE or PSP still shows as a member until the next forge.
 6. **Card and cancellation happen at Stripe.** The page opens the Stripe portal and she returns to the subscription.
 
 ## Left out

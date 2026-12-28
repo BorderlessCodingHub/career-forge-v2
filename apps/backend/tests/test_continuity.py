@@ -239,6 +239,25 @@ def test_sweep_respects_withdrawal_while_another_letter_is_sent(sweep_session: S
     assert len(mailer.sent) == 1
 
 
+def test_one_bad_record_does_not_stop_the_other_letters(sweep_session: Session) -> None:
+    users = [_quiet_user("broken"), _quiet_user("fine")]
+    for user in users:
+        user.study_reminders_consent_at = PRESENCE
+    users[0].reminder_days, users[0].reminder_timezone = [0], "Mars/Base"
+    users[0].reminder_time = PRESENCE.time()
+    sweep_session.add_all(users)
+    sweep_session.commit()
+    mailer = _Mailer()
+
+    sent = sweep_continuity_emails(
+        sweep_session, now=PRESENCE + QUIET_STRETCH, mailer=mailer,
+        frontend_url="https://example.com/career-forge",
+    )
+
+    assert sent == 1
+    assert [email for email, _, _ in mailer.sent] == ["fine@example.com"]
+
+
 def test_rejected_send_does_not_spend_the_stretch() -> None:
     stretch = _stretch()
     mailer = _Mailer(fail=True)

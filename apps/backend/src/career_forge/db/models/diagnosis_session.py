@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import CheckConstraint, DateTime, Integer, String, func
+from sqlalchemy import Boolean, CheckConstraint, DateTime, Integer, String, false, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -41,6 +41,10 @@ class DiagnosisSessionRecord(Base):
     intake: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
     belief_state: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
     cv_signals: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    # She removed the résumé data. Empty signals alone may be a résumé with no known word.
+    cv_removed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false(),
+    )
     transcript: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, default=list)
     round_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     diagnosis: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)

@@ -10,7 +10,7 @@ import { Button, ButtonLink } from "@/components/ui";
 import { getMyProfile, getPrivacySettings, updateMyProfile, updateStudyReminders } from "@/lib/api-client";
 import { PROFILE_CHANGED } from "@/lib/initials";
 import type { YearsXpRange } from "@/lib/onboarding-session";
-import type { MeProfileResponse, PrivacySettings, ReminderSchedule } from "@/types/contracts";
+import type { MeProfileResponse, PrivacySettings, ReminderChange } from "@/types/contracts";
 
 import { Panel, PrivateAccountScreen } from "./parts";
 
@@ -55,6 +55,13 @@ function Preferences() {
   return <PreferencesForm profile={profile.data} privacy={privacy.data} />;
 }
 
+/** Only what differs from what was loaded or saved here. Another tab may have changed the rest. */
+function changed<T extends object>(from: T, to: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(to).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(from[key as keyof T])),
+  ) as Partial<T>;
+}
+
 function PreferencesForm({ profile, privacy }: { profile: MeProfileResponse; privacy: PrivacySettings }) {
   const t = useTranslations("preferences");
   const intake = profile.has_diagnosis ? profile.intake : null;
@@ -66,30 +73,54 @@ function PreferencesForm({ profile, privacy }: { profile: MeProfileResponse; pri
   const [remind, setRemind] = useState(privacy.study_reminders);
   const [days, setDays] = useState<number[]>(privacy.reminder_schedule?.days ?? []);
   const [time, setTime] = useState(privacy.reminder_schedule?.time.slice(0, 5) ?? "19:00");
-  const [state, setState] = useState<"idle" | "busy" | "saved" | "failed">("idle");
+  const [state, setState] = useState<"idle" | "busy" | "saved" | "failed" | "blank">("idle");
+  const [kept, setKept] = useState(() => ({
+    profile: {
+      display_name: profile.display_name ?? "",
+      motivation: aim,
+      years_xp: years || null,
+      weekly_hours: hours,
+    },
+    reminders: {
+      study_reminders: remind,
+      reminder_schedule: privacy.reminder_schedule
+        ? { ...privacy.reminder_schedule, time: privacy.reminder_schedule.time.slice(0, 5) }
+        : null,
+    },
+  }));
   // The time is hers: the one of this browser, unless she changes nothing.
   const here = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-  const saved = privacy.reminder_schedule;
-  const untouched = saved && saved.time.slice(0, 5) === time && saved.days.join() === days.join();
+  const saved = kept.reminders.reminder_schedule;
+  const untouched = saved && saved.time === time && saved.days.join() === days.join();
   const timezone = untouched ? saved.timezone : here;
+  const busy = state === "busy";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const now = {
+      profile: {
+        display_name: name.trim(),
+        motivation: aim.trim(),
+        years_xp: years || null,
+        weekly_hours: hours,
+      },
+      reminders: {
+        study_reminders: remind,
+        reminder_schedule: days.length > 0 ? { days, time, timezone } : null,
+      } satisfies ReminderChange,
+    };
+    if ((intake && !now.profile.motivation) || (kept.profile.display_name && !now.profile.display_name)) {
+      setState("blank");
+      return;
+    }
     setState("busy");
-    const schedule: ReminderSchedule | null = days.length > 0 ? { days, time, timezone } : null;
     try {
-      const changes = {
-        ...(name.trim() && name.trim() !== profile.display_name ? { display_name: name.trim() } : {}),
-        ...(intake
-          ? {
-              ...(aim.trim() ? { motivation: aim.trim() } : {}),
-              years_xp: years || null,
-              weekly_hours: hours,
-            }
-          : {}),
-      };
-      if (Object.keys(changes).length > 0) await updateMyProfile(changes);
-      if (!closing) await updateStudyReminders(remind, schedule);
+      const about = changed(kept.profile, now.profile);
+      if (Object.keys(about).length > 0) await updateMyProfile(about);
+      setKept((before) => ({ ...before, profile: now.profile }));
+      const reminders = closing ? {} : changed<ReminderChange>(kept.reminders, now.reminders);
+      if (Object.keys(reminders).length > 0) await updateStudyReminders(reminders);
+      setKept((before) => ({ ...before, reminders: now.reminders }));
       window.dispatchEvent(new Event(PROFILE_CHANGED));
       setState("saved");
     } catch {
@@ -97,12 +128,14 @@ function PreferencesForm({ profile, privacy }: { profile: MeProfileResponse; pri
     }
   }
 
+  const problem = state === "failed" ? "saveFailed" : state === "blank" ? "blank" : null;
   const strengths = profile.diagnosis?.strengths ?? [];
   return (
     <form onSubmit={(event) => void submit(event)} onChange={() => setState("idle")}>
       <div className="ac-grid">
         <Panel title={t("learning")}>
-          <div className="ac-stack">
+          <fieldset className="ac-stack" disabled={busy}>
+            <legend className="sr-only">{t("learning")}</legend>
             <label className="st-field">
               <span>{t("name")}</span>
               <input
@@ -138,14 +171,14 @@ function PreferencesForm({ profile, privacy }: { profile: MeProfileResponse; pri
             ) : (
               <p className="ac-detail">{t("noDiagnosis")}</p>
             )}
-          </div>
+          </fieldset>
         </Panel>
         <div className="ac-stack">
           <Panel title={t("skills")}>
             <p className="ac-detail">{strengths.length > 0 ? strengths.join(" · ") : t("skillsEmpty")}</p>
           </Panel>
           <Panel title={t("reminders")}>
-            <fieldset className="ac-stack" disabled={closing}>
+            <fieldset className="ac-stack" disabled={closing || busy}>
               <legend className="sr-only">{t("reminders")}</legend>
               <label className="ac-option">
                 <input
@@ -194,13 +227,13 @@ function PreferencesForm({ profile, privacy }: { profile: MeProfileResponse; pri
         </div>
       </div>
       <div className="ac-actions mt-6">
-        <Button type="submit" disabled={state === "busy"} data-testid="preferences-save">
-          {t(state === "busy" ? "saving" : "save")}
+        <Button type="submit" disabled={busy} data-testid="preferences-save">
+          {t(busy ? "saving" : "save")}
           <Check className="h-[17px] w-[17px]" aria-hidden />
         </Button>
         <ButtonLink href="/account" variant="quiet">{t("cancel")}</ButtonLink>
-        <p role={state === "failed" ? "alert" : "status"} className={state === "failed" ? "text-warning" : undefined}>
-          {state === "saved" ? t("saved") : state === "failed" ? t("saveFailed") : null}
+        <p role={problem ? "alert" : "status"} className={problem ? "text-warning" : undefined}>
+          {problem ? t(problem) : state === "saved" ? t("saved") : null}
         </p>
       </div>
     </form>

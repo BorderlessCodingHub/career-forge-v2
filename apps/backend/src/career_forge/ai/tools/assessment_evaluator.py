@@ -127,8 +127,11 @@ def evaluate_attempt(request: EvaluationRequest) -> EvaluationDraft:
     try:
         draft = (_override or _model_evaluation)(request)
     except Exception as exc:
-        logger.exception("Assessment evaluation failed for %s", request.payload.node_id)
-        raise AssessmentUnavailableError() from exc
+        # The error may quote her answer.
+        logger.error(
+            "Assessment evaluation failed for %s: %s", request.payload.node_id, type(exc).__name__,
+        )
+        raise AssessmentUnavailableError() from None
     if draft is None:
         if settings.env.strip().lower() == "production":
             logger.error("No model key to grade %s", request.payload.node_id)

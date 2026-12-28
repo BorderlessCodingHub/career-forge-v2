@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from career_forge.schemas.common import FreeText
 from career_forge.schemas.diagnosis import DiagnosisResponse
 from career_forge.output_locale import is_portuguese
 
@@ -186,7 +187,7 @@ class DiagnosisIntake(BaseModel):
 
     user_id: str = Field(default="anonymous")
     goal_id: str = Field(description="Selected career goal slug")
-    motivation: str = Field(min_length=1, max_length=280)
+    motivation: FreeText = Field(min_length=1, max_length=280)
     years_xp: YearsXpRange | None = None
     weekly_hours: WeeklyHours | None = None
     mode: DiagnosisMode = "personalized"
@@ -207,7 +208,7 @@ class InterviewAnswer(BaseModel):
     """User free-text answer for one question."""
 
     question_id: str = Field(min_length=1)
-    text: str = Field(min_length=1)
+    text: FreeText = Field(min_length=1)
 
     @field_validator("text")
     @classmethod
@@ -276,6 +277,7 @@ class DiagnosisSession(BaseModel):
     intake: DiagnosisIntake
     belief: BeliefState = Field(default_factory=BeliefState.empty)
     cv_signals: CvSignals | None = None
+    cv_removed: bool = Field(default=False, exclude=True)
     transcript: list[InterviewTurn] = Field(default_factory=list)
     status: DiagnosisSessionStatus = "asking"
     round_count: int = Field(default=0, ge=0, le=MAX_INTERVIEW_ROUNDS)

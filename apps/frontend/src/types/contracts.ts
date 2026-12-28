@@ -213,6 +213,8 @@ export type ForgeShareSummary = {
 
 /** When the one reminder of a pause may be sent. 0 is Monday. */
 export type ReminderSchedule = { days: number[]; time: string; timezone: string };
+/** What to change. A field left out stays as it is. */
+export type ReminderChange = { study_reminders?: boolean; reminder_schedule?: ReminderSchedule | null };
 
 export type BillingSummary = {
   plan: "free" | "base" | "psp" | "individual";

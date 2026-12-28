@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field, model_validator
 
+from career_forge.schemas.common import FreeText
 from career_forge.schemas.assistant import PausedBy
 from career_forge.schemas.roadmap import RoadmapNode
 
@@ -71,8 +72,8 @@ class StudyDesk(BaseModel):
 
 class EvidenceDraft(BaseModel):
     kind: EvidenceKind
-    title: str = Field(default="", max_length=160)
-    body: str = Field(min_length=1, max_length=20_000)
+    title: FreeText = Field(default="", max_length=160)
+    body: FreeText = Field(min_length=1, max_length=20_000)
 
     @model_validator(mode="after")
     def check_body(self) -> EvidenceDraft:

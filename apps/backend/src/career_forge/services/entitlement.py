@@ -254,6 +254,35 @@ def forge_history_for(user: User, *, now: datetime | None = None) -> ForgeHistor
     )
 
 
+def _has_borderless_link(user: User) -> bool:
+    return (
+        settings.resolved_identity_method() == BORDERLESS_PASSWORD
+        and bool(user.borderless_refresh_token)
+    )
+
+
+def _sync_membership(
+    session: Session, external_id: str, *, unless_allowed: bool = False,
+) -> User | None:
+    """Ask Borderless, one request at a time: each answer replaces the refresh token."""
+    from career_forge.services.borderless_oauth import sync_oauth_membership
+
+    user = get_by_external_id(session, external_id, lock=True)
+    if user is not None and not (unless_allowed and stored_entitlement(session, user).allowed):
+        sync_oauth_membership(user)
+    session.commit()
+    return user
+
+
+def current_entitlement(session: Session, user: User) -> EntitlementDecision:
+    """What is stored. Before refusing, ask Borderless whether she has become a member."""
+    decision = stored_entitlement(session, user)
+    if decision.allowed or not _has_borderless_link(user):
+        return decision
+    _sync_membership(session, user.external_id or "", unless_allowed=True)
+    return stored_entitlement(session, user)
+
+
 def _entitlement_for_user(
     session: Session,
     external_id: str,
@@ -263,11 +292,8 @@ def _entitlement_for_user(
 ) -> EntitlementDecision:
     user = ensure_user(session, external_id)
     identity_method = settings.resolved_identity_method()
-    if identity_method == BORDERLESS_PASSWORD and user.borderless_refresh_token:
-        from career_forge.services.borderless_oauth import sync_oauth_membership
-
-        sync_oauth_membership(user)
-        session.commit()
+    if _has_borderless_link(user):
+        user = _sync_membership(session, external_id) or user
     if identity_method == BORDERLESS_PASSWORD:
         membership_label, membership_entitled = _password_mode_label(user)
     else:

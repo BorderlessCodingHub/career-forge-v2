@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import time
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -11,6 +14,7 @@ from sqlalchemy import select
 from career_forge.auth.providers import get_auth_provider
 from career_forge.db.models.user import User
 from career_forge.db.session import SessionLocal
+from career_forge.errors import BorderlessSigninUnavailableError
 from career_forge.services.borderless_oauth import REDIRECT_URI
 from career_forge.services.borderless_profile import open_access_token
 from tests.borderless_oauth_support import (
@@ -276,3 +280,72 @@ def test_borderless_password_proxy_is_gone(raw_client: TestClient) -> None:
         json={"email": "oauth-gone@example.com", "password": "secret-pass"},
     )
     assert gone.status_code == 410
+
+
+def _summary(raw_client: TestClient, external_id: str) -> dict:
+    token = get_auth_provider().mint_email(external_id)
+    response = raw_client.get("/billing/summary", headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def _spend_free_forge(external_id: str) -> None:
+    with SessionLocal() as session:
+        user = session.scalar(select(User).where(User.external_id == external_id))
+        user.lifetime_forge_started_at = datetime.now(UTC)
+        session.commit()
+
+
+def test_the_summary_sees_a_membership_that_has_just_started(raw_client: TestClient) -> None:
+    response, fake = sign_in_with_borderless(
+        raw_client, email="oauth-new-base@example.com", sub="borderless-new-base", membership="FREE",
+    )
+    external_id = response.json()["external_id"]
+    fake.refresh_membership = "BASE"
+    # She can still create one, so nothing is asked of Borderless.
+    assert _summary(raw_client, external_id)["plan"] == "free"
+    assert fake.refresh_calls == 0
+    _spend_free_forge(external_id)
+    body = _summary(raw_client, external_id)
+    assert (body["plan"], body["can_create"], fake.refresh_calls) == ("base", True, 1)
+    _summary(raw_client, external_id)
+    assert fake.refresh_calls == 1
+
+
+def test_the_summary_keeps_the_stored_state_when_borderless_fails(raw_client: TestClient) -> None:
+    response, fake = sign_in_with_borderless(
+        raw_client, email="oauth-down@example.com", sub="borderless-down", membership="FREE",
+    )
+    external_id = response.json()["external_id"]
+    _spend_free_forge(external_id)
+
+    def down() -> dict:
+        raise BorderlessSigninUnavailableError()
+
+    fake.rotated_refresh, fake.jwks = "refresh-kept", down  # type: ignore[method-assign]
+    assert _summary(raw_client, external_id)["can_create"] is False
+    _summary(raw_client, external_id)
+    assert fake.refresh_calls == 1
+    with SessionLocal() as session:
+        user = session.scalar(select(User).where(User.external_id == external_id))
+        # The old token no longer works. Losing the new one would end the link.
+        assert open_access_token(user.borderless_refresh_token) == "refresh-kept"
+
+
+def test_two_summaries_do_not_spend_the_same_refresh_token(raw_client: TestClient) -> None:
+    response, fake = sign_in_with_borderless(
+        raw_client, email="oauth-twice@example.com", sub="borderless-twice", membership="FREE",
+    )
+    external_id = response.json()["external_id"]
+    _spend_free_forge(external_id)
+    fake.refresh_membership = "BASE"
+    exchange = fake.token
+
+    def slow(form: dict[str, str]) -> tuple[int, dict]:
+        time.sleep(0.3)
+        return exchange(form)
+
+    fake.token = slow  # type: ignore[method-assign]
+    with ThreadPoolExecutor(2) as pool:
+        plans = list(pool.map(lambda _: _summary(raw_client, external_id)["plan"], range(2)))
+    assert (plans, fake.refresh_calls) == (["base", "base"], 1)

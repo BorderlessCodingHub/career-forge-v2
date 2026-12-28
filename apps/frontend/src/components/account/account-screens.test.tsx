@@ -95,12 +95,47 @@ it("saves the profile and the days without turning reminders on by itself", asyn
   fireEvent.change(screen.getByLabelText("From"), { target: { value: "20:15" } });
   fireEvent.click(screen.getByTestId("preferences-save"));
   expect(await screen.findByText("Preferences saved.")).toBeTruthy();
-  expect(api.updateMyProfile).toHaveBeenCalledWith({
-    display_name: "Ana R.", motivation: "Ship RAG", years_xp: "1-3", weekly_hours: 6,
+  // Only what she changed: another tab may have saved the rest.
+  expect(api.updateMyProfile).toHaveBeenCalledWith({ display_name: "Ana R." });
+  expect(api.updateStudyReminders).toHaveBeenCalledWith({
+    reminder_schedule: {
+      days: [0, 4], time: "20:15", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    },
   });
-  expect(api.updateStudyReminders).toHaveBeenCalledWith(false, {
-    days: [0, 4], time: "20:15", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-  });
+  fireEvent.click(screen.getByTestId("preferences-remind"));
+  fireEvent.click(screen.getByTestId("preferences-save"));
+  await waitFor(() => expect(api.updateStudyReminders).toHaveBeenLastCalledWith({ study_reminders: true }));
+  expect(api.updateMyProfile).toHaveBeenCalledTimes(1);
+});
+
+it("does not touch the reminders when she changes only the hours", async () => {
+  render(<PreferencesPage />);
+  fireEvent.change(await screen.findByTestId("preferences-aim"), { target: { value: "Ship agents" } });
+  fireEvent.click(screen.getByTestId("preferences-save"));
+  expect(await screen.findByText("Preferences saved.")).toBeTruthy();
+  expect(api.updateMyProfile).toHaveBeenCalledWith({ motivation: "Ship agents" });
+  expect(api.updateStudyReminders).not.toHaveBeenCalled();
+});
+
+it("does not say saved for a blank field, nor for a change made while saving", async () => {
+  let finish: () => void = () => undefined;
+  vi.mocked(api.updateMyProfile).mockImplementationOnce(
+    () => new Promise((resolve) => { finish = () => resolve({} as never); }),
+  );
+  render(<PreferencesPage />);
+  const aim = await screen.findByTestId("preferences-aim");
+  fireEvent.change(aim, { target: { value: "   " } });
+  fireEvent.click(screen.getByTestId("preferences-save"));
+  expect((await screen.findByRole("alert")).textContent).toContain("cannot be blank");
+  expect(api.updateMyProfile).not.toHaveBeenCalled();
+
+  fireEvent.change(aim, { target: { value: "Ship agents" } });
+  fireEvent.click(screen.getByTestId("preferences-save"));
+  await waitFor(() => expect(api.updateMyProfile).toHaveBeenCalled());
+  expect((aim.closest("fieldset") as HTMLFieldSetElement).disabled).toBe(true);
+  finish();
+  expect(await screen.findByText("Preferences saved.")).toBeTruthy();
+  expect((aim.closest("fieldset") as HTMLFieldSetElement).disabled).toBe(false);
 });
 
 it("keeps the saved timezone while she does not change the time", async () => {
@@ -108,8 +143,12 @@ it("keeps the saved timezone while she does not change the time", async () => {
   vi.mocked(api.getPrivacySettings).mockResolvedValue({ ...privacy, study_reminders: true, reminder_schedule: schedule });
   render(<PreferencesPage />);
   expect(await screen.findByText("Time in Asia/Tokyo.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("checkbox", { name: "Friday" }));
+  expect(screen.queryByText("Time in Asia/Tokyo.")).toBeNull();
+  fireEvent.click(screen.getByRole("checkbox", { name: "Friday" }));
   fireEvent.click(screen.getByTestId("preferences-save"));
-  await waitFor(() => expect(api.updateStudyReminders).toHaveBeenCalledWith(true, { ...schedule, time: "19:00" }));
+  expect(await screen.findByText("Preferences saved.")).toBeTruthy();
+  expect(api.updateStudyReminders).not.toHaveBeenCalled();
 });
 
 it("offers only the name before a diagnosis, and says when saving fails", async () => {
@@ -120,6 +159,7 @@ it("offers only the name before a diagnosis, and says when saving fails", async 
   render(<PreferencesPage />);
   expect(await screen.findByText(/after your first diagnosis/)).toBeTruthy();
   expect(screen.queryByTestId("preferences-aim")).toBeNull();
+  fireEvent.click(screen.getByTestId("preferences-remind"));
   fireEvent.click(screen.getByTestId("preferences-save"));
   expect((await screen.findByRole("alert")).textContent).toContain("Could not save everything");
   expect(api.updateMyProfile).not.toHaveBeenCalled();

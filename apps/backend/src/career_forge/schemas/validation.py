@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-from career_forge.schemas.common import ValidationStatus
+from career_forge.schemas.common import FreeText, ValidationStatus
 from career_forge.schemas.planning import PlanUpdateResponse
 from career_forge.schemas.roadmap import RoadmapResponse
 
@@ -50,7 +50,7 @@ class ValidationAnswer(BaseModel):
     """Learner answer tied to a generated question."""
 
     question_id: str
-    answer: str = Field(min_length=1)
+    answer: FreeText = Field(min_length=1)
 
     @field_validator("answer")
     @classmethod

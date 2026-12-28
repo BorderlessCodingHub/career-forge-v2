@@ -95,7 +95,7 @@ This amends §1. A visitor who opens `/` sees the Bancada, not the sign-in scree
 | Still protected | The new roadmap form, diagnosis, forge and every other product screen. Server enforcement does not change. |
 | After sign-in | From the Bancada: the form of the new roadmap, with the specialization she chose, even if she already has a roadmap. From **Sign in**: Início. |
 | Quota spent | The form gives way to the subscription screen. `GET /billing/summary` says so in `can_create`, by the same rule as the forge. |
-| New account | The confirmation link opens the form. If it opens in another browser or tab, the specialization has to be chosen again. |
+| New account | The confirmation link opens the form. It keeps the specialization in the same browser, also in another tab (2026-12-28). In another browser, it has to be chosen again. |
 | Sign out, new password | Both open the sign-in screen. |
 
 ---

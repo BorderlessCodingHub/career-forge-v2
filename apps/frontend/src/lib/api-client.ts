@@ -34,7 +34,7 @@ import type {
   ForgeShareSummary,
   YearsXpRange,
   BillingSummary,
-  ReminderSchedule,
+  ReminderChange,
   PrivacySettings,
   MeEmailUpdateResponse,
   MeProfileResponse,
@@ -793,14 +793,9 @@ export async function updateMyProfile(changes: {
   });
 }
 
-export async function updateStudyReminders(
-  enabled: boolean,
-  schedule: ReminderSchedule | null,
-): Promise<PrivacySettings> {
-  return apiFetch<PrivacySettings>("/me/privacy", {
-    method: "PATCH",
-    body: JSON.stringify({ study_reminders: enabled, reminder_schedule: schedule }),
-  });
+/** A field left out stays as it is on the server. */
+export async function updateStudyReminders(change: ReminderChange): Promise<PrivacySettings> {
+  return apiFetch<PrivacySettings>("/me/privacy", { method: "PATCH", body: JSON.stringify(change) });
 }
 
 export async function getBillingSummary(): Promise<BillingSummary> {
@@ -1224,13 +1219,6 @@ export async function revokeOneShareLink(publicId: string, shareId: number): Pro
 
 export function getPrivacySettings() {
   return apiFetch<PrivacySettings>("/me/privacy", { cache: "no-store" });
-}
-
-export function setStudyReminders(enabled: boolean) {
-  return apiFetch<PrivacySettings>("/me/privacy", {
-    method: "PATCH",
-    body: JSON.stringify({ study_reminders: enabled }),
-  });
 }
 
 /** Stops links, agents and reminders at once. Erasing the data comes later. */

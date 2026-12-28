@@ -25,16 +25,17 @@ def get_owner(session: Session, external_id: str, *, lock: bool = False) -> User
 def set_reminder_consent(
     session: Session,
     external_id: str,
-    enabled: bool,
+    enabled: bool | None = None,
     *,
     schedule: ReminderSchedule | None | EllipsisType = ...,
 ) -> User:
+    """None leaves the consent, and an omitted schedule leaves the days."""
     user = get_owner(session, external_id, lock=True)
     if enabled and user.deletion_requested_at is not None:
         raise ConflictError("Account deletion pending")
-    if not enabled:
+    if enabled is False:
         user.study_reminders_consent_at = None
-    elif user.study_reminders_consent_at is None:
+    elif enabled and user.study_reminders_consent_at is None:
         user.study_reminders_consent_at = datetime.now(UTC)
     if schedule is not ...:
         user.reminder_days = schedule.days if schedule else None

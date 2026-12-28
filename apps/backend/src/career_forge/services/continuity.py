@@ -172,30 +172,35 @@ def sweep_continuity_emails(
     origin = frontend_url if frontend_url is not None else settings.frontend_url
     sent = 0
     for user_id in _due_user_ids(session, moment):
-        # Consent can change after selection. Re-read and lock just this recipient
-        # through delivery so a withdrawal and a send cannot race.
-        user = session.get(User, user_id, populate_existing=True, with_for_update=True)
-        if user is None:
-            continue
-        stretch = _stretch_for(session, user)
-        if not is_due(stretch, moment):
+        try:
+            sent += _send_one(session, user_id, moment, mailer, origin)
+        except Exception as exc:
             session.rollback()
-            continue
-        node = _next_node_for(session, user)
-        updated, accepted = try_send(
-            stretch,
-            node,
-            mailer,
-            frontend_url=origin,
-            now=moment,
-        )
-        if not accepted:
-            session.rollback()
-            continue
-        user.continuity_accepted_presence_at = updated.accepted_presence_at
-        session.commit()
-        sent += 1
+            logger.error("continuity letter failed for user %s: %s", user_id, type(exc).__name__)
     return sent
+
+
+def _send_one(
+    session: Session, user_id: UUID, now: datetime, mailer: ContinuityMailer, frontend_url: str,
+) -> bool:
+    # Consent can change after selection. Re-read and lock just this recipient
+    # through delivery so a withdrawal and a send cannot race.
+    user = session.get(User, user_id, populate_existing=True, with_for_update=True)
+    if user is None:
+        return False
+    stretch = _stretch_for(session, user)
+    if not is_due(stretch, now):
+        session.rollback()
+        return False
+    updated, accepted = try_send(
+        stretch, _next_node_for(session, user), mailer, frontend_url=frontend_url, now=now,
+    )
+    if not accepted:
+        session.rollback()
+        return False
+    user.continuity_accepted_presence_at = updated.accepted_presence_at
+    session.commit()
+    return True
 
 
 def _due_user_ids(session: Session, now: datetime) -> list[UUID]:

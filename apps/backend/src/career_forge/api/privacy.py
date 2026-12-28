@@ -45,10 +45,10 @@ def read_privacy(external_id: ReceiptExternalId, db: Session = Depends(get_db)) 
 def update_privacy(
     body: ReminderConsentRequest, external_id: EmailExternalId, db: Session = Depends(get_db)
 ) -> PrivacySettings:
-    schedule = {"schedule": body.reminder_schedule} if "reminder_schedule" in body.model_fields_set else {}
-    return _settings(
-        privacy.set_reminder_consent(db, external_id, body.study_reminders, **schedule)
-    )
+    sent = body.model_fields_set
+    schedule = {"schedule": body.reminder_schedule} if "reminder_schedule" in sent else {}
+    enabled = body.study_reminders if "study_reminders" in sent else None
+    return _settings(privacy.set_reminder_consent(db, external_id, enabled, **schedule))
 
 
 @router.post("/privacy/deletion-request")

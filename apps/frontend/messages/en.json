@@ -1752,6 +1752,7 @@
     "saving": "Saving…",
     "cancel": "Cancel",
     "saved": "Preferences saved.",
+    "blank": "The name and the objective cannot be blank.",
     "saveFailed": "Could not save everything. Check the fields and try again.",
     "short": {
       "mon": "Mon",

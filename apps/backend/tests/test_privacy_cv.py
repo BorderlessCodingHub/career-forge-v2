@@ -12,7 +12,8 @@ from career_forge import sentry_setup
 from career_forge.ai.run import set_graph_run_store
 from career_forge.db.session import SessionLocal
 from career_forge.db.stores.postgres_graph_run import PostgresGraphRunStore
-from career_forge.services.cv import extract_pdf_text
+from career_forge.schemas.diagnosis_interview import PROFILE_DIMENSION_LABELS
+from career_forge.services.cv import extract_pdf_text, parse_cv_attachment
 from career_forge.services.cv_data import remove_cv_data
 from career_forge.services.diagnosis_session import (
     DiagnosisSessionService,
@@ -62,8 +63,8 @@ def start(client: TestClient, learner: str, secret: str) -> dict:
     return started.json()
 
 
-def reply(client: TestClient, learner: str, turn: dict) -> dict:
-    answers = [{"question_id": item["id"], "text": ANSWER} for item in turn["questions"]]
+def reply(client: TestClient, learner: str, turn: dict, text: str = ANSWER) -> dict:
+    answers = [{"question_id": item["id"], "text": text} for item in turn["questions"]]
     response = client.post(
         f"/diagnosis/interview/{turn['session_id']}/turn",
         params={"user_id": learner}, json={"answers": answers},
@@ -212,3 +213,48 @@ def test_a_broken_file_does_not_reach_the_error_report(caplog: pytest.LogCapture
     # A traceback carries the bytes of the file in its frames.
     assert all(record.exc_info is None for record in caplog.records)
     assert sentry_setup._DATA_COLLECTION["stack_frame_variables"] is False
+
+
+def test_a_resume_without_known_words_is_not_a_removal(
+    client: TestClient, learner: str,
+) -> None:
+    cv = _attachment_from_text("Trabalhei numa padaria e cuidei do caixa", filename="cv.pdf")
+    started = client.post(
+        "/diagnosis/interview/start",
+        json={
+            "user_id": learner, "goal_id": "rag-engineer", "years_xp": "0-1",
+            "motivation": "Quero migrar de carreira para tecnologia.", "cv": cv.model_dump(),
+        },
+    ).json()
+    shown = [item["question"] for item in started["questions"]]
+    assert shown and not set(shown) & set(PROFILE_DIMENSION_LABELS.values())
+    again = client.get(
+        f"/diagnosis/interview/{started['session_id']}", params={"user_id": learner},
+    ).json()
+    assert [item["question"] for item in again["questions"]] == shown
+
+
+def test_only_questions_written_before_the_removal_lose_their_wording(
+    client: TestClient, learner: str, secret: str,
+) -> None:
+    labels = set(PROFILE_DIMENSION_LABELS.values())
+    turn = start(client, learner, secret)
+    who = {"user_id": learner}
+    path = f"/diagnosis/interview/{turn['session_id']}"
+    assert client.delete("/me/privacy/cv", params=who).status_code == 204
+    held = client.get(path, params=who).json()
+    assert {item["question"] for item in held["questions"]} <= labels
+    later = reply(client, learner, held, "Ainda não sei.")
+    assert later["status"] == "asking"
+    assert not {item["question"] for item in later["questions"]} & labels
+    # Asking again to remove what is already gone does not touch the new question.
+    assert client.delete("/me/privacy/cv", params=who).status_code == 204
+    assert client.get(path, params=who).json()["questions"] == later["questions"]
+
+
+def test_the_name_of_the_file_is_not_logged(caplog: pytest.LogCaptureFixture, secret: str) -> None:
+    broken = _attachment_from_text("x", filename=f"{secret}.pdf").model_copy(
+        update={"content_base64": "bm90IGEgcGRm"},
+    )
+    assert parse_cv_attachment(broken).parse_ok is False
+    assert caplog.records and secret not in caplog.text

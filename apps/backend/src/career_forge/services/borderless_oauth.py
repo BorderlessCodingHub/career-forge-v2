@@ -191,20 +191,21 @@ def sync_oauth_membership(user: User, *, force: bool = False) -> None:
     if status != 200:
         user.membership_read_failed_at = now
         return
+    rotated = payload.get("refresh_token")
+    if not isinstance(rotated, str) or not rotated.strip():
+        user.membership_read_failed_at = now
+        return
+    # Keep it before anything else can fail. The old one no longer works.
+    user.borderless_refresh_token = seal_access_token(rotated.strip())
     id_token = payload.get("id_token")
     if not isinstance(id_token, str):
         user.membership_read_failed_at = now
         return
     try:
         claims = verify_id_token(id_token, nonce=None)
-    except BorderlessOAuthFailedError:
+    except (BorderlessOAuthFailedError, BorderlessSigninUnavailableError):
         user.membership_read_failed_at = now
         return
-    rotated = payload.get("refresh_token")
-    if not isinstance(rotated, str) or not rotated.strip():
-        user.membership_read_failed_at = now
-        return
-    user.borderless_refresh_token = seal_access_token(rotated.strip())
     _apply_membership(user, claims)
     user.borderless_access_unrenewable = False
     user.membership_read_failed_at = None

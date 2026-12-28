@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { IdentityGateShell } from "@/components/auth/IdentityGateShell";
 import { Button } from "@/components/ui";
 import { confirmCareerForgeEmail } from "@/lib/api-client";
-import { newTrailPath } from "@/lib/entry";
+import { newTrailPath, takeSignupGoal } from "@/lib/entry";
 import { isExpiredAccountLink } from "@/lib/account-link";
 
 type Phase = "working" | "expired" | "failed";
@@ -25,7 +25,7 @@ export default function ConfirmCareerForgeAccountPage() {
     try {
       await confirmCareerForgeEmail(token);
       // A new account has no roadmap yet.
-      router.push(newTrailPath());
+      router.push(newTrailPath(takeSignupGoal()));
     } catch (err) {
       setPhase(isExpiredAccountLink(err) ? "expired" : "failed");
     }

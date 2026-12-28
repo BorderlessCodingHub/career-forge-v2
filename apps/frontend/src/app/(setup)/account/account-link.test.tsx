@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 
 import { confirmCareerForgeEmail, resetCareerForgePassword } from "@/lib/api-client";
+import { rememberSignupGoal, takeSignupGoal } from "@/lib/entry";
 
 import ConfirmCareerForgeAccountPage from "./confirm/page";
 import ResetCareerForgePasswordPage from "./reset/page";
@@ -34,6 +35,7 @@ vi.mock("@/lib/api-client", () => ({
 afterEach(() => {
   cleanup();
   navigation.push.mockReset();
+  vi.unstubAllGlobals();
   window.history.replaceState({}, "", "/");
 });
 
@@ -63,6 +65,26 @@ describe("account link pages", () => {
       expect(navigation.push).toHaveBeenCalledWith("/?new=start");
     });
     expect(confirmCareerForgeEmail).toHaveBeenNthCalledWith(2, "still-good");
+  });
+
+  it("goes on with the specialization she chose before signing up, once", async () => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => kept.set(key, value),
+      removeItem: (key: string) => kept.delete(key),
+    });
+    window.history.replaceState({}, "", "/?new=start&goal=ai-engineer");
+    rememberSignupGoal();
+    window.sessionStorage.clear(); // The e-mail link opens another tab.
+    window.history.replaceState({}, "", "/account/confirm?token=good");
+    vi.mocked(confirmCareerForgeEmail).mockResolvedValue({} as never);
+
+    render(<ConfirmCareerForgeAccountPage />);
+    await waitFor(() => {
+      expect(navigation.push).toHaveBeenCalledWith("/?new=start&goal=ai-engineer");
+    });
+    expect(takeSignupGoal()).toBeUndefined();
   });
 
   it("sends an expired confirmation link back to signup", async () => {

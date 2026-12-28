@@ -1752,6 +1752,7 @@
     "saving": "Salvando…",
     "cancel": "Cancelar",
     "saved": "Preferências salvas.",
+    "blank": "O nome e o objetivo não podem ficar em branco.",
     "saveFailed": "Não foi possível salvar tudo. Confira os campos e tente novamente.",
     "short": {
       "mon": "Seg",
