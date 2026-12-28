@@ -1,6 +1,7 @@
 /** Email identity session — HttpOnly cookie, in-memory probe (ADR-012). */
 
 import { SIGN_IN_PATH } from "@/lib/entry";
+import { claimDrafts } from "@/lib/session/drafts";
 import {
   clearCareerForgeStorage,
   readString,
@@ -73,6 +74,7 @@ export function getUserId(): string {
 }
 
 export function rememberEmailIdentity(externalId: string): void {
+  claimDrafts(externalId);
   memoryExternalId = externalId;
   if (typeof window !== "undefined") {
     writeString(USER_ID_KEY, externalId, "local");

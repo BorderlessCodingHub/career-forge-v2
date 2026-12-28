@@ -3,7 +3,7 @@
 import { ArrowRight, Sparkles, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { BackLink, ProgressBar, SplitPage } from "@/components/studio";
 import { AssistantDrawer, type AssistantRole } from "@/components/assistant";
@@ -17,7 +17,8 @@ import {
   submitMockInterview,
   submitValidation,
 } from "@/lib/api-client";
-import { nodePath } from "@/lib/study-path";
+import { useElsewhere } from "@/lib/hooks/useElsewhere";
+import { mapPath, nodePath } from "@/lib/study-path";
 import type {
   MockInterviewQuestion,
   PlanUpdateResponse,
@@ -85,6 +86,7 @@ function hasMcqOptions(question: InterviewQuestion | undefined): question is Moc
 
 export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopProps) {
   const t = useTranslations("assess");
+  const tStudy = useTranslations("study");
   const ModeIcon = MODE_ICONS[mode];
   const official = mode !== "practice";
   const copy = {
@@ -96,7 +98,9 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
   const answerNote = mode === "challenge" ? null : t("enterHint");
   const loadError = t("loadError");
   const router = useRouter();
-  const trailHref = `/roadmap?node=${encodeURIComponent(nodeId)}`;
+  const elsewhere = useElsewhere(nodeId, roadmapId);
+  const trailHref = mapPath(nodeId, elsewhere);
+  const left = useRef(false);
   const [phase, setPhase] = useState<Phase>("loading");
   const [questions, setQuestions] = useState<InterviewQuestion[]>([]);
   const [nodeTitle, setNodeTitle] = useState("");
@@ -118,6 +122,10 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
   const loadQuestions = useCallback(async () => {
     setPhase("loading");
     setError(null);
+    // The last attempt is over. A failure must not show it again.
+    setQuestions([]);
+    setAnswers({});
+    setDraft("");
     try {
       if (mode === "practice") {
         const payload = await getMockInterviewQuestions(nodeId, roadmapId);
@@ -126,6 +134,11 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
         setSessionId(payload.session_id ?? null);
       } else {
         const payload = await getValidationQuestions(nodeId, mode, roadmapId);
+        if (left.current) {
+          // She gave up before it opened. Open, it would keep Tutor and Mentor paused.
+          await leaveAssessment(nodeId, mode, payload.roadmap_id ?? null).catch(() => undefined);
+          return;
+        }
         setQuestions(payload.questions);
         setNodeTitle(payload.node_title);
         setSessionId(null);
@@ -135,8 +148,6 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
         setThreshold(payload.pass_threshold);
       }
       setCurrentIndex(0);
-      setAnswers({});
-      setDraft("");
       setOutcome(null);
       setPlanUpdate(null);
       setEnded(false);
@@ -247,7 +258,9 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
 
   // Leaving brings Tutor and Mentor back. Closing the tab does it hours later.
   const leave = async () => {
-    if (mode !== "practice") {
+    left.current = true;
+    // While it loads there is nothing to end yet. The load ends it.
+    if (mode !== "practice" && phase !== "loading") {
       await leaveAssessment(nodeId, mode, startedOn).catch(() => undefined);
     }
     router.push(trailHref);
@@ -301,6 +314,7 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
         masteryScore={outcome.masteryScore}
         reviewRecommended={outcome.reviewRecommended}
         trailHref={trailHref}
+        elsewhere={elsewhere}
         studyHref={nodePath("/study", nodeId, startedOn)}
         chooserHref={nodePath("/validate", nodeId, startedOn)}
         planUpdate={planUpdate}
@@ -346,9 +360,14 @@ export function InterviewLoop({ nodeId, mode, roadmapId = null }: InterviewLoopP
           <p role="alert" className="text-danger">
             {error}
           </p>
-          <BackLink href={trailHref} className="mt-4">
-            {t("backToTrail")}
-          </BackLink>
+          <div className="st-row mt-4">
+            <Button onClick={() => void loadQuestions()} data-testid="assessment-reload">
+              {t("reload")}
+            </Button>
+            <BackLink href={trailHref}>
+              {elsewhere ? tStudy("backToTrails") : t("backToTrail")}
+            </BackLink>
+          </div>
         </main>
       </>
     );

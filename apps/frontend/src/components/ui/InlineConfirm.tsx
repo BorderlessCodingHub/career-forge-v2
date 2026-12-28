@@ -13,7 +13,8 @@ type InlineConfirmProps = {
   onConfirm: () => void;
 };
 
-/** Asks in place before an action that cannot be undone. Cancel holds the focus. */
+/** Asks in place before an action that cannot be undone. Cancel holds the focus.
+ * No filled button here: the screen around it already has its main action (ADR-017 §6). */
 export function InlineConfirm({
   prompt,
   cancelLabel,
@@ -44,7 +45,7 @@ export function InlineConfirm({
         <Button type="button" variant="ghost" autoFocus disabled={busy} onClick={onCancel}>
           {cancelLabel}
         </Button>
-        <Button type="button" disabled={busy} onClick={onConfirm}>
+        <Button type="button" variant="ghost" disabled={busy} onClick={onConfirm}>
           {confirmLabel}
         </Button>
       </div>

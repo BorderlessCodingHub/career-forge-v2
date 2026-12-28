@@ -75,6 +75,7 @@ async function answerAll(text: string) {
 beforeEach(() => {
   vi.mocked(api.getValidationQuestions).mockResolvedValue(official);
   vi.mocked(api.submitValidation).mockResolvedValue(graded);
+  vi.mocked(api.getStudyDesk).mockResolvedValue({ roadmap_id: "trail-1", active: true, node: { title: "HTTP" } } as never);
 });
 
 afterEach(() => {
@@ -277,4 +278,72 @@ it("has the Tutor at hand during the mock interview", async () => {
   render(<InterviewLoop nodeId="http" mode="practice" />);
   fireEvent.click(await screen.findByTestId("assessment-assistant"));
   expect(await screen.findByTestId("assistant-drawer")).toBeTruthy();
+});
+
+describe("on a roadmap that is not the active one", () => {
+  beforeEach(() => {
+    vi.mocked(api.getStudyDesk).mockResolvedValue({
+      roadmap_id: "trail-1", active: false, node: { title: "HTTP", status: "em_estudo" },
+    } as never);
+  });
+
+  it("does not lead to the map of the active one", async () => {
+    render(<InterviewLoop nodeId="http" mode="interview" roadmapId="trail-1" />);
+    await answerAll("a long enough answer");
+    await screen.findByTestId("result-criteria");
+    await vi.waitFor(() =>
+      expect(screen.getByRole("link", { name: "Back to your roadmaps" }).getAttribute("href")).toBe("/forges"),
+    );
+    const paths = screen.getAllByRole("link").map((link) => link.getAttribute("href") ?? "");
+    expect(paths.filter((path) => path.startsWith("/roadmap"))).toEqual([]);
+  });
+
+  it("leaves to the list of roadmaps", async () => {
+    vi.mocked(api.leaveAssessment).mockResolvedValue();
+    render(<InterviewLoop nodeId="http" mode="interview" roadmapId="trail-1" />);
+    await screen.findByText("Prompt 1");
+    fireEvent.click(screen.getByTestId("assessment-leave"));
+    await vi.waitFor(() => expect(router.push).toHaveBeenCalledWith("/forges"));
+  });
+
+  it("goes back from the choice to the list when the skill is blocked", async () => {
+    vi.mocked(api.getStudyDesk).mockResolvedValue({
+      roadmap_id: "trail-1", active: false, node: { title: "HTTP", status: "bloqueado" },
+    } as never);
+    render(<AssessmentChooser nodeId="http" roadmapId="trail-1" />);
+    const back = await screen.findByRole("link", { name: "Back to your roadmaps" });
+    expect(back.getAttribute("href")).toBe("/forges");
+  });
+});
+
+it("does not bring the finished interview back when the next one fails to load", async () => {
+  render(<InterviewLoop nodeId="http" mode="interview" />);
+  await answerAll("a long enough answer");
+  await screen.findByTestId("result-criteria");
+  vi.mocked(api.getValidationQuestions).mockRejectedValueOnce(new Error("down"));
+  fireEvent.click(screen.getByRole("button", { name: /Try again|attempt/i }));
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(screen.queryByText("Prompt 3")).toBeNull();
+  fireEvent.click(screen.getByTestId("assessment-reload"));
+  expect(await screen.findByText("Prompt 1")).toBeTruthy();
+});
+
+it("ends an attempt that opens after she left", async () => {
+  vi.mocked(api.leaveAssessment).mockResolvedValue();
+  let open!: (value: typeof official) => void;
+  vi.mocked(api.getValidationQuestions).mockReturnValueOnce(new Promise((resolve) => { open = resolve; }));
+  render(<InterviewLoop nodeId="http" mode="interview" roadmapId="trail-1" />);
+  fireEvent.click(screen.getByTestId("assessment-leave"));
+  await vi.waitFor(() => expect(router.push).toHaveBeenCalled());
+  expect(api.leaveAssessment).not.toHaveBeenCalled();
+  open(official);
+  await vi.waitFor(() => expect(api.leaveAssessment).toHaveBeenCalledWith("http", "interview", "trail-1"));
+});
+
+it("has one filled button at a time while it asks before leaving", async () => {
+  render(<InterviewLoop nodeId="http" mode="interview" />);
+  await screen.findByText("Prompt 1");
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "something long" } });
+  fireEvent.click(screen.getByTestId("assessment-leave"));
+  expect(document.querySelectorAll('[data-button="primary"]')).toHaveLength(1);
 });

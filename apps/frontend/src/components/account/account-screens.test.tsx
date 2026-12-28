@@ -228,3 +228,12 @@ it("writes money and initials", () => {
   expect(initialsOf({ display_name: null, email: "zoe@example.com" })).toBe("Z");
   expect(initialsOf(null)).toBe("");
 });
+
+it("says when the profile did not load, instead of showing an empty one", async () => {
+  vi.mocked(api.getMyProfile).mockRejectedValueOnce(new Error("down"));
+  render(<AccountPage />);
+  expect((await screen.findByRole("alert")).textContent).toContain("Could not load your profile");
+  expect(screen.queryByText("Your name")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(await screen.findByRole("heading", { name: "Ana Ribeiro" })).toBeTruthy();
+});

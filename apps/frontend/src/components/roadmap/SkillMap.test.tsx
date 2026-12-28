@@ -116,3 +116,26 @@ describe("skill map", () => {
     expect(onSelectNode).toHaveBeenCalledWith("lexical");
   });
 });
+
+describe("map tiles", () => {
+  it("show the finished activities, and on a wide screen what a blocked Node waits for", () => {
+    render(
+      <SkillMap
+        categories={[]}
+        nodes={DIAMOND.map((item) => ({ ...item, checklist_completed: 1, checklist_total: 4 }))}
+      />,
+    );
+    const waits = (id: string) => screen.getByTestId(`roadmap-node-${id}`).querySelector("[data-needs]");
+    expect(screen.getByTestId("roadmap-node-search").textContent).toContain("1/4");
+    expect(waits("hybrid")?.className).not.toContain("hidden");
+    // The lines already show it for a Node that is open.
+    expect(waits("search")?.className).toContain("min-[901px]:hidden");
+  });
+
+  it("stay folded when the Roadmap is read again", () => {
+    const { rerender } = render(<SkillMap categories={[]} nodes={DIAMOND} selectedNodeId="hybrid" />);
+    fireEvent.click(screen.getByRole("button", { name: /^03/ }));
+    rerender(<SkillMap categories={[]} nodes={DIAMOND.map((item) => ({ ...item }))} selectedNodeId="hybrid" />);
+    expect(screen.queryByTestId("roadmap-node-hybrid")).toBeNull();
+  });
+});

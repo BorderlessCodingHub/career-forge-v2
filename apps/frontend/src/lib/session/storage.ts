@@ -1,3 +1,5 @@
+import { clearDrafts } from "./drafts";
+
 type StorageKind = "session" | "local";
 
 function getStorage(kind: StorageKind): Storage | null {
@@ -53,6 +55,7 @@ function keyMatchesCareerForgePrefix(key: string): boolean {
 
 /** Wipe all career-forge.* and career-forge: keys from local + session storage. */
 export function clearCareerForgeStorage(): void {
+  clearDrafts();
   for (const kind of ["local", "session"] as const) {
     const storage = getStorage(kind);
     if (!storage) continue;

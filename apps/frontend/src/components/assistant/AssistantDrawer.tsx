@@ -20,7 +20,9 @@ import {
 } from "@/lib/api-client";
 import { evidenceName } from "@/lib/evidence-name";
 import { formatDateTime } from "@/lib/format-date";
+import { holdPage } from "@/lib/hold-page";
 import { NARROW, useMediaQuery } from "@/lib/hooks/useMediaQuery";
+import { keepDraft, readDraft } from "@/lib/session/drafts";
 import { nodePath } from "@/lib/study-path";
 import type {
   ChatMessage,
@@ -68,6 +70,7 @@ export function AssistantDrawer({
   useEffect(() => {
     if (!open) return;
     const opener = document.activeElement;
+    const release = beside ? () => undefined : holdPage(panel.current);
     panel.current?.focus({ preventScroll: true });
     // Capture, so that Escape closes this panel and not also the one under it.
     const onKeyDown = (event: KeyboardEvent) => {
@@ -82,6 +85,7 @@ export function AssistantDrawer({
     window.addEventListener("keydown", onKeyDown, true);
     return () => {
       window.removeEventListener("keydown", onKeyDown, true);
+      release();
       if (opener instanceof HTMLElement) opener.focus();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- onClose is new on every render
@@ -99,6 +103,7 @@ export function AssistantDrawer({
           tabIndex={-1}
           className="fixed inset-0 z-40 bg-black/40"
           onClick={onClose}
+          data-shade
           data-testid="assistant-backdrop"
         />
       )}
@@ -185,13 +190,26 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
   const [deleting, setDeleting] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const [help, setHelp] = useState<HelpLevel>("hint");
-  const [draft, setDraft] = useState("");
+  // Kept when the panel closes or changes subject. Never on the server or in the browser.
+  const conversation = [role, roadmapId, role === "tutor" ? nodeId : ""].join("/");
+  const [draft, setDraft] = useState(() => readDraft(conversation));
+  const write = (text: string) => {
+    keepDraft(conversation, text);
+    setDraft(text);
+  };
   const [ready, setReady] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<"failed" | "loadFailed" | "deleteFailed" | null>(null);
 
   const load = useCallback(async () => {
     const mine = ++read.current;
+    // The Mentor's reasons speak about gaps, so they wait while an assessment is open.
+    const readContext = () => {
+      if (role !== "mentor") return;
+      void getMentorContext(roadmapId)
+        .then((next) => mounted.current && mine === read.current && setContext(next))
+        .catch(() => undefined);
+    };
     try {
       const conversation =
         role === "tutor" && nodeId
@@ -201,9 +219,13 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
       setMessages(conversation.messages);
       setConversationId(conversation.id ?? null);
       setPaused(conversation.paused_by ?? null);
+      if (conversation.paused_by) setContext(null);
+      else readContext();
       setReady(true);
     } catch {
-      if (mounted.current && mine === read.current) setError("loadFailed");
+      if (!mounted.current || mine !== read.current) return;
+      setError("loadFailed");
+      readContext();
     }
   }, [nodeId, roadmapId, role]);
 
@@ -222,15 +244,10 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
     mounted.current = true;
     void load();
     void loadEvidence();
-    if (role === "mentor") {
-      void getMentorContext(roadmapId)
-        .then((next) => mounted.current && setContext(next))
-        .catch(() => undefined);
-    }
     return () => {
       mounted.current = false;
     };
-  }, [load, loadEvidence, roadmapId, role]);
+  }, [load, loadEvidence]);
 
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: "end" });
@@ -241,7 +258,7 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
     if (!message || sending || deleting || !ready) return;
     read.current += 1;
     setMessages((current) => [...current, { role: "user", content: message }]);
-    setDraft("");
+    write("");
     // One disclosure per message, including when the request fails.
     setPicked([]);
     setRevealed([]);
@@ -270,9 +287,10 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
       // The next solution needs its own request.
       setHelp("hint");
     } catch {
+      // What she wrote meanwhile comes first.
+      if (!readDraft(conversation).trim()) write(message);
       if (!mounted.current) return;
       setMessages((current) => current.slice(0, -1));
-      setDraft(message);
       setError("failed");
       // In another tab an assessment may have been opened, or the evidence edited.
       void load();
@@ -483,7 +501,7 @@ function Thread({ role, node, roadmapId, evidenceId, onClose }: ThreadProps) {
               <input
                 ref={input}
                 value={draft}
-                onChange={(event) => setDraft(event.target.value)}
+                onChange={(event) => write(event.target.value)}
                 maxLength={4000}
                 aria-label={t("placeholder")}
                 placeholder={t("placeholder")}

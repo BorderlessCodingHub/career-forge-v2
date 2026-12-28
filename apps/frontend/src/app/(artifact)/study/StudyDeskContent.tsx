@@ -31,7 +31,7 @@ import {
 import { fundamentalsPath } from "@/lib/fundamentals";
 import { buildReferenceViewerHref } from "@/lib/reference-viewer";
 import { machineOf } from "@/lib/studio-art";
-import { nodePath, nodeQuery } from "@/lib/study-path";
+import { mapPath, nodePath, nodeQuery } from "@/lib/study-path";
 import { useTrailTitle } from "@/lib/trail-title";
 import type {
   RoadmapChecklistItem,
@@ -72,6 +72,8 @@ export default function StudyDeskContent() {
   const [discussed, setDiscussed] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [unsaved, setUnsaved] = useState(false);
+  /** The activity whose mark was not saved. */
+  const [unmarked, setUnmarked] = useState<string | null>(null);
   const [outline, setOutline] = useState(true);
   const heading = useRef<HTMLHeadingElement>(null);
   const turned = useRef(false);
@@ -196,14 +198,19 @@ export default function StudyDeskContent() {
   };
 
   async function toggle(type: "task" | "reference", item: RoadmapChecklistItem, done: boolean) {
-    const updated = await patchRoadmapChecklist(node.node_id, {
-      item_type: type,
-      item_id: item.id,
-      roadmap_id: roadmapId,
-      done,
-    });
-    const next = updated.nodes.find((candidate) => candidate.node_id === node.node_id);
-    if (next) setDesk((current) => current && { ...current, node: next });
+    setUnmarked(null);
+    try {
+      const updated = await patchRoadmapChecklist(node.node_id, {
+        item_type: type,
+        item_id: item.id,
+        roadmap_id: roadmapId,
+        done,
+      });
+      const next = updated.nodes.find((candidate) => candidate.node_id === node.node_id);
+      if (next) setDesk((current) => current && { ...current, node: next });
+    } catch {
+      setUnmarked(item.id);
+    }
   }
 
   return (
@@ -225,7 +232,7 @@ export default function StudyDeskContent() {
             <PanelLeft className="h-[18px] w-[18px]" aria-hidden />
           </Button>
           <BackLink
-            href={elsewhere ? "/forges" : `/roadmap?node=${encodeURIComponent(node.node_id)}`}
+            href={mapPath(node.node_id, elsewhere)}
           >
             {elsewhere ? t("backToTrails") : trailTitle(desk.roadmap_title)}
           </BackLink>
@@ -310,11 +317,16 @@ export default function StudyDeskContent() {
           </h1>
           <div className="st-stack" data-testid={`study-${position.section}`}>
             {position.section === "practice" && (
-              <Practice desk={desk} onToggle={toggle} onRecord={() => turn("evidence")} />
+              <Practice desk={desk} unmarked={unmarked} onToggle={toggle} onRecord={() => turn("evidence")} />
             )}
             {position.section === "concepts" && <Concepts desk={desk} />}
             {position.section === "references" && (
-              <References desk={desk} last={position.reference_id} onToggle={toggle} />
+              <References
+                desk={desk}
+                last={position.reference_id}
+                unmarked={unmarked}
+                onToggle={toggle}
+              />
             )}
             {/* Stays mounted, so an unsaved draft survives a look at another section. */}
             <div hidden={position.section !== "evidence"}>
@@ -377,6 +389,15 @@ type Toggle = (
   done: boolean,
 ) => Promise<void>;
 
+function Unmarked() {
+  const t = useTranslations("study");
+  return (
+    <p role="alert" className="text-danger">
+      {t("markFailed")}
+    </p>
+  );
+}
+
 function DoneBox({
   type,
   item,
@@ -398,9 +419,7 @@ function DoneBox({
         disabled={pending}
         onChange={(event) => {
           setPending(true);
-          void onToggle(type, item, event.target.checked)
-            .catch(() => undefined)
-            .finally(() => setPending(false));
+          void onToggle(type, item, event.target.checked).finally(() => setPending(false));
         }}
         data-testid={`study-done-${item.id}`}
       />
@@ -411,10 +430,12 @@ function DoneBox({
 
 function Practice({
   desk,
+  unmarked,
   onToggle,
   onRecord,
 }: {
   desk: StudyDesk;
+  unmarked: string | null;
   onToggle: Toggle;
   onRecord: () => void;
 }) {
@@ -444,6 +465,7 @@ function Practice({
                 <strong>{task.title ?? task.outcome}</strong>
                 {task.title && task.outcome && task.outcome !== task.title && <p>{task.outcome}</p>}
                 {task.evidence_prompt && <p>{t("taskShow", { prompt: task.evidence_prompt })}</p>}
+                {unmarked === task.id && <Unmarked />}
               </div>
             </li>
           ))}
@@ -480,7 +502,7 @@ function Practice({
           )}
         </section>
       )}
-      {desk.active && node.status !== "bloqueado" && node.tasks.length > 0 && (
+      {desk.active && node.status !== "bloqueado" && (
         <details data-testid="study-editor">
           <summary className="cursor-pointer text-[15px] font-medium">{t("editor")}</summary>
           <p className="mt-3">{t("editorNote")}</p>
@@ -562,10 +584,12 @@ function Concepts({ desk }: { desk: StudyDesk }) {
 function References({
   desk,
   last,
+  unmarked,
   onToggle,
 }: {
   desk: StudyDesk;
   last?: string | null;
+  unmarked: string | null;
   onToggle: Toggle;
 }) {
   const t = useTranslations("study");
@@ -601,6 +625,7 @@ function References({
               {reference.id === last && (
                 <p data-testid="study-last-reference">{t("lastReference")}</p>
               )}
+              {unmarked === reference.id && <Unmarked />}
             </div>
           </li>
         ))}

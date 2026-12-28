@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
 
 import type { MentorReportResponse, MentorReportValidationEntry } from "@/types/contracts";
 
@@ -111,4 +111,16 @@ it("does not hide an attempt on a skill that left the roadmap", () => {
     <MentorReportView report={{ ...report, validations: [{ ...attempt("9", 81), node_id: "gone", node_title: "Gone" }] }} />,
   );
   expect(screen.getByTestId("report-other-attempts").textContent).toContain("81/100");
+});
+
+it("tells work that did not load from no work, and an empty profile from a sample one", () => {
+  const retry = vi.fn();
+  const { rerender } = render(<MentorReportView report={report} evidence="failed" onRetry={retry} />);
+  const works = () => screen.getByTestId("report-works");
+  expect(within(works()).getByRole("alert").textContent).toContain("Could not load");
+  fireEvent.click(within(works()).getByRole("button"));
+  expect(retry).toHaveBeenCalled();
+  rerender(<MentorReportView report={{ ...report, display_name: "", goal: "", profile_label: "" }} evidence={[]} />);
+  expect(works().textContent).toContain("Save evidence");
+  expect(screen.queryByTestId("report-profile")).toBeNull();
 });

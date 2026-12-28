@@ -36,11 +36,16 @@ export function SkillMap({
     [zones],
   );
 
+  // Only a new choice opens a zone. Reading the Roadmap again leaves the map as she put it.
+  const shown = useRef<string | null>(null);
   useEffect(() => {
-    if (!selectedNodeId) return;
+    if (!selectedNodeId) shown.current = null;
+    if (!selectedNodeId || shown.current === selectedNodeId) return;
     // Her choice may come from outside the map, and be in a folded zone.
     const zone = zones.find((item) => item.nodes.some((node) => node.node_id === selectedNodeId));
-    if (zone) setFolded((current) => current.filter((id) => id !== zone.id));
+    if (!zone) return;
+    shown.current = selectedNodeId;
+    setFolded((current) => current.filter((id) => id !== zone.id));
     tiles.current.get(selectedNodeId)?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
   }, [selectedNodeId, zones]);
 

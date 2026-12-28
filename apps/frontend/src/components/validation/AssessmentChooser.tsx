@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 
 import { BackLink, SplitPage } from "@/components/studio";
 import { getStudyDesk, listStudyEvidence } from "@/lib/api-client";
-import { nodePath } from "@/lib/study-path";
+import { mapPath, nodePath } from "@/lib/study-path";
 import type { StudyDesk } from "@/types/contracts";
 
 export type AssessmentMode = "practice" | "interview" | "challenge";
@@ -36,6 +36,7 @@ export function AssessmentChooser({
   roadmapId?: string | null;
 }) {
   const t = useTranslations("assess");
+  const tStudy = useTranslations("study");
   const [desk, setDesk] = useState<StudyDesk | null>(null);
   const [suggested, setSuggested] = useState<AssessmentMode | null>(null);
 
@@ -67,6 +68,7 @@ export function AssessmentChooser({
       : null;
   const pick = pending ?? suggested;
   const locked = node?.status === "bloqueado";
+  const elsewhere = roadmapId !== null && desk?.active === false;
 
   return (
     <SplitPage
@@ -74,7 +76,9 @@ export function AssessmentChooser({
       data-screen="assessment-chooser"
       back={
         locked ? (
-          <BackLink href={`/roadmap?node=${encodeURIComponent(nodeId)}`}>{t("backToMap")}</BackLink>
+          <BackLink href={mapPath(nodeId, elsewhere)}>
+            {elsewhere ? tStudy("backToTrails") : t("backToMap")}
+          </BackLink>
         ) : (
           <BackLink href={nodePath("/study", nodeId, roadmapId)}>{t("backToStudy")}</BackLink>
         )

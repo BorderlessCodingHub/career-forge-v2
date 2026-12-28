@@ -124,3 +124,19 @@ describe("NodeDrawer mastery", () => {
     expect(screen.getByTestId("study-node-cta")).toBeTruthy();
   });
 });
+
+it("keeps the keyboard inside the sheet of a phone", () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  const sheet = (open: boolean) => (
+    <div>
+      <p data-testid="map">map</p>
+      <NodeDrawer open={open} node={node} onClose={() => undefined} />
+    </div>
+  );
+  const { rerender } = render(sheet(true));
+  expect(screen.getByTestId("map").hasAttribute("inert")).toBe(true);
+  expect(screen.getByTestId("node-drawer-backdrop").hasAttribute("inert")).toBe(false);
+  rerender(sheet(false));
+  expect(screen.getByTestId("map").hasAttribute("inert")).toBe(false);
+  vi.unstubAllGlobals();
+});

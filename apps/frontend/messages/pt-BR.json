@@ -1031,7 +1031,8 @@
     "leavePrompt": "Sair encerra esta tentativa e apaga as respostas que você escreveu. Nenhuma nota é registrada.",
     "leavePracticePrompt": "Sair apaga as respostas deste treino.",
     "leaveCancel": "Continuar respondendo",
-    "leaveConfirm": "Sair da tentativa"
+    "leaveConfirm": "Sair da tentativa",
+    "reload": "Tentar de novo"
   },
   "roadmap": {
     "closeDetails": "Fechar detalhes",
@@ -1151,7 +1152,9 @@
     "milestones": "Marcos",
     "noMilestones": "Sua primeira aprovação aparecerá aqui.",
     "works": "Seus trabalhos",
-    "noWorks": "Salve uma evidência no módulo para reunir seus trabalhos aqui."
+    "noWorks": "Salve uma evidência no módulo para reunir seus trabalhos aqui.",
+    "worksFailed": "Não foi possível carregar seus trabalhos.",
+    "retry": "Tentar de novo"
   },
   "paywall": {
     "eyebrow": "Forge incluído esgotado",
@@ -1364,7 +1367,11 @@
     "conceptsTitle": "Entenda {title}",
     "referencesTitle": "Materiais de apoio",
     "previous": "Anterior: {section}",
-    "next": "Próximo: {section}"
+    "next": "Próximo: {section}",
+    "markFailed": "A marcação não foi salva. Tente de novo.",
+    "discardPrompt": "Você tem uma evidência que ainda não salvou. Editar esta descarta o que escreveu.",
+    "discardCancel": "Continuar escrevendo",
+    "discardConfirm": "Descartar o rascunho"
   },
   "cvData": {
     "title": "Dados do currículo",
@@ -1725,7 +1732,9 @@
     "feedbackNote": "Conte como foi a sua experiência.",
     "language": "Idioma",
     "languageNote": "Vale para as telas e os e-mails.",
-    "agentsNone": "Nenhuma conexão autorizada"
+    "agentsNone": "Nenhuma conexão autorizada",
+    "profileFailed": "Não foi possível carregar seu perfil.",
+    "retry": "Tentar de novo"
   },
   "preferences": {
     "title": "Perfil e preferências",

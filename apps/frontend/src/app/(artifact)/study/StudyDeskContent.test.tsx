@@ -200,3 +200,47 @@ it("walks the four steps and moves the focus to the title of the next one", asyn
   fireEvent.click(screen.getByTestId("study-previous"));
   expect(await screen.findByTestId("study-practice")).toBeTruthy();
 });
+
+it("gives the sentence for her editor also when the skill has no tasks", async () => {
+  navigation.search = new URLSearchParams({ section: "practice" });
+  vi.mocked(api.getStudyDesk).mockResolvedValue({ ...desk, node: { ...desk.node, tasks: [] } });
+  render(<StudyDeskContent />);
+  expect((await screen.findByTestId("study-editor")).textContent).toContain('node_id "rag-chunking"');
+});
+
+it("says so when an activity could not be marked", async () => {
+  navigation.search = new URLSearchParams({ section: "practice" });
+  vi.mocked(api.patchRoadmapChecklist).mockRejectedValueOnce(new Error("down")).mockResolvedValue({
+    nodes: [{ ...desk.node, tasks: [{ ...desk.node.tasks[0], done: true }] }],
+  } as never);
+  render(<StudyDeskContent />);
+  fireEvent.click(await screen.findByTestId("study-done-t1"));
+  expect((await screen.findByRole("alert")).textContent).toContain("could not be saved");
+  fireEvent.click(screen.getByTestId("study-done-t1"));
+  await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+});
+
+it("asks before editing throws an unsaved evidence away", async () => {
+  navigation.search = new URLSearchParams({ section: "evidence" });
+  vi.mocked(api.listStudyEvidence).mockResolvedValue({ previous: [], evidence: [
+    { id: "e1", kind: "code", title: "Mine", body: "saved text", updated_at: "", node_id: "x", sensitive: [] },
+  ] });
+  render(<StudyDeskContent />);
+  const body = async () => (await screen.findByTestId("evidence-body")) as HTMLTextAreaElement;
+  await screen.findByText("Mine");
+  fireEvent.change(await body(), { target: { value: "my notes" } });
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  expect((await body()).value).toBe("my notes");
+  fireEvent.click(screen.getByRole("button", { name: "Keep writing" }));
+  expect((await body()).value).toBe("my notes");
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  fireEvent.click(screen.getByRole("button", { name: "Discard the draft" }));
+  expect((await body()).value).toBe("saved text");
+
+  // Nothing written since, so there is nothing to ask. While it saves, nothing can be typed.
+  vi.mocked(api.saveStudyEvidence).mockReturnValue(new Promise(() => undefined));
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  expect(screen.queryByRole("button", { name: "Discard the draft" })).toBeNull();
+  fireEvent.click(screen.getByTestId("evidence-save"));
+  expect((await body()).closest("fieldset")?.disabled).toBe(true);
+});

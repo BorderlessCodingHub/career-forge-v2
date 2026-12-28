@@ -43,7 +43,9 @@ type MentorReportViewProps = {
   report: MentorReportResponse;
   /** What the map knows: which skills are locked, and the recommended one. */
   roadmap?: RoadmapResponse | null;
-  evidence?: StudyEvidence[];
+  /** Null while it loads. */
+  evidence?: StudyEvidence[] | "failed" | null;
+  onRetry?: () => void;
 };
 
 const two = (value: number) => String(value).padStart(2, "0");
@@ -269,7 +271,7 @@ function PreviousHistory({ report, threshold }: { report: MentorReportResponse; 
   );
 }
 
-export function MentorReportView({ report, roadmap = null, evidence = [] }: MentorReportViewProps) {
+export function MentorReportView({ report, roadmap = null, evidence = [], onRetry }: MentorReportViewProps) {
   const t = useTranslations("report");
   const format = useFormatter();
   const trailTitle = useTrailTitle();
@@ -308,6 +310,13 @@ export function MentorReportView({ report, roadmap = null, evidence = [] }: Ment
     skills.find((skill) => skill.node_id === roadmap?.recommendation?.node_id) ??
     skills.find((skill) => !skill.validated && !locked.has(skill.node_id));
   const gap = attempts.find((entry) => entry.node_id === next?.node_id)?.gaps[0];
+
+  const profile = [
+    [t("learner"), report.display_name],
+    [t("goal"), goalLabel],
+    [t("experience"), report.profile_label],
+    [t("diagnosisGaps"), report.learner_gaps.join(", ")],
+  ].filter(([, value]) => value);
 
   return (
     <main
@@ -431,8 +440,14 @@ export function MentorReportView({ report, roadmap = null, evidence = [] }: Ment
 
           <section className="va-list" data-testid="report-works">
             <h2>{t("works")}</h2>
-            {evidence.length === 0 ? <p className="va-note">{t("noWorks")}</p> : null}
-            {evidence.map((item) => (
+            {evidence === "failed" ? (
+              <>
+                <p role="alert" className="va-note">{t("worksFailed")}</p>
+                <Button variant="ghost" onClick={onRetry}>{t("retry")}</Button>
+              </>
+            ) : null}
+            {evidence?.length === 0 ? <p className="va-note">{t("noWorks")}</p> : null}
+            {(evidence === "failed" ? [] : (evidence ?? [])).map((item) => (
               <details key={item.id} className="va-file">
                 <summary className="[overflow-wrap:anywhere]">{evidenceName(item)}</summary>
                 {item.node_title ? <small>{item.node_title}</small> : null}
@@ -441,24 +456,19 @@ export function MentorReportView({ report, roadmap = null, evidence = [] }: Ment
             ))}
           </section>
 
-          <section className="va-list">
-            <h2>{t("profile")}</h2>
-            {[
-              [t("learner"), report.display_name],
-              [t("goal"), goalLabel],
-              [t("experience"), report.profile_label],
-              [t("diagnosisGaps"), report.learner_gaps.join(", ")],
-            ].map(([label, value]) =>
-              value ? (
+          {profile.length > 0 && (
+            <section className="va-list" data-testid="report-profile">
+              <h2>{t("profile")}</h2>
+              {profile.map(([label, value]) => (
                 <div key={label}>
                   <div className="min-w-0">
                     <small>{label}</small>
                     <span className="[overflow-wrap:anywhere]">{value}</span>
                   </div>
                 </div>
-              ) : null,
-            )}
-          </section>
+              ))}
+            </section>
+          )}
         </aside>
       </div>
 

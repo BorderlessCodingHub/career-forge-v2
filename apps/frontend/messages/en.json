@@ -1031,7 +1031,8 @@
     "leavePrompt": "Leaving ends this attempt and discards the answers you wrote. No grade is recorded.",
     "leavePracticePrompt": "Leaving discards the answers of this practice.",
     "leaveCancel": "Keep answering",
-    "leaveConfirm": "Leave the attempt"
+    "leaveConfirm": "Leave the attempt",
+    "reload": "Try again"
   },
   "roadmap": {
     "closeDetails": "Close details",
@@ -1151,7 +1152,9 @@
     "milestones": "Milestones",
     "noMilestones": "Your first pass will show up here.",
     "works": "Your work",
-    "noWorks": "Save evidence while you study to gather your work here."
+    "noWorks": "Save evidence while you study to gather your work here.",
+    "worksFailed": "Could not load your work.",
+    "retry": "Try again"
   },
   "paywall": {
     "eyebrow": "Included forge spent",
@@ -1364,7 +1367,11 @@
     "conceptsTitle": "Understand {title}",
     "referencesTitle": "Support materials",
     "previous": "Previous: {section}",
-    "next": "Next: {section}"
+    "next": "Next: {section}",
+    "markFailed": "The mark could not be saved. Try again.",
+    "discardPrompt": "You have evidence you have not saved. Editing this one discards it.",
+    "discardCancel": "Keep writing",
+    "discardConfirm": "Discard the draft"
   },
   "cvData": {
     "title": "Résumé data",
@@ -1725,7 +1732,9 @@
     "feedbackNote": "Tell us how it went.",
     "language": "Language",
     "languageNote": "For the screens and the emails.",
-    "agentsNone": "No authorized connections"
+    "agentsNone": "No authorized connections",
+    "profileFailed": "Could not load your profile.",
+    "retry": "Try again"
   },
   "preferences": {
     "title": "Profile and preferences",

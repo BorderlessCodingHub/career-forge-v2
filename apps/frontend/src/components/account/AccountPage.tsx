@@ -41,7 +41,7 @@ export function AccountPage() {
 
 function AccountPanels() {
   const t = useTranslations("account");
-  const { data: profile } = usePrivateData(getMyProfile);
+  const { data: profile, failed, retry } = usePrivateData(getMyProfile);
   const { data: privacy } = usePrivateData(getPrivacySettings);
   const { data: agents } = usePrivateData(listLearnerAgentCredentials);
   const { data: mode } = usePrivateData(getIdentityMode);
@@ -67,8 +67,19 @@ function AccountPanels() {
           </div>
           <div className="ac-avatar" aria-hidden>{initialsOf(profile)}</div>
           <div>
-            <h2>{profile?.display_name ?? t("noName")}</h2>
-            <p>{profile?.email}</p>
+            {profile ? (
+              <>
+                <h2>{profile.display_name ?? t("noName")}</h2>
+                <p>{profile.email}</p>
+              </>
+            ) : failed ? (
+              <>
+                <p role="alert">{t("profileFailed")}</p>
+                <Button type="button" variant="ghost" onClick={retry}>{t("retry")}</Button>
+              </>
+            ) : (
+              <p role="status">{t("loading")}</p>
+            )}
           </div>
         </section>
         <Panel title={t("access")}>

@@ -20,3 +20,8 @@ export function nodePath(
   for (const [name, value] of Object.entries(extra)) if (value) params.set(name, value);
   return `${screen}?${params.toString()}`;
 }
+
+/** The map of this Node. On a Roadmap that is not the active one, the list of Roadmaps. */
+export function mapPath(nodeId: string, elsewhere: boolean): string {
+  return elsewhere ? "/forges" : `/roadmap?node=${encodeURIComponent(nodeId)}`;
+}

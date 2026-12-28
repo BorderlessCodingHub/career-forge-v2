@@ -62,8 +62,16 @@ export function SkillNode({
       <strong className="[overflow-wrap:anywhere]">{node.title}</strong>
       <small data-testid={`roadmap-node-${node.node_id}-status`}>
         {status}
-        {/* The lines show this on a wide screen. */}
-        {waits ? <span className="mt-1 block min-[901px]:hidden">{waits}</span> : null}
+        {total > 0 ? ` · ${completed}/${total}` : null}
+        {/* On a wide screen the lines are enough, except where the Node is blocked. */}
+        {waits ? (
+          <span
+            data-needs
+            className={`mt-1 block ${node.status === "bloqueado" ? "" : "min-[901px]:hidden"}`}
+          >
+            {waits}
+          </span>
+        ) : null}
       </small>
     </button>
   );

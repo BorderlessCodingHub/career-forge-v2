@@ -29,6 +29,9 @@ export function EvidencePanel({ nodeId, roadmapId = null, onDiscuss, quiet = fal
   const [previous, setPrevious] = useState<StudyEvidence[]>([]);
   const [draft, setDraft] = useState<EvidenceDraft>(BLANK);
   const [editing, setEditing] = useState<string | null>(null);
+  // What the form held before she typed, to know whether there is something to lose.
+  const [saved, setSaved] = useState<EvidenceDraft>(BLANK);
+  const [replacing, setReplacing] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<
@@ -51,23 +54,37 @@ export function EvidencePanel({ nodeId, roadmapId = null, onDiscuss, quiet = fal
     };
   }, [nodeId, roadmapId]);
 
+  const written =
+    draft.title !== saved.title || draft.body !== saved.body || (editing !== null && draft.kind !== saved.kind);
+
   function reset() {
     setEditing(null);
     setDraft(BLANK);
+    setSaved(BLANK);
+    setReplacing(null);
+  }
+
+  function edit(item: StudyEvidence) {
+    const held = { kind: item.kind, title: item.title, body: item.body };
+    setEditing(item.id);
+    setDraft(held);
+    setSaved(held);
+    setReplacing(null);
+    setNotice(null);
   }
 
   async function save() {
     setBusy(true);
     setNotice(null);
     try {
-      const saved = await saveStudyEvidence(
+      const stored = await saveStudyEvidence(
         { node_id: nodeId, roadmap_id: roadmapId },
         draft,
         editing,
       );
       const replaced = (current: StudyEvidence[]) =>
-        current.map((item) => (item.id === saved.id ? saved : item));
-      setItems((current) => (editing ? replaced(current) : [...current, saved]));
+        current.map((item) => (item.id === stored.id ? stored : item));
+      setItems((current) => (editing ? replaced(current) : [...current, stored]));
       setPrevious(replaced);
       reset();
       setNotice("saved");
@@ -115,18 +132,35 @@ export function EvidencePanel({ nodeId, roadmapId = null, onDiscuss, quiet = fal
           <Button
             type="button"
             variant="quiet"
+            disabled={busy}
             onClick={() => {
-              setEditing(item.id);
-              setDraft({ kind: item.kind, title: item.title, body: item.body });
-              setNotice(null);
+              if (!written) return edit(item);
+              setRemoving(null);
+              setReplacing(item.id);
             }}
           >
             {t("edit")}
           </Button>
-          <Button type="button" variant="quiet" onClick={() => setRemoving(item.id)}>
+          <Button type="button" variant="quiet"
+            disabled={busy}
+            onClick={() => {
+              setReplacing(null);
+              setRemoving(item.id);
+            }}
+          >
             {t("remove")}
           </Button>
         </div>
+        {replacing === item.id && (
+          <InlineConfirm
+            prompt={t("discardPrompt")}
+            cancelLabel={t("discardCancel")}
+            confirmLabel={t("discardConfirm")}
+            busy={false}
+            onCancel={() => setReplacing(null)}
+            onConfirm={() => edit(item)}
+          />
+        )}
         {removing === item.id && (
           <InlineConfirm
             prompt={t("removePrompt")}
@@ -157,6 +191,8 @@ export function EvidencePanel({ nodeId, roadmapId = null, onDiscuss, quiet = fal
           void save();
         }}
       >
+        {/* Saving clears the form, so nothing typed meanwhile may be lost. */}
+        <fieldset disabled={busy} className="contents">
         <label className="st-field">
           {t("kind")}
           <select
@@ -215,6 +251,7 @@ export function EvidencePanel({ nodeId, roadmapId = null, onDiscuss, quiet = fal
             </Button>
           )}
         </div>
+        </fieldset>
         {notice && (
           <p
             role={notice === "saved" ? "status" : "alert"}

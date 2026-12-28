@@ -21,6 +21,8 @@ type ValidationResultProps = {
   masteryScore: number;
   reviewRecommended: boolean;
   trailHref: string;
+  /** This Roadmap is not the active one, so the map would show another. */
+  elsewhere: boolean;
   studyHref: string;
   chooserHref: string;
   planUpdate?: PlanUpdateResponse | null;
@@ -53,6 +55,7 @@ export function ValidationResult({
   masteryScore,
   reviewRecommended,
   trailHref,
+  elsewhere,
   studyHref,
   chooserHref,
   planUpdate,
@@ -60,6 +63,7 @@ export function ValidationResult({
   help,
 }: ValidationResultProps) {
   const t = useTranslations("assess");
+  const tStudy = useTranslations("study");
   const official = mode !== "practice";
   const passed = result.status === "aprovado";
   const criteria = result.criteria ?? [];
@@ -73,8 +77,11 @@ export function ValidationResult({
   }
 
   let main = { href: chooserHref, label: t("validateNow"), testId: "result-validate" };
-  if (official && passed) main = { href: "/roadmap", label: t("seeMap"), testId: "result-map" };
-  else if (official && planUpdate) {
+  if (official && passed) {
+    main = elsewhere
+      ? { href: trailHref, label: tStudy("backToTrails"), testId: "result-map" }
+      : { href: "/roadmap", label: t("seeMap"), testId: "result-map" };
+  } else if (official && planUpdate && !elsewhere) {
     main = { href: "/roadmap?adaptive=1", label: t("seeAdapted"), testId: "view-adaptive-roadmap" };
   } else if (official) main = { href: studyHref, label: t("reviewStudy"), testId: "result-study" };
 
@@ -98,10 +105,10 @@ export function ValidationResult({
           {help}
           {official && passed ? null : (
             <ButtonLink
-              href={official ? trailHref : `${trailHref}&from=practice`}
+              href={official || elsewhere ? trailHref : `${trailHref}&from=practice`}
               variant="quiet"
             >
-              {t("backToTrail")}
+              {elsewhere ? tStudy("backToTrails") : t("backToTrail")}
             </ButtonLink>
           )}
         </div>

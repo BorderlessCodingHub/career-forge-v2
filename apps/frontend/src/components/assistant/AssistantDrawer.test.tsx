@@ -281,3 +281,61 @@ it("sits beside the page without taking it over, and Escape closes it only from 
   fireEvent.keyDown(panel, { key: "Escape" });
   expect(onClose).toHaveBeenCalledTimes(1);
 });
+
+it("gives back a question that failed only when she wrote nothing after it", async () => {
+  let fail!: (reason: Error) => void;
+  vi.mocked(api.sendTutorMessage).mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }));
+  render(drawer("tutor"));
+  await type("first question");
+  const input = screen.getByTestId("assistant-input") as HTMLInputElement;
+  fireEvent.change(input, { target: { value: "the next one" } });
+  await act(async () => fail(new Error("down")));
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(input.value).toBe("the next one");
+});
+
+it("keeps what she was writing in each conversation, also after closing", async () => {
+  const { rerender, unmount } = render(drawer("tutor", "a"));
+  const input = async () => (await screen.findByTestId("assistant-input")) as HTMLInputElement;
+  fireEvent.change(await input(), { target: { value: "about a" } });
+  rerender(drawer("tutor", "b"));
+  expect((await input()).value).toBe("");
+  rerender(drawer("mentor", "a"));
+  expect((await input()).value).toBe("");
+  unmount();
+  render(drawer("tutor", "a"));
+  expect((await input()).value).toBe("about a");
+  expect(window.sessionStorage.length).toBe(0);
+});
+
+it("gives no Mentor suggestion while an assessment is open", async () => {
+  const paused = {
+    roadmap_id: "trail", node_id: "b", node_title: "Chunking", modality: "interview" as const, opened_at: "",
+  };
+  vi.mocked(api.getMentorConversation).mockResolvedValueOnce({ messages: [], paused_by: paused });
+  vi.mocked(api.leaveAssessment).mockResolvedValue();
+  render(drawer("mentor"));
+  await screen.findByTestId("assistant-paused");
+  expect(api.getMentorContext).not.toHaveBeenCalled();
+  expect(screen.queryByText(/Retrieval/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Leave without handing in" }));
+  expect(await screen.findByTestId("mentor-suggestion")).toBeTruthy();
+});
+
+it("holds the page behind it while it covers it", async () => {
+  const page = (role: AssistantRole | null) => (
+    <div>
+      <nav data-testid="behind">page</nav>
+      <main><p data-testid="beside">text</p>
+        <AssistantDrawer role={role} onRole={vi.fn()} onClose={onClose} node={{ node_id: "a", title: "A" }} />
+      </main>
+    </div>
+  );
+  const { rerender } = render(page("tutor"));
+  await screen.findByTestId("assistant-input");
+  for (const id of ["behind", "beside"]) expect(screen.getByTestId(id).hasAttribute("inert")).toBe(true);
+  expect(screen.getByTestId("assistant-drawer").closest("[inert]")).toBeNull();
+  expect(screen.getByTestId("assistant-backdrop").closest("[inert]")).toBeNull();
+  rerender(page(null));
+  for (const id of ["behind", "beside"]) expect(screen.getByTestId(id).hasAttribute("inert")).toBe(false);
+});

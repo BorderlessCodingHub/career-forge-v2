@@ -24,17 +24,21 @@ import {
   referencePreviewSrc,
   resolveReferenceViewer,
 } from "@/lib/reference-viewer";
-import { nodePath } from "@/lib/study-path";
+import { useElsewhere } from "@/lib/hooks/useElsewhere";
+import { mapPath, nodePath } from "@/lib/study-path";
 import type { RoadmapResponse } from "@/types/contracts";
 
 export default function ReferenceViewerContent() {
   const t = useTranslations("reference");
+  const tStudy = useTranslations("study");
   const router = useRouter();
   const searchParams = useSearchParams();
   const nodeId = searchParams.get("node");
   const itemId = searchParams.get("item");
   const roadmapId = searchParams.get("roadmap");
   const fromStudy = searchParams.get("from") === "study";
+  const elsewhere = useElsewhere(nodeId, roadmapId);
+  const returnLabel = elsewhere ? tStudy("backToTrails") : t("returnToRoadmap");
 
   const [roadmap, setRoadmap] = useState<RoadmapResponse | null>(null);
   const [allowedDomains, setAllowedDomains] = useState<string[]>([]);
@@ -128,8 +132,8 @@ export default function ReferenceViewerContent() {
           title={t("unavailable")}
           lead={error === "update" ? t("failedToUpdate") : t("failedToLoad")}
         />
-        <ButtonLink href={nodeId ? `/roadmap?node=${encodeURIComponent(nodeId)}` : "/roadmap"}>
-          {t("returnToRoadmap")}
+        <ButtonLink href={nodeId ? mapPath(nodeId, elsewhere) : "/roadmap"}>
+          {returnLabel}
         </ButtonLink>
       </main>
     );
@@ -143,13 +147,13 @@ export default function ReferenceViewerContent() {
   const lead = reference.outcome?.trim() || (canEmbed ? null : t("previewUnavailable"));
   const backHref = fromStudy
     ? nodePath("/study", node.node_id, roadmapId, { section: "references" })
-    : `/roadmap?node=${encodeURIComponent(node.node_id)}`;
+    : mapPath(node.node_id, elsewhere);
   const title = reference.title ?? t("fallbackTitle");
 
   const heading = (
     <>
       <BackLink href={backHref} data-testid="reference-return-to-node">
-        {t(fromStudy ? "returnToStudy" : "returnToRoadmap")}
+        {fromStudy ? t("returnToStudy") : returnLabel}
       </BackLink>
       <p className="studio-tag">
         {t("eyebrow")} / {node.title}

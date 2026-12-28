@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { MentorReportView } from "@/components/mentor-report/MentorReportView";
 import { getMentorReport, getRoadmap, listStudyEvidence } from "@/lib/api-client";
@@ -12,9 +12,14 @@ export function MentorReportContent() {
   const t = useTranslations("report");
   const [report, setReport] = useState<MentorReportResponse | null>(null);
   const [roadmap, setRoadmap] = useState<RoadmapResponse | null>(null);
-  const [evidence, setEvidence] = useState<StudyEvidence[]>([]);
+  const [evidence, setEvidence] = useState<StudyEvidence[] | "failed" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const loadEvidence = useCallback(async () => {
+    setEvidence(null);
+    setEvidence(await listStudyEvidence(null).then((next) => next.evidence, () => "failed" as const));
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -33,17 +38,15 @@ export function MentorReportContent() {
     }
 
     void load();
-    // Extras. The report stands without them.
+    void loadEvidence();
+    // An extra. The report stands without it.
     void getRoadmap()
       .then((next) => !cancelled && setRoadmap(next))
-      .catch(() => undefined);
-    void listStudyEvidence(null)
-      .then((next) => !cancelled && setEvidence(next.evidence))
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, [t]);
+  }, [loadEvidence, t]);
 
   if (loading || !report) {
     return (
@@ -55,5 +58,12 @@ export function MentorReportContent() {
     );
   }
 
-  return <MentorReportView report={report} roadmap={roadmap} evidence={evidence} />;
+  return (
+    <MentorReportView
+      report={report}
+      roadmap={roadmap}
+      evidence={evidence}
+      onRetry={() => void loadEvidence()}
+    />
+  );
 }

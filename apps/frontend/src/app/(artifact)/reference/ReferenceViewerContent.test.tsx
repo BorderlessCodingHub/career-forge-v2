@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getReferenceEmbedHosts,
   getRoadmap,
+  getStudyDesk,
   patchRoadmapChecklist,
   saveStudyPosition,
 } from "@/lib/api-client";
@@ -30,6 +31,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/api-client", () => ({
   getReferenceEmbedHosts: vi.fn(),
   getRoadmap: vi.fn(),
+  getStudyDesk: vi.fn(async () => ({ roadmap_id: null, active: true })),
   patchRoadmapChecklist: vi.fn(),
   recordRoadmapPresence: vi.fn(),
   saveStudyPosition: vi.fn(),
@@ -268,4 +270,14 @@ describe("ReferenceViewerContent", () => {
       "https://www.youtube.com/watch?v=abcdefghijk",
     );
   });
+});
+
+it("does not return to the active Roadmap from another one", async () => {
+  navigation.searchParams = new URLSearchParams({ node: "http-basics", item: "mdn", roadmap: "other" });
+  vi.mocked(getRoadmap).mockResolvedValue({ ...roadmap, roadmap_id: "other" });
+  vi.mocked(getStudyDesk).mockResolvedValue({ roadmap_id: "other", active: false } as never);
+  render(<ReferenceViewerContent />);
+  await waitFor(() =>
+    expect(screen.getByTestId("reference-return-to-node").getAttribute("href")).toBe("/forges"),
+  );
 });

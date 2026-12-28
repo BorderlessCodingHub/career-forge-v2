@@ -9,6 +9,7 @@ import { useNodeStatusLabel } from "@/components/roadmap/node-status";
 import { ProgressBar } from "@/components/studio";
 import { Button, ButtonLink, DismissButton } from "@/components/ui";
 import { getKnowledgeGaps } from "@/lib/api-client";
+import { holdPage } from "@/lib/hold-page";
 import { NARROW, useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import { nodePath } from "@/lib/study-path";
 import type { KnowledgeGapItem, RoadmapNode } from "@/types/contracts";
@@ -48,6 +49,8 @@ export function NodeDrawer({
   const [gaps, setGaps] = useState<KnowledgeGapItem[]>([]);
   const nodeId = node?.node_id;
   const attempts = node?.mastery_score;
+
+  useEffect(() => (sheet ? holdPage(panel.current) : undefined), [sheet]);
 
   useEffect(() => {
     if (!sheet) return;
@@ -89,6 +92,7 @@ export function NodeDrawer({
           tabIndex={-1}
           aria-label={t("closeDetails")}
           className="st-shade"
+          data-shade
           onClick={onClose}
           data-testid="node-drawer-backdrop"
         />
