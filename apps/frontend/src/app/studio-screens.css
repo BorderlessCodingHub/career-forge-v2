@@ -1175,6 +1175,13 @@
     line-height: 1.64;
     color: var(--text-2);
   }
+  .st-reader .st-math,
+  .st-reader .katex {
+    color: var(--text);
+  }
+  .st-reader .katex-display {
+    margin: 0.4em 0;
+  }
   .st-mini {
     display: grid;
     grid-template-columns: minmax(140px, 38%) minmax(0, 1fr);

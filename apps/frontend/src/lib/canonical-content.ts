@@ -6,6 +6,7 @@ export type CanonicalBlock =
   | { type: "list"; ordered?: boolean; items: string[] }
   | { type: "table"; headers: string[]; rows: string[][] }
   | { type: "code"; text: string }
+  | { type: "math"; text: string }
   | { type: "figure"; alt: string; src: string }
   | { type: "callout"; label: string; text: string }
   | {
@@ -111,6 +112,7 @@ export function parseCanonicalMarkdown(markdown: string): CanonicalBlock[] {
     let listOrdered = false;
     let quoteLines: string[] = [];
     let tableRows: string[][] = [];
+    let mathLines: string[] | null = null;
 
     const flushList = () => {
       if (listItems.length > 0) {
@@ -144,6 +146,17 @@ export function parseCanonicalMarkdown(markdown: string): CanonicalBlock[] {
       tableRows = [];
     };
 
+    const flushMath = () => {
+      if (mathLines === null) {
+        return;
+      }
+      const text = mathLines.join("\n").trim();
+      mathLines = null;
+      if (text) {
+        blocks.push({ type: "math", text });
+      }
+    };
+
     const startList = (ordered: boolean, item: string) => {
       if (listItems.length > 0 && listOrdered !== ordered) {
         flushList();
@@ -155,10 +168,33 @@ export function parseCanonicalMarkdown(markdown: string): CanonicalBlock[] {
     for (const rawLine of chunk.split("\n")) {
       const line = rawLine.trimEnd();
       const trimmed = line.trim();
+      if (mathLines !== null) {
+        if (trimmed === "\\]") {
+          flushMath();
+        } else if (trimmed) {
+          mathLines.push(trimmed);
+        }
+        continue;
+      }
       if (!trimmed) {
         flushList();
         flushQuote();
         flushTable();
+        continue;
+      }
+      if (trimmed === "\\[") {
+        flushList();
+        flushQuote();
+        flushTable();
+        mathLines = [];
+        continue;
+      }
+      const oneLineMath = trimmed.match(/^\\\[(.+)\\\]$/);
+      if (oneLineMath) {
+        flushList();
+        flushQuote();
+        flushTable();
+        blocks.push({ type: "math", text: oneLineMath[1].trim() });
         continue;
       }
       if (trimmed === "---" || trimmed === "***" || trimmed === "___") {
@@ -219,6 +255,7 @@ export function parseCanonicalMarkdown(markdown: string): CanonicalBlock[] {
     flushList();
     flushQuote();
     flushTable();
+    flushMath();
   });
 
   return blocks;

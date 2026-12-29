@@ -19,6 +19,7 @@ import { fundamentalsPath } from "@/lib/fundamentals";
 import { parseFundamentalsMarkdown } from "@/lib/fundamentals-markdown";
 import { trackMessageKey } from "@/lib/goal-copy";
 import { renderInlineMarkdown } from "@/lib/inline-markdown";
+import { MathHtml } from "@/lib/math";
 import { BackLink } from "@/components/studio";
 import { Button, ButtonLink } from "@/components/ui";
 import { nodePath } from "@/lib/study-path";
@@ -110,6 +111,9 @@ function renderCanonicalBlock(block: CanonicalBlock, key: string): ReactNode {
         <code>{block.text}</code>
       </pre>
     );
+  }
+  if (block.type === "math") {
+    return <MathHtml key={key} tex={block.text} display />;
   }
   if (block.type === "callout") {
     return (
