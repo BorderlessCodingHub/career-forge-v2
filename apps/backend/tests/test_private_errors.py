@@ -96,3 +96,8 @@ def test_private_links_are_masked_in_an_error_report() -> None:
     assert "user" not in sent
     assert sent["transaction"] == "/public/share/{token}"
     assert sent["request"]["query_string"].endswith("&page=2")
+
+
+def test_sentry_init_accepts_the_installed_sdk_options(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sentry_setup.settings, "sentry_dsn", "https://public@example.com/1")
+    sentry_setup.init_sentry()

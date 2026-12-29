@@ -75,7 +75,6 @@ def init_sentry() -> None:
         data_collection=_DATA_COLLECTION,
         traces_sample_rate=1.0 if settings.env.lower() != "production" else 0.1,
         before_send=_scrub,
-        # The first is for traces sent whole, the second for traces sent span by span.
-        before_send_transaction=_scrub,
+        # SDK 3 streams spans one by one; before_send_transaction is gone.
         before_send_span=_scrub,
     )
