@@ -16,7 +16,6 @@ import re
 
 from career_forge.services.forge_locale import is_portuguese
 
-PASS_THRESHOLD = 70
 
 QUESTION_LABELS = ("concept", "application", "deepening")
 QUESTION_TEMPLATES = (

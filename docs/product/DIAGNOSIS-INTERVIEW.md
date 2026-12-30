@@ -27,7 +27,7 @@ sequenceDiagram
     GX->>LLM: Interviewer ≤2 questions
     API-->>FE: asking + questions + mapping_progress
 
-    loop until saturated or max 5 rounds
+    loop until saturated or max rounds (2 personalized, 1 Express)
         U->>FE: answers 1-2 textareas
         FE->>API: POST /diagnosis/interview/{id}/turn
         GX->>LLM: Judge update
@@ -41,6 +41,18 @@ sequenceDiagram
         end
     end
 ```
+
+## Express or Personalized
+
+She chooses on the goal screen ([ADR-016](../decisions/ADR-016-express-diagnosis.md)). `intake.mode` is `"express"` or `"personalized"`; without it, `personalized`.
+
+| | Express | Personalized |
+|---|---|---|
+| Hours per week | Required (`422` without them) | Optional |
+| Questions | None, or one about her goal, background or practice, when the model finds it missing | Up to two rounds |
+| After that | Proposed profile on `/onboarding/edit` | The same |
+
+On `/onboarding/edit` she corrects objective, experience, hours, strengths, gaps and priorities. `POST /diagnosis/confirm` sends them, and the forge reads them. Every turn, streamed or not, carries `round_count`.
 
 ---
 
@@ -56,6 +68,8 @@ sequenceDiagram
   goal_id: string
   motivation: string
   years_xp?: "0-1" | "1-3" | "3-5" | "5+"
+  weekly_hours?: number  // 1 to 60; required for express
+  mode?: "express" | "personalized"
   cv?: { filename: string; mime_type: "application/pdf"; content_base64: string }
 }
 ```
@@ -65,9 +79,12 @@ sequenceDiagram
 ```typescript
 {
   session_id: string
-  status: "asking"
+  mode: "express" | "personalized"
+  status: "asking" | "complete"   // Express may be complete already
+  round_count: number
   questions: InterviewQuestion[]  // 0-2
   mapping_progress: RubricMapItem[]
+  diagnosis?: DiagnosisResponse   // when complete
 }
 ```
 
@@ -81,7 +98,7 @@ sequenceDiagram
 }
 ```
 
-**Response:** same shape; `status: "asking" | "complete"`; `diagnosis` when complete.
+**Response:** same shape; `status: "asking" | "complete"`; `diagnosis` when complete, with `cv_signals` for her to review. A session opens only for its learner (404 otherwise).
 
 ---
 
@@ -90,7 +107,7 @@ sequenceDiagram
 | Model | Purpose |
 |-------|---------|
 | `DiagnosisIntake` | Screen 1 payload |
-| `CvAttachment` | PDF metadata + extracted text |
+| `CvAttachment` | The PDF, for the start call only. Neither the file nor its text is stored ([ADR-015](../decisions/ADR-015-learner-data-control.md)) |
 | `CvSignals` | LLM-structured extract from CV (optional pass) |
 | `RubricDimension` | key, label, confidence, evidence[] |
 | `BeliefState` | dict of dimensions |

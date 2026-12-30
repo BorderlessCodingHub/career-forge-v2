@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from career_forge.schemas.common import FreeText
 from career_forge.schemas.diagnosis import DiagnosisResponse
 from career_forge.output_locale import is_portuguese
 
@@ -75,11 +76,15 @@ def dimension_description(key: RubricDimensionKey, locale: str | None = None) ->
 
 SATURATION_CONFIDENCE_THRESHOLD = 0.75
 MAX_INTERVIEW_ROUNDS = 2
+# Express may ask one essential question before the profile (ADR-016).
+MAX_EXPRESS_ROUNDS = 1
 MAX_QUESTIONS_PER_TURN = 2
 
 DiagnosisSessionStatus = Literal["asking", "complete"]
 RubricDimensionStatus = Literal["pending", "mapped", "needs_clarification"]
 YearsXpRange = Literal["0-1", "1-3", "3-5", "5+"]
+DiagnosisMode = Literal["express", "personalized"]
+WeeklyHours = Annotated[int, Field(ge=1, le=60, description="Study hours she has in a week")]
 
 
 class RubricDimension(BaseModel):
@@ -157,15 +162,11 @@ class BeliefState(BaseModel):
 
 
 class CvAttachment(BaseModel):
-    """PDF CV payload from Screen 1."""
+    """PDF CV payload from Screen 1. Read once and never stored."""
 
     filename: str = Field(min_length=1)
     mime_type: Literal["application/pdf"]
     content_base64: str = Field(min_length=1)
-    extracted_text: str | None = Field(
-        default=None,
-        description="Plain text after PDF extract (no LLM)",
-    )
 
 
 class CvSignals(BaseModel):
@@ -177,14 +178,19 @@ class CvSignals(BaseModel):
     education: list[str] = Field(default_factory=list)
     evidence_snippets: list[str] = Field(default_factory=list)
 
+    def is_empty(self) -> bool:
+        return not any(self.model_dump().values())
+
 
 class DiagnosisIntake(BaseModel):
     """Screen 1 payload — goal, motivation, optional CV."""
 
     user_id: str = Field(default="anonymous")
     goal_id: str = Field(description="Selected career goal slug")
-    motivation: str = Field(min_length=1, max_length=280)
+    motivation: FreeText = Field(min_length=1, max_length=280)
     years_xp: YearsXpRange | None = None
+    weekly_hours: WeeklyHours | None = None
+    mode: DiagnosisMode = "personalized"
     cv: CvAttachment | None = None
 
 
@@ -202,7 +208,7 @@ class InterviewAnswer(BaseModel):
     """User free-text answer for one question."""
 
     question_id: str = Field(min_length=1)
-    text: str = Field(min_length=1)
+    text: FreeText = Field(min_length=1)
 
     @field_validator("text")
     @classmethod
@@ -271,6 +277,7 @@ class DiagnosisSession(BaseModel):
     intake: DiagnosisIntake
     belief: BeliefState = Field(default_factory=BeliefState.empty)
     cv_signals: CvSignals | None = None
+    cv_removed: bool = Field(default=False, exclude=True)
     transcript: list[InterviewTurn] = Field(default_factory=list)
     status: DiagnosisSessionStatus = "asking"
     round_count: int = Field(default=0, ge=0, le=MAX_INTERVIEW_ROUNDS)
@@ -279,16 +286,20 @@ class DiagnosisSession(BaseModel):
     def is_complete(self) -> bool:
         return self.status == "complete"
 
-    def should_finalize(
-        self,
-        *,
-        max_rounds: int = MAX_INTERVIEW_ROUNDS,
-    ) -> bool:
-        return self.round_count >= max_rounds
+    def should_finalize(self) -> bool:
+        express = self.intake.mode == "express"
+        return self.round_count >= (MAX_EXPRESS_ROUNDS if express else MAX_INTERVIEW_ROUNDS)
 
 
 class InterviewStartRequest(DiagnosisIntake):
     """POST /diagnosis/interview/start body."""
+
+    @model_validator(mode="after")
+    def express_needs_hours(self) -> InterviewStartRequest:
+        if self.mode == "express" and self.weekly_hours is None:
+            msg = "express needs weekly_hours"
+            raise ValueError(msg)
+        return self
 
 
 class InterviewTurnRequest(BaseModel):
@@ -301,11 +312,15 @@ class InterviewTurnResponse(BaseModel):
     """Shared response shape for start + turn endpoints."""
 
     session_id: str
+    mode: DiagnosisMode = "personalized"
     status: DiagnosisSessionStatus
     round_count: int = Field(default=0, ge=0, le=MAX_INTERVIEW_ROUNDS)
     questions: list[InterviewQuestion] = Field(default_factory=list, max_length=MAX_QUESTIONS_PER_TURN)
     mapping_progress: list[RubricMapItem] = Field(default_factory=list)
     diagnosis: DiagnosisResponse | None = None
+    cv_signals: CvSignals | None = Field(
+        default=None, description="What was read in the résumé, for her to review when it ends",
+    )
 
     @field_validator("questions")
     @classmethod

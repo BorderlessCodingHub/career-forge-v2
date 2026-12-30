@@ -21,8 +21,9 @@ from career_forge.db.models.oauth_client import OAuthClient
 from career_forge.db.models.user import User
 from career_forge.db.repositories.user import get_by_external_id
 from career_forge.errors import BadRequestError, NotFoundError
-from career_forge.services.learner_agent_credential import LearnerAgentCredentialRejected
+from career_forge.services.account_lock import lock_active_account
 from career_forge.services.coding_agent_connect import name_already_granted
+from career_forge.services.learner_agent_credential import LearnerAgentCredentialRejected
 
 _ACCESS_TTL = timedelta(hours=1)
 _CODE_TTL = timedelta(minutes=10)
@@ -241,6 +242,11 @@ def exchange_authorization_code(
     refresh = secrets.token_urlsafe(32)
     access = secrets.token_urlsafe(32)
     now = datetime.now(UTC)
+    lock_active_account(session, row.user_id)
+    # A revoke-all or a second exchange may have spent the code while we waited.
+    session.refresh(row)
+    if row.consumed_at is not None:
+        raise BadRequestError(_START_AGAIN)
     credential = LearnerAgentCredential(
         user_id=row.user_id,
         name=client.name,

@@ -22,7 +22,7 @@ from career_forge.db.session import SessionLocal
 from career_forge.schemas.common import UserSkillNode
 from career_forge.services.roadmap import sync_user_graph
 from career_forge.services.roadmap.evidence import read_evidence
-from career_forge.services.roadmap.repository import _user_state_map
+from career_forge.services.roadmap.repository import user_state_map, find_artifact
 
 logger = logging.getLogger(__name__)
 _TASKS: set[asyncio.Task[None]] = set()
@@ -139,12 +139,14 @@ def merge_stored_video_references(
     session: Session,
     external_user_id: str,
     nodes: list[UserSkillNode],
+    *,
+    artifact: ForgeArtifact | None = None,
 ) -> list[UserSkillNode]:
     """Keep a video already stored when a later write sends the pre-video graph."""
     user = get_by_external_id(session, external_user_id)
     if user is None:
         return nodes
-    rows = _user_state_map(session, user)
+    rows = user_state_map(session, user, artifact or find_artifact(session, user))
     merged: list[UserSkillNode] = []
     for node in nodes:
         row = rows.get(node.node_id)
@@ -183,10 +185,11 @@ def _claim_snapshot(graph_run_id: str) -> list[Any] | None:
 
 def _store(user_id: str, graph_run_id: str, nodes: list[UserSkillNode]) -> None:
     with SessionLocal() as session:
-        sync_user_graph(session, user_id, nodes, commit=False)
         artifact = session.scalar(
             select(ForgeArtifact).where(ForgeArtifact.graph_run_id == graph_run_id),
         )
+        # The learner may have opened another Roadmap while the search ran.
+        sync_user_graph(session, user_id, nodes, commit=False, artifact=artifact)
         if artifact is not None:
             artifact.snapshot = [node.model_dump(mode="json") for node in nodes]
         session.commit()

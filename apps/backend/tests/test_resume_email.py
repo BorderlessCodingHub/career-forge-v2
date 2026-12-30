@@ -113,6 +113,9 @@ def test_email_resume_sends_link_via_mailer(
         def send_resume_link(
             self, *, to_email: str, resume_url: str, locale: str | None = None
         ) -> None:
+            # A slow mail server must not hold her row.
+            with SessionLocal() as other:
+                other.scalar(select(User.id).where(User.email == to_email).with_for_update(nowait=True))
             sent.append(
                 {"to_email": to_email, "resume_url": resume_url, "locale": locale}
             )

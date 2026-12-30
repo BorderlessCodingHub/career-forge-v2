@@ -346,13 +346,14 @@ def test_get_mock_interview_questions_unknown_node(client) -> None:
 
 def test_post_mock_interview_api(client) -> None:
     body = _mcq_payload_from_questions(client, "rag-grounding")
+    before = client.get("/roadmap/", params={"user_id": body["user_id"]}).json()["nodes"]
     response = client.post("/mock-interview", json=body)
     assert response.status_code == 200
     payload = response.json()
     assert payload["status"] == "completed"
     assert payload["validation"]["score"] >= 0
     assert payload["node_id"] == "rag-grounding"
-    assert payload["node_status"] in ("aprovado", "revisar")
+    assert payload["roadmap"]["nodes"] == before
 
 
 def test_post_mock_interview_rejects_too_few_answers(client) -> None:
@@ -387,8 +388,8 @@ def test_get_mock_interview_questions_generated_node(client) -> None:
     assert payload["questions"][0]["options"]
 
 
-def test_post_mock_interview_generated_node_recalibrates(client) -> None:
-    """HAC-64/65 — MCQ submit + recalibration works end-to-end for generated nodes."""
+def test_post_mock_interview_generated_node(client) -> None:
+    """HAC-64/65 — MCQ submit works end-to-end for generated nodes."""
     _sync_generated_node(client, "gen-mi-submit")
 
     body = _mcq_payload_from_questions(client, GENERATED_NODE_ID, user_id="gen-mi-submit")
@@ -396,7 +397,7 @@ def test_post_mock_interview_generated_node_recalibrates(client) -> None:
     assert response.status_code == 200
     payload = response.json()
     assert payload["node_id"] == GENERATED_NODE_ID
-    assert payload["node_status"] in ("aprovado", "revisar")
+    assert payload["node_status"] == "recomendado"
     assert payload["roadmap"] is not None
     generated = [n for n in payload["roadmap"]["nodes"] if n["node_id"] == GENERATED_NODE_ID]
     assert generated

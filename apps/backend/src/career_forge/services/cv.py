@@ -76,13 +76,13 @@ def _decode_pdf_bytes(attachment: CvAttachment) -> bytes | None:
     try:
         raw = base64.b64decode(attachment.content_base64, validate=True)
     except (binascii.Error, ValueError):
-        logger.warning("CV base64 decode failed for %s", attachment.filename)
+        logger.warning("CV base64 decode failed")
         return None
     if not raw or len(raw) > MAX_CV_BYTES:
-        logger.warning("CV payload empty or too large for %s", attachment.filename)
+        logger.warning("CV payload empty or too large")
         return None
     if not raw.startswith(b"%PDF"):
-        logger.warning("CV payload is not a PDF for %s", attachment.filename)
+        logger.warning("CV payload is not a PDF")
         return None
     return raw
 
@@ -94,13 +94,13 @@ def extract_pdf_text(content: bytes) -> str | None:
     try:
         reader = PdfReader(BytesIO(content))
     except Exception:
-        logger.exception("PDF reader init failed")
+        logger.warning("PDF reader init failed")
         return None
 
     try:
         pages = [page.extract_text() or "" for page in reader.pages]
     except Exception:
-        logger.exception("PDF text extraction failed")
+        logger.warning("PDF text extraction failed")
         return None
 
     text = "\n".join(part.strip() for part in pages if part and part.strip()).strip()
@@ -154,11 +154,3 @@ def parse_cv_attachment(attachment: CvAttachment | None) -> CvParseResult:
 
     signals = extract_cv_signals(text)
     return CvParseResult(text=text, signals=signals, parse_ok=True)
-
-
-def attach_extracted_text(attachment: CvAttachment) -> CvAttachment:
-    """Return attachment with extracted_text populated when parse succeeds."""
-    result = parse_cv_attachment(attachment)
-    if not result.parse_ok or result.text is None:
-        return attachment
-    return attachment.model_copy(update={"extracted_text": result.text})

@@ -1,10 +1,13 @@
 import type { ReactNode } from "react";
 
+import { MathHtml } from "@/lib/math";
+
 const SAFE_HREF = /^(https?:\/\/|\/|#)/i;
 
 type InlinePiece =
   | { kind: "text"; value: string }
   | { kind: "code"; value: string }
+  | { kind: "math"; value: string }
   | { kind: "bold"; value: string }
   | { kind: "italic"; value: string }
   | { kind: "link"; text: string; href: string };
@@ -16,10 +19,10 @@ function unescapeInline(text: string): string {
 /** Split one markdown string into inline pieces (code, bold, italic, links). */
 export function parseInlineMarkdown(text: string): InlinePiece[] {
   const pieces: InlinePiece[] = [];
-  // Order matters: code → autolink → md link → bold+nested-italic → bold → italic.
+  // Order matters: code → math → autolink → md link → bold+nested-italic → bold → italic.
   // (?<!\\) skips escaped markers. Nested () allowed in link hrefs.
   const pattern =
-    /`([^`]+)`|<(https?:\/\/[^>\s]+)>|\[([^\]]+)\]\(((?:[^()]|\([^()]*\))+)\)|\*\*([^*]*)\*([^*\n]+)\*\*\*|(?<!\\)\*\*([^*]+)\*\*|(?<!\\)\*([^*\n]+)\*/g;
+    /`([^`]+)`|\\\((.+?)\\\)|<(https?:\/\/[^>\s]+)>|\[([^\]]+)\]\(((?:[^()]|\([^()]*\))+)\)|\*\*([^*]*)\*([^*\n]+)\*\*\*|(?<!\\)\*\*([^*]+)\*\*|(?<!\\)\*([^*\n]+)\*/g;
   let cursor = 0;
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(text)) !== null) {
@@ -32,19 +35,21 @@ export function parseInlineMarkdown(text: string): InlinePiece[] {
     if (match[1] !== undefined) {
       pieces.push({ kind: "code", value: match[1] });
     } else if (match[2] !== undefined) {
-      pieces.push({ kind: "link", text: match[2], href: match[2] });
-    } else if (match[3] !== undefined && match[4] !== undefined) {
-      pieces.push({ kind: "link", text: match[3], href: match[4] });
-    } else if (match[5] !== undefined && match[6] !== undefined) {
+      pieces.push({ kind: "math", value: match[2] });
+    } else if (match[3] !== undefined) {
+      pieces.push({ kind: "link", text: match[3], href: match[3] });
+    } else if (match[4] !== undefined && match[5] !== undefined) {
+      pieces.push({ kind: "link", text: match[4], href: match[5] });
+    } else if (match[6] !== undefined && match[7] !== undefined) {
       // **prefix *inner*** → bold wrapping italic (shared closer)
       pieces.push({
         kind: "bold",
-        value: `${match[5]}*${match[6]}*`,
+        value: `${match[6]}*${match[7]}*`,
       });
-    } else if (match[7] !== undefined) {
-      pieces.push({ kind: "bold", value: match[7] });
     } else if (match[8] !== undefined) {
-      pieces.push({ kind: "italic", value: match[8] });
+      pieces.push({ kind: "bold", value: match[8] });
+    } else if (match[9] !== undefined) {
+      pieces.push({ kind: "italic", value: match[9] });
     }
     cursor = match.index + match[0].length;
   }
@@ -73,6 +78,9 @@ function renderPieces(
           {piece.value}
         </code>
       );
+    }
+    if (piece.kind === "math") {
+      return <MathHtml key={key} tex={piece.value} display={false} />;
     }
     if (piece.kind === "bold") {
       return (
@@ -105,7 +113,7 @@ function renderPieces(
         <a
           key={key}
           href={piece.href}
-          className="text-accent underline-offset-2 hover:underline"
+          className="text-accent-ink underline underline-offset-2"
           {...(external
             ? { target: "_blank", rel: "noopener noreferrer" }
             : {})}

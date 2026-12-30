@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | **Accepted** — grill 2026-11-30 · **Amend 2026-12-04:** Coding agent connect replaces the fresh email proof · **Amend 2026-12-06:** the client connects by MCP and holds the credential · **Amend 2026-12-12:** a fourth act returns a skill for the Next Node |
+| **Status** | **Accepted** — grill 2026-11-30 · **Amend 2026-12-04:** Coding agent connect replaces the fresh email proof · **Amend 2026-12-06:** the client connects by MCP and holds the credential · **Amend 2026-12-12:** a fourth act returns a skill for the Next Node · **Amend 2026-12-26:** revoke all, and no grant while account deletion is pending |
 | **Date** | 2026-11-30 |
 | **Deciders** | Pedro Alano |
 | **Glossary** | [CONTEXT.md](../../CONTEXT.md) — **Learner agent credential**, **Coding agent**, **Coding agent connect**, **Roadmap presence** |
@@ -109,3 +109,23 @@ Considered and rejected in this amendment:
 - The tool marks Tasks done as she studies. Rejected: ticking stays the checklist act.
 - The agent chooses the Node. Rejected: the Next Node is the one the product already names.
 - A new Allow before an existing credential can teach. Rejected: the skill is the Next Node from the Roadmap she already let the agent read.
+
+## Amendment 2026-12-26 — revoke all (LABS01-251)
+
+The learner can revoke every Learner agent credential at once. The same act ends any connect visit still in progress, so a code allowed earlier cannot become a credential afterwards. An account deletion request does the same and blocks new grants. Revoking one credential still leaves the others.
+
+## Amendment 2026-12-26 — a chosen Node (LABS01-251)
+
+`teach_next_node` accepts an optional `node_id`. The learner can ask to study any Node that is not locked. The study page gives her the sentence to copy. The Next Node stays the same. A locked Node is refused. This replaces "the agent chooses the Node", rejected above: the learner chooses it.
+
+`set_checklist_item` requires the `roadmap_id` that `read_roadmap` returned. When it is missing or is not the active Roadmap, nothing is marked and the agent is told so.
+
+Each credential shows a short code, when it was allowed and when it was last used, so two grants of the same client can be told apart.
+
+## Amendment 2026-12-26 — a Node without Tasks (LABS01-251)
+
+`teach_next_node` also returns a skill for a Node that has no Tasks. The lesson then has one section per outcome of the Node or, without outcomes, one for its title. The study page proposes an exercise for the same Nodes, so both doors agree. This replaces "when that Node has no Tasks, the tool returns no skill" above.
+
+## Amendment 2026-12-28 — an official attempt pauses the lesson (LABS01-251)
+
+While the learner has an official attempt open, `teach_next_node` returns no skill, and the other acts return no criteria. See [ADR-014](./ADR-014-study-and-assistance.md) §5.

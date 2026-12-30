@@ -24,7 +24,7 @@ from career_forge.auth.jwt_tokens import EMAIL_PROVIDER
 from career_forge.auth.providers import get_auth_provider
 from career_forge.config import settings
 from career_forge.db.models.user import User
-from career_forge.db.repositories.user import ensure_user
+from career_forge.db.repositories.user import ensure_user, has_placeholder_name
 from career_forge.errors import (
     BorderlessEmailUnverifiedError,
     BorderlessIdentityMismatchError,
@@ -191,20 +191,21 @@ def sync_oauth_membership(user: User, *, force: bool = False) -> None:
     if status != 200:
         user.membership_read_failed_at = now
         return
+    rotated = payload.get("refresh_token")
+    if not isinstance(rotated, str) or not rotated.strip():
+        user.membership_read_failed_at = now
+        return
+    # Keep it before anything else can fail. The old one no longer works.
+    user.borderless_refresh_token = seal_access_token(rotated.strip())
     id_token = payload.get("id_token")
     if not isinstance(id_token, str):
         user.membership_read_failed_at = now
         return
     try:
         claims = verify_id_token(id_token, nonce=None)
-    except BorderlessOAuthFailedError:
+    except (BorderlessOAuthFailedError, BorderlessSigninUnavailableError):
         user.membership_read_failed_at = now
         return
-    rotated = payload.get("refresh_token")
-    if not isinstance(rotated, str) or not rotated.strip():
-        user.membership_read_failed_at = now
-        return
-    user.borderless_refresh_token = seal_access_token(rotated.strip())
     _apply_membership(user, claims)
     user.borderless_access_unrenewable = False
     user.membership_read_failed_at = None
@@ -308,15 +309,9 @@ def _bind_user(session: Session, claims: dict) -> User:
             user.email = email
     if user.external_id is None:
         user.external_id = f"user-{uuid.uuid4()}"
-    if display and (is_new or _is_placeholder_name(user)):
+    if display and (is_new or has_placeholder_name(user)):
         user.display_name = display[:120]
     return user
-
-
-def _is_placeholder_name(user: User) -> bool:
-    if not user.external_id:
-        return False
-    return user.display_name == user.external_id.replace("-", " ").title()
 
 
 def _email(value: object) -> str | None:

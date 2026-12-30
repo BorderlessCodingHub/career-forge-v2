@@ -51,7 +51,9 @@ def test_get_interview_session_resumes_open_turn(client) -> None:
     start = client.post("/diagnosis/interview/start", json=START_BODY)
     session_id = start.json()["session_id"]
 
-    resume = client.get(f"/diagnosis/interview/{session_id}")
+    resume = client.get(
+        f"/diagnosis/interview/{session_id}", params={"user_id": "test-user"},
+    )
     assert resume.status_code == 200
     payload = resume.json()
     assert payload["session_id"] == session_id
@@ -81,6 +83,7 @@ def test_interview_turn_until_complete(client) -> None:
         ]
         turn = client.post(
             f"/diagnosis/interview/{session_id}/turn",
+            params={"user_id": "test-user"},
             json={"answers": answers},
         )
         assert turn.status_code == 200, turn.text

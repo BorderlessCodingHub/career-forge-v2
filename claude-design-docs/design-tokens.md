@@ -4,6 +4,24 @@
 
 Brand kit (CAR-34 grill 2026-08-12): `#121212` / `#5316CC` / `#2DEBB1` from official [borderlesscoding.com](https://borderlesscoding.com) logo SVG. **Retired:** `#44D5AD`, legacy `#0D0B14` / `#7C3AED` / `#2DD4BF`.
 
+## Learner studio (LABS01-251)
+
+Only inside `[data-area="studio"]`, set by `StudioArea` in `apps/frontend/src/app/studio.css`. Figtree for the interface, JetBrains Mono for code. Reason and reversal: [ADR-017](../docs/decisions/ADR-017-studio-identity.md).
+
+| Token | Hex | Usage |
+|-------|-----|-------|
+| `bg` | `#0B0A10` | Background |
+| `text-primary` | `#F4F2F8` | Text |
+| `accent` | `#7C3AED` | Fills. One filled action per screen |
+| `accent-ink` | `#C4B5FD` | Links and the current state |
+| `surface-selected` | `#251C3D` | The chosen option or Node |
+| `surface-well` | `#110F17` | Behind the map and the resume card |
+| `connector` | `#4A4160` | Lines of the map |
+| `success`, `accent-mint` | `#44D5AD` | Validation, tags |
+| `danger`, `warning` | `#F87171` | Review and errors |
+
+The table below holds for Welcome, legal and operator pages, and the retired colors stay retired there.
+
 ## Colors
 
 | Token | Hex | Usage |
@@ -47,36 +65,9 @@ Not separate hex tokens; Tailwind red scale on `surface-elevated`:
 
 Prototype still uses muted `.slideover-close` — intentional drift; see [PRODUCT-SOURCE-OF-TRUTH](./PRODUCT-SOURCE-OF-TRUTH.md) Implementation notes.
 
-### Mentor avatar (brand ribbon — Next.js)
+### Map connectors (`SkillMap`)
 
-| Role | Classes | Use |
-|------|---------|-----|
-| Avatar fill | `bg-gradient-to-br from-accent-mint to-accent` | `MentorAvatar` in `MentorDrawer` header |
-
-Aligns with [BORDERLESS-THEMING](./BORDERLESS-THEMING.md) logo-derived ribbon; replaces legacy `sky-400` / `indigo-500` mentor chips.
-
-### Artifact topbar (Next.js)
-
-| Role | Classes | Use |
-|------|---------|-----|
-| Primary action | `h-9`, `bg-accent`, white text | `mentor-report-link` — the only filled control |
-| Quiet links | text `text-sm`, no border | Fundamentals, Coding agent, Feedback, sign out |
-| Trail title | `text-lg` `font-semibold`, truncates | Left of the bar, beside the logo |
-| Brand mark | `BrandMark` size 28 | Artifact topbar lockup |
-
-### Spine branch connectors (artifact canvas — Next.js)
-
-| Role | Spec | Use |
-|------|------|-----|
-| Default | 2px solid `bg-border` | `roadmap-connector-{id}` — card to spine dot |
-| Revisar | 2px solid `bg-warning` | Node status `revisar` |
-| Selected | 2px solid `bg-accent-mint` | Active spine row selection |
-
-### Trail progress ring (artifact page intro)
-
-| Role | Classes | Use |
-|------|---------|-----|
-| Progress ring | ~44px SVG, `stroke-accent-mint`, center `%` label `text-[10px]` | `trail-progress-ring` in **page intro** (below subtitle) — `getTrailChecklistProgressPct`: same per-topic checklist math as canvas, item-pooled across topics (not mastery %, not topic-average) |
+1.5px lines from each prerequisite; 2px `accent-ink` when one end is selected. Hidden on phones, where the tile says what it needs.
 
 ### CSS variables (`prototype/styles.css` + `globals.css`)
 
@@ -122,7 +113,7 @@ Grid 4px: 4, 8, 12, 16, 24, 32, 48
 ## Canvas
 
 - Dot grid: 24px spacing, `rgba(255,255,255,0.04)` dots on `--bg`
-- Connection lines: solid 2px branch connectors card ↔ spine dot on artifact canvas; central spine 1px `border`
+- Connection lines: see Map connectors
 
 ## Reusable components (prototype)
 

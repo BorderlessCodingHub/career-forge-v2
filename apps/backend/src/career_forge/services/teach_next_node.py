@@ -1,4 +1,4 @@
-"""Fixed skill for the Next Node (ADR-011).
+"""Fixed skill for the Next Node or the open Node she chose (ADR-011).
 
 Career Forge fills this template. It does not call a model and it does not
 write the lesson. The Coding agent does that, in a directory she names.
@@ -9,33 +9,47 @@ from __future__ import annotations
 from sqlalchemy.orm import Session
 
 from career_forge.db.repositories.user import get_by_external_id
-from career_forge.errors import NotFoundError
+from career_forge.errors import ForbiddenError, NotFoundError
 from career_forge.output_locale import forge_output_locale
-from career_forge.schemas.roadmap import RoadmapNode
+from career_forge.schemas.common import SkillStatus
+from career_forge.schemas.roadmap import RoadmapNode, RoadmapResponse
 from career_forge.services.agent_roadmap import read_active_roadmap
-from career_forge.services.continuity import SpineNode, next_node
+from career_forge.services.continuity import SpineNode
+from career_forge.services.open_assessments import require_assistance
+from career_forge.services.roadmap import learner_roadmap
+from career_forge.services.roadmap.progression import next_node
 
 
-def teach_next_node(session: Session, external_id: str, client_name: str) -> dict[str, str]:
-    """The skill for the Next Node. No Next Node, or a Node with no Tasks, is a 404."""
+def teach_next_node(
+    session: Session, external_id: str, client_name: str, node_id: str | None = None,
+) -> dict[str, str]:
+    """The skill for the Next Node, or for the open Node she chose.
+
+    Her choice leaves the recommendation alone. A locked Node is refused. A Node
+    with no Tasks is taught from its outcomes. No lesson during an official attempt.
+    """
     roadmap = read_active_roadmap(session, external_id)
-    ordered = sorted(roadmap.nodes, key=lambda node: node.sort_order)
-    found = next_node(
-        [SpineNode(node.node_id, node.title, node.status.value) for node in ordered],
-    )
-    if found is None:
-        raise NotFoundError("No Next Node")
-    node = next(item for item in ordered if item.node_id == found.node_id)
-    tasks = _tasks(node)
-    if not tasks:
-        raise NotFoundError("No Next Node")
+    require_assistance(session, learner_roadmap(session, external_id), who="Lessons")
+    node = roadmap.find(node_id) if node_id else _next(roadmap)
+    if node is None:
+        raise NotFoundError(f"Node {node_id} not found" if node_id else "No Next Node")
+    if node.status == SkillStatus.BLOQUEADO:
+        raise ForbiddenError("A locked Node is refused", code="locked_node")
     skill = _render(
         node,
-        tasks,
+        _tasks(node) or _tasks_from_outcomes(node),
         client_name.strip() or "unknown",
         _lesson_language(session, external_id),
     )
     return {"skill": skill}
+
+
+def _next(roadmap: RoadmapResponse) -> RoadmapNode | None:
+    ordered = sorted(roadmap.nodes, key=lambda node: node.sort_order)
+    found = next_node(
+        [SpineNode(node.node_id, node.title, node.status.value) for node in ordered],
+    )
+    return roadmap.find(found.node_id) if found else None
 
 
 def _lesson_language(session: Session, external_id: str) -> str:
@@ -63,6 +77,12 @@ def _tasks(node: RoadmapNode) -> list[dict[str, str]]:
     return tasks
 
 
+def _tasks_from_outcomes(node: RoadmapNode) -> list[dict[str, str]]:
+    aims = [item.strip() for item in node.outcomes if item.strip()] or [node.title]
+    evidence = "A small piece of work that shows it, and its result"
+    return [{"title": aim, "outcome": "", "evidence": evidence} for aim in aims]
+
+
 def _filename(node_id: str) -> str:
     cleaned = "".join(ch if ch.isalnum() or ch in "-_" else "-" for ch in node_id).strip("-")
     return f"{cleaned or 'next-node'}.md"
@@ -88,7 +108,7 @@ def _intro(node: RoadmapNode, filename: str, language: str, client_name: str) ->
         [
             "# teach_next_node",
             "",
-            "The learner asked to be taught the Node she is on. Follow this skill.",
+            "The learner asked to be taught this Node. Follow this skill.",
             "Career Forge does not write the lesson. You write one markdown lesson.",
             "",
             f"Node id: {node.node_id}",
@@ -141,7 +161,7 @@ def _how_to_teach(node_id: str, filename: str) -> str:
             f"The lesson file is {filename}.",
             f"Its first line is `Node id: {node_id}`.",
             "When that file is already there, continue it.",
-            "When the Next Node has changed, ask before you write a new file, and leave the earlier file where it is.",
+            "When the Node is a different one, ask before you write a new file, and leave the earlier file where it is.",
             "Read each Reference URL before you write a claim. Use your client's fetch tool.",
             "Do not search for other sources.",
             "Every claim cites a Reference you read.",

@@ -1,44 +1,57 @@
 "use client";
 
-import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 
-import { learnerTopbarClass, LearnerTopbarActions } from "@/components/layout/LearnerTopbarActions";
+import { LocaleSwitch } from "@/components/i18n/LocaleSwitch";
+import { BackLink, SplitPage, StudioArt } from "@/components/studio";
 import { BrandLockup } from "@/components/ui/BrandLockup";
 
 type IdentityGateShellProps = {
+  title?: string;
+  lead?: string;
+  /** The panel beside the title. */
   children: ReactNode;
   /** Optional data-screen for agent-verify / product docs (password path). */
   screen?: string;
 };
 
-export function IdentityGateShell({ children, screen }: IdentityGateShellProps) {
-  const t = useTranslations("chrome");
+export function IdentityGateShell(props: IdentityGateShellProps) {
+  // The account pages are built ahead of time, where there is no address to read.
   return (
-    <main
-      className="relative min-h-screen overflow-hidden bg-slate-950"
-      data-testid="identity-gate"
-      {...(screen ? { "data-screen": screen } : {})}
-    >
-      <div className="pointer-events-none absolute inset-0 hero-dots opacity-30" />
-      <div className="pointer-events-none absolute top-1/4 left-1/2 h-[600px] w-[600px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gradient-to-tr from-orange-600/15 via-indigo-600/20 to-purple-600/15 blur-[120px]" />
-      <div className="pointer-events-none absolute top-10 right-10 h-96 w-96 rounded-full bg-cyan-500/10 blur-[100px]" />
+    <Suspense>
+      <Shell {...props} />
+    </Suspense>
+  );
+}
 
-      <header className={learnerTopbarClass} data-testid="identity-gate-topbar">
-        <BrandLockup markSize={28} className="shrink-0" />
-        <LearnerTopbarActions>
-          <Link
-            href="/welcome"
-            className="text-sm font-medium text-text-secondary transition hover:text-text-primary"
-            data-testid="identity-gate-back-welcome"
-          >
-            {t("backToWelcome")}
-          </Link>
-        </LearnerTopbarActions>
+function Shell({ title, lead, children, screen }: IdentityGateShellProps) {
+  const t = useTranslations("identity");
+  const tc = useTranslations("chrome");
+  const params = useSearchParams();
+  // She pressed "Create my roadmap" on the bench.
+  const starting = params.get("new") === "start";
+  return (
+    <div data-testid="identity-gate" {...(screen ? { "data-screen": screen } : {})}>
+      <header className="relative z-30 border-b border-border" data-testid="identity-gate-topbar">
+        <div className="mx-auto flex h-16 w-[90%] max-w-[1320px] items-center justify-between gap-6 min-[901px]:h-[78px]">
+          <BrandLockup markSize={32} className="shrink-0" />
+          <LocaleSwitch />
+        </div>
       </header>
-
-      <div className="relative z-10 px-4 py-10">{children}</div>
-    </main>
+      <SplitPage
+        back={
+          <BackLink href="/" data-testid="identity-gate-back">
+            {tc("bench")}
+          </BackLink>
+        }
+        title={title ?? t(starting ? "newTrailTitle" : "gateTitle")}
+        lead={lead ?? t(starting ? "newTrailLead" : "gateLead")}
+        art={<StudioArt goalId={params.get("goal") ?? "rag-engineer"} />}
+      >
+        <div className="st-panel st-form">{children}</div>
+      </SplitPage>
+    </div>
   );
 }

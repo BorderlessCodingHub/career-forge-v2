@@ -12,7 +12,8 @@ This module defines the single canonical envelope::
         "checklist":   [ {type: task|reference, ...} ],   # StudyPlan items
         "validation":  {strengths, gaps, next_action, [mock_interview]} | None,
         "remediation": [ {type: task, id: gap-rem-*, source: gap, ...} ],
-        "metadata":    {"sort_order": int} | {},
+        "metadata":    {"sort_order": int, "title": str, "prerequisites": [str],
+                        "key_concepts": [str]} | {},
     }
 
 `read_evidence` normalizes ANY stored shape (canonical, legacy list, legacy
@@ -26,6 +27,11 @@ from dataclasses import dataclass, field
 from typing import Any
 
 REMEDIATION_PREFIX = "gap-rem-"
+
+
+def planned_items(items: list[Any]) -> list[dict[str, Any]]:
+    """The plan's own items, without the practice a mock interview suggested."""
+    return [item for item in items if isinstance(item, dict) and item.get("source") != "gap"]
 
 
 def _format_checklist_item(item: dict[str, Any]) -> dict[str, str]:

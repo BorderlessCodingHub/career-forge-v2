@@ -31,6 +31,11 @@ makes the sequence diagrams much easier to read.
 | Mentor | executor-collect (agent wraps service) |
 | Tutor | executor-collect (agent wraps service) |
 | Mentor Report | service-direto |
+| Study (position, evidence, desk) | service-direto (`study`) |
+| Learner data (résumé, conversations, export, deletion request) | service-direto (`privacy`, `cv_data`, `conversations`, `data_export`) |
+| Billing summary and portal | service-direto; reads Stripe on request and stores nothing (`billing_summary`) |
+| Study reminders | hourly script `continuity_sweep`, outside the API (`continuity`) |
+| Account erasure | operator script `complete_deletion`, outside the API (`account_erasure`) |
 | Knowledge Gaps / Remediation | background task (fire-and-forget) |
 
 ---
@@ -84,7 +89,7 @@ graph TD
   subgraph AIWORK["AI graphs / agents / tools / llm"]
     G["graphs: validation, mock_interview, roadmap_forge, diagnosis"]
     AG["agents: mentor, tutor"]
-    TOOL["tools: mcq, gap_classifier, planner, evaluator, tutor_llm, web_search"]
+    TOOL["tools: mcq, gap_classifier, planner, evaluator, tutor_llm, mentor_llm, web_search"]
     LLM["llm: StructuredLlmClient, StructuredToolClient"]
   end
 
@@ -178,7 +183,7 @@ sequenceDiagram
   FE->>R: POST /diagnosis/interview/start
   R->>SS: start_interview(body)
   opt has CV
-    SS->>CV: parse_cv_attachment / attach_extracted_text
+    SS->>CV: parse_cv_attachment (file and text are not stored)
   end
   SS->>LLM: initialize_belief(intake, cv)
   SS->>LLM: plan_questions(belief)
@@ -297,24 +302,23 @@ sequenceDiagram
   participant SV as services validation
   participant EX as GraphExecutor
   participant GV as graph validation
-  participant RUB as assessment_rubric
+  participant EV as tool assessment_evaluator
   participant AP as assessment_persistence
   participant PL as planning
   participant DB as Postgres
 
   FE->>R: POST /validation
   R->>AF: run_validation(body)
-  AF->>SV: build_validation_questions backfill rubric
+  AF->>SV: find_target + prepare_attempt server questions and criteria
   AF->>EX: execute(validation, collect)
   EX->>GV: astream_events
-  GV->>RUB: score_answer / keywords_for
+  GV->>EV: score per criterion LLM or keywords without a key
   GV-->>EX: graph_complete ValidationResponse
   EX-->>AF: unwrap_graph_output
-  AF->>AP: persist_assessment_result
-  AP->>DB: upsert UserSkillNode + Validation canonical evidence
-  AF->>PL: recalibrate_after_validation
-  PL->>DB: sync_user_graph GraphPatch applied
-  AF-->>FE: validation, node_status, graph_patch, roadmap
+  AF->>AP: record_official_attempt
+  AP->>DB: Validation + UserSkillNode of that Roadmap, one transaction
+  AF->>PL: build_plan_update
+  AF-->>FE: validation, node_status, plan_update, roadmap
 ```
 
 ---
@@ -332,7 +336,6 @@ sequenceDiagram
   participant MCQ as tool mcq
   participant SESS as mock_interview_session
   participant SM as services mock_interview
-  participant AP as assessment_persistence
   participant BG as knowledge_gaps background
   participant GC as tool gap_classifier
   participant DB as Postgres
@@ -346,10 +349,8 @@ sequenceDiagram
   FE->>R: POST /mock-interview session_id + answers
   R->>AF: run_mock_interview
   AF->>SM: evaluate_mcq_session deterministic answer-key
-  AF->>AP: persist_assessment_result mock_interview=true
-  AP->>DB: upsert canonical evidence
   AF->>BG: add_task classify_and_store_gaps fire-and-forget
-  AF-->>FE: validation, node_status, roadmap
+  AF-->>FE: feedback, unchanged node_status and roadmap
   Note over BG,DB: post-answer in background
   BG->>GC: classify_gaps LLM or fallback
   BG->>DB: upsert KnowledgeGap ledger
@@ -358,58 +359,31 @@ sequenceDiagram
 
 ---
 
-## Sequence — Mentor
+## Sequence — Tutor and Mentor
 
-`executor-collect` — the agent wraps the deterministic service.
-
-```mermaid
-sequenceDiagram
-  participant FE as Frontend
-  participant R as api mentor
-  participant SM as services mentor
-  participant KG as knowledge_gaps
-  participant EX as GraphExecutor
-  participant AG as agent mentor
-  participant DB as Postgres
-
-  FE->>R: POST /mentor
-  R->>SM: load_mentor_context(user, node)
-  SM->>DB: validations + user_skill_nodes read_evidence
-  SM->>KG: list_open_gaps primary ledger
-  R->>EX: execute(mentor, collect) with context_snapshot
-  EX->>AG: astream_events
-  AG->>SM: build_mentor_response intent dispatch
-  AG-->>EX: graph_complete MentorResponse
-  EX-->>R: unwrap_graph_output
-  R-->>FE: reply, references, context_snapshot
-```
-
----
-
-## Sequence — Tutor (chapter Q&A)
-
-`executor-collect` — the agent wraps the service.
+`executor-collect` — both share `services/assistant_flow` (ADR-014).
 
 ```mermaid
 sequenceDiagram
   participant FE as Frontend
-  participant R as api tutor
-  participant ST as services tutor
+  participant R as api tutor / mentor
+  participant AF as services assistant_flow
   participant EX as GraphExecutor
-  participant AG as agent tutor
-  participant TL as tool tutor_llm
+  participant AG as agent tutor / mentor
+  participant TL as tool tutor_llm / mentor_llm
   participant DB as Postgres
 
-  FE->>R: POST /tutor
-  R->>ST: load_tutor_context key_concepts + refs + open_gaps
-  ST->>DB: skill node + gaps
-  R->>EX: execute(tutor, collect) with context_snapshot
+  FE->>R: POST /tutor or /mentor
+  R->>AF: message, Node or Roadmap
+  AF->>DB: open official attempt on this Roadmap?
+  AF-->>FE: 409 when there is one
+  AF->>DB: context, ticked evidence, last 6 messages
+  AF->>EX: execute(tutor | mentor, collect)
   EX->>AG: astream_events
-  AG->>ST: build_tutor_response(payload, context)
-  ST->>TL: generate_tutor_reply StructuredToolClient or fallback
-  AG-->>EX: graph_complete TutorResponse
-  EX-->>R: unwrap_graph_output
-  R-->>FE: reply, used_concepts
+  AG->>TL: StructuredToolClient, or stated facts without a model
+  AG-->>EX: graph_complete
+  AF->>DB: keep the conversation, scrub the GraphRun
+  AF-->>FE: reply
 ```
 
 ---
@@ -423,17 +397,15 @@ sequenceDiagram
   participant FE as Frontend
   participant R as api mentor_report
   participant MR as mentor_report
-  participant EV as roadmap evidence
+  participant EV as services attempts
   participant PD as profile_diagnosis
   participant DB as Postgres
 
   FE->>R: GET /mentor-report
   R->>MR: get_mentor_report
-  MR->>DB: Profile + validations + user_skill_nodes
+  MR->>DB: Profile + get_user_roadmap
   MR->>PD: diagnosis_response_from_profile parse v2
-  loop per validation
-    MR->>EV: read_evidence(row) validation_summary
-  end
+  MR->>EV: list_attempts this Roadmap, then those of none
   MR-->>FE: aggregated report strengths/gaps per node
 ```
 
@@ -459,9 +431,8 @@ sequenceDiagram
    `{checklist, validation, remediation, metadata}` + `read_evidence` as the single
    read adapter for the legacy format. Writes only in the new shape; **lazy** migration (no
    mass rewrite). Remediation in a dedicated key, decoupled from the checklist.
-6. **`assessment_flow` keeps a broad `except Exception`** in persist/recalibrate
-   (resilience inherited from the routes) — preserved to avoid changing behavior;
-   could become fail-fast.
+6. **Official attempts fail fast** (ADR-013): a grading or recording failure is an
+   error, and nothing is recorded.
 
 ---
 

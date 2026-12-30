@@ -1,12 +1,7 @@
 import type { ReactNode } from "react";
 
-import { SetupHeader } from "@/components/layout/SetupHeader";
+import { StudioArea } from "@/components/studio";
 
 export default function SetupLayout({ children }: { children: ReactNode }) {
-  return (
-    <>
-      <SetupHeader />
-      {children}
-    </>
-  );
+  return <StudioArea>{children}</StudioArea>;
 }

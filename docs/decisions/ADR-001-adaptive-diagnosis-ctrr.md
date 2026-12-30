@@ -3,6 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Status** | **Binding in v2** for Judge/Interviewer loop. **CTRR** = loop/rubric brand name in prose — not a mandate to use Conceptual / Technical / Readiness / Resourcefulness as schema keys. Production belief keys are the **5 live profile dims** from ADR-002 (`motivation_goal`, `background_transfer`, `learning_velocity`, `hands_on_proof`, `constraints`); `profile_score = mean(5 dim confidences)` (CAR-14). No F2 schema cutover. Soft gate: [V2-PLAN.md](../V2-PLAN.md) F2.8 / CAR-15. |
+| **Amended by** | [ADR-016](./ADR-016-express-diagnosis.md): Express diagnosis, round limits, hours per week |
 | **Date** | 2026-05-25 · v2 note 2026-07-21 · dims reconcile 2026-08-02 (CAR-32) |
 | **Deciders** | Career Forge team |
 | **Linear (v2)** | Prompt recalibration + soft gate in Phase 2 |
@@ -81,6 +82,8 @@ Frontend is a **dumb renderer** — no hardcoded rounds in production.
 | CV **optional** — flow works without file | — |
 
 CV **initializes** Judge belief; never blocks onboarding.
+
+**Amended by [ADR-015](./ADR-015-learner-data-control.md) (2026-12-26):** the file and its text are not stored, and she reviews what was read before it stays.
 
 ### 5. Execution architecture
 

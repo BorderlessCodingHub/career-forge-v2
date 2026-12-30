@@ -3,24 +3,32 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from dataclasses import asdict
 
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from career_forge.db.models.forge_artifact import ForgeArtifact
-from career_forge.db.models.skill_node import SkillNode
+from career_forge.db.models.user import User
+from career_forge.db.models.validation import Validation
 from career_forge.db.repositories.user import ensure_user, get_by_external_id
 from career_forge.errors import BadRequestError, NotFoundError
 from career_forge.schemas.common import UserSkillNode
+from career_forge.schemas.forge_artifacts import ForgeArtifactSummary
 from career_forge.schemas.roadmap import (
     RoadmapCategory,
     RoadmapNode,
     RoadmapResponse,
     RoadmapTrack,
 )
-from career_forge.services.roadmap import get_user_roadmap, sync_user_graph
+from career_forge.services.roadmap import (
+    ensure_state_rows,
+    get_user_roadmap,
+    key_concepts_by_node,
+    trails_progress,
+)
 from career_forge.services.roadmap.catalog import load_roadmap_catalog
+from career_forge.services.roadmap.evidence import planned_items
 
 
 class ForgeArtifactNotFoundError(NotFoundError):
@@ -38,14 +46,16 @@ def _persistable_checklist_items(items: list[dict]) -> list[dict[str, str]]:
     ]
 
 
-def live_user_skill_nodes(session: Session, external_id: str) -> list[UserSkillNode]:
-    """Rebuild snapshot-shaped nodes from the live roadmap (includes post-forge progress)."""
-    roadmap = get_user_roadmap(session, external_id)
-    node_ids = [node.node_id for node in roadmap.nodes]
-    concepts_by_id: dict[str, list[str]] = {}
-    if node_ids:
-        rows = session.scalars(select(SkillNode).where(SkillNode.id.in_(node_ids))).all()
-        concepts_by_id = {row.id: list(row.key_concepts or []) for row in rows}
+def live_user_skill_nodes(
+    session: Session, external_id: str, artifact: ForgeArtifact,
+) -> list[UserSkillNode]:
+    """Rebuild snapshot-shaped nodes from the live roadmap (includes post-forge progress).
+
+    Practice a mock interview suggested stays out: the criteria of an official
+    assessment come from the snapshot.
+    """
+    roadmap = get_user_roadmap(session, external_id, artifact=artifact)
+    concepts_by_id = key_concepts_by_node(session, None, artifact)
     return [
         UserSkillNode(
             node_id=node.node_id,
@@ -56,7 +66,7 @@ def live_user_skill_nodes(session: Session, external_id: str) -> list[UserSkillN
             rationale=node.rationale,
             prerequisites=list(node.prerequisites or []),
             key_concepts=concepts_by_id.get(node.node_id, []),
-            tasks=_persistable_checklist_items(node.tasks),
+            tasks=_persistable_checklist_items(planned_items(node.tasks)),
             references=_persistable_checklist_items(node.references),
         )
         for node in roadmap.nodes
@@ -81,7 +91,11 @@ def open_forge(
     external_id: str,
     public_id: uuid.UUID,
 ) -> RoadmapResponse:
-    """Freeze current active artifact from live graph, then promote target snapshot."""
+    """Switch Roadmaps. Each keeps its own state, so the target resumes as it was left.
+
+    The snapshot of the one being closed is still refreshed: a release from
+    before Roadmaps kept their own state reads progress from there.
+    """
     user = ensure_user(session, external_id)
     target = session.scalar(
         select(ForgeArtifact).where(
@@ -102,7 +116,7 @@ def open_forge(
         ),
     )
     if active is not None and active.id != target.id:
-        live_nodes = live_user_skill_nodes(session, external_id)
+        live_nodes = live_user_skill_nodes(session, external_id, active)
         if live_nodes:
             active.snapshot = [n.model_dump(mode="json") for n in live_nodes]
 
@@ -112,24 +126,64 @@ def open_forge(
         .values(is_active=False),
     )
 
-    nodes = [UserSkillNode.model_validate(raw) for raw in target.snapshot]
-    roadmap = sync_user_graph(session, external_id, nodes, commit=False)
     target.is_active = True
+    ensure_state_rows(session, user, target)
     session.commit()
-    return roadmap
+    return get_user_roadmap(session, external_id, artifact=target)
 
 
-def artifact_summary(row: ForgeArtifact) -> dict[str, object]:
-    """Serialize list DTO fields (no snapshot, no serial id)."""
-    created: datetime = row.created_at
-    return {
-        "public_id": row.public_id,
-        "goal_id": row.goal_id,
-        "title": row.title,
-        "is_active": row.is_active,
-        "created_at": created,
-        "graph_run_id": row.graph_run_id,
+def _last_milestones(
+    session: Session, user: User, artifacts: list[ForgeArtifact],
+) -> dict[int, dict[str, object]]:
+    """The last skill she validated on each Roadmap."""
+    rows = session.execute(
+        select(Validation.artifact_id, Validation.skill_node_id, Validation.created_at)
+        .where(
+            Validation.user_id == user.id,
+            Validation.passed.is_(True),
+            Validation.artifact_id.in_([artifact.id for artifact in artifacts]),
+        )
+        .distinct(Validation.artifact_id)
+        .order_by(Validation.artifact_id, Validation.created_at.desc()),
+    )
+    titles = {
+        (artifact.id, node.get("node_id")): node.get("title")
+        for artifact in artifacts
+        for node in artifact.snapshot or []
+        if isinstance(node, dict)
     }
+    return {
+        artifact_id: {
+            "node_id": node_id,
+            "title": titles.get((artifact_id, node_id)) or node_id,
+            "validated_at": validated_at,
+        }
+        for artifact_id, node_id, validated_at in rows
+    }
+
+
+def artifact_summaries(
+    session: Session, artifacts: list[ForgeArtifact],
+) -> list[ForgeArtifactSummary]:
+    """List items of one learner (no snapshot, no serial id)."""
+    if not artifacts:
+        return []
+    user = session.get_one(User, artifacts[0].user_id)
+    progress = trails_progress(session, user, artifacts)
+    milestones = _last_milestones(session, user, artifacts)
+    return [
+        ForgeArtifactSummary(
+            public_id=row.public_id,
+            goal_id=row.goal_id,
+            title=row.title,
+            is_active=row.is_active,
+            created_at=row.created_at,
+            graph_run_id=row.graph_run_id,
+            last_milestone=milestones.get(row.id),
+            **asdict(progress[row.id]),
+        )
+        for row in artifacts
+    ]
 
 
 def update_forge_title(

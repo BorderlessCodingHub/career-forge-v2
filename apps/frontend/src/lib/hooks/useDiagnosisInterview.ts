@@ -19,22 +19,27 @@ import {
 } from "@/lib/diagnosis-stream";
 import {
   buildInterviewIntake,
-  MAX_INTERVIEW_ROUNDS,
+  maxInterviewRounds,
   MIN_ANSWER_LENGTH,
 } from "@/lib/diagnosis-interview";
 import { buildSkeletonMappingProgress, profileCompletenessPct } from "@/lib/profile-dimensions";
 import {
+  clearCvAttachment,
   clearDiagnosisSessionId,
   clearStoredDiagnosis,
   getCvAttachment,
+  getDiagnosisMode,
   getDiagnosisSessionId,
   getMotivation,
   getSelectedGoal,
   getStoredDiagnosis,
+  getWeeklyHours,
   getYearsXp,
   setAnswers,
+  setCvSignals,
   setDiagnosisSessionId,
   setStoredDiagnosis,
+  type DiagnosisChoice,
 } from "@/lib/onboarding-session";
 import { isPaywallError, type PaywallError } from "@/lib/paywall";
 import type {
@@ -45,20 +50,20 @@ import type {
   RubricMapItem,
 } from "@/types/contracts";
 
-type OnboardingIntake = {
-  goalId: string;
-  motivation: string;
-  yearsXp: NonNullable<ReturnType<typeof getYearsXp>>;
-};
-
 type InterviewPhase = "bootstrapping" | "ready" | "submitting" | "complete";
 
-function readOnboardingIntake(): OnboardingIntake | null {
+function readOnboardingIntake(): DiagnosisChoice | null {
   const goalId = getSelectedGoal();
   const motivation = getMotivation().trim();
   const yearsXp = getYearsXp();
   if (!goalId || motivation.length < 20 || !yearsXp) return null;
-  return { goalId, motivation, yearsXp };
+  return {
+    goalId,
+    motivation,
+    yearsXp,
+    weeklyHours: getWeeklyHours(),
+    mode: getDiagnosisMode(),
+  };
 }
 
 function answersForQuestions(
@@ -108,7 +113,7 @@ export function useDiagnosisInterview() {
 
   useEffect(() => {
     if (!intake) {
-      router.replace("/");
+      router.replace("/?new=1");
       return;
     }
     if (getStoredDiagnosis()) {
@@ -121,8 +126,12 @@ export function useDiagnosisInterview() {
   }, []);
 
   const finishWithDiagnosis = useCallback(
-    (diagnosis: NonNullable<InterviewTurnResponse["diagnosis"]>) => {
+    (
+      diagnosis: NonNullable<InterviewTurnResponse["diagnosis"]>,
+      cvSignals: InterviewTurnResponse["cv_signals"],
+    ) => {
       setStoredDiagnosis(diagnosis);
+      setCvSignals(cvSignals);
       clearDiagnosisSessionId();
       setPhase("complete");
       router.push("/onboarding/edit");
@@ -149,7 +158,7 @@ export function useDiagnosisInterview() {
       }));
 
       if (response.status === "complete" && response.diagnosis) {
-        finishWithDiagnosis(response.diagnosis);
+        finishWithDiagnosis(response.diagnosis, response.cv_signals);
         return true;
       }
 
@@ -178,9 +187,11 @@ export function useDiagnosisInterview() {
           if (cancelled) return;
 
           if (response.status === "complete" && response.diagnosis) {
-            finishWithDiagnosis(response.diagnosis);
+            finishWithDiagnosis(response.diagnosis, response.cv_signals);
             return;
           }
+
+          if (response.status === "complete") throw new Error("This interview has no profile left");
 
           const hydrated = hydrateInterviewResponse(response);
           setSessionId(response.session_id);
@@ -211,17 +222,14 @@ export function useDiagnosisInterview() {
 
       try {
         const response = await streamDiagnosisInterviewStart(
-          buildInterviewIntake({
-            goalId: readyIntake.goalId,
-            motivation: readyIntake.motivation,
-            yearsXp: readyIntake.yearsXp,
-            cv: getCvAttachment(),
-          }),
+          buildInterviewIntake({ ...readyIntake, cv: getCvAttachment() }),
           (event) => {
             if (cancelled) return;
             dispatchStreamEvent(event);
           },
         );
+        // The server has read the file and does not keep it. Neither does this browser.
+        clearCvAttachment();
         if (cancelled) return;
 
         const completed = applyTurnResponse(response);
@@ -297,7 +305,7 @@ export function useDiagnosisInterview() {
 
       if (response.status === "complete" && response.diagnosis) {
         finished = true;
-        finishWithDiagnosis(response.diagnosis);
+        finishWithDiagnosis(response.diagnosis, response.cv_signals);
         return;
       }
 
@@ -348,6 +356,6 @@ export function useDiagnosisInterview() {
     progressPct,
     setAnswer,
     submitRound,
-    maxRounds: MAX_INTERVIEW_ROUNDS,
+    maxRounds: maxInterviewRounds(intake?.mode ?? "personalized"),
   };
 }

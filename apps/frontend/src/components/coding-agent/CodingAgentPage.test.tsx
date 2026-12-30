@@ -6,8 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 
 import { CodingAgentPage } from "./CodingAgentPage";
-import { ArtifactShell } from "@/components/layout/ArtifactShell";
-import { SetupHeader } from "@/components/layout/SetupHeader";
+import { StudioArea } from "@/components/studio";
 import {
   createLearnerAgentCredential,
   listLearnerAgentCredentials,
@@ -50,6 +49,7 @@ vi.mock("@/lib/user-session", () => ({
 vi.mock("@/lib/api-client", () => ({
   getMyProfile: vi.fn(async () => ({ email: "ana@example.com" })),
   updateMyLocale: vi.fn(),
+  getRoadmap: vi.fn(async () => { throw new Error("none"); }),
   listForges: vi.fn(async () => ({ items: [] })),
   listFundamentals: vi.fn(async () => ({ goals: [{ goal_id: "rag-engineer" }] })),
   listLearnerAgentCredentials: vi.fn(async () => store.rows.map((row) => ({ ...row }))),
@@ -85,27 +85,27 @@ afterEach(() => {
 
 describe("coding agent top bar", () => {
   it("is available with email identity before the first forge", async () => {
-    renderWithLocale(<SetupHeader />);
+    renderWithLocale(<StudioArea>page</StudioArea>);
     const link = await screen.findByTestId("coding-agent-link");
-    expect(link.textContent).toBe("Coding agent");
+    expect(link.textContent).toBe("Agents");
     expect(link.getAttribute("href")).toBe("/coding-agent");
-    expect(screen.getByTestId("setup-topbar").contains(link)).toBe(true);
+    expect(screen.getByTestId("studio-topbar").contains(link)).toBe(true);
   });
 
-  it("uses Agente de código in pt-BR and stays on the artifact bar", async () => {
+  it("uses Agentes in pt-BR and stays on the artifact bar", async () => {
     navigation.pathname = "/roadmap";
-    renderWithLocale(<ArtifactShell>trail</ArtifactShell>, "pt-BR");
+    renderWithLocale(<StudioArea>trail</StudioArea>, "pt-BR");
     const link = await screen.findByTestId("coding-agent-link");
-    expect(link.textContent).toBe("Agente de código");
-    expect(screen.getByTestId("artifact-topbar").contains(link)).toBe(true);
+    expect(link.textContent).toBe("Agentes");
+    expect(screen.getByTestId("studio-topbar").contains(link)).toBe(true);
   });
 
   it("stays hidden without email identity", async () => {
     session.signedIn = false;
     navigation.pathname = "/welcome";
-    renderWithLocale(<SetupHeader />);
+    renderWithLocale(<StudioArea>page</StudioArea>);
     expect(screen.queryByTestId("coding-agent-link")).toBeNull();
-    expect(screen.queryByTestId("setup-topbar")).toBeNull();
+    expect(screen.queryByTestId("studio-topbar")).toBeNull();
   });
 });
 

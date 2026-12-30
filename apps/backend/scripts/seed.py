@@ -108,6 +108,7 @@ def seed_demo_ana(session) -> User:
             select(UserSkillNode).where(
                 UserSkillNode.user_id == user.id,
                 UserSkillNode.skill_node_id == node_id,
+                UserSkillNode.artifact_id.is_(None),
             )
         )
         evidence = state.get("evidence", [])

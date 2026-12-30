@@ -83,6 +83,27 @@ describe("inline markdown", () => {
     expect(container.textContent).not.toContain("\\*");
   });
 
+  it("keeps inline math as math instead of unescaping the delimiters", () => {
+    expect(
+      parseInlineMarkdown("For a vector \\(\\mathbf{v}\\), normalize."),
+    ).toEqual([
+      { kind: "text", value: "For a vector " },
+      { kind: "math", value: "\\mathbf{v}" },
+      { kind: "text", value: ", normalize." },
+    ]);
+  });
+
+  it("renders inline math without raw latex", () => {
+    const { container } = render(
+      <>{renderInlineMarkdown("For a vector \\(\\mathbf{v}\\).")}</>,
+    );
+    expect(container.querySelector(".katex")).not.toBeNull();
+    expect(container.querySelector(".katex-html")?.textContent).toBe("v");
+    expect(container.querySelector(".katex-html")?.textContent).not.toContain(
+      "\\mathbf",
+    );
+  });
+
   it("keeps italic inside link labels as one link", () => {
     const pieces = parseInlineMarkdown(
       "See [*Late Chunking*](https://arxiv.org/abs/2409.04701).",

@@ -3,9 +3,19 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
+
+
+def _storable(value: str) -> str:
+    if "\x00" in value:
+        raise ValueError("text cannot contain a null character")
+    return value
+
+
+# What a learner writes. The database refuses a null character.
+FreeText = Annotated[str, AfterValidator(_storable)]
 
 
 class SkillStatus(StrEnum):

@@ -1,9 +1,10 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { SplitPage } from "@/components/studio";
+import { ButtonLink } from "@/components/ui";
 import { syncBillingSession } from "@/lib/api-client";
 
 type CheckoutReturnProps = {
@@ -46,18 +47,19 @@ export function CheckoutReturn({ billing, sessionId }: CheckoutReturnProps) {
         : null;
 
   return (
-    <main className="min-h-screen grid-dots flex items-center justify-center p-8">
-      <div className="max-w-md text-center">
-        {message ? <p className="text-text-primary">{message}</p> : null}
-        {showForgesLink ? (
-          <Link
-            href="/forges"
-            className="mt-6 inline-block rounded-md bg-accent px-4 py-2 text-sm font-medium text-white"
-          >
-            {t("seeForges")}
-          </Link>
-        ) : null}
+    <SplitPage
+      eyebrow={t("eyebrow")}
+      title={t(cancelled ? "cancelledTitle" : syncState === "paid" ? "activeTitle" : syncState === "failed" ? "failedTitle" : "checking")}
+      lead={message}
+    >
+      <div className="st-panel ac-panel">
+        <h2>{t("access")}</h2>
+        <p className="ac-detail">{t("accessNote")}</p>
+        <div className="ac-actions">
+          {showForgesLink ? <ButtonLink href="/forges">{t("seeForges")}</ButtonLink> : null}
+          <ButtonLink href="/account/subscription" variant="ghost">{t("manage")}</ButtonLink>
+        </div>
       </div>
-    </main>
+    </SplitPage>
   );
 }

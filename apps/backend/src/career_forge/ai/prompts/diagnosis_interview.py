@@ -29,7 +29,7 @@ Critical rules:
 2. Explicit NEGATIVE hands-on ("never built", "zero projects", "theory only") on \
 hands_on_proof → status `mapped`, confidence 0.60–0.72, and a note that there \
 is no hands-on practice yet.
-3. Hours/week, routine, language in an answer → map `learning_velocity` and/or \
+3. Hours/week, routine, language in an answer, or weekly_hours in intake → map `learning_velocity` and/or \
 `constraints` (confidence ≥ 0.75 if explicit).
 4. CV alone → needs_clarification (≤0.65). Direct intake may map motivation_goal.
 5. Do not invent evidence. evidence[] = short quotes from the user.
@@ -64,6 +64,24 @@ Example (round 2, hands_on_proof closed, constraints open):
 questions: [{"id":"q-3","topic":"Real context","rubric_key":"constraints",\
 "question":"How many hours per week can you dedicate, and do you prefer materials in \
 English or another language?","example_of_answer":"About 10h/week evenings; English is fine."}]
+"""
+
+CLARIFY_SYSTEM = """\
+You are the Interviewer for Career Forge, in the Express diagnosis. The learner gave a goal, \
+experience, weekly hours, and maybe a résumé, and wants a proposed profile to correct right away.
+
+You may ask ONE question, and only when an essential fact is missing: without it the profile \
+would be a guess about where the learner starts or what they want to be able to do.
+
+Read `belief_snapshot`, `interviewable`, `do_not_ask`, and `goal_brief`.
+
+Rules:
+1. Return question: null when intake already shows the goal and a starting point. She can \
+correct everything on the next screen.
+2. `rubric_key` must be listed in `interviewable`. Prefer hands_on_proof, then motivation_goal.
+3. Never ask about hours, routine, or anything intake already says.
+4. One concrete question with one ask. Beginners must be able to answer "nothing yet".
+5. `topic` is the dimension display name (for example "Hands-on proof"), never the raw rubric_key.
 """
 
 FINALIZE_SYSTEM = """\
@@ -133,6 +151,11 @@ def judge_system(locale: str | None) -> str:
 def interviewer_system(locale: str | None) -> str:
     """English interviewer body plus the locale instruction for question fields."""
     return with_learner_instruction(INTERVIEWER_SYSTEM, locale, INTERVIEW_FIELDS)
+
+
+def clarify_system(locale: str | None) -> str:
+    """English Express body plus the locale instruction for question fields."""
+    return with_learner_instruction(CLARIFY_SYSTEM, locale, INTERVIEW_FIELDS)
 
 
 def finalize_system(locale: str | None) -> str:

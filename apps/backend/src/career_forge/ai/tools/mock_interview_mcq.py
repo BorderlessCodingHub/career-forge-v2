@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Literal
+import uuid
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
 from career_forge.ai.llm.client import StructuredToolClient
 from career_forge.ai.llm.model_chat import ModelGatewayKeyMissing, bound_run_provider
 from career_forge.ai.tracing import LlmTraceContext, llm_trace_context
+from career_forge.db.session import off_loop, off_loop_then_release
 from career_forge.schemas.mock_interview import (
     MockInterviewOption,
     MockInterviewQuestion,
@@ -101,9 +103,12 @@ def _fallback_mcq_from_templates(
     session_db,
     *,
     locale: str | None = None,
+    study_block: dict[str, Any] | None = None,
 ) -> MockInterviewQuestionsResponse:
     """Deterministic MCQ when LLM is unavailable (tests / missing API key)."""
-    template = build_mock_interview_questions(node_id, session_db, locale=locale)
+    template = build_mock_interview_questions(
+        node_id, session_db, locale=locale, study_block=study_block,
+    )
     questions: list[MockInterviewQuestion] = []
     title = template.node_title
     if is_portuguese(locale):
@@ -248,16 +253,18 @@ async def generate_mcq_mock_interview(
     learner: LearnerForgeContext | None,
     session_db,
     node_icon: str = "code",
+    roadmap_id: uuid.UUID | None = None,
 ) -> MockInterviewQuestionsResponse:
     """Generate MCQ session; uses LLM when configured, else deterministic fallback."""
     node_title = str(study_block.get("title") or node_id)
-    locale = account_output_locale(user_id, session_db)
+    locale = await off_loop(account_output_locale, user_id, session_db)
     trace = llm_trace_context(
         user_id=user_id,
         graph_name="mock_interview",
         run_input={"node_id": node_id, "node_title": node_title},
     )
-    provider = read_provider_switch(session_db).run_provider
+    switch = await off_loop_then_release(session_db, read_provider_switch, session_db)
+    provider = switch.run_provider
     try:
         with bound_run_provider(provider):
             generator = OpenAiMockInterviewMcqGenerator()
@@ -271,7 +278,10 @@ async def generate_mcq_mock_interview(
     except ModelGatewayKeyMissing:
         raise
     except RuntimeError:
-        public = _fallback_mcq_from_templates(node_id, session_db, locale=locale)
+        public = await off_loop(
+            _fallback_mcq_from_templates,
+            node_id, session_db, locale=locale, study_block=study_block,
+        )
         answer_key = {
             question.id: "A"
             for question in public.questions
@@ -279,7 +289,8 @@ async def generate_mcq_mock_interview(
         rubric = [question.rubric_criterion for question in public.questions]
 
     session_id = create_session_id()
-    save_mock_interview_session(
+    await off_loop(
+        save_mock_interview_session,
         MockInterviewSessionRecord(
             session_id=session_id,
             user_id=user_id,
@@ -287,6 +298,7 @@ async def generate_mcq_mock_interview(
             node_title=node_title,
             rubric=rubric,
             answer_key=answer_key,
+            roadmap_id=roadmap_id,
             questions_public=[question.model_dump() for question in public.questions],
         ),
     )

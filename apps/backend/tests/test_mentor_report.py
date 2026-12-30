@@ -18,7 +18,6 @@ from career_forge.schemas.common import Priority, SkillStatus, UserSkillNode, Va
 from career_forge.schemas.diagnosis import DiagnosisRequest
 from career_forge.schemas.mentor_report import MentorReportResponse, MentorReportValidationEntry
 from career_forge.services.mentor_report import (
-    _evidence_from_skill_row,
     _humanize_node_id,
     _resolve_goal_display,
     get_mentor_report,
@@ -110,29 +109,6 @@ def test_get_mentor_report_resolves_goal_slug_from_profile(client, diagnosis_dic
     response = client.get(f"/mentor-report?user_id={external_id}")
     assert response.status_code == 200
     assert response.json()["goal"] == "Agent Engineering"
-
-
-def test_evidence_from_skill_row_reads_validation_from_list() -> None:
-    row = UserSkillNodeRow(
-        user_id=uuid4(),
-        skill_node_id=GENERATED_NODE_ID,
-        status=SkillStatus.REVISAR.value,
-        mastery_score=0,
-        evidence=[
-            {"type": "task", "title": "Ambiente virtual"},
-            {
-                "type": "validation",
-                "strengths": ["Completou o mock interview"],
-                "gaps": ["Errou (ambiente virtual isolado): marcou D, gabarito B"],
-                "next_action": "Revise as lacunas e refaça o mock interview.",
-                "mock_interview": True,
-            },
-        ],
-    )
-    evidence = _evidence_from_skill_row(row)
-    assert evidence["strengths"] == ["Completou o mock interview"]
-    assert evidence["gaps"][0].startswith("Errou")
-    assert evidence["next_action"].startswith("Revise")
 
 
 def test_get_mentor_report_resolves_generated_title_and_list_evidence(client) -> None:
@@ -267,3 +243,12 @@ def test_mentor_report_reads_v2_profile_envelope(
     assert payload["user_id"] == external_user_id
     assert payload["profile_label"]
     assert isinstance(payload["validations"], list)
+
+
+def test_a_new_learner_sees_nothing_of_the_demo_learner(client) -> None:
+    report = client.get("/roadmap/current", params={"user_id": "report-fresh"})
+    assert report.status_code == 200
+    ensure = client.get("/me/profile", params={"user_id": "report-fresh"})
+    assert ensure.status_code == 200
+    report = client.get("/mentor-report", params={"user_id": "report-fresh"}).json()
+    assert (report["goal"], report["profile_label"], report["learner_gaps"]) == ("", "", [])

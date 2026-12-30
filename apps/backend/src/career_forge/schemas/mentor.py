@@ -1,62 +1,56 @@
-"""Contextual mentor chat contracts — HAC-13."""
+"""Mentor contracts — the whole Roadmap (HAC-13, LABS01-251)."""
 
 from __future__ import annotations
 
-from typing import Literal
+import uuid
+from datetime import datetime
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field
+
+from career_forge.schemas.assistant import AssistantRequest
 
 
-class MentorMessage(BaseModel):
-    """Single turn in mentor conversation history."""
+class ReviewSuggestion(BaseModel):
+    """A Node worth reviewing, and the attempt that says so. She may ignore it."""
 
-    role: Literal["user", "assistant"]
-    content: str = Field(min_length=1)
+    key: str
+    node_id: str
+    node_title: str
+    score: int | None = None
+    attempted_at: datetime | None = None
+    gaps: list[str] = Field(default_factory=list)
 
 
 class MentorContextSnapshot(BaseModel):
-    """Learner memory injected into mentor replies."""
+    """What the learner did on this Roadmap. Nothing from anybody else."""
 
+    roadmap_title: str = ""
+    skills: list[str] = Field(default_factory=list, description="'title: status', in order")
+    next_title: str | None = None
     recent_gaps: list[str] = Field(default_factory=list)
     recent_strengths: list[str] = Field(default_factory=list)
-    failed_nodes: list[str] = Field(default_factory=list)
-    current_node_status: str | None = None
-    current_node_mastery: int | None = None
     validation_count: int = 0
     last_validation_feedback: str | None = None
+    suggestions: list[ReviewSuggestion] = Field(default_factory=list)
 
 
-class MentorRequest(BaseModel):
-    """Submit a contextual mentor question."""
-
+class DismissSuggestionRequest(BaseModel):
     user_id: str = "demo-ana"
-    message: str = Field(min_length=1)
-    node_id: str | None = None
-    node_title: str | None = None
-    history: list[MentorMessage] = Field(default_factory=list)
+    roadmap_id: uuid.UUID | None = None
+    key: str = Field(min_length=1, max_length=160)
 
-    @field_validator("message")
-    @classmethod
-    def strip_message(cls, value: str) -> str:
-        stripped = value.strip()
-        if not stripped:
-            msg = "message cannot be empty"
-            raise ValueError(msg)
-        return stripped
+
+class MentorRequest(AssistantRequest):
+    pass
 
 
 class MentorResponse(BaseModel):
-    """Structured mentor reply with evidence-aware context."""
-
     reply: str
-    references: list[str] = Field(default_factory=list)
     context_snapshot: MentorContextSnapshot
 
 
 class MentorRunResponse(BaseModel):
-    """GraphExecutor collect result for mentor chat."""
-
     run_id: str
     status: str
-    events: list[dict]
     mentor: MentorResponse
+    conversation_id: str

@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "./studio.css";
+@import "./studio-screens.css";
 
 /* Exclude static Premium A HTML clone from class detection (CAR-50 / CAR-55 / CAR-56). */
 @source not "../../public/premium-landings";
@@ -14,6 +16,11 @@
   --color-surface-elevated: var(--surface-elevated);
   --color-surface-node: var(--surface-node);
   --color-accent: var(--accent);
+  --color-surface-selected: var(--surface-selected);
+  --color-surface-well: var(--surface-well);
+  --color-connector: var(--connector);
+  --color-accent-ink: var(--accent-ink);
+  --color-danger: var(--danger);
   --color-accent-mint: var(--accent-mint);
   --color-accent-mint-bright: var(--accent-mint-bright);
   --color-success: var(--success);
@@ -79,6 +86,9 @@
   --text-2: #9ca3af;
   --text-3: #6b7280;
   --accent: #5316cc;
+  /* Accent as text. The studio lightens it to keep 4.5:1. */
+  --accent-ink: var(--accent);
+  --danger: #f87171;
   --accent-mint: #2debb1;
   --accent-mint-bright: #5af5c8;
   --success: #22c55e;

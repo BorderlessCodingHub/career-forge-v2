@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import event, select
 
 from career_forge.db.models.forge_artifact import ForgeArtifact
+from career_forge.db.models.user_skill_node import UserSkillNode as UserSkillNodeRow
+from career_forge.db.models.validation import Validation
 from career_forge.auth.providers import get_auth_provider
 from career_forge.db.repositories.user import ensure_user
-from career_forge.db.session import SessionLocal
+from career_forge.db.session import SessionLocal, engine
 from career_forge.schemas.common import Priority, SkillStatus, UserSkillNode
 from career_forge.services.forge_persistence import persist_graph_ready
-from career_forge.services.roadmap import sync_user_graph
 
 
 def _auth_headers(raw_client: TestClient, external_id: str) -> dict[str, str]:
@@ -87,6 +89,80 @@ def test_list_forges_isolates_users(raw_client: TestClient) -> None:
     assert items[0]["is_active"] is True
 
 
+def test_list_counts_mastery_and_study_of_each_trail(raw_client: TestClient) -> None:
+    user = "me-forges-user-progress"
+    old = persist_graph_ready(
+        user, {"type": "graph_ready", "graph": _nodes("prog1")},
+        graph_run_id="run-prog-1", goal_id="rag-engineer",
+    )
+    new = persist_graph_ready(
+        user, {"type": "graph_ready", "graph": _nodes("prog2")},
+        graph_run_id="run-prog-2", goal_id="agent-engineer",
+    )
+    assert old is not None and new is not None
+    now = datetime.now(UTC)
+    with SessionLocal() as session:
+        row = session.scalar(
+            select(UserSkillNodeRow).where(
+                UserSkillNodeRow.artifact_id == old.id,
+                UserSkillNodeRow.skill_node_id == "prog1-a",
+            ),
+        )
+        row.status = "aprovado"
+        row.checklist_progress = {"tasks": {"task-0": True}}
+        for node_id, passed, hours in (("prog1-b", True, 5), ("prog1-a", True, 2), ("prog1-b", False, 1)):
+            session.add(Validation(
+                user_id=row.user_id, skill_node_id=node_id, artifact_id=old.id,
+                modality="interview", score=80, passed=passed,
+                created_at=now - timedelta(hours=hours),
+            ))
+        session.commit()
+
+    headers = _auth_headers(raw_client, user)
+    items = {
+        item["graph_run_id"]: item
+        for item in raw_client.get("/me/forges", headers=headers).json()["items"]
+    }
+    first, second = items["run-prog-1"], items["run-prog-2"]
+    assert (first["skills"], first["validated"], first["study_pct"]) == (2, 1, 100)
+    # The failed attempt came later and is not a milestone.
+    assert first["last_milestone"]["title"] == "prog1 A"
+    assert (second["skills"], second["validated"], second["study_pct"]) == (2, 0, 0)
+    assert second["last_milestone"] is None
+
+    renamed = raw_client.patch(
+        f"/me/forges/{old.public_id}", json={"title": "Meu RAG"}, headers=headers,
+    ).json()
+    assert (renamed["title"], renamed["validated"]) == ("Meu RAG", 1)
+
+
+def test_list_does_not_query_once_per_trail(raw_client: TestClient) -> None:
+    user = "me-forges-user-queries"
+    headers = _auth_headers(raw_client, user)
+    statements: list[str] = []
+
+    def count() -> int:
+        statements.clear()
+        assert raw_client.get("/me/forges", headers=headers).status_code == 200
+        return len(statements)
+
+    def record(_conn, _cursor, statement, *_rest) -> None:
+        statements.append(statement)
+
+    event.listen(engine, "before_cursor_execute", record)
+    try:
+        counts = []
+        for index in range(3):
+            persist_graph_ready(
+                user, {"type": "graph_ready", "graph": _nodes(f"q{index}")},
+                graph_run_id=f"run-q-{index}", goal_id="rag-engineer",
+            )
+            counts.append(count())
+    finally:
+        event.remove(engine, "before_cursor_execute", record)
+    assert counts[0] == counts[2]
+
+
 def test_open_promotes_and_freezes_previous(raw_client: TestClient) -> None:
     user = "me-forges-user-open"
     first = persist_graph_ready(
@@ -105,11 +181,11 @@ def test_open_promotes_and_freezes_previous(raw_client: TestClient) -> None:
 
     # Mutate live roadmap (progress on active forge) before switching back.
     with SessionLocal() as session:
-        mutated = [
-            UserSkillNode.model_validate({**n, "mastery_score": 77})
-            for n in _nodes("open2", mastery=20)
-        ]
-        sync_user_graph(session, user, mutated)
+        for row in session.scalars(
+            select(UserSkillNodeRow).where(UserSkillNodeRow.artifact_id == second.id),
+        ):
+            row.mastery_score = 77
+        session.commit()
 
     headers = _auth_headers(raw_client, user)
     res = raw_client.post(f"/me/forges/{first.public_id}/open", headers=headers)

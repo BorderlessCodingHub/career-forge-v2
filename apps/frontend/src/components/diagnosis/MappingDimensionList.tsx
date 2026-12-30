@@ -37,8 +37,8 @@ const STATUS_STYLES: Record<
   },
   analyzing: {
     dot: "bg-accent animate-pulse ring-2 ring-accent/30",
-    label: "text-accent",
-    description: "text-accent/80",
+    label: "text-accent-ink",
+    description: "text-accent-ink",
   },
 };
 

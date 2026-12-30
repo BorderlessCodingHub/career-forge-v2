@@ -9,15 +9,17 @@ from __future__ import annotations
 import hashlib
 import secrets
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from career_forge.db.models.learner_agent_credential import LearnerAgentCredential
+from career_forge.db.models.oauth_authorization import OAuthAuthorization
 from career_forge.db.models.user import User
 from career_forge.db.repositories.user import get_by_external_id
 from career_forge.errors import BadRequestError, DomainError, NotFoundError
+from career_forge.services.account_lock import lock_active_account
 
 _SECRET_PREFIX = "cfag_"
 
@@ -70,6 +72,7 @@ def grant_credential(
     name: str,
 ) -> tuple[LearnerAgentCredential, str]:
     """Mint a credential for an Email identity. The caller hands the secret to the opener."""
+    lock_active_account(session, user.id)
     secret = _new_secret()
     row = LearnerAgentCredential(
         user_id=user.id,
@@ -116,6 +119,39 @@ def revoke_credential(
     session.commit()
 
 
+def revoke_all_credentials(session: Session, *, user_id: uuid.UUID) -> int:
+    """Revoke this owner's live credentials within the caller's transaction.
+
+    A connect visit still in progress ends too. Otherwise an allowed code could
+    become a new credential after the learner revoked everything.
+    """
+    session.execute(select(User.id).where(User.id == user_id).with_for_update())
+    now = datetime.now(UTC)
+    session.execute(
+        update(OAuthAuthorization)
+        .where(
+            OAuthAuthorization.user_id == user_id,
+            OAuthAuthorization.consumed_at.is_(None),
+        )
+        .values(consumed_at=now)
+    )
+    result = session.execute(
+        update(LearnerAgentCredential)
+        .where(
+            LearnerAgentCredential.user_id == user_id,
+            LearnerAgentCredential.revoked_at.is_(None),
+        )
+        .values(revoked_at=now)
+    )
+    return result.rowcount
+
+
+def revoke_my_credentials(session: Session, *, external_id: str) -> None:
+    user = _user(session, external_id)
+    revoke_all_credentials(session, user_id=user.id)
+    session.commit()
+
+
 def authenticate_secret(session: Session, secret: str) -> LearnerAgentCredential:
     """Accept a live secret. A browser JWT and a revoked secret both fail."""
     presented = secret.strip()
@@ -130,6 +166,14 @@ def authenticate_secret(session: Session, secret: str) -> LearnerAgentCredential
     if row is None:
         raise LearnerAgentCredentialRejected()
     return row
+
+
+def record_use(session: Session, credential: LearnerAgentCredential) -> None:
+    """Tell two authorizations of the same client apart. Once a minute is enough."""
+    now = datetime.now(UTC)
+    if credential.last_used_at is None or now - credential.last_used_at > timedelta(minutes=1):
+        credential.last_used_at = now
+        session.commit()
 
 
 def learner_external_id(session: Session, secret: str) -> str:

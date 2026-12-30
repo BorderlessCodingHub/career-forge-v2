@@ -28,16 +28,17 @@ Breadcrumb: **Goal → Diagnosis → Review → Forge → Explore → Validate**
 | 0r | `/legal/privacy` · `/legal/terms` · `/legal/security` | — | `legal-privacy` / `legal-terms` / `legal-security` | — | LABS01-142 public legal pages in `cf_locale`; Welcome footer opens them; Terms §6 is the refund text; no cookies or vendors page | Copy polish |
 | 0o | `/operator` | — | `operator-login` / `operator-console` | — | Separate Operator OTP; role-filtered desks; Access has the Provider switch plus cost, pilot billing email CRUD/badges, and an Access card; Content annotations plus live Reference host proof queue (preview-confirm-liberate/revoke); no learner/Mentor chrome | Desk polish |
 | 0e | overlay | — | `identity-gate-password` | — | ProductEntryGate card (password / OTP / pilot); CF `/auth/signin` when password; product topbar + Welcome-hero backdrop; no `/sign-in` route; Welcome public | Labs ops flag — DEPLOY-LABS-MANUAL §2.5 (CAR-107) |
-| 1 | `/` | `goal` | `goal-picker` / `landing-recovery` | — | Headline EN, **4** LLM track cards (`rag-engineer` default), motivation textarea, single CTA; if ≥1 artifact → Continue / View all / New forge; if diagnosis → Forge again from last diagnosis | Card hover, validation toast |
-| 1b | `/forges` | — | `forges-list` | — | Scan & open: Open + Rename visible; share/resume/revoke in ⋯; untitled shows goal_id; optional re-forge CTA | Visual polish |
-| 1c | `/share/[token]` | — | `share-readonly` | — | Read-only roadmap; no session adopt | Visual polish |
+| 1 | `/` | `goal` | `bench` / `first-trail` / `studio-home` / `goal-picker` | — | Visitor: public Bancada, account asked on Create, Skip or Sign in; signed in: Início, with or without a trail; `/?new=start` is the form | Card hover, validation toast |
+| 1b | `/forges` | — | `forges-list` | — | Scan & open: Open + Rename visible; review sharing/resume/revoke all in ⋯; expiry notice for old links; untitled shows goal_id; optional re-forge CTA | Visual polish |
+| 1c | `/share/[token]` | — | `share-readonly` | — | Read-only frozen copy with an expiry; no session adopt | Visual polish |
 | 1d | `/resume/[token]` | — | `resume-consume` | — | Conflict chooser when local forges ≠ owner; else adopt; fail on reuse/expiry | Copy polish |
+| 1e | `/privacy` | — | — (`data-testid="privacy"`) | — | Study reminders, public links, résumé data, conversations, export, deletion request and receipt | Manual review and unresolved retention terms |
 | 2 | `/onboarding` | `diag` | `diagnostic` | — | Chat layout, 4–6 Q thread, recap of goal | Streaming vs batch API |
 | 3 | `/onboarding/edit` | `result` ⚠️ | `diagnosis-editable` | — | **Editable** lists, add/remove, CTA **"Generate roadmap"**; also profile-hydrate entry | Drag-reorder, autosave |
 | 4 | `/forge` | `forge` ⚠️ | `forge-stream` | **P0** | **Timeline only**, numbered steps, **no graph during stream** | SSE reconnect, scroll |
 | 4b | `/forge/complete` | (inline reveal) ⚠️ | `forge-reveal` | **P0** | Items fly into vertical layout; resume copy-once; optional email store | Animation library |
-| 5 | `/roadmap` | `roadmap` ⚠️ | `vertical-roadmap` | **P0** | Vertical spine; cards show compact study `x/y` + mint bar when checklist items exist; drawer has full checklist + progress | Node detail panel, sidebar UX |
-| 5b | `/reference?node=&item=` | — | `reference-viewer` | — | One Node Reference; live allowlist controls preview vs source card; revoke applies without deploy; same checklist command; return restores Node drawer | Host-specific adapters after proof |
+| 5 | `/roadmap` | `roadmap` ⚠️ | `roadmap` | **P0** | Map of zones with lines from real prerequisites; tiles show status, needs and study `x/y`; drawer has the full checklist | Zoom, collapse of zones |
+| 5b | `/reference?node=&item=` | — | `reference-viewer` | — | One Node Reference; live allowlist controls preview vs source card; revoke applies without deploy; same checklist command; the way back goes to Study or to the Node | Host-specific adapters after proof |
 | 5c | `/learn/[skillId]` | — | — | — | LABS01-222: does not present the skill lesson; leaves for the Roadmap. A Node does not link here | — |
 | 5d | `/fundamentals/[goalId]` | — | `fundamentals` | — | LABS01-221 published Goals in catalog order; a Roadmap opens that Goal, other signed-in screens open the first published guide; English and pt-BR | — |
 | 6 | `/validate/:topic` | `validate` | `validation` | **P0** | Interview headline, Q progress, ScoreRing result | Question count (3±) |
@@ -74,14 +75,14 @@ hosts from live learner evidence without PII, requires sandbox preview + explici
 confirmation before Liberate, and lists liberated hosts for Revoke. No learner or Mentor chrome.
 
 ### 1. Goal Picker (`/`)
-Declare dream role + motivation. Prototype: `screens-flow.jsx`  
-**CAR-27/29:** `LandingRecoveryGate` — if ≥1 forge artifact → Continue / View all / New forge (+ optional Forge again); if zero artifacts but saved diagnosis → Welcome back / Forge again / New from scratch; else GoalPicker (`landing-recovery`).
+Specialization, Express or Personalized, objective, experience and hours.
+**Início:** with a trail, `StudioHome` goes on with the active one (`studio-home`). `/?new=1` or no trail: `GoalPicker` (`goal-picker`). A saved diagnosis without a trail: `landing-recovery`.
 
 ### 1b. Forges list (`/forges`) — CAR-31
-Scan & open hierarchy: **Open** + **Rename** visible; Copy share / Copy resume / Revoke share in page-local **⋯**; untitled default titles display `goal_id`; optional re-forge from profile.
+Scan & open hierarchy: **Open** + **Rename** visible; Review sharing / Copy resume / Revoke all public links in page-local **⋯**; untitled default titles display `goal_id`; optional re-forge from profile.
 
 ### 1c. Share (`/share/[token]`)
-Read-only shared roadmap. Fetches `GET /public/share/{token}` — no session adopt.
+Read-only copy frozen when the link was created. Fetches `GET /public/share/{token}` — no session adopt.
 
 ### 1d. Resume (`/resume/[token]`)
 Consume resume token; conflict chooser when local forges ≠ owner; else `adoptSession` → `/roadmap`. Fail clearly on reuse/expiry.
@@ -103,15 +104,15 @@ Steady state — roadmap.sh-style vertical layout + optional AI sidebar. Referen
 
 **Canvas cards:** When `checklist_total > 0`, `SkillNode` shows compact `ChecklistProgress` (`roadmap-node-{id}-checklist-progress`) — `x/y` + thin mint bar only.
 
-**Artifact topbar:** `artifact-topbar` — track name on the left, beside the logo; `mentor-report-link` is the only filled action (`FileText`); Fundamentals, Coding agent, and Feedback are text; locale and sign out follow a divider (no progress ring). **Coding agent** is also on the setup top bar with Email identity, before the first forge.
+**Navigation:** `StudioTopbar`: Home, Roadmaps, Fundamentals, Report, Agents and the avatar, which opens the account. A bar at the bottom on phones.
 
-**Page intro:** centered subtitle + optional `trail-progress-ring` below (`getTrailChecklistProgressPct`, item-pooled) + **Study progress** label.
+**Page heading:** the trail is the title; the tag counts validated skills.
 
-**Node drawer (HAC-63):** Header title + red dismiss **✕**; Escape closes. Description callout when no knowledge gaps. Status/mastery, study progress, collapsible outcomes/refs/tasks (default expanded), optional `open-tutor-drawer`, sticky `validate-node-cta`. Persist via `PATCH /roadmap/nodes/{node_id}/checklist` (adaptive: local-only).
+**Node panel:** beside the map on desktop, a sheet on phones (Escape closes). State, description, what it needs, study progress, gaps of the last attempt, and the actions. Activities and references are in Study.
 
-**Canvas spine:** nodes alternate left/right; solid `roadmap-connector-{id}` links each card to spine dot (`border` / `warning` revisar / `accent-mint` selected).
+**Map:** Numbered stages that fold; Nodes in one stage do not depend on each other. Lines follow `prerequisites`. Each tile also says what it needs.
 
-**Loading:** `vertical-spine-skeleton` placeholder spine with connector stubs (no lone text spinner as primary feedback).
+**Loading:** `skill-map-skeleton`.
 
 ### 5b. Reference viewer (`/reference`) — CAR-85 / CAR-86 / CAR-89 / CAR-90
 One Node Reference per page, addressed by `node` + `item`. Keeps the Node title,
@@ -121,15 +122,23 @@ Sandboxed iframe previews use the authenticated live allowlist after successful 
 proof; revoke restores the source card without deploy. Invalid addresses return to the Roadmap.
 
 ### 6. Mentor evidence report (`/report`)
-Borderless learning evidence for ambassadors. Entry: artifact topbar **`mentor-report-link`**.
+Borderless learning evidence for ambassadors. Entry: **Report** in the navigation.
 
-**Validation cards:** human topic title (`formatNodeTitleForDisplay`); score + status; structured **Mentor summary** (gaps / correct answers / next step) — `data-testid="mentor-report-entry-{node_id}"`.
+**Skills list:** study activities and validated mastery side by side (`report-skills`). **Previous history** apart (`report-previous-history`).
+
+**Validation cards:** one per official attempt, with modality, date and grade by criterion; human topic title (`formatNodeTitleForDisplay`); score + status; structured **Mentor summary** (gaps / correct answers / next step) — `data-testid="mentor-report-entry-{node_id}"`.
+
+### 6e. Study (`/study`)
+One Node in three columns: steps, reading, assistant. Practice (with the illustrative experiment), Concepts, References, Evidence. Resumes where the learner stopped. Focus mode (F, Escape leaves) hides the navigation. Tutor and Mentor share one panel (`assistant-drawer`) and pause during an official attempt (ADR-014).
+
+### 6f. Account (`/account`, `/account/preferences`, `/account/subscription`)
+The avatar opens the account: identity, plan and quota, and links to every account screen, with language and sign out. Preferences: name, objective, experience, hours, and the days and time of a reminder. Subscription: plan, quota, renewal, price and receipts from Stripe; card and cancellation open the Stripe portal (ADR-018).
 
 ### 7. Mastery Validation (`/validate/:topic`)
-Interview + score. Unchanged.
+Choice of mock interview, technical interview or practical challenge (`assessment-chooser`), then questions, then the grade by criterion. Only the last two count (ADR-013).
 
 ### 8. Adaptive Roadmap (`/roadmap` updated)
-Roadmap reacts post-validation. Subtitle + highlighted node on spine; no mission banner on canvas. Mentor via node drawer only. `?adaptive=1` without stored session → silent server fallback.
+Roadmap reacts after an official assessment. A panel beside the map names the Next Node and why (`roadmap-recommendation`). Subtitle + highlighted Node on the map; no mission banner on canvas. Mentor from the map page (`open-mentor`); Tutor from the node drawer or Study. `?adaptive=1` without stored session → silent server fallback.
 
 ---
 
@@ -137,11 +146,11 @@ Roadmap reacts post-validation. Subtitle + highlighted node on spine; no mission
 
 | Status | Pill color | Roadmap node | User meaning |
 |--------|------------|--------------|--------------|
-| `bloqueado` | locked / dim | Gray, no CTA | Prerequisite missing |
+| `bloqueado` | locked / dim | Lock icon + text | Prerequisite missing; early mastery is still possible |
 | `recomendado` | accent | Highlight | Study this now |
 | `em_estudo` | secondary | Normal | In progress |
-| `validar` | evidence | Ready ring | Ready for interview |
-| `aprovado` | success | Check + % | Mastery proven |
+| `validar` | evidence | "Open" | Prerequisites met |
+| `aprovado` | success | Check + text | Mastery proven; may add "Review recommended" |
 | `revisar` | warning | Pulse/amber | Failed validation |
 
 Tokens: [design-tokens.md](./design-tokens.md)
@@ -175,14 +184,13 @@ Playwright Gate B targets:
 - `data-testid="forge-email-store"` · `forge-email-input` · `forge-email-save` · `forge-email-error`
 - `data-testid="diagnosis-editable"`
 - `data-testid="forge-timeline"`
-- `data-testid="vertical-roadmap"`
 - `data-testid="roadmap-node-{id}-checklist-progress"` (canvas card compact bar)
-- `data-testid="artifact-topbar"` · `data-testid="mentor-report-link"`
-- `data-testid="vertical-roadmap"` · `data-testid="trail-progress-ring"` (page intro, not topbar)
-- `data-testid="roadmap-connector-{id}"` · `data-testid="vertical-spine"`
+- `data-testid="studio-home"` · `data-testid="trail-progress"` · `data-testid="mode-express"` · `data-testid="mode-personalized"`
+- `data-testid="roadmap"` · `data-testid="roadmap-focus"` · `data-testid="roadmap-resume"` · `data-testid="roadmap-recommendation"`
+- `data-testid="skill-map"` · `data-testid="map-level"` · `data-testid="roadmap-node-{id}"`
 - `data-testid="mentor-report"` · `data-testid="mentor-report-entry-{node_id}"`
-- `data-testid="vertical-spine-skeleton"` · `data-testid="node-drawer"` · `data-testid="node-checklist-progress"` · `data-testid="checklist-non-blocking-copy"`
-- `data-testid="checklist-task-{id}"` · `data-testid="checklist-reference-{id}"` · `data-testid="open-tutor-drawer"` · `data-testid="validate-node-cta"` · `data-testid="mentor-report-link"`
+- `data-testid="skill-map-skeleton"` · `data-testid="node-drawer"` · `data-testid="node-checklist-progress"` · `data-testid="checklist-non-blocking-copy"`
+- `data-testid="checklist-task-{id}"` · `data-testid="checklist-reference-{id}"` · `data-testid="open-tutor-drawer"` · `data-testid="validate-node-cta"`
 - `data-testid="reference-viewer"` · `reference-return-to-node` · `reference-preview` · `reference-escape-hatch` · `reference-viewer-done-{id}` · `reference-sibling-{id}`
 - `data-testid="validation-score"`
 

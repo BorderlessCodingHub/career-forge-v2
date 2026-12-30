@@ -84,7 +84,7 @@ describe("coding agent connect visit", () => {
     expect(acts.textContent).toContain(
       "Mark or unmark one Task or one Reference on a Node that is not locked.",
     );
-    expect(acts.textContent).toContain("Teach the Next Node.");
+    expect(acts.textContent).toContain("Teach the Next Node, or another open Node you choose.");
     expect(loadCodingAgentAuthorization).toHaveBeenCalledWith(CONNECT_SEARCH);
     expect(document.body.textContent).not.toContain("cfag_");
     expect(screen.queryByTestId("coding-agent-connect-confirmation")).toBeNull();

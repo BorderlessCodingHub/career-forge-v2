@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
+import uuid
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-from career_forge.schemas.forge import GraphPatch
-from career_forge.schemas.planning import PlanUpdateResponse
 from career_forge.schemas.roadmap import RoadmapResponse
 from career_forge.schemas.validation import ValidationAnswer, ValidationResponse
 
@@ -49,12 +48,13 @@ class MockInterviewQuestionsResponse(BaseModel):
 
 
 class MockInterviewRequest(BaseModel):
-    """Submit mock interview answers for evaluation and trail recalibration."""
+    """Submit mock interview answers for feedback."""
 
     user_id: str = "demo-ana"
     node_id: str
     node_title: str
     session_id: str | None = None
+    roadmap_id: uuid.UUID | None = None
     rubric: list[str] = Field(default_factory=list)
     answers: list[ValidationAnswer] = Field(min_length=5, max_length=7)
 
@@ -68,7 +68,7 @@ class MockInterviewRequest(BaseModel):
 
 
 class MockInterviewRunResponse(BaseModel):
-    """GraphExecutor collect result + adaptive recalibration after mock interview."""
+    """Feedback only. Status, mastery and Roadmap are what they were before."""
 
     run_id: str | None = None
     status: str
@@ -77,6 +77,4 @@ class MockInterviewRunResponse(BaseModel):
     node_id: str
     node_status: str
     mastery_score: int
-    plan_update: PlanUpdateResponse | None = None
-    graph_patch: GraphPatch | None = None
     roadmap: RoadmapResponse | None = None

@@ -254,6 +254,35 @@ def forge_history_for(user: User, *, now: datetime | None = None) -> ForgeHistor
     )
 
 
+def _has_borderless_link(user: User) -> bool:
+    return (
+        settings.resolved_identity_method() == BORDERLESS_PASSWORD
+        and bool(user.borderless_refresh_token)
+    )
+
+
+def _sync_membership(
+    session: Session, external_id: str, *, unless_allowed: bool = False,
+) -> User | None:
+    """Ask Borderless, one request at a time: each answer replaces the refresh token."""
+    from career_forge.services.borderless_oauth import sync_oauth_membership
+
+    user = get_by_external_id(session, external_id, lock=True)
+    if user is not None and not (unless_allowed and stored_entitlement(session, user).allowed):
+        sync_oauth_membership(user)
+    session.commit()
+    return user
+
+
+def current_entitlement(session: Session, user: User) -> EntitlementDecision:
+    """What is stored. Before refusing, ask Borderless whether she has become a member."""
+    decision = stored_entitlement(session, user)
+    if decision.allowed or not _has_borderless_link(user):
+        return decision
+    _sync_membership(session, user.external_id or "", unless_allowed=True)
+    return stored_entitlement(session, user)
+
+
 def _entitlement_for_user(
     session: Session,
     external_id: str,
@@ -263,11 +292,8 @@ def _entitlement_for_user(
 ) -> EntitlementDecision:
     user = ensure_user(session, external_id)
     identity_method = settings.resolved_identity_method()
-    if identity_method == BORDERLESS_PASSWORD and user.borderless_refresh_token:
-        from career_forge.services.borderless_oauth import sync_oauth_membership
-
-        sync_oauth_membership(user)
-        session.commit()
+    if _has_borderless_link(user):
+        user = _sync_membership(session, external_id) or user
     if identity_method == BORDERLESS_PASSWORD:
         membership_label, membership_entitled = _password_mode_label(user)
     else:
@@ -373,25 +399,16 @@ def record_lifetime_forge_start(session: Session, external_id: str) -> None:
     session.commit()
 
 
-def profile_checkout_available(session: Session, external_id: str) -> bool:
-    """Checkout is offered once the lifetime forge is spent and Stripe is live.
-
-    Uses the stored membership label. It does not read Borderless and does not
-    create a user.
-    """
-    if not stripe_configured():
-        return False
-    user = get_by_external_id(session, external_id)
-    if user is None:
-        return False
+def stored_entitlement(session: Session, user: User) -> EntitlementDecision:
+    """The decision from what is stored. It does not read Borderless and does not write."""
     identity_method = settings.resolved_identity_method()
     if identity_method == BORDERLESS_PASSWORD:
         membership_label, membership_entitled = _password_mode_label(user)
     else:
         membership_label = user.membership_label
         membership_entitled = bool(user.membership_entitled)
-    decision = evaluate_entitlement(
-        user_id=external_id,
+    return evaluate_entitlement(
+        user_id=user.external_id or "",
         membership_label=membership_label,
         membership_entitled=membership_entitled,
         billing_entitled=bool(user.billing_entitled),
@@ -402,4 +419,14 @@ def profile_checkout_available(session: Session, external_id: str) -> bool:
         identity_method=identity_method,
         forge_history=forge_history_for(user),
     )
+
+
+def profile_checkout_available(session: Session, external_id: str) -> bool:
+    """Checkout is offered once the lifetime forge is spent and Stripe is live."""
+    if not stripe_configured():
+        return False
+    user = get_by_external_id(session, external_id)
+    if user is None:
+        return False
+    decision = stored_entitlement(session, user)
     return (not decision.allowed) and decision.reason == "paywall"

@@ -42,8 +42,8 @@ export function PhoneField({
   }
 
   return (
-    <div className="space-y-1">
-      <span id={labelId} className="text-sm text-text-secondary">
+    <div className="st-field">
+      <span id={labelId}>
         {label}
       </span>
       <div className="relative">
@@ -55,7 +55,6 @@ export function PhoneField({
           aria-controls={listId}
           aria-autocomplete="list"
           autoComplete="off"
-          className="w-full rounded-md border border-border bg-bg px-3 py-2 text-sm text-text-primary"
           value={query ?? selected?.label ?? ""}
           disabled={disabled}
           data-testid="identity-gate-career-forge-phone-country"
@@ -101,7 +100,6 @@ export function PhoneField({
         aria-labelledby={labelId}
         autoComplete="tel-national"
         inputMode="tel"
-        className="w-full rounded-md border border-border bg-bg px-3 py-2 text-sm text-text-primary"
         value={national}
         disabled={disabled}
         data-testid="identity-gate-career-forge-phone"

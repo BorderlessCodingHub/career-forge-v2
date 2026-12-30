@@ -29,7 +29,7 @@ Supersedes CAR-35 screen-intent for this route. Spec lock: CAR-54.
 | Font | `Plus_Jakarta_Sans` via `next/font` on Welcome shell only. Product stays Inter |
 | CSS | `welcome/welcome.css` imported only from Welcome shell. No Welcome confetti |
 | Out | Real Stripe / waitlist / email on Welcome · Google Fonts `<link>` |
-| Product `/` | Unchanged — `LandingRecoveryGate` / GoalPicker |
+| Product `/` | A visitor sees the public Bancada (§1) |
 | Hook | `data-screen="marketing-welcome"` · `data-testid="welcome-cta-start"` |
 | Redirect | `/welcome/premium-b` → `/welcome` (permanent) |
 
@@ -110,7 +110,7 @@ Direct URL only. **Do not** link from `/welcome` / `/welcome/plg`. Premium B pre
 |------------|--------|
 | Surface | `ProductEntryGate` overlay — **no** `/sign-in` route; Welcome public |
 | Password layout | Career Forge email, password, Sign in, Forgot, Don’t have an account? Sign up. Divider, then outlined **Continue with Borderless** (BrandMark + label) opens the Borderless password form. CF tokens. No GitHub/Google OAuth. No EN/PT radio. English |
-| Chrome | Same product topbar bar as the artifact and setup headers: `BrandLockup` (28px) once, then locale and Back to Welcome as quiet text after a divider. No trail title, no mentor report. Logo not in the card. Backdrop = Welcome hero (`bg-slate-950` + indigo dots + soft blobs). Shared by OTP/pilot and password |
+| Chrome | Same product topbar bar as the artifact and setup headers: `BrandLockup` (28px) once, then the locale; the way back to the Bancada sits over the title. No trail title, no mentor report. Logo not in the card. Backdrop = Welcome hero (`bg-slate-950` + indigo dots + soft blobs). Shared by OTP/pilot and password |
 | Forgot | Career Forge forgot stays on the card. Borderless `forgot_password_url` from identity-mode, new tab; hide if empty |
 | Sign up | Career Forge sign-up stays on the card. Borderless sign-up is a modal (does not navigate immediately); primary opens Borderless signup `_blank`; secondary closes modal |
 | API | Career Forge password: `POST /auth/account/signin`. Borderless password: `POST /auth/signin` |
@@ -126,11 +126,15 @@ Direct URL only. **Do not** link from `/welcome` / `/welcome/plg`. Premium B pre
 | Headline | *"Where do you want to go?"* |
 | Subhead | Optional — keep minimal; no long explanatory paragraph required |
 | Cards | **Four** v2 LLM tracks (all active): `rag-engineer`, `agent-engineer`, `llm-evals`, `fine-tuning` — labels from `CAREER_GOALS` in `onboarding-data.ts` |
-| Default | `rag-engineer` pre-selected |
-| Layout | **Minimal** — compact row cards, no heavy chrome (icons, meta badges, footer notes) |
+| Default | The specialization she follows; else `rag-engineer` |
+| Diagnosis | **Express** (hours required, at most one question) or **Personalized** (up to two rounds) — ADR-016 |
+| Entry | A visitor at `/` sees the Bancada with **Sign in** (`visitor-sign-in`). Create, Skip or Sign in opens the identity screen, with a way back to the Bancada. From Create or Skip she lands on the form with her specialization; from Sign in, on Início |
+| Bancada | A new trail opens with an illustrative experiment (`bench`), labeled as an example; **Skip** goes to the form. Nothing in it is sent or graded |
+| Layout | Art and title beside one form; one column on phones |
 | Motivation | Required in happy path — feeds downstream AI |
 | CTA | Single primary action to onboarding |
-| Recovery (CAR-27/29) | If ≥1 forge artifact → **Continue** / **View all** / **New forge**; if saved diagnosis (even with zero artifacts) → **Forge again from last diagnosis** (`landing-reforge-profile`); empty + no diagnosis → GoalPicker (`data-screen="landing-recovery"`) |
+| Início, no trail | `first-trail`: "Your first roadmap", **Open the bench** (`landing-new-forge`) and, with a saved diagnosis, **Resume diagnosis** (`landing-reforge-profile`) |
+| Início | With a trail, `/` goes on with the active one (`landing-continue`), links to the map and to `/forges` (`landing-view-all`), and offers a new trail (`landing-new-forge`) |
 
 **Can evolve:** hover states, validation toast, animation library
 
@@ -140,12 +144,13 @@ Direct URL only. **Do not** link from `/welcome` / `/welcome/plg`. Premium B pre
 
 | Constraint | Detail |
 |------------|--------|
-| `/forges` | Scan & open: primary **Open** + **Rename**; Copy share / Copy resume / Revoke share in page-local **⋯** overflow; untitled default title shows `goal_id` (not `Roadmap · {goal}`); active badge; optional re-forge from profile when diagnosis exists |
-| Share | App route `/share/[token]` (read-only); API `GET /public/share/{token}` — **never** adopts owner session |
+| `/forges` | One card per trail with its art, validated skills and study progress: primary **Open** + **Rename**; Review sharing / Copy resume / Revoke all public links in page-local **⋯** overflow; sharing requires the exact preview and an expiry; the new address stays on screen; a trail without a name shows its specialization in her language; only the active trail has the filled button; active badge; optional re-forge from profile when diagnosis exists |
+| Share | App route `/share/[token]` (read-only copy of approved titles, approvals and expressly selected evidence, subject to expiry and withdrawal); API `GET /public/share/{token}` — **never** adopts owner session |
+| Privacy | `/privacy`, from the account: study reminders (off by default), public links, résumé data, conversations, export, deletion request and completed receipt |
 | Resume | App route `/resume/[token]`; API `POST /public/resume/{token}` — if local forges exist for a **different** `external_id` → chooser (**Keep local** / **Switch to resume**) before `adoptSession`; else auto-adopt → roadmap; second use / expiry must fail clearly |
 | Forge complete | Resume link **copy once** after reveal (`forge-resume-copy`); optional email store (`forge-email-store`) — **no SMTP** |
 | Landing / forges | When `GET /me/profile` has diagnosis → **Forge again from last diagnosis** (`landing-reforge-profile` / `forges-reforge-profile`) — hydrate session → `/onboarding/edit` or forge from profile; **New from scratch** still → GoalPicker + interview |
-| Copy | Recovery surfaces are English (CAR-16) |
+| Copy | English and Portuguese |
 | Forbidden | Silent overwrite of conflicting local sessions; email **send** (CAR-28); mid-flight interview resume |
 
 ---
@@ -156,7 +161,7 @@ Direct URL only. **Do not** link from `/welcome` / `/welcome/plg`. Premium B pre
 |------------|--------|
 | Feel | Focused diagnostic — **not** open-ended ChatGPT |
 | Layout | **Pill/balloon rounds** — multiple questions shown together per round |
-| Rounds | 3 batches: seniority/context → stack/domain → gaps (Git, HTTP, APIs, DB) |
+| Rounds | Personalized: up to 2 rounds, chosen by the model. Express: at most one question ([ADR-016](../docs/decisions/ADR-016-express-diagnosis.md)) |
 | Input | Each pill has its own textarea — **not** one-at-a-time chat bubbles; explicit short negative answers like "Nothing." are valid signal |
 | Progress | Step indicator + round counter (e.g. Round 2/3) |
 | Recap | Goal + motivation from step 1 visible in sidebar |
@@ -209,8 +214,8 @@ Direct URL only. **Do not** link from `/welcome` / `/welcome/plg`. Premium B pre
 
 | Constraint | Detail |
 |------------|--------|
-| Transition | Stream items **fly into place** on vertical roadmap layout |
-| Result | Spine + category nodes materialize left/right |
+| Transition | Skills appear one by one in a list |
+| Result | The trail is ready; the map opens next |
 | Feel | Premium completion — **no confetti** |
 | Next | Auto or CTA → `/roadmap` steady state |
 | Post-reveal (CAR-27/29) | Resume link **copy once** (`forge-resume-copy`); optional email store (`forge-email-store`) — store only, no send |
@@ -219,19 +224,19 @@ Direct URL only. **Do not** link from `/welcome` / `/welcome/plg`. Premium B pre
 
 ---
 
-## 6. Vertical roadmap (steady state) — MUST match ⭐ ARTIFACT MODE (HAC-25)
+## 6. Skill map (steady state) — MUST match ⭐ ARTIFACT MODE (HAC-25)
 
 | Constraint | Detail |
 |------------|--------|
 | App mode | **`artifact`** — finished personalized roadmap.sh page; distinct from **`setup`** (onboarding + forge) |
-| Layout | Full-width vertical spine; nodes alternating left/right with **solid horizontal connectors** to spine dot (`roadmap-connector-{id}`); category headers |
+| Layout | Numbered stages that fold; Nodes in one stage do not depend on each other; lines from real `prerequisites`; on phones each tile says what it needs; the Node panel beside the map |
 | Reference | [roadmap-sh-reference-full.png](./references/roadmap-sh-reference-full.png) · [roadmap-sh-vertical-ai-tutor.png](./references/roadmap-sh-vertical-ai-tutor.png) |
 | Chrome | **No** onboarding stepper (01 Goal … 07 Adaptation); **no** fixed progress/evidence/mentor sidebar |
-| Top bar | Career Forge logo, then **Your trail** and the track name as the title on the left. Right side: Fundamentals, Coding agent, and Feedback as text, **`mentor-report-link`** as the only filled button (`FileText` + label), then a divider, locale, and sign out. **No** progress ring in the topbar; mentor via node drawer only |
-| Page intro | Subtitle/hint + optional centered **`trail-progress-ring`** below subtitle (`getTrailChecklistProgressPct` — item-pooled checklist %, not mastery %, not topic-average) + **Study progress** label — **no** duplicate track `<h1>` on canvas |
-| Canvas nodes | **Uniform** Borderless purple cards — compact **study** progress (`x/y` + mint bar) when checklist items exist; **mastery %** and status detail stay in **node drawer** only |
-| Interaction | **Click node** → right drawer: title, red **✕** dismiss, Escape to close, status/mastery, study progress, description callout when no gaps, collapsible outcomes/refs/tasks (default expanded), optional tutor row, sticky CTA **Mock interview — validate mastery** |
-| Personalization | Graph state still adaptive (backend recalibrates) — visible in drawer, not canvas pollution |
+| Navigation | `StudioTopbar` with four destinations, Agents and the avatar, which opens the account; bottom bar on phones |
+| Page heading | The trail is the `<h1>`; the tag counts validated skills. One panel holds the only filled button |
+| Canvas nodes | **Uniform** Borderless purple cards — status in text (open, locked, validated, review, recommended next) + compact **study** progress (`x/y` + mint bar) when checklist items exist; the **grade** stays in the **Node panel** only |
+| Interaction | **Click node** → panel beside the map (sheet on phones, Escape closes): state, description, what it needs, study progress, gaps, CTA **Open module**, then **Validate mastery**, which opens the choice of modality |
+| Personalization | The Roadmap reacts to official assessments only; the grade stays in the drawer |
 | Forbidden | Forge streaming as steady state; MissionBanner hero on artifact canvas; status-colored node grid |
 
 **Can evolve:** drawer width, reference API, full AI tutor panel vs mini chat
@@ -244,7 +249,7 @@ Direct URL only. **Do not** link from `/welcome` / `/welcome/plg`. Premium B pre
 |------------|--------|
 | Identity | ProductEntryGate; Reference belongs to the learner's current Roadmap |
 | Address | `/reference?node=<node_id>&item=<reference_id>` — never raw external URL |
-| Context | Node title, selected Reference, sibling References (one preview slot), explicit return to the Node drawer |
+| Context | Node title, selected Reference, sibling References (one preview slot), explicit return to Study or to the Node on the map |
 | Progress | Existing Reference checklist checkbox; opening does **not** imply `done` and no “opened” event is persisted |
 | Default slot | Source card: Reference title, source hostname, available `outcome` or honest fallback copy, and primary **Open original** action in a new tab |
 | Preview | Sandboxed iframe only for a domain returned by the authenticated live allowlist GET; allowlisted embeds keep the escape hatch visible and revoke takes effect without deploy |
@@ -271,9 +276,25 @@ Direct URL only. **Do not** link from `/welcome` / `/welcome/plg`. Premium B pre
 | Identity | Email identity. ProductEntryGate. A subscription is not required |
 | Address | Inside a Roadmap, that Roadmap's Goal. On the forges list, and on any signed-in screen that is not a Roadmap, the first published guide. Welcome has no entry |
 | Layout | Published Goals on the left, in catalog order; the open guide in the center; that guide's sections on the right. Opening another Goal does not change the Roadmap |
-| Body | Git-owned English or pt-BR edition. A YouTube URL in the body plays in the page. A missing edition is the other language |
+| Body | Git-owned English or pt-BR edition. A YouTube URL in the body plays in the page. Display `\[...\]` and inline `\(...\)` render as formulas. A missing edition is the other language |
 | Absent | A Goal with no edition is not in the list and is not readable |
 | Out | A public page, a Node link |
+
+---
+
+## 6e. Study (`/study`) — MUST match (LABS01-251)
+
+| Constraint | Detail |
+|------------|--------|
+| Purpose | Study one Node, on any Roadmap of the learner, and resume where she stopped |
+| Sections | Practice, Concepts, References, Evidence. Practice comes first |
+| Practice | The Node's decision, its exercises, the lab when a chapter has one, and the request to copy to her editor |
+| References | Opening one does not mark it as studied |
+| Evidence | Optional and private. The Tutor reads only what she ticks |
+| Focus mode | Hides the topbar. The page keeps the way back |
+| Assistants | One panel. Tutor for the Node, Mentor for the Roadmap. Paused during an official attempt, with a way back to it and a way to leave it |
+
+**Forbidden:** help in an official attempt, a commented solution she did not ask for, a Mentor suggestion that changes the Roadmap
 
 ---
 
@@ -281,10 +302,12 @@ Direct URL only. **Do not** link from `/welcome` / `/welcome/plg`. Premium B pre
 
 | Constraint | Detail |
 |------------|--------|
-| Headline | *"Ready to validate your learning?"* |
-| Subhead | Interview before unlocking the next topic |
-| Flow | Question card + textarea + submit |
-| Result | ScoreRing, status pill, got right / improve / next step |
+| Choice first | `/validate?node=` shows three cards: mock interview, technical interview, practical challenge. Each says whether it counts before it starts |
+| Before answering | Official: the 70/100 cutoff and the criterion of each question are visible |
+| Flow | Question card + textarea + submit. Enter does not submit in a challenge |
+| Result | ScoreRing, status pill, grade by criterion, got right / improve / next step |
+| After mastery | A grade below 70 says the mastery stays and a review is suggested |
+| Mock interview | Result reads as practice. Never "Passed" or "Review" |
 | Mentor summary | Collapsible optional block |
 
 **Can evolve:** question count (3±), retry copy, wizard vs single page
@@ -295,9 +318,10 @@ Direct URL only. **Do not** link from `/welcome` / `/welcome/plg`. Premium B pre
 
 | Constraint | Detail |
 |------------|--------|
-| Trigger | Failed validation → node `revisar` |
+| Trigger | Failed official assessment → node `revisar`, or **Validated · Review recommended** when already approved |
+| Recommendation | One panel beside the map: the Next Node and why. Other open Nodes stay available |
 | Visual | Failed topic amber/pulse; priority bump visible |
-| Mission | Gap context on validation result + highlighted node on spine — **no** mission banner on artifact canvas |
+| Mission | Gap context on validation result + highlighted Node on the map — **no** mission banner on artifact canvas |
 | Mentor | Contextual plan referencing **specific** failed validation |
 
 **Can evolve:** drawer vs AI sidebar extension (P1 HAC-13)
@@ -308,10 +332,12 @@ Direct URL only. **Do not** link from `/welcome` / `/welcome/plg`. Premium B pre
 
 | Constraint | Detail |
 |------------|--------|
-| Entry | Topbar **`mentor-report-link`** on artifact routes → `/report` |
+| Entry | **Report** in the navigation → `/report` |
 | Goal | Human career goal label from `CAREER_GOALS` map (`formatGoalForDisplay`) — **never** raw slug (`rag-engineer`) |
 | Topic headline | Human-readable title — **never** raw slug (`node-1-…`) as primary label; `formatNodeTitleForDisplay` fallback humanizes hyphens |
-| Validation card | Score + status pill; **`mentor-report-entry-{node_id}`** |
+| Skills list | `report-skills`: study activities and validated mastery side by side, per Node |
+| Previous history | `report-previous-history`: records that fit no single Roadmap, apart from the rest |
+| Validation card | One per official attempt, with modality, date and grade by criterion. Score + status pill; **`mentor-report-entry-{node_id}`** |
 | Mentor summary | Structured sections — **Main gaps** (bullets), **Positive evidence** (bullets when present), **Next step** (intervention callout) — not a single dense paragraph |
 | Legacy rows | When structured fields empty, split cleaned `mentor_summary` into short lines (strip `(node-id)` parenthetical) |
 | Forbidden | Showing internal `node_id` as the topic title; wall-of-text mentor resume |
@@ -325,19 +351,19 @@ Direct URL only. **Do not** link from `/welcome` / `/welcome/plg`. Premium B pre
 | Screen | `data-testid` |
 |--------|---------------|
 | Operator console | `operator-login` · `operator-console` · `operator-seat-list` · `operator-tab-access` · `operator-tab-content` · `operator-cost-strip` · `operator-provider-switch` · `operator-provider-switch-choice` · `operator-provider-switch-writer` · `operator-provider-switch-arm` · `operator-provider-switch-disarm` · `operator-provider-switch-error` · `operator-pilot-email-panel` · `operator-pilot-email-input` · `operator-pilot-email-add` · `operator-pilot-email-{email}` · `operator-pilot-badge-{email}` · `operator-pilot-email-remove-{email}` · `operator-learner-email` · `operator-learner-lookup` · `operator-access-card` · `operator-access-pilot-badge` · `operator-stripe-lock` · `operator-access-audit` · `operator-content-search` · `operator-content-filter` · `operator-content-list` · `operator-content-row-{skill_id}` · `operator-content-body-{skill_id}` · `operator-content-title-{skill_id}` · `operator-content-url-{skill_id}` · `operator-content-published-{skill_id}` · `operator-content-save-{skill_id}` |
-| Goal picker | `goal-picker` |
+| Goal picker | `goal-picker` · `goal-{id}` · `mode-express` · `mode-personalized` · `weekly-hours-select` · `start-diagnosis` |
+| Início | `studio-home` · `trail-progress` |
 | Landing recovery | `landing-continue` · `landing-view-all` · `landing-new-forge` · `landing-reforge-profile` · `landing-recovery-fallback` |
 | Forges list | `forge-row-{public_id}` · `forge-open-{id}` · `forge-rename-{id}` · `forge-overflow-{id}` · `forge-title-input-{id}` · `forge-title-save-{id}` · `forge-share-{id}` · `forge-revoke-{id}` · `forge-resume-{id}` · `forges-reforge-profile` |
 | Share read-only | `share-node-list` · `share-error` |
 | Resume consume | `resume-working` · `resume-conflict` · `resume-keep-local` · `resume-switch` · `resume-error` · `resume-home` |
 | Forge complete resume | `forge-resume-copy` · `forge-resume-copy-btn` |
 | Forge complete email | `forge-email-store` · `forge-email-input` · `forge-email-save` · `forge-email-error` |
-| Editable diagnosis | `diagnosis-editable` |
+| Editable diagnosis | `editable-diagnosis` · `diagnosis-premises` · `generate-roadmap` |
 | Forge timeline | `forge-timeline` |
 | Vertical roadmap | `vertical-roadmap` |
 | Reference viewer | `reference-viewer` · `reference-return-to-node` · `reference-source-card` · `reference-source-host` · `reference-preview` (allowlisted only) · `reference-escape-hatch` · `reference-viewer-done-{id}` · `reference-sibling-{id}` |
-| Trail progress ring | `trail-progress-ring` (page intro, not topbar) |
-| Spine canvas | `vertical-spine` · `roadmap-connector-{id}` |
+| Map | `skill-map` · `map-level` · `roadmap-node-{id}` |
 | Mentor report | `mentor-report` · `mentor-report-entry-{node_id}` |
 | Validation score | `validation-score` |
 

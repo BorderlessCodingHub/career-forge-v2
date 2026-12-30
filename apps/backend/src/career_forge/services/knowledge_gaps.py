@@ -30,6 +30,7 @@ from career_forge.schemas.knowledge_gap import (
 from career_forge.schemas.mock_interview import MockInterviewRequest
 from career_forge.services.forge_locale import forge_output_locale
 from career_forge.services.mock_interview_session import MockInterviewSessionRecord
+from career_forge.services.roadmap import ensure_state_rows, find_artifact, scope_id
 from career_forge.services.roadmap.evidence import REMEDIATION_PREFIX, read_evidence
 
 REMEDIATION_SEVERITY = "high"
@@ -84,8 +85,9 @@ def upsert_knowledge_gap(
     skill_node_id: str,
     draft: KnowledgeGapDraft,
     source: str = "mock_interview",
+    artifact_id: int | None = None,
 ) -> None:
-    """Idempotent upsert keyed by (user, node, concept) — re-opens resolved gaps.
+    """Idempotent upsert keyed by (user, Roadmap, node, concept) — re-opens resolved gaps.
 
     Uses Postgres INSERT ... ON CONFLICT DO UPDATE so repeated concepts within one
     commit and concurrent attempts never violate the unique constraint.
@@ -93,6 +95,7 @@ def upsert_knowledge_gap(
     stmt = pg_insert(KnowledgeGap).values(
         user_id=user_id,
         skill_node_id=skill_node_id,
+        artifact_id=artifact_id,
         concept=draft.concept,
         severity=draft.severity,
         evidence=draft.evidence or None,
@@ -123,6 +126,7 @@ def mark_gaps_resolved_for_concepts(
     user_id: uuid.UUID,
     skill_node_id: str,
     concepts: list[str],
+    artifact_id: int | None = None,
 ) -> int:
     """Mark open gaps for these concepts as resolved. Returns count resolved."""
     if not concepts:
@@ -131,6 +135,7 @@ def mark_gaps_resolved_for_concepts(
         select(KnowledgeGap).where(
             KnowledgeGap.user_id == user_id,
             KnowledgeGap.skill_node_id == skill_node_id,
+            KnowledgeGap.artifact_id == artifact_id,
             KnowledgeGap.concept.in_(concepts),
             KnowledgeGap.status == "open",
         ),
@@ -147,14 +152,17 @@ def list_open_gaps(
     *,
     user_id: str,
     skill_node_id: str | None = None,
+    roadmap_id: uuid.UUID | None = None,
     limit: int = 20,
 ) -> list[KnowledgeGapItem]:
-    """Open gaps for a learner, optionally scoped to a node (mentor / next mock / drawer)."""
+    """Open gaps on one Roadmap, the active one by default, optionally for one node."""
     user = get_by_external_id(session, user_id)
     if user is None:
         return []
+    artifact = find_artifact(session, user, roadmap_id)
     query = select(KnowledgeGap).where(
         KnowledgeGap.user_id == user.id,
+        KnowledgeGap.artifact_id == scope_id(artifact),
         KnowledgeGap.status == "open",
     )
     if skill_node_id is not None:
@@ -195,6 +203,7 @@ def sync_remediation_tasks(
     *,
     user_id: uuid.UUID,
     skill_node_id: str,
+    artifact_id: int | None = None,
 ) -> None:
     """Reconcile remediation tasks on a node against its open high-severity gaps (HAC-69).
 
@@ -206,6 +215,7 @@ def sync_remediation_tasks(
         select(UserSkillNodeRow).where(
             UserSkillNodeRow.user_id == user_id,
             UserSkillNodeRow.skill_node_id == skill_node_id,
+            UserSkillNodeRow.artifact_id == artifact_id,
         ),
     )
     if skill_row is None:
@@ -215,6 +225,7 @@ def sync_remediation_tasks(
         select(KnowledgeGap).where(
             KnowledgeGap.user_id == user_id,
             KnowledgeGap.skill_node_id == skill_node_id,
+            KnowledgeGap.artifact_id == artifact_id,
             KnowledgeGap.status == "open",
             KnowledgeGap.severity == REMEDIATION_SEVERITY,
         ),
@@ -260,6 +271,7 @@ def classify_and_store_gaps(
     node_title: str,
     wrong_items: list[dict],
     correct_concepts: list[str],
+    roadmap_id: uuid.UUID | None = None,
 ) -> None:
     """Fire-and-forget background task: resolve correct concepts, classify + store gaps.
 
@@ -271,12 +283,16 @@ def classify_and_store_gaps(
             user = get_by_external_id(session, user_id)
             if user is None:
                 return
+            artifact = find_artifact(session, user, roadmap_id)
+            artifact_id = scope_id(artifact)
+            ensure_state_rows(session, user, artifact)
 
             mark_gaps_resolved_for_concepts(
                 session,
                 user_id=user.id,
                 skill_node_id=node_id,
                 concepts=correct_concepts,
+                artifact_id=artifact_id,
             )
 
             if items:
@@ -299,11 +315,14 @@ def classify_and_store_gaps(
                         user_id=user.id,
                         skill_node_id=node_id,
                         draft=draft,
+                        artifact_id=artifact_id,
                     )
 
             # Flush so resolved/upserted gaps are visible before reconciling tasks (autoflush off).
             session.flush()
-            sync_remediation_tasks(session, user_id=user.id, skill_node_id=node_id)
+            sync_remediation_tasks(
+                session, user_id=user.id, skill_node_id=node_id, artifact_id=artifact_id,
+            )
 
             session.commit()
         except Exception:

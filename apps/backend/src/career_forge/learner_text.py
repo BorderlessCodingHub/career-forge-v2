@@ -16,6 +16,7 @@ GAP_FIELDS = (
     "suggested_remediation. Keep concept equal to the missed question's concept"
 )
 TUTOR_FIELDS = "the reply"
+MENTOR_FIELDS = "the reply"
 RESEARCH_FIELDS = "the two UI sentences"
 
 

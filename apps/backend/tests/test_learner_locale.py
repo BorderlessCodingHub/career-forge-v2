@@ -274,24 +274,16 @@ def test_forge_research_follows_the_locale_stamped_on_the_run() -> None:
     assert _research_artifact(empty, locale=None)["detail"] == "0 sources found"
 
 
-def test_mentor_template_keeps_the_forged_title_and_the_stored_gap() -> None:
-    context = MentorContextSnapshot(recent_gaps=[GAP])
-    payload = MentorRequest(
-        user_id="ana",
-        node_id="rag-grounding",
-        node_title=NODE_TITLE,
-        message="what gap should I review?",
-    )
+def test_mentor_facts_keep_the_forged_title_and_the_stored_gap() -> None:
+    context = MentorContextSnapshot(recent_gaps=[GAP], next_title=NODE_TITLE)
+    payload = MentorRequest(user_id="ana", message="what gap should I review?")
 
-    portuguese = build_mentor_response(payload, context, locale="pt-BR")
-    english = build_mentor_response(payload, context, locale=None)
+    portuguese = build_mentor_response(payload, context, locale="pt-BR").reply
+    english = build_mentor_response(payload, context, locale=None).reply
 
-    assert NODE_TITLE in portuguese.reply
-    assert GAP in portuguese.reply
-    assert "I see you still have gaps" not in portuguese.reply
-    assert "I see you still have gaps" in english.reply
-    assert NODE_TITLE in english.reply
-    assert GAP in english.reply
+    for reply in (portuguese, english):
+        assert NODE_TITLE in reply and GAP in reply
+    assert "Ponto a reforçar" in portuguese and "Point to strengthen" in english
 
 
 def test_validation_shell_keeps_the_forged_criterion() -> None:

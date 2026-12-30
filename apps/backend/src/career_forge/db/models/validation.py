@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -9,7 +9,10 @@ from career_forge.db.base import Base
 
 
 class Validation(Base):
-    """AI mastery validation attempt for a skill node."""
+    """One completed official attempt. A free mock interview is never stored here.
+
+    ``modality`` and ``outcome`` are NULL on attempts from before they were kept.
+    """
 
     __tablename__ = "validations"
 
@@ -28,6 +31,12 @@ class Validation(Base):
         nullable=True,
         index=True,
     )
+    artifact_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("forge_artifacts.id", ondelete="CASCADE"), index=True
+    )
+    modality: Mapped[str | None] = mapped_column(String(16))
+    # criteria, strengths, gaps and next_action exactly as the learner saw them
+    outcome: Mapped[dict | None] = mapped_column(JSONB)
     score: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     passed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     feedback: Mapped[str | None] = mapped_column(Text, nullable=True)

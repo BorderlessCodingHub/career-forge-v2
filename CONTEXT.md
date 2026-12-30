@@ -15,13 +15,21 @@ The only intended audience: Borderless BASE and PSP students across the experien
 _Avoid_: career changer (generic), general public, “anyone learning AI”
 
 **LLM track / goal**:
-One of four destination paths: RAG engineer, agent engineer, LLM evals, fine-tuning. Choosing a track requires Email identity, not Entitlement.
+One of four destination paths: RAG engineer, agent engineer, LLM evals, fine-tuning. Starting a Roadmap on a track requires Email identity, not Entitlement. A visitor may pick one on the Bancada.
 _Avoid_: Backend / Frontend / Data (legacy prototype goals)
+
+**Studio** (UI: *Studio* / *Estúdio*):
+The learner area of Career Forge: Home, Roadmaps, Study, assessments, Fundamentals, Report and the account. Welcome, legal pages and the Operator console are outside it.
+_Avoid_: a second product, dashboard, Welcome
+
+**Bancada** (UI in English: *Bench*):
+The illustrative experiment of a specialization. It is the first screen of a visitor, it opens a new Roadmap, and a compact one sits in Study. Its numbers are fixed examples and say so. It asks for no account, calls no model, gives no grade and is not read by the Diagnosis.
+_Avoid_: Diagnosis, mock interview, official assessment, lab (Fundamentals), Welcome
 
 ### Loop
 
 **Diagnosis**:
-The multi-turn interview that maps where the learner is before any roadmap is forged.
+What maps where the learner is before any Roadmap is forged. She chooses **Express**, which uses what she declares and asks at most one question, or the **personalized interview**, of up to two rounds. Both end in a proposed profile that she corrects and confirms.
 _Avoid_: onboarding quiz, static form, CTRR (internal rubric name — ban from marketing)
 
 **Live Roadmap Forge**:
@@ -40,8 +48,48 @@ _Avoid_: trail (except metaphor inside Live Roadmap Forge copy), skill graph (en
 AI-backed checks that confirm what the learner can do; passage depends on evidence, not XP years.
 _Avoid_: quiz for grades, certificate exam, job guarantee
 
+**Official assessment**:
+A technical interview or a practical challenge. Only these two record an attempt and can validate mastery. The cutoff is 70 out of 100.
+_Avoid_: test, exam, mock interview
+
+**Mock interview**:
+Free practice on a Node. It gives feedback and never changes a grade, the history or the Roadmap.
+_Avoid_: validation, official attempt
+
+**Review recommended**:
+A mark on an approved Node after a later official attempt fell below the cutoff. The approval and the best grade stay.
+_Avoid_: failed, revoked, locked again
+
+**Previous history**:
+Records from before each Roadmap kept its own, whose Node is on more than one Roadmap or on none.
+_Avoid_: archive, lost history
+
+**Study**:
+Work on one Node: practice, concepts, References and evidence. The Roadmap keeps where the learner stopped. It never changes a grade.
+_Avoid_: lesson, course, validation
+
+**Evidence**:
+An optional, private record of what the learner built on a Node: an explanation, code, a result or a link. The Tutor reads it only when she picks it for a message, and a shared link shows it only when she ticks it.
+_Avoid_: submission, proof, portfolio, official attempt
+
+**Résumé data**:
+What was read in the résumé and the learner confirmed: skills, roles, education, excerpts, years. The file and its text are never kept.
+_Avoid_: CV, attachment, résumé file
+
+**Tutor**:
+The assistant for one Node. The learner chooses a hint, an example or a commented solution.
+_Avoid_: Mentor, Coding agent, chatbot
+
+**Mentor**:
+The assistant for one Roadmap. It suggests reviews with their reason and changes nothing.
+_Avoid_: Tutor, Borderless mentor (a person)
+
+**Paused assistance**:
+Tutor and Mentor stay silent, and a Coding agent receives no lesson, while the learner has an official attempt open. The agent can still list and read her Roadmaps and mark items.
+_Avoid_: blocked, proctoring
+
 **Product loop**:
-Goal → diagnosis → forge → roadmap → validate → report. Requires Email identity. Not Welcome, share, or resume.
+Goal → diagnosis → forge → roadmap → validate → report. Requires Email identity. Not Welcome, the Bancada, share, or resume.
 _Avoid_: calling Welcome part of the loop; “the app” as if marketing were inside it
 
 ### Roadmap artifact
@@ -51,7 +99,7 @@ One skill step on a learner's Roadmap, with status, tasks, and references.
 _Avoid_: lesson, card, module, graph vertex (engineering)
 
 **Next Node**:
-The first Node on the Roadmap spine that is neither approved nor locked.
+The first Node on the Roadmap, in its order, that is neither approved nor locked.
 _Avoid_: focus gap, the Node they last opened, a later review ahead of an earlier step
 
 **Task**:
@@ -67,7 +115,7 @@ One English video Reference on a Node, 4 to 20 minutes, attached after the Roadm
 _Avoid_: YouTube (mechanism), Short, a second video on the same Node, Live Forge timeline card
 
 **Reference viewer**:
-The dedicated in-product page (`/reference`) that shows **one** Reference, addressed by Node + Reference item — never by the raw external URL. Entry: NodeDrawer or that URL. Not tutor, mentor, or Live Forge timeline. Chrome: Node title, this item's `done` control, and the Node's other References (switching replaces the slot). A CTA returns to that Node on the Roadmap. Opening is not `done`. Embed is best-effort; refused hosts get an Escape hatch. Bad or missing address returns the learner to the Roadmap — no empty viewer.
+The dedicated in-product page (`/reference`) that shows **one** Reference, addressed by Node + Reference item — never by the raw external URL. Entry: NodeDrawer, Study or that URL. Not tutor, mentor, or Live Forge timeline. Chrome: Node title, this item's `done` control, and the Node's other References (switching replaces the slot). A CTA returns to that Node where she came from, the Roadmap or Study. Opening is not `done`. Embed is best-effort; refused hosts get an Escape hatch. Bad or missing address returns the learner to the Roadmap — no empty viewer.
 _Avoid_: iframe (mechanism), in-app browser, overlay as the primary surface, Fundamentals, `?url=` (generic browser)
 
 **Escape hatch**:
@@ -79,7 +127,7 @@ A research hit on the Live Roadmap Forge timeline: a title, a URL, and a snippet
 _Avoid_: reference, citation, a summary with no URL
 
 **Fundamentals**:
-The published reading for one LLM track / goal, the same text for every learner of that goal, shown in the locale she already chose, with matching English and pt-BR editions. Email identity opens every published goal's Fundamentals before a Roadmap exists, and it is not a Node, not a Roadmap, and not a Reference.
+The published reading for one LLM track / goal, the same text for every learner of that goal, shown in the locale she already chose, with matching English and pt-BR editions. A Node may link to the chapters that teach its skill. Email identity opens every published goal's Fundamentals before a Roadmap exists, and it is not a Node, not a Roadmap, and not a Reference.
 _Avoid_: Canonical skill content, skill lesson, course, Node Reference, forge post, a second language switch, a Goal switch
 
 ### Identity
@@ -113,11 +161,11 @@ The visit she allows so one Coding agent can hold a Learner agent credential. It
 _Avoid_: a fresh email proof, an email code, a password on the Coding agent page, another device, a verified client identity, a name she types, a name the model claims, a pasted prompt, a confirmation Career Forge keeps open after Allow
 
 **Learner agent credential**:
-A secret one Coding agent holds after she allows a Coding agent connect, until she revokes that credential in Career Forge. She never sees it. A second allow is another credential. The agent dropping its copy and Sign out both leave it alive. With it the agent lists her Roadmaps, reads the active one, marks Tasks and References on Nodes that are not locked, and receives a skill that teaches the Next Node.
+A secret one Coding agent holds after she allows a Coding agent connect, until she revokes that credential in Career Forge. She never sees it. A second allow is another credential. The agent dropping its copy and Sign out both leave it alive. With it the agent lists her Roadmaps, reads the active one, marks Tasks and References on Nodes that are not locked, and receives a skill that teaches the Next Node, or another open Node she chose.
 _Avoid_: session, access JWT, Sign out, share link, resume link, the agent-engineer goal, a fresh email proof, showing her the secret, one secret shared across Coding agents
 
 **Identity gate**:
-The rule that the product loop requires Email identity before any step in it. Welcome, share, and resume stay outside. Not billing.
+The rule that the product loop requires Email identity before any step in it. Welcome, the Bancada of a visitor, share, and resume stay outside. The account is asked for when she creates a Roadmap, skips the challenge or signs in. Not billing.
 _Avoid_: paywall, post-forge upgrade, Welcome login, entry-gate on marketing
 
 **Membership**:
@@ -143,8 +191,16 @@ _Avoid_: token refresh, Welcome, opening the email, a click that stops at the Id
 _Avoid_: streak, calendar week, “you’re behind”
 
 **Continuity email**:
-An email that brings a learner back to an existing Roadmap after a quiet stretch. When a next Node exists, the email names it. Channel is email first.
-_Avoid_: Billing email, notification (generic), nudge spam, push, streak, “you’re behind”
+An email that brings a learner back to an existing Roadmap after a quiet stretch. It goes only to a learner who turned it on. She may choose the days and the time it can leave, in her time zone. That does not send more of them: one per quiet stretch. The interface calls it a study reminder. When a next Node exists, the email names it. Channel is email first.
+_Avoid_: Billing email, notification (generic), nudge spam, push, streak, “you’re behind”, a weekly schedule
+
+**Public link**:
+A read-only address to a copy of one Roadmap: its title, its skills, which are approved, and the evidence she ticked. The learner previews the copy, and the link expires.
+_Avoid_: resume link, live view, mentor report
+
+**Deletion request**:
+The learner's confirmed request to delete the account. It stops public links, resume links, Learner agent credentials, and Continuity emails at once. Erasing the data is a later step.
+_Avoid_: deleted account, Sign out
 
 **Billing email**:
 An email to a paying external learner that a subscription charge failed, while Entitlement still holds. Its own track, separate from a Continuity email.
@@ -169,15 +225,15 @@ OpenRouter — the single front Career Forge uses for model chat and Forge searc
 _Avoid_: Open Route, a second LLM stack, a library swap
 
 **Model chat**:
-A structured model call behind the diagnosis interview, forge planning, gap classification, tutoring, plan evaluation, and mock interview.
-_Avoid_: Forge web search, embeddings, the mentor reply, rubric validation, the rule-based diagnosis graph
+A structured model call behind the diagnosis interview, forge planning, gap classification, Tutor, Mentor, plan evaluation, mock interview, and the grading of an official assessment.
+_Avoid_: Forge web search, embeddings, the rule-based diagnosis graph
 
 **Provider switch**:
 The one live control on the Access desk, written by the Access role, that chooses the Run provider for model chat and Forge search. One switch for the whole product. Remembered across restarts. No stored choice means the Direct provider. It can be turned on only when the Model gateway is configured, and turned off only when the Direct provider is configured. A missing key after that does not fall back to the other provider. The last write records which Operator did it and when. Cost burn still groups by the configured model name. Not per learner, not per graph, and not automatic failover.
 _Avoid_: feature flag, model router, a deploy-time env change, an Editor-only write, a click history
 
 **Run provider**:
-The provider a diagnosis session, a forge, or a single-shot model chat holds for its whole life. A diagnosis session takes it at start, and every turn uses it until the session is complete. A forge takes it when that forge is created; model chat and Forge search in that forge use it. Tutor and mock interview take it when that call is created. The Provider switch does not change a life that has already started.
+The provider a diagnosis session, a forge, or a single-shot model chat holds for its whole life. A diagnosis session takes it at start, and every turn uses it until the session is complete. A forge takes it when that forge is created; model chat and Forge search in that forge use it. Tutor, Mentor, mock interview and the grading of an official assessment take it when that call is created. The Provider switch does not change a life that has already started.
 _Avoid_: per-turn routing inside one diagnosis, per-request routing inside one forge, automatic failover
 
 **Forge search**:
@@ -222,7 +278,7 @@ _Avoid_: CMS author, admin
 
 **Welcome** (`/welcome`):
 Commercial Premium B landpage: convert with **Start here** (accessible name: Start diagnosis) into the product loop. BASE/PSP included; unpaid `external` sees USD $7/mo on the landpage, billed in-loop (no Stripe/email on Welcome). Apply / Strategy / Syllabus modals removed (CAR-53). Does not mount the Marketing week map; no `#curriculum` hashes. Logo wall credits Borderless BASE/PSP employers, not Career Forge alumni. Mentors are Yuri Pereira and Pedro Alano. Unsplash testimonials stay until pilot quotes (CAR-93). No Welcome confetti. Does not require Email identity.
-_Avoid_: treating Welcome as the identity gate or the Paywall; treating $7 as live checkout on the landpage; putting Stripe on Welcome; product entry (`/` — GoalPicker / recovery) as a public anonymous screen; selling a static syllabus as the Roadmap
+_Avoid_: treating Welcome as the identity gate or the Paywall; treating $7 as live checkout on the landpage; putting Stripe on Welcome; the new-Roadmap form as a public screen (only the Bancada at `/` is); selling a static syllabus as the Roadmap
 
 **Marketing week map**:
 A static four-phase outline of RAG, Fine-Tuning, Evals, and OpsLLM. Chrome for Welcome only — not a Roadmap and not Live Roadmap Forge. Currently unmounted from Welcome until an explicit product decision brings it back.

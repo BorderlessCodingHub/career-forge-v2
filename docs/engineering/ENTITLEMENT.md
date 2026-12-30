@@ -73,13 +73,26 @@ When `IDENTITY_EMAIL_OTP=false` (CAR-100 freeze) **and** `IDENTITY_METHOD` is em
 
 | Method | Path | Auth |
 |--------|------|------|
+| `GET` | `/billing/summary` | Email identity — plan, `used`, `limit`, `can_create`, price, renewal and receipts. Reads the rules above and changes none ([ADR-018](../decisions/ADR-018-account-reminders-subscription.md)) |
 | `POST` | `/billing/checkout` | Bearer |
 | `POST` | `/billing/sync` | Bearer — paid Checkout return confirms the session. Does not start a forge. |
-| `POST` | `/billing/portal` | Bearer — fresh Customer Portal session (`payment_method_update`). Not Roadmap presence. No Stripe action in the Operator console. |
+| `POST` | `/billing/portal` | Bearer — fresh Customer Portal session. Body `action`: `card` or `cancel`, from the Subscription screen, where the Portal returns to. No body: card update from the Billing email, and the return is the Roadmap or `/`. Not Roadmap presence. No Stripe action in the Operator console. |
 | `POST` | `/billing/stripe/webhook` | Public + `Stripe-Signature` |
 | `GET` | `/operator/access/pilot-emails` | Operator `access` / `both` |
 | `POST` | `/operator/access/pilot-emails` | Operator `access` / `both` |
 | `DELETE` | `/operator/access/pilot-emails/{email}` | Operator `access` / `both` |
+
+## Subscription screen
+
+`/account/subscription` shows what `GET /billing/summary` answers.
+
+| `plan` | `limit` |
+|--------|---------|
+| `base`, `psp` | 2 completed forges in the UTC month |
+| `individual` (subscription, `billing_entitled` or pilot email) | none |
+| `free` | 1 for the life of the account |
+
+`can_create` is the decision of the gate that allows a forge. When it is false, the new-Roadmap form gives way to this screen. Price, renewal and receipts are read from Stripe on each visit and are not stored. If Stripe does not answer, `payment_data_failed` is true and the rest of the summary still comes. A BASE or PSP learner who still pays for a subscription sees it, so she can cancel. Cancellation has to be enabled in the Stripe portal settings.
 
 ## Checkout return
 

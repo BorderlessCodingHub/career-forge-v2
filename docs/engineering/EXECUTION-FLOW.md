@@ -4,7 +4,7 @@
 
 End-to-end execution tree and architecture for the LangGraph motor (unchanged in v2).
 
-Last updated: **2026-07-21**
+Last updated: **2026-07-21**, with the learner flow of LABS01-251 on **2026-12-27**
 
 ---
 
@@ -23,11 +23,13 @@ Last updated: **2026-07-21**
 ## North star demo flow
 
 ```
-Onboarding (CTRR interview)
+Bancada (public, no model) → account
+ → Diagnosis (Express or CTRR interview)
  → Live Roadmap Forge — timeline SSE only
- → animation reveal → vertical roadmap artifact
- → Validate with AI
- → roadmap reacts — GraphPatch
+ → animation reveal → skill map
+ → Study one Node, with the Tutor
+ → Validate with AI (official assessment)
+ → roadmap reacts — eligible Nodes open
  → optional mentor / mock / demo-ana
 ```
 
@@ -68,7 +70,7 @@ flowchart TB
 | Layer | Route group | Purpose |
 |-------|-------------|---------|
 | **(setup)** | `(setup)/` | Editable diagnosis onboarding () → Live Roadmap Forge with **timeline-only SSE** during stream (). No graph preview during stream. |
-| **(artifact)** | `(artifact)/` | Vertical roadmap.sh-style trail () → mastery validation () → adaptive graph () → demo Ana (). |
+| **(artifact)** | `(artifact)/` | Skill map () → study with the Tutor (ADR-014) → mastery validation () → adaptive graph () → demo Ana (). |
 
 ---
 
@@ -85,7 +87,7 @@ flowchart LR
 
  subgraph SVC["services/ — business logic"]
  RS["roadmap.py<br/>user graph persistence"]
- GS["graph_state.py<br/>GraphPatch merge/18"]
+ GS["roadmap/progression.py<br/>open Nodes"]
  SC["seed_catalog.py ✅"]
  end
 
@@ -207,13 +209,13 @@ Two complementary Postgres layers:
 | **** ✅ | Contracts | `schemas/diagnosis.py`, `forge.py`, `validation.py`, `planning.py` |
 | **** ✅ | AI core | `ai/run.py`, `executor.py`, `factory.py`, `registry.py`, `recording.py`, `streaming/` |
 | **** | Setup + diagnosis | `ai/graphs/diagnosis.py`, `api/diagnosis.py`, `(setup)/onboarding`, `components/diagnosis/` |
-| **** | Forge wow | `ai/graphs/roadmap_forge.py`, `services/graph_state.py`, `api/forge.py` ✅, `(setup)/forge`, `components/forge/`, `components/streaming/` |
+| **** | Forge wow | `ai/graphs/roadmap_forge.py`, `api/forge.py` ✅, `(setup)/forge`, `components/forge/`, `components/streaming/` |
 | **** | Artifact UI | `api/roadmap.py`, `services/roadmap.py`, `(artifact)/roadmap`, `components/roadmap/` |
 | **** | Mastery loop | `ai/graphs/validation.py`, `api/validation.py`, validation UI in artifact |
-| **** | Adaptive | `services/graph_state.py`, `schemas/planning.py`, post-validation recalibration |
+| **** | Adaptive | `services/roadmap/progression.py`, `services/assessment_persistence.py` |
 | **** | Demo | seed Ana, E2E pitch 7 min |
 | **** [P] | Stretch | `ai/agents/mentor.py`, mentor route, artifact sidebar |
-| **** [P] | Stretch | mock interview loop (recalibrates trail) |
+| **** [P] | Stretch | mock interview loop (practice only, ADR-013) |
 | **** [P] | Stretch | mentor report (depends ) |
 
 ---
@@ -230,7 +232,7 @@ Career Forge — E2E execution (post-)
 │ └─ (artifact)/
 │ └─ /roadmap ───────────────── → GET /roadmap
 │ ├─ Validate ────────────── → POST /validation → GraphExecutor(validation)
-│ ├─ Reactive roadmap ────── → services/graph_state.apply_graph_patch
+│ ├─ Reactive roadmap ────── → services/roadmap/progression.open_eligible
 │ ├─ Mentor chat ─────────── → GraphExecutor(mentor)
 │ └─ Demo Ana ────────────── 
 │
@@ -243,7 +245,7 @@ Career Forge — E2E execution (post-)
  │
  ├─ services/ business logic (no streaming)
  │ ├─ roadmap.py user graph persistence (/18)
- │ ├─ graph_state.py deterministic GraphPatch merge (/18)
+ │ ├─ assessment_persistence.py official attempts (ADR-013)
  │ └─ seed_catalog.py ✅
  │
  ├─ ai/ unified execution 

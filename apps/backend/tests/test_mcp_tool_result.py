@@ -20,7 +20,7 @@ from career_forge.db.session import SessionLocal
 from career_forge.schemas.common import Priority, SkillStatus, UserSkillNode
 from career_forge.services.career_forge_password import hash_password
 from career_forge.services.forge_persistence import persist_graph_ready
-from tests.coding_agent_access import grant_coding_agent
+from tests.coding_agent_access import grant_coding_agent, on_active
 
 
 def _learner(external_id: str, *, email: str) -> str:
@@ -135,7 +135,7 @@ def test_the_other_acts_also_return_a_call_tool_result(raw_client: TestClient) -
             raw_client,
             secret,
             "set_checklist_item",
-            {"node_id": "open-a", "item_type": "task", "item_id": "open-task", "done": True},
+            {**on_active(raw_client, secret), "node_id": "open-a", "item_type": "task", "item_id": "open-task", "done": True},
         )
         assert marked.status_code == 200, marked.text
         updated = _assert_success(marked.json()["result"])
@@ -227,7 +227,7 @@ def test_tool_failures_are_http_200_with_is_error(raw_client: TestClient) -> Non
             raw_client,
             secret,
             "set_checklist_item",
-            {"node_id": "locked-a", "item_type": "task", "item_id": "locked-task", "done": True},
+            {**on_active(raw_client, secret), "node_id": "locked-a", "item_type": "task", "item_id": "locked-task", "done": True},
         )
         _assert_tool_error(locked, "A locked Node is refused")
 
@@ -235,7 +235,7 @@ def test_tool_failures_are_http_200_with_is_error(raw_client: TestClient) -> Non
             raw_client,
             secret,
             "set_checklist_item",
-            {"node_id": "open-a", "item_type": "note", "item_id": "open-task", "done": True},
+            {**on_active(raw_client, secret), "node_id": "open-a", "item_type": "note", "item_id": "open-task", "done": True},
         )
         _assert_tool_error(bad_type, "item_type is task or reference")
 
@@ -243,7 +243,7 @@ def test_tool_failures_are_http_200_with_is_error(raw_client: TestClient) -> Non
             raw_client,
             secret,
             "set_checklist_item",
-            {"node_id": "open-a", "item_type": "task", "item_id": "missing-task", "done": True},
+            {**on_active(raw_client, secret), "node_id": "open-a", "item_type": "task", "item_id": "missing-task", "done": True},
         )
         _assert_tool_error(
             unknown_item,

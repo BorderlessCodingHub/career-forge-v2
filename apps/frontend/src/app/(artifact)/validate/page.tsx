@@ -1,38 +1,47 @@
 "use client";
 
-import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
 import { ProductEntryGate } from "@/components/auth";
-import { InterviewLoop, type InterviewMode } from "@/components/validation";
+import { BackLink, PageHeading } from "@/components/studio";
+import {
+  AssessmentChooser,
+  InterviewLoop,
+  type AssessmentMode,
+} from "@/components/validation";
 
-function parseMode(value: string | null): InterviewMode {
-  return value === "quick" ? "quick" : "loop";
-}
+const MODES: Record<string, AssessmentMode> = {
+  practice: "practice",
+  interview: "interview",
+  challenge: "challenge",
+  // Addresses from before the three were told apart.
+  loop: "practice",
+  quick: "interview",
+};
 
 function ValidatePageContent() {
+  const t = useTranslations("assess");
   const searchParams = useSearchParams();
   const nodeId = searchParams.get("node");
-  const mode = parseMode(searchParams.get("mode"));
+  const roadmapId = searchParams.get("roadmap");
+  const mode = MODES[searchParams.get("mode") ?? ""];
 
   if (!nodeId) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-20 text-center">
-        <p className="text-sm text-text-secondary">
-          Select a node on the trail to start validation.
-        </p>
-        <Link
-          href="/roadmap"
-          className="mt-4 inline-block text-sm font-medium text-accent hover:underline"
-        >
-          Back to trail →
-        </Link>
-      </div>
+      <main className="studio-page" data-width="text">
+        <PageHeading title={t("chooseTitle")} lead={t("selectNode")} />
+        <BackLink href="/roadmap">{t("backToTrail")}</BackLink>
+      </main>
     );
   }
 
-  return <InterviewLoop nodeId={nodeId} mode={mode} />;
+  if (!mode) {
+    return <AssessmentChooser nodeId={nodeId} roadmapId={roadmapId} />;
+  }
+
+  return <InterviewLoop key={mode} nodeId={nodeId} mode={mode} roadmapId={roadmapId} />;
 }
 
 export default function ValidatePage() {
@@ -41,7 +50,7 @@ export default function ValidatePage() {
       <Suspense
         fallback={
           <p className="py-20 text-center text-sm text-text-muted animate-pulse">
-            Loading validation…
+            …
           </p>
         }
       >

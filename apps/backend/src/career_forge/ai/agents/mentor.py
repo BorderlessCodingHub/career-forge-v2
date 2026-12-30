@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator
 from typing import Any
 
@@ -12,7 +13,9 @@ from career_forge.ai.streaming.langchain_events import (
     emit_chain_stream,
     new_run_id,
 )
-from career_forge.schemas.mentor import MentorContextSnapshot, MentorRequest, MentorResponse
+from career_forge.ai.tracing import require_trace_from_input
+from career_forge.schemas.assistant import ChatMessage
+from career_forge.schemas.mentor import MentorContextSnapshot, MentorRequest
 from career_forge.services.mentor import build_mentor_response
 
 
@@ -34,7 +37,6 @@ class MentorAgentRunnable:
         context = MentorContextSnapshot.model_validate(context_raw)
         raw_locale = input_data.get("output_locale")
         locale = raw_locale if isinstance(raw_locale, str) else None
-        result = build_mentor_response(payload, context, locale=locale)
         run_id = new_run_id()
 
         yield emit_chain_start(self.graph_name, run_id)
@@ -45,15 +47,22 @@ class MentorAgentRunnable:
             {
                 "type": "progress",
                 "step": "compose_reply",
-                "message": f"Consulting memory for {payload.node_title or 'trail'}",
+                "message": f"Consulting memory for {context.roadmap_title or 'trail'}",
             },
         )
 
-        output = result.model_dump()
+        result = await asyncio.to_thread(
+            build_mentor_response,
+            payload,
+            context,
+            history=[ChatMessage.model_validate(m) for m in input_data.get("history") or []],
+            trace=require_trace_from_input(input_data, graph_name=self.graph_name),
+            locale=locale,
+        )
         yield emit_chain_end(
             self.graph_name,
             run_id,
-            output=output,
+            output=result.model_dump(mode="json"),
             input_data=input_data,
         )
 

@@ -1,8 +1,8 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, time
 
-from sqlalchemy import Boolean, DateTime, Index, String, Text, func, text
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import Boolean, DateTime, Index, SmallInteger, String, Text, Time, func, text
+from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from career_forge.db.base import Base
@@ -69,6 +69,19 @@ class User(Base):
     )
     roadmap_presence_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
+    )
+    study_reminders_consent_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    # When a reminder may go out. All three or none; none means any time.
+    reminder_days: Mapped[list[int] | None] = mapped_column(ARRAY(SmallInteger), nullable=True)
+    reminder_time: Mapped[time | None] = mapped_column(Time, nullable=True)
+    reminder_timezone: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    deletion_requested_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    deletion_completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True,
     )
     continuity_accepted_presence_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True

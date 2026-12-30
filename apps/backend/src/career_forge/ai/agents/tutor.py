@@ -14,6 +14,7 @@ from career_forge.ai.streaming.langchain_events import (
     new_run_id,
 )
 from career_forge.ai.tracing import require_trace_from_input
+from career_forge.schemas.assistant import ChatMessage
 from career_forge.schemas.tutor import TutorContext, TutorRequest
 from career_forge.services.tutor import build_tutor_response
 
@@ -42,7 +43,7 @@ class TutorAgentRunnable:
             {
                 "type": "progress",
                 "step": "compose_reply",
-                "message": f"Consulting concepts for {payload.node_title or 'chapter'}",
+                "message": f"Consulting concepts for {context.node_title or 'chapter'}",
             },
         )
 
@@ -52,6 +53,8 @@ class TutorAgentRunnable:
             build_tutor_response,
             payload,
             context,
+            history=[ChatMessage.model_validate(m) for m in input_data.get("history") or []],
+            evidence=input_data.get("evidence"),
             trace=require_trace_from_input(input_data, graph_name=self.graph_name),
             locale=locale,
         )

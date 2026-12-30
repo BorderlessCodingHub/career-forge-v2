@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 
+from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
@@ -109,6 +110,30 @@ def _csrf_forbidden() -> JSONResponse:
     )
 
 
+def _attach_operator(request: Request) -> JSONResponse | None:
+    """Set the Operator on the request, or say why she may not go on."""
+    with SessionLocal() as db:
+        try:
+            attach_operator_principal(request, db)
+            db.commit()
+        except ForbiddenError as exc:
+            db.rollback()
+            return JSONResponse(
+                status_code=exc.status_code,
+                content={"detail": {"code": exc.code, "message": str(exc)}},
+            )
+        except ValueError as exc:
+            db.rollback()
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "Operator session required"},
+            )
+        except DomainError as exc:
+            db.rollback()
+            return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
+    return None
+
+
 class BearerAuthMiddleware(BaseHTTPMiddleware):
     """Require Email identity cookie or Bearer JWT; attach ``request.state.principal``."""
 
@@ -134,7 +159,8 @@ class BearerAuthMiddleware(BaseHTTPMiddleware):
                 content={"detail": "Missing or invalid Authorization Bearer token"},
             )
         try:
-            principal = get_auth_provider().verify(token)
+            # Reads the database. On the event loop, a full pool would stop every request.
+            principal = await run_in_threadpool(get_auth_provider().verify, token)
         except ValueError:
             return JSONResponse(
                 status_code=401,
@@ -159,24 +185,8 @@ class BearerAuthMiddleware(BaseHTTPMiddleware):
         if is_public_path(path):
             return await call_next(request)
 
-        with SessionLocal() as db:
-            try:
-                attach_operator_principal(request, db)
-                db.commit()
-            except ForbiddenError as exc:
-                db.rollback()
-                return JSONResponse(
-                    status_code=exc.status_code,
-                    content={"detail": {"code": exc.code, "message": str(exc)}},
-                )
-            except ValueError as exc:
-                db.rollback()
-                return JSONResponse(
-                    status_code=401,
-                    content={"detail": "Operator session required"},
-                )
-            except DomainError as exc:
-                db.rollback()
-                return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
+        refused = await run_in_threadpool(_attach_operator, request)
+        if refused is not None:
+            return refused
 
         return await call_next(request)

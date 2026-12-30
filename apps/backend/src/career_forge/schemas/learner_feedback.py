@@ -7,6 +7,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from career_forge.schemas.common import FreeText
+
 
 class LearnerFeedbackCreate(BaseModel):
     """The only accepted input is the message and an optional display path.
@@ -16,7 +18,7 @@ class LearnerFeedbackCreate(BaseModel):
 
     model_config = ConfigDict(extra="ignore")
 
-    message: str = Field(max_length=4000)
+    message: FreeText = Field(max_length=4000)
     path: str | None = Field(default=None, max_length=2000)
 
 

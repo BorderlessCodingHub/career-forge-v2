@@ -18,7 +18,6 @@ from career_forge.services.roadmap.assembler import (
     _stable_item_id,
     assemble_trail_source,
     build_roadmap_from_catalog,
-    merge_validation_evidence,
 )
 from career_forge.services.roadmap.evidence import EvidenceEnvelope, read_evidence
 from career_forge.services.roadmap.catalog import (
@@ -28,26 +27,43 @@ from career_forge.services.roadmap.catalog import (
     resolve_skill_node_catalog_entry,
 )
 from career_forge.services.roadmap.commands import (
+    LearnerNode,
+    LearnerRoadmap,
+    ensure_state_rows,
     get_user_roadmap,
+    key_concepts_by_node,
+    learner_node,
+    learner_roadmap,
     sync_user_graph,
     toggle_checklist_item,
+    trails_progress,
 )
 from career_forge.services.roadmap.repository import (
     _delete_stale_generated_rows,
     _ensure_skill_node,
-    _ensure_user_row_for_catalog_node,
-    _user_state_map,
+    ensure_catalog_row,
+    user_state_map,
+    find_artifact,
+    scope_id,
 )
 
 __all__ = [
     "DEFAULT_DEMO_STATE",
+    "LearnerNode",
+    "LearnerRoadmap",
     "ROADMAP_PATH",
     "assemble_trail_source",
     "build_roadmap_from_catalog",
+    "ensure_state_rows",
+    "find_artifact",
     "get_user_roadmap",
+    "key_concepts_by_node",
+    "learner_node",
+    "learner_roadmap",
     "load_roadmap_catalog",
-    "merge_validation_evidence",
     "resolve_skill_node_catalog_entry",
+    "scope_id",
     "sync_user_graph",
     "toggle_checklist_item",
+    "trails_progress",
 ]

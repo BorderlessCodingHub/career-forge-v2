@@ -1,19 +1,20 @@
-"""Chapter Q&A tutor contracts — HAC-71.
+"""Tutor contracts — one Node of one Roadmap (HAC-71, LABS01-251).
 
-Distinct from the mentor (trail-level memory): the tutor is grounded in a single
-chapter's key_concepts + references and the learner's open knowledge gaps.
+Distinct from the Mentor, who looks at the whole Roadmap.
 """
 
 from __future__ import annotations
 
+import uuid
+from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field
 
+from career_forge.schemas.assistant import AssistantRequest
+from career_forge.schemas.study import EvidencePick
 
-class TutorMessage(BaseModel):
-    role: Literal["user", "assistant"]
-    content: str = Field(min_length=1)
+HelpLevel = Literal["hint", "example", "solution"]
 
 
 class TutorReference(BaseModel):
@@ -22,34 +23,28 @@ class TutorReference(BaseModel):
 
 
 class TutorContext(BaseModel):
-    """Chapter grounding injected into tutor replies."""
+    """Node grounding injected into tutor replies."""
 
     node_id: str | None = None
     node_title: str | None = None
+    exercises: list[str] = Field(default_factory=list)
     key_concepts: list[str] = Field(default_factory=list)
     references: list[TutorReference] = Field(default_factory=list)
     open_gaps: list[str] = Field(default_factory=list)
 
 
-class TutorRequest(BaseModel):
-    user_id: str = "demo-ana"
-    message: str = Field(min_length=1)
-    node_id: str | None = None
-    node_title: str | None = None
-    history: list[TutorMessage] = Field(default_factory=list)
-
-    @field_validator("message")
-    @classmethod
-    def strip_message(cls, value: str) -> str:
-        stripped = value.strip()
-        if not stripped:
-            msg = "message cannot be empty"
-            raise ValueError(msg)
-        return stripped
+class TutorRequest(AssistantRequest, EvidencePick):
+    reviewed_at: dict[uuid.UUID, datetime] = Field(default_factory=dict, max_length=5)
+    node_id: str = Field(min_length=1)
+    help: HelpLevel = Field(default="hint", description="A solution only when she asks for one")
+    evidence_ids: list[uuid.UUID] = Field(
+        default_factory=list, max_length=5, description="Evidence she picked for this message",
+    )
 
 
 class TutorResponse(BaseModel):
     reply: str
+    help: HelpLevel = "hint"
     references: list[str] = Field(default_factory=list)
     used_concepts: list[str] = Field(default_factory=list)
     context: TutorContext
@@ -58,5 +53,5 @@ class TutorResponse(BaseModel):
 class TutorRunResponse(BaseModel):
     run_id: str
     status: str
-    events: list[dict] = Field(default_factory=list)
     tutor: TutorResponse
+    conversation_id: str

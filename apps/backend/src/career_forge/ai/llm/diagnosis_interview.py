@@ -16,6 +16,7 @@ from career_forge.ai.payloads.diagnosis_interview import (
     closed_dimensions_from_transcript,
 )
 from career_forge.ai.prompts.diagnosis_interview import (
+    clarify_system,
     finalize_system,
     interviewer_system,
     judge_system,
@@ -32,6 +33,7 @@ from career_forge.schemas.diagnosis_interview import (
     InterviewTurn,
 )
 from career_forge.schemas.llm_outputs import (
+    ClarificationOutput,
     FinalizeDiagnosisOutput,
     InterviewerOutput,
     JudgeBeliefOutput,
@@ -76,6 +78,14 @@ class DiagnosisInterviewLlm(Protocol):
         locale: str | None = None,
     ) -> list[InterviewQuestion]: ...
 
+    async def clarify_essential(
+        self,
+        belief: BeliefState,
+        intake: DiagnosisIntake,
+        *,
+        locale: str | None = None,
+    ) -> InterviewQuestion | None: ...
+
     async def finalize_diagnosis(
         self,
         belief: BeliefState,
@@ -83,6 +93,10 @@ class DiagnosisInterviewLlm(Protocol):
         *,
         locale: str | None = None,
     ) -> DiagnosisResponse: ...
+
+
+# Express already has the hours, so it never asks about pace or limits (ADR-016).
+_ESSENTIAL_KEYS = {"motivation_goal", "background_transfer", "hands_on_proof"}
 
 
 def _filter_interview_questions(
@@ -211,6 +225,33 @@ class OpenAiDiagnosisInterviewLlm:
                 sorted(closed_dimensions_from_transcript(transcript)),
             )
         return questions
+
+    async def clarify_essential(
+        self,
+        belief: BeliefState,
+        intake: DiagnosisIntake,
+        *,
+        locale: str | None = None,
+    ) -> InterviewQuestion | None:
+        if not belief.interviewable_keys():
+            return None
+        output = await self._client.invoke(
+            system=clarify_system(locale),
+            user=build_interviewer_user_message(
+                intake=intake,
+                belief=belief,
+                transcript=[],
+                round_count=0,
+                max_questions=1,
+            ),
+            schema=ClarificationOutput,
+            error_type=DiagnosisInterviewLlmError,
+        )
+        if output.question is None:
+            return None
+        if output.question.rubric_key not in _ESSENTIAL_KEYS:
+            return None
+        return next(iter(_filter_interview_questions(belief, [output.question], [])), None)
 
     async def finalize_diagnosis(
         self,

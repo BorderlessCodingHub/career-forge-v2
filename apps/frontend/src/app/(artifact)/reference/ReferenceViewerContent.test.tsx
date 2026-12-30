@@ -6,7 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getReferenceEmbedHosts,
   getRoadmap,
+  getStudyDesk,
   patchRoadmapChecklist,
+  saveStudyPosition,
 } from "@/lib/api-client";
 import {
   REFERENCE_PREVIEW_REFERRER_POLICY,
@@ -29,8 +31,10 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/api-client", () => ({
   getReferenceEmbedHosts: vi.fn(),
   getRoadmap: vi.fn(),
+  getStudyDesk: vi.fn(async () => ({ roadmap_id: null, active: true })),
   patchRoadmapChecklist: vi.fn(),
   recordRoadmapPresence: vi.fn(),
+  saveStudyPosition: vi.fn(),
 }));
 
 const watchUrl = "https://www.youtube.com/watch?v=abcdefghijk";
@@ -94,6 +98,7 @@ const videoRoadmap: RoadmapResponse = {
 };
 
 beforeEach(() => {
+    vi.mocked(saveStudyPosition).mockResolvedValue({ section: "references", focus: false });
   navigation.router.replace.mockReset();
   navigation.searchParams = new URLSearchParams();
   vi.mocked(getReferenceEmbedHosts).mockReset();
@@ -212,6 +217,26 @@ describe("ReferenceViewerContent", () => {
     await waitFor(() => expect((checkbox as HTMLInputElement).checked).toBe(true));
   });
 
+  it("remembers the Reference she opened from her study, on that Roadmap", async () => {
+    navigation.searchParams = new URLSearchParams({
+      node: "http-basics", item: "mdn", roadmap: "trail-2", from: "study",
+    });
+    vi.mocked(getRoadmap).mockResolvedValue(roadmap);
+
+    render(<ReferenceViewerContent />);
+
+    const back = await screen.findByTestId("reference-return-to-node");
+    expect(back.getAttribute("href")).toBe(
+      "/study?node=http-basics&roadmap=trail-2&section=references",
+    );
+    expect(getRoadmap).toHaveBeenCalledWith("trail-2");
+    expect(saveStudyPosition).toHaveBeenCalledWith(
+      { node_id: "http-basics", roadmap_id: "trail-2" },
+      { section: "references", reference_id: "mdn" },
+    );
+    expect(patchRoadmapChecklist).not.toHaveBeenCalled();
+  });
+
   it("opens the YouTube host until the embed is allowed", async () => {
     navigation.searchParams = new URLSearchParams({
       node: "http-basics",
@@ -245,4 +270,14 @@ describe("ReferenceViewerContent", () => {
       "https://www.youtube.com/watch?v=abcdefghijk",
     );
   });
+});
+
+it("does not return to the active Roadmap from another one", async () => {
+  navigation.searchParams = new URLSearchParams({ node: "http-basics", item: "mdn", roadmap: "other" });
+  vi.mocked(getRoadmap).mockResolvedValue({ ...roadmap, roadmap_id: "other" });
+  vi.mocked(getStudyDesk).mockResolvedValue({ roadmap_id: "other", active: false } as never);
+  render(<ReferenceViewerContent />);
+  await waitFor(() =>
+    expect(screen.getByTestId("reference-return-to-node").getAttribute("href")).toBe("/forges"),
+  );
 });

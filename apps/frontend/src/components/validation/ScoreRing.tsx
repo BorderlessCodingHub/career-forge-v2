@@ -1,35 +1,46 @@
-"use client";
+import type { CSSProperties } from "react";
 
 type ScoreRingProps = {
   score: number;
-  status: "aprovado" | "revisar";
+  caption: string;
+  tone: "accent-ink" | "accent-mint" | "danger";
 };
 
-export function ScoreRing({ score, status }: ScoreRingProps) {
-  const radius = 54;
-  const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (score / 100) * circumference;
-  const stroke = status === "aprovado" ? "var(--success)" : "var(--warning)";
+const TICKS = Array.from({ length: 50 }, (_, index) => index);
+const ROUND = 2 * Math.PI * 88;
 
+/** The dial of a grade. Fifty marks around it, one for every two points. */
+export function ScoreRing({ score, caption, tone }: ScoreRingProps) {
   return (
-    <div className="relative inline-flex h-36 w-36 items-center justify-center" data-testid="validation-score">
-      <svg className="-rotate-90" width="144" height="144" viewBox="0 0 144 144" aria-hidden>
-        <circle cx="72" cy="72" r={radius} fill="none" stroke="var(--border)" strokeWidth="10" />
+    <div
+      className="va-gauge"
+      style={{ "--tone": `var(--${tone})` } as CSSProperties}
+      data-testid="validation-score"
+    >
+      <svg viewBox="0 0 240 240" fill="none" aria-hidden>
+        {TICKS.map((tick) => (
+          <path
+            key={tick}
+            transform={`rotate(${tick * 7.2} 120 120)`}
+            d={`M120 7v${tick % 5 ? 7 : 13}`}
+            stroke={tick < score / 2 ? "var(--tone)" : "var(--border)"}
+            strokeWidth={tick % 5 ? 2 : 3}
+          />
+        ))}
+        <circle cx="120" cy="120" r="88" stroke="var(--border)" strokeWidth="6" />
         <circle
-          cx="72"
-          cy="72"
-          r={radius}
-          fill="none"
-          stroke={stroke}
-          strokeWidth="10"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
+          cx="120"
+          cy="120"
+          r="88"
+          stroke="var(--tone)"
+          strokeDasharray={`${(score / 100) * ROUND} ${ROUND}`}
+          strokeWidth="6"
+          transform="rotate(-90 120 120)"
         />
       </svg>
-      <div className="absolute text-center">
-        <p className="text-3xl font-semibold text-text-primary">{score}</p>
-        <p className="text-xs uppercase tracking-widest text-text-muted">/ 100</p>
+      <div>
+        <strong>{score}</strong>
+        <span>{caption}</span>
       </div>
     </div>
   );

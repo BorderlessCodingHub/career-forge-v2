@@ -10,10 +10,11 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from career_forge.db.models.user import User
-from career_forge.db.session import get_db
+from career_forge.db.session import get_db, off_loop
 from career_forge.errors import (
     BadRequestError,
     ChecklistItemNotFoundError,
+    ConflictError,
     ForbiddenError,
     NotFoundError,
 )
@@ -22,6 +23,7 @@ from career_forge.services.coding_agent_oauth import authenticate_access
 from career_forge.services.learner_agent_credential import (
     LearnerAgentCredentialRejected,
     authenticate_secret,
+    record_use,
 )
 from career_forge.services.teach_next_node import teach_next_node
 
@@ -40,26 +42,35 @@ _TOOLS = (
     },
     {
         "name": "set_checklist_item",
-        "description": "Mark or unmark one Task or one Reference on a Node that is not locked.",
+        "description": (
+            "Mark or unmark one Task or one Reference on a Node that is not locked. "
+            "roadmap_id is the one read_roadmap returned."
+        ),
         "inputSchema": {
             "type": "object",
             "properties": {
+                "roadmap_id": {"type": "string"},
                 "node_id": {"type": "string"},
                 "item_type": {"type": "string", "enum": ["task", "reference"]},
                 "item_id": {"type": "string"},
                 "done": {"type": "boolean"},
             },
-            "required": ["node_id", "item_type", "item_id", "done"],
+            "required": ["roadmap_id", "node_id", "item_type", "item_id", "done"],
             "additionalProperties": False,
         },
     },
     {
         "name": "teach_next_node",
         "description": (
-            "Return the skill for the Next Node. "
-            "Call this only after the learner asks to be taught the Node she is on."
+            "Return the skill for the Next Node, or for the open Node she chose. "
+            "Call this only after the learner asks to be taught. Send node_id only when "
+            "she named another Node. Her choice does not change the Next Node."
         ),
-        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+        "inputSchema": {
+            "type": "object",
+            "properties": {"node_id": {"type": "string"}},
+            "additionalProperties": False,
+        },
     },
 )
 
@@ -98,6 +109,7 @@ _TOOL_ERRORS = (
     ForbiddenError,
     BadRequestError,
     ChecklistItemNotFoundError,
+    ConflictError,
 )
 
 
@@ -116,21 +128,27 @@ def _tool_payload(
             ],
         }
     if name == "read_roadmap":
-        return agent_roadmap_service.read_active_roadmap(session, external_id).model_dump(mode="json")
+        return agent_roadmap_service.for_agent(
+            session, external_id, agent_roadmap_service.read_active_roadmap(session, external_id),
+        )
     if name == "set_checklist_item":
         item_type = arguments.get("item_type")
         if item_type not in ("task", "reference"):
             raise BadRequestError("item_type is task or reference")
-        return agent_roadmap_service.update_checklist_item(
+        updated = agent_roadmap_service.update_checklist_item(
             session,
             external_id,
             str(arguments.get("node_id") or ""),
             item_type,
             str(arguments.get("item_id") or ""),
             bool(arguments.get("done")),
-        ).model_dump(mode="json")
+            roadmap_id=str(arguments.get("roadmap_id") or ""),
+        )
+        return agent_roadmap_service.for_agent(session, external_id, updated)
     if name == "teach_next_node":
-        return teach_next_node(session, external_id, client_name)
+        return teach_next_node(
+            session, external_id, client_name, str(arguments.get("node_id") or "") or None,
+        )
     return JSONResponse(
         status_code=400,
         content={"jsonrpc": "2.0", "error": {"code": -32601, "message": "Unknown tool"}},
@@ -144,8 +162,10 @@ def _caller(session: Session, token: str) -> tuple[str, str]:
         user = session.get(User, row.user_id)
         if user is None or not user.external_id:
             raise LearnerAgentCredentialRejected()
+        record_use(session, row)
         return user.external_id, row.name
     credential, external_id = authenticate_access(session, token)
+    record_use(session, credential)
     return external_id, credential.name
 
 
@@ -155,12 +175,16 @@ def _unauthorized() -> JSONResponse:
 
 @router.post("/mcp")
 async def post_mcp(request: Request, db: Session = Depends(get_db)) -> JSONResponse:
+    return await off_loop(_answer, request, await request.body(), db)
+
+
+def _answer(request: Request, body: bytes, db: Session) -> JSONResponse:
     try:
         external_id, client_name = _caller(db, _bearer(request))
     except LearnerAgentCredentialRejected:
         return _unauthorized()
     try:
-        message = json.loads((await request.body()).decode("utf-8"))
+        message = json.loads(body.decode("utf-8"))
     except json.JSONDecodeError:
         return JSONResponse(
             status_code=400,

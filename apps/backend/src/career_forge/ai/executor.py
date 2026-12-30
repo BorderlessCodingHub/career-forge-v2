@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import AsyncIterator
+import weakref
+from collections.abc import AsyncIterator, Callable
 from typing import Any
 
 from career_forge.ai.factory import AgentFactory, get_agent_factory
@@ -15,6 +16,7 @@ from career_forge.ai.langsmith_capture import (
     apply_langsmith_capture,
     attach_usage_callback,
     langsmith_parent_trace,
+    private_run_untraced,
     usage_capture_context,
 )
 from career_forge.ai.recording import (
@@ -26,11 +28,56 @@ from career_forge.ai.run import GraphRun, GraphRunResult, GraphRunStore, get_gra
 from career_forge.ai.streaming.langchain_events import LangChainStreamEvent, parse_langchain_event
 from career_forge.ai.streaming.normalize import normalize_langchain_event
 from career_forge.ai.tracing import build_trace_config
+from career_forge.db.session import off_loop
 from career_forge.schemas.forge import ForgeErrorEvent
 from career_forge.schemas.stream_events import dump_stream_event
 from career_forge.services.cost_guard import CostGuard, get_cost_guard
 
 logger = logging.getLogger(__name__)
+
+
+class _ClosingRunStream:
+    """Yield executor events and persist the GraphRun when the visitor leaves.
+
+    ``async for`` does not close the iterator on cancel, and asyncio.run cancels
+    the scheduled ``aclose`` task. The finalizer writes the record if the stream
+    is dropped while still open.
+    """
+
+    def __init__(
+        self,
+        source: AsyncIterator[dict[str, Any]],
+        save: Callable[[], None],
+    ) -> None:
+        self._source = source
+        self._save = save
+        self._closed = False
+        self._abandon = weakref.finalize(self, save)
+
+    def __aiter__(self) -> _ClosingRunStream:
+        return self
+
+    async def __anext__(self) -> dict[str, Any]:
+        try:
+            return await self._source.__anext__()
+        except StopAsyncIteration:
+            await self.aclose()
+            raise
+        except BaseException:
+            await self.aclose()
+            raise
+
+    async def aclose(self) -> None:
+        if self._closed:
+            return
+        close = getattr(self._source, "aclose", None)
+        try:
+            if close is not None:
+                await close()
+        finally:
+            await off_loop(self._save)
+            self._closed = True
+            self._abandon.detach()
 
 
 class GraphExecutor:
@@ -43,13 +90,18 @@ class GraphExecutor:
         cost_guard: CostGuard | None = None,
     ) -> None:
         self._factory = factory or get_agent_factory()
-        self._store = store or get_graph_run_store()
+        self._own_store = store
         self._cost_guard_override = cost_guard
 
     def _fail_run(self, run: GraphRun, exc: Exception) -> None:
-        redacted = redact_provider_secrets(str(exc))
+        redacted = "Private request failed" if run.private else redact_provider_secrets(str(exc))
         logger.error("graph run failed for %s: %s", run.graph_name, redacted)
         finalize_run(run, error=redacted)
+
+    @property
+    def _store(self) -> GraphRunStore:
+        """Resolved on each use: the shared executor is built at import time."""
+        return self._own_store or get_graph_run_store()
 
     def _cost_guard(self) -> CostGuard:
         return self._cost_guard_override if self._cost_guard_override is not None else get_cost_guard()
@@ -60,48 +112,50 @@ class GraphExecutor:
         *,
         stream: bool = False,
     ) -> GraphRunResult | AsyncIterator[dict[str, Any]]:
-        self._cost_guard().check(run)
+        await off_loop(self._cost_guard().check, run)
         if stream:
-            return self._execute_stream(run)
+            return await self._execute_stream(run)
         return await self._execute_collect(run)
 
     async def _execute_collect(self, run: GraphRun) -> GraphRunResult:
         runnable = self._factory.get(run.graph_name)
         run.status = "running"
-        self._store.save(run)
+        await off_loop(self._store.save, run)
 
         try:
             async for _ in self._iter_normalized_events(run, runnable):
                 pass
             finalize_run(run)
-            self._cost_guard().record(run)
+            await off_loop(self._cost_guard().record, run)
         except Exception as exc:  # noqa: BLE001 — record run failure centrally
             self._fail_run(run, exc)
-            self._store.save(run)
+            await off_loop(self._store.save, run)
             raise
 
-        self._store.save(run)
+        await off_loop(self._store.save, run)
         return GraphRunResult(run=run, events=list(run.normalized_events))
 
-    def _execute_stream(self, run: GraphRun) -> AsyncIterator[dict[str, Any]]:
+    async def _execute_stream(self, run: GraphRun) -> AsyncIterator[dict[str, Any]]:
         runnable = self._factory.get(run.graph_name)
         run.status = "running"
-        self._store.save(run)
+        await off_loop(self._store.save, run)
 
         async def _generator() -> AsyncIterator[dict[str, Any]]:
             try:
                 async for payload in self._iter_normalized_events(run, runnable):
                     yield payload
                 finalize_run(run)
-                self._cost_guard().record(run)
+                await off_loop(self._cost_guard().record, run)
             except Exception as exc:  # noqa: BLE001
                 self._fail_run(run, exc)
-                yield dump_stream_event(ForgeErrorEvent(message=public_stream_error(str(exc))))
+                message = public_stream_error("" if run.private else str(exc))
+                yield dump_stream_event(ForgeErrorEvent(message=message))
                 raise
             finally:
-                self._store.save(run)
+                await off_loop(self._store.save, run)
 
-        return _generator()
+        store = self._store
+        return _ClosingRunStream(_generator(), lambda: store.save(run))
 
     async def _iter_normalized_events(
         self,
@@ -115,9 +169,10 @@ class GraphExecutor:
 
         try:
             with bound_run_provider(run.run_provider):
-                with usage_capture_context(usage_bag):
+                with usage_capture_context(usage_bag), private_run_untraced(run):
                     with langsmith_parent_trace(run, config) as parent_trace_id:
-                        async for lc_event in self._astream_events_v2(runnable, run.input, config):
+                        payload_in = {**run.input, **run.private_input}
+                        async for lc_event in self._astream_events_v2(runnable, payload_in, config):
                             record_raw_event(run, lc_event)
                             payload = self._normalize_to_payload(lc_event, run.graph_name)
                             if payload is not None:

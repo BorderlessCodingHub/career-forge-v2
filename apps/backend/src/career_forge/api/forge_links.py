@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
@@ -15,8 +15,7 @@ from career_forge.auth.email_session import (
 from career_forge.auth.jwt_tokens import EMAIL_PROVIDER
 from career_forge.auth.providers import get_auth_provider
 from career_forge.db.session import get_db
-from career_forge.schemas.forge_access_tokens import ResumeConsumeResponse
-from career_forge.schemas.roadmap import RoadmapResponse
+from career_forge.schemas.forge_access_tokens import ResumeConsumeResponse, SharedRoadmap
 from career_forge.services import forge_access_tokens as forge_access_tokens_service
 from career_forge.services.pending_email_adopt import create_pending_adopt
 
@@ -38,11 +37,13 @@ def _current_email_external_id(request: Request) -> str | None:
 
 # Under /public/* so Next.js app routes /share and /resume can own the same
 # path segments on same-origin Labs (rewrites lose to filesystem pages).
-@router.get("/public/share/{token}", response_model=RoadmapResponse)
+@router.get("/public/share/{token}", response_model=SharedRoadmap)
 def get_shared_forge(
     token: str,
+    response: Response,
     db: Session = Depends(get_db),
-) -> RoadmapResponse:
+) -> SharedRoadmap:
+    response.headers["Cache-Control"] = "private, no-store"
     return forge_access_tokens_service.resolve_share(db, token)
 
 

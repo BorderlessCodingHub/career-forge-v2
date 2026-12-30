@@ -96,12 +96,27 @@ def _merge_handler_usage(bag: UsageCaptureBag) -> None:
 
 
 @contextmanager
+def private_run_untraced(run: GraphRun) -> Iterator[None]:
+    """Keep a private run, and the model calls inside it, out of LangSmith.
+
+    Token usage is still captured, so the cost stays on the GraphRun.
+    """
+    if not run.private or not is_langsmith_tracing_enabled():
+        yield
+        return
+    from langsmith import tracing_context
+
+    with tracing_context(enabled=False):
+        yield
+
+
+@contextmanager
 def langsmith_parent_trace(
     run: GraphRun,
     config: Mapping[str, Any],
 ) -> Iterator[str | None]:
     """Open a LangSmith parent run when tracing is enabled; yield its id."""
-    if not is_langsmith_tracing_enabled():
+    if run.private or not is_langsmith_tracing_enabled():
         yield None
         return
 

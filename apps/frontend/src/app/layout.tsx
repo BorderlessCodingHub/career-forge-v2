@@ -8,6 +8,7 @@ import { EmailSessionHydrator } from "@/components/auth/EmailSessionHydrator";
 import { LocaleHydrator } from "@/components/i18n/LocaleHydrator";
 import { DeployBadge } from "@/components/layout";
 import { brandAssetPath, BRAND_FAVICON } from "@/lib/brand-assets";
+import "katex/dist/katex.min.css";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });

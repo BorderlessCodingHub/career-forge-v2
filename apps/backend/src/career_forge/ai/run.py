@@ -45,6 +45,13 @@ class GraphRun(BaseModel):
     user_id: str
     status: GraphRunStatus = "pending"
     input: dict[str, Any] = Field(default_factory=dict)
+    private: bool = Field(
+        default=False, exclude=True,
+        description="Holds a conversation or a résumé: not traced, and its content not stored",
+    )
+    private_input: dict[str, Any] = Field(
+        default_factory=dict, exclude=True, description="For this execution only. Never stored",
+    )
     output: dict[str, Any] | None = None
     raw_events: list[dict[str, Any]] = Field(default_factory=list)
     normalized_events: list[dict[str, Any]] = Field(default_factory=list)
@@ -58,6 +65,14 @@ class GraphRun(BaseModel):
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     completed_at: datetime | None = None
+
+    def as_stored(self) -> GraphRun:
+        """What the record keeps. Of a private run, only the cost, status and plain input."""
+        private = (
+            {"output": None, "raw_events": [], "normalized_events": [], "error": None}
+            if self.private else {}
+        )
+        return self.model_copy(update={"private_input": {}, **private})
 
 
 class GraphRunResult(BaseModel):
@@ -88,7 +103,7 @@ class InMemoryGraphRunStore:
 
     def save(self, run: GraphRun) -> None:
         run.updated_at = datetime.now(UTC)
-        self._runs[run.id] = run.model_copy(deep=True)
+        self._runs[run.id] = run.as_stored().model_copy(deep=True)
 
     def get(self, run_id: str) -> GraphRun | None:
         stored = self._runs.get(run_id)

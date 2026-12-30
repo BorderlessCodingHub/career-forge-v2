@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ArtifactShell } from "@/components/layout/ArtifactShell";
+import { LocaleSwitch } from "@/components/i18n/LocaleSwitch";
+import { StudioArea } from "@/components/studio";
 import { getFundamentalsGuide, openForge } from "@/lib/api-client";
 import type { Locale } from "@/lib/locale";
 import { getSelectedGoal, setSelectedGoal } from "@/lib/onboarding-session";
@@ -20,6 +21,7 @@ const navigation = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
   useParams: () => ({ goalId: navigation.goalId }),
   usePathname: () => `/fundamentals/${navigation.goalId}`,
   useRouter: () => ({ push: navigation.push, refresh: navigation.refresh }),
@@ -45,6 +47,13 @@ vi.mock("next/link", () => ({
       {children}
     </a>
   ),
+}));
+
+vi.mock("@/lib/user-session", () => ({
+  hasEmailIdentity: () => true,
+  loadEmailIdentitySession: async () => "user-ana",
+  subscribeEmailIdentity: () => () => undefined,
+  signOut: vi.fn(),
 }));
 
 vi.mock("@/lib/api-client", () => ({
@@ -114,9 +123,10 @@ function SignedInGuide() {
     });
   }, []);
   return (
-    <ArtifactShell>
+    <StudioArea>
       <FundamentalsGuide />
-    </ArtifactShell>
+      <LocaleSwitch />
+    </StudioArea>
   );
 }
 
@@ -238,8 +248,13 @@ describe("Fundamentals guide", () => {
     );
     expect(guide.querySelector("table")?.textContent).toContain("Why this problem exists");
     expect(guide.querySelector("#rag\\.m01\\.c01") || guide.querySelector('[id="rag.m01.c01"]')).toBeTruthy();
-    expect(guide.querySelectorAll('[data-testid="fundamentals-chapter"]')).toHaveLength(2);
+    expect(guide.querySelectorAll('[data-testid="fundamentals-chapter"]')).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "What RAG Solves—and What It Does Not",
+    );
     expect(screen.getAllByTestId("fundamentals-lab-download")).toHaveLength(1);
+    expect(guide.textContent).not.toContain("Second chapter.");
+    expect(screen.getByTestId("fundamentals-next").getAttribute("href")).toBe("#rag.m01.c02");
 
     const sections = screen.getByTestId("fundamentals-sections");
     const links = Array.from(sections.querySelectorAll("a")).map((link) => ({
@@ -256,6 +271,18 @@ describe("Fundamentals guide", () => {
         href: "#rag.m01.c02",
       },
     ]);
+
+    // An address keeps working, for a chapter and for a heading inside one.
+    const open = (hash: string) =>
+      act(() => {
+        window.location.hash = hash;
+        window.dispatchEvent(new HashChangeEvent("hashchange"));
+      });
+    open("#rag.m01.c02");
+    expect(screen.getByTestId("fundamentals-guide").textContent).toContain("Second chapter.");
+    open("#learning-objectives");
+    expect(screen.getByTestId("fundamentals-guide").textContent).toContain("Explain the distinction");
+    open("");
   });
 
   it("lists published Goals in catalog order and opening another leaves the Roadmap Goal", async () => {
@@ -342,8 +369,6 @@ describe("Fundamentals guide", () => {
       "https://www.youtube.com/embed/PtBrRagVid1",
     );
     expect(screen.getByTestId("fundamentals").querySelector("[data-testid='locale-switch']")).toBeNull();
-    const control = screen.getByTestId("locale-switch");
-    expect(screen.getByTestId("artifact-topbar").contains(control)).toBe(true);
     expect(screen.getAllByTestId("locale-switch")).toHaveLength(1);
 
     fireEvent.click(screen.getByTestId("locale-switch-en"));

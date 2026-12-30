@@ -8,6 +8,14 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 
 
+class ForgeMilestone(BaseModel):
+    """The last skill validated on a Roadmap."""
+
+    node_id: str
+    title: str
+    validated_at: datetime
+
+
 class ForgeArtifactSummary(BaseModel):
     """List item — never exposes internal BIGSERIAL id."""
 
@@ -17,6 +25,11 @@ class ForgeArtifactSummary(BaseModel):
     is_active: bool
     created_at: datetime
     graph_run_id: str = Field(min_length=1)
+    skills: int
+    validated: int
+    # None when the Roadmap has no study items.
+    study_pct: int | None = None
+    last_milestone: ForgeMilestone | None = None
 
 
 class ForgeArtifactListResponse(BaseModel):

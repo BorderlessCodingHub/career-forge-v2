@@ -30,17 +30,22 @@ Full product and architecture overview: [docs/CHECKPOINT.md](./docs/CHECKPOINT.m
 
 ## Main features
 
-- **Adaptive diagnosis (CTRR)** — multi-turn AI interview that maps where you actually start (≤2 questions per round, adaptive rubric).
+- **Bancada (Bench)** — the public first screen: an illustrative experiment per specialization. No account, no grade.
+- **Diagnosis** — Express, from what you declare and at most one question, or a multi-turn AI interview (CTRR, ≤2 questions per round). You correct the profile before the forge.
 - **Live Roadmap Forge** — the AI builds your personalized roadmap with visible reasoning, streamed live over SSE.
-- **AI mastery validation** — interview-based validation; the roadmap reacts (unlocks/blocks nodes) to your result.
+- **AI mastery validation** — interview-based validation; passing unlocks every eligible node, and a later weak attempt never removes a mastery.
 - **Adaptive memory (knowledge gaps)** — wrong answers become structured gaps that feed mock interviews, the mentor, and remediation tasks.
-- **MCQ mock interview** — agent-generated questions with deterministic, server-side scoring.
-- **Chapter Q&A tutor** — grounded tutor per roadmap node (key concepts + official references).
-- **Contextual mentor + evidence report** — chat with full progress context and a mentor-facing evidence report.
+- **MCQ mock interview** — free practice that never counts, with agent-generated questions with deterministic, server-side scoring.
+- **Progress per roadmap** — each roadmap keeps its own status, attempts, activities, evidence and conversations.
+- **Study page and Tutor** — practice, concepts, references and private evidence per node; the Tutor gives a hint, an example or a commented solution, and pauses during official assessments.
+- **Mentor + evidence report** — chat about one roadmap, with reviews suggested and explained, and an evidence report.
+- **Account** — preferences, reminder days and time, plan, quota and receipts. Card and cancellation happen at Stripe.
+- **Privacy** — public links that expire, résumé data, conversations, export and account deletion.
 - **Welcome** — marketing landpage at `/welcome`. The body follows the locale cookie; with no cookie it stays English.
 - **Identity and paywall** — Career Forge password, or Continue with Borderless. An unpaid `external` forges once; the next diagnosis or forge start is 402 until USD $7/mo. BASE/PSP stay included.
 - **Learner locale** — English and pt-BR for chrome, learner-facing model text, emails, and the forged roadmap.
-- **Canonical lesson** — published skill content at `/learn`.
+- **Fundamentals** — one published reading per goal.
+- **Coding agent** — connect Cursor, Claude Code, Codex or OpenCode to your roadmap over MCP.
 - **Node Reference** — in-product viewer at `/reference`.
 
 ---
@@ -58,14 +63,15 @@ Full product and architecture overview: [docs/CHECKPOINT.md](./docs/CHECKPOINT.m
 
 ## What the app does (flow)
 
-1. **Welcome and identity** — Career Forge password, or Continue with Borderless. An unpaid `external` hits the paywall after one forge.
-2. **Goal** — choose a target and motivation (+ optional PDF CV).
-3. **Diagnosis interview (CTRR)** — the AI asks up to 2 questions per round, with an adaptive rubric.
-4. **Editable diagnosis** — adjust gaps and strengths before generating the roadmap.
+1. **Welcome and Bancada** — both are public. Creating a roadmap asks for the account.
+2. **Identity** — Career Forge password, or Continue with Borderless. An unpaid `external` hits the paywall after one forge.
+3. **Goal and diagnosis** — specialization, objective, experience and hours (+ optional PDF résumé), then Express or the interview.
+4. **Editable diagnosis** — correct the premises, gaps and strengths before generating the roadmap.
 5. **Live Roadmap Forge** — streaming in **timeline only** mode (no graph preview during generation).
-6. **Vertical roadmap (artifact mode)** — post-forge steady state, vertical roadmap style.
-7. **Validate with AI** — mastery interview; the roadmap reacts to the result.
-8. **Contextual mentor + report** — chat with progress context and evidence for Borderless mentors.
+6. **Skill map** — numbered stages with the real prerequisites, and the panel of the selected node.
+7. **Study** — practice, concepts, references and private evidence, with the Tutor.
+8. **Validate with AI** — technical interview or practical challenge, cutoff 70; the roadmap reacts to the result. The mock interview never counts.
+9. **Mentor + report** — guidance about the roadmap, and evidence for Borderless mentors.
 
 ---
 
@@ -75,7 +81,7 @@ Full product and architecture overview: [docs/CHECKPOINT.md](./docs/CHECKPOINT.m
 apps/frontend/     Next.js (App Router: setup + artifact) · basePath /career-forge
 apps/backend/      FastAPI (career_forge)
 data/roadmap.json  Static skill catalog
-PostgreSQL         Profiles, roadmap, diagnosis sessions, graph_runs, forge_artifacts
+PostgreSQL         Profiles, roadmaps, study, assessments, diagnosis sessions, graph_runs, forge_artifacts
 ```
 
 Detailed structure: [docs/engineering/REPO-STRUCTURE.md](./docs/engineering/REPO-STRUCTURE.md).
@@ -145,12 +151,12 @@ Labs production: [docs/DEPLOY-LABS-MANUAL.md](./docs/DEPLOY-LABS-MANUAL.md).
 With the stack running (`make up`):
 
 1. Open the frontend (`make status` → URL with `/career-forge`).
-2. From **Welcome**, sign in with a Career Forge password or **Continue with Borderless**.
-3. Set your goal and motivation; optionally attach a CV.
-4. Complete the diagnosis interview (pills/text from the API).
+2. Try the **Bancada**, then create a roadmap: sign in with a Career Forge password or **Continue with Borderless**.
+3. Set your objective, experience and hours; optionally attach a résumé. Pick Express or the interview.
+4. Complete the diagnosis.
 5. In **editable diagnosis**, adjust gaps and click **Generate roadmap**.
-6. Watch the **Forge** (SSE timeline) until the reveal → vertical roadmap.
-7. Open a node → **Validate with AI** → watch the score and the roadmap react.
+6. Watch the **Forge** (SSE timeline) until the reveal → skill map.
+7. Open a node → **Study** → take an official assessment → watch the score and the roadmap react.
 8. (Optional) Mentor / report on the roadmap.
 
 An unpaid `external` account can start one forge. The next diagnosis or forge start asks for USD $7/mo. BASE and PSP stay included (two completed forges per UTC month).
@@ -225,6 +231,7 @@ Full runbook: [docs/DEPLOY-LABS-MANUAL.md](./docs/DEPLOY-LABS-MANUAL.md).
 | **Docs index** | [docs/README.md](./docs/README.md) |
 | **Agents / contributing** | [AGENTS.md](./AGENTS.md) · [docs/AGENT-DELIVERY.md](./docs/AGENT-DELIVERY.md) |
 | **AI / LangGraph** | [docs/engineering/EXECUTION-FLOW.md](./docs/engineering/EXECUTION-FLOW.md) |
+| **Learner area (Estúdio)** | [docs/product/ESTUDIO-BORDERLESS.md](./docs/product/ESTUDIO-BORDERLESS.md) · [ADRs 013 to 018](./docs/decisions/README.md) |
 | **CTRR diagnosis** | [docs/product/DIAGNOSIS-INTERVIEW.md](./docs/product/DIAGNOSIS-INTERVIEW.md) |
 | **Design / UI** | [claude-design-docs/](./claude-design-docs/) (prototype + tokens) |
 

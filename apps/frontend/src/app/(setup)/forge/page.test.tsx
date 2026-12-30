@@ -55,7 +55,7 @@ describe("Forge page", () => {
 
     expect(
       await screen.findByText(
-        "We couldn't finish your trail just now. Try again in a few minutes.",
+        "We couldn't finish your roadmap just now. Try again in a few minutes.",
       ),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();

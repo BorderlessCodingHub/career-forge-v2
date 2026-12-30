@@ -4,6 +4,10 @@
 
 ---
 
+> **What changed since this vision was written.** It dates from the hackathon and keeps the narrative. The steady state is now a skill map, not a spine. Study has its own page. Four LLM tracks and several Roadmaps per learner exist, and so does the mock interview, as practice only. Current rules: [ESTUDIO-BORDERLESS](../docs/product/ESTUDIO-BORDERLESS.md) and [ADRs 013 to 018](../docs/decisions/README.md).
+
+---
+
 ## One sentence
 
 **Career Forge** continuously models the professional growth of someone becoming a developer — diagnosis, a living roadmap, mastery validation, and evidence for mentors.

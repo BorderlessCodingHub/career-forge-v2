@@ -3,18 +3,20 @@
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from career_forge.api.deps import ExternalId
+from career_forge.api.deps import EmailExternalId, ExternalId
 from career_forge.config import settings
 from career_forge.db.repositories.user import ensure_user
-from career_forge.db.session import get_db
+from career_forge.db.session import get_db, off_loop
 from career_forge.errors import BadRequestError
+from career_forge.schemas.billing import BillingSummary
 from career_forge.services.billing_email import apply_billing_email, portal_return_url
+from career_forge.services.billing_summary import read_summary
 from career_forge.services.continuity import user_has_roadmap
 from career_forge.services.entitlement import stripe_configured
 from career_forge.services.mailer import get_mailer
@@ -43,6 +45,12 @@ class BillingSyncResponse(BaseModel):
     billing_entitled: bool
 
 
+class BillingPortalRequest(BaseModel, extra="forbid"):
+    """From the subscription screen, which is where the Portal returns to."""
+
+    action: Literal["card", "cancel"]
+
+
 class BillingPortalResponse(BaseModel):
     portal_url: str
 
@@ -51,6 +59,13 @@ def _checkout_email(email: str | None) -> str | None:
     if not email or email.endswith(_DEMO_EMAIL_SUFFIX):
         return None
     return email
+
+
+@router.get("/summary")
+def read_billing_summary(
+    external_id: EmailExternalId, db: Session = Depends(get_db),
+) -> BillingSummary:
+    return read_summary(db, external_id)
 
 
 @router.post("/checkout", response_model=BillingCheckoutResponse)
@@ -111,9 +126,10 @@ def sync_billing_session(
 @router.post("/portal", response_model=BillingPortalResponse)
 def create_billing_portal(
     external_id: ExternalId,
+    body: BillingPortalRequest | None = None,
     db: Session = Depends(get_db),
 ) -> BillingPortalResponse:
-    """Fresh Customer Portal session for the payment-method update.
+    """Fresh Customer Portal session, to update the card or to cancel.
 
     Opening this route is not Roadmap presence. Stripe actions stay out of
     the Operator console.
@@ -127,7 +143,8 @@ def create_billing_portal(
             },
         )
     user = ensure_user(db, external_id)
-    if not user.stripe_customer_id:
+    cancel = body is not None and body.action == "cancel"
+    if not user.stripe_customer_id or (cancel and not user.stripe_subscription_id):
         raise HTTPException(
             status_code=409,
             detail={
@@ -135,14 +152,18 @@ def create_billing_portal(
                 "message": "No Career Forge subscription to update",
             },
         )
-    return_url = portal_return_url(
-        has_roadmap=user_has_roadmap(db, user),
-        frontend_url=settings.frontend_url,
-    )
+    if body is None:
+        return_url = portal_return_url(
+            has_roadmap=user_has_roadmap(db, user),
+            frontend_url=settings.frontend_url,
+        )
+    else:
+        return_url = f"{settings.frontend_url.rstrip('/')}/account/subscription"
     try:
         url = get_stripe_client().create_portal_session(
             customer_id=user.stripe_customer_id,
             return_url=return_url,
+            cancel_subscription_id=user.stripe_subscription_id if cancel else None,
         )
     except OSError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
@@ -166,12 +187,17 @@ async def stripe_webhook(
         event = _json_object(payload)
     except BadRequestError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if await off_loop(_apply_event, db, event):
+        raise HTTPException(status_code=502, detail="billing email was rejected")
+    return {"received": True}
+
+
+def _apply_event(db: Session, event: dict[str, Any]) -> bool:
+    """True when the e-mail about it was rejected."""
     apply_stripe_event(db, event)
     rejected = apply_billing_email(db, event, get_mailer())
     db.commit()
-    if rejected:
-        raise HTTPException(status_code=502, detail="billing email was rejected")
-    return {"received": True}
+    return bool(rejected)
 
 
 def _json_object(payload: bytes) -> dict[str, Any]:

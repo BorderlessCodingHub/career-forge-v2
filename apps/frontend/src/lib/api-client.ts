@@ -1,28 +1,41 @@
 import type {
+  ChatMessage,
+  ConversationSummary,
   CvAttachment,
+  CvData,
+  CvSignals,
   DiagnosisConfirmResponse,
   DiagnosisIntake,
   DiagnosisResponse,
   DiagnosisStreamEvent,
   ForgeRunResponse,
+  Conversation,
+  EvidenceDraft,
+  EvidencePick,
+  SharedRoadmap,
+  SharePreview,
   InterviewTurnRequest,
   InterviewTurnResponse,
   KnowledgeGapItem,
   MentorContextSnapshot,
   MentorReportResponse,
-  MentorRequest,
   MentorRunResponse,
   MockInterviewQuestionsResponse,
   MockInterviewRequest,
   MockInterviewRunResponse,
-  TutorContext,
   TutorRequest,
   TutorRunResponse,
   ChecklistToggleRequest,
   ForgeArtifactListResponse,
   ForgeArtifactSummary,
   ForgeLinkMintResponse,
+  ForgeShareMintResponse,
   ForgeShareRevokeResponse,
+  ForgeShareSummary,
+  YearsXpRange,
+  BillingSummary,
+  ReminderChange,
+  PrivacySettings,
   MeEmailUpdateResponse,
   MeProfileResponse,
   CodingAgentConnectVisit,
@@ -37,9 +50,14 @@ import type {
   RoadmapResponse,
   RoadmapForgeEvent,
   RoadmapSyncNode,
+  StudyDesk,
+  StudyEvidence,
+  StudyEvidenceList,
+  StudyPosition,
   CanonicalPage,
   FundamentalsCatalog,
   FundamentalsGuide,
+  Modality,
   ValidationQuestionsResponse,
   ValidationRequest,
   ValidationRunResponse,
@@ -113,7 +131,11 @@ async function readApiError(res: Response): Promise<Error> {
   });
 }
 
-async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+async function apiFetch<T>(
+  path: string,
+  init?: RequestInit,
+  errorFor?: (status: number) => Error | null,
+): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${backendUrl}${path}`, {
@@ -137,9 +159,10 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
     );
   }
   if (!res.ok) {
-    throw await readApiError(res);
+    throw errorFor?.(res.status) ?? (await readApiError(res));
   }
-  return res.json() as Promise<T>;
+  // 204 has no body.
+  return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
 function parseDiagnosisStreamEvent(raw: Record<string, unknown>): DiagnosisStreamEvent | null {
@@ -157,6 +180,7 @@ function graphOutputToTurnResponse(
     questions: output.questions ?? [],
     mapping_progress: output.mapping_progress ?? [],
     diagnosis: output.diagnosis,
+    cv_signals: output.cv_signals,
   };
 }
 
@@ -241,10 +265,10 @@ export async function confirmDiagnosis(payload: {
   goal_id: string;
   motivation: string;
   years_xp?: DiagnosisIntake["years_xp"];
-  cv?: CvAttachment | null;
+  weekly_hours?: number | null;
+  cv_signals?: CvSignals | null;
   answers?: Record<string, string>;
 }): Promise<DiagnosisConfirmResponse> {
-  const cv = payload.cv ? toInterviewCv(payload.cv) : undefined;
   return apiFetch<DiagnosisConfirmResponse>("/diagnosis/confirm", {
     method: "POST",
     body: JSON.stringify({
@@ -254,7 +278,7 @@ export async function confirmDiagnosis(payload: {
       motivation: payload.motivation,
       years_xp: payload.years_xp,
       answers: payload.answers,
-      cv,
+      cv_signals: payload.cv_signals,
     }),
   });
 }
@@ -321,12 +345,16 @@ export async function recordRoadmapPresence(): Promise<void> {
   await apiFetch<{ recorded: boolean }>("/roadmap/presence", { method: "POST" });
 }
 
-export async function getRoadmap(userId?: string): Promise<RoadmapResponse> {
-  const resolvedUserId = userId ?? getUserId();
+/** One of the learner's Roadmaps. The active one when none is named. */
+export async function getRoadmap(roadmapId?: string | null): Promise<RoadmapResponse> {
   // /roadmap/current avoids App Router page collision on Labs (CAR-30 / CAR-20 pattern).
-  return apiFetch<RoadmapResponse>(
-    `/roadmap/current?user_id=${encodeURIComponent(resolvedUserId)}`,
-  );
+  return apiFetch<RoadmapResponse>(`/roadmap/current?${onRoadmap(roadmapId)}`);
+}
+
+function onRoadmap(roadmapId?: string | null, more: Record<string, string> = {}): string {
+  const params = new URLSearchParams({ user_id: getUserId(), ...more });
+  if (roadmapId) params.set("roadmap_id", roadmapId);
+  return params.toString();
 }
 
 export async function getReferenceEmbedHosts(): Promise<string[]> {
@@ -366,11 +394,14 @@ export async function downloadFundamentalsLab(
   if (!res.ok) {
     throw await readApiError(res);
   }
+  await saveResponse(res, `career-forge-${sectionId}-lab.zip`);
+}
+
+/** Hand the browser a file the API returned. */
+async function saveResponse(res: Response, fallbackName: string): Promise<void> {
   const blob = await res.blob();
   const disposition = res.headers.get("Content-Disposition") ?? "";
-  const matched = /filename="([^"]+)"/i.exec(disposition);
-  const filename =
-    matched?.[1] ?? `career-forge-${sectionId}-lab.zip`;
+  const filename = /filename="([^"]+)"/i.exec(disposition)?.[1] ?? fallbackName;
   const objectUrl = URL.createObjectURL(blob);
   try {
     const anchor = document.createElement("a");
@@ -413,39 +444,49 @@ export async function patchRoadmapChecklist(
 
 export async function getValidationQuestions(
   nodeId: string,
+  modality: Modality,
+  roadmapId?: string | null,
 ): Promise<ValidationQuestionsResponse> {
-  return apiFetch<ValidationQuestionsResponse>(
-    `/validation/questions?node_id=${encodeURIComponent(nodeId)}`,
-  );
+  const params = new URLSearchParams({ node_id: nodeId, modality });
+  if (roadmapId) params.set("roadmap_id", roadmapId);
+  return apiFetch<ValidationQuestionsResponse>(`/validation/questions?${params.toString()}`);
+}
+
+/** The attempt was left, handed in from another tab, or expired. */
+export class AttemptEndedError extends Error {
+  readonly name = "AttemptEndedError";
 }
 
 export async function submitValidation(
-  payload: ValidationRequest,
-  userId?: string,
+  payload: ValidationRequest & { attempt_id: string | null },
 ): Promise<ValidationRunResponse> {
-  const resolvedUserId = userId ?? getUserId();
-  return apiFetch<ValidationRunResponse>("/validation", {
-    method: "POST",
-    body: JSON.stringify({ user_id: resolvedUserId, ...payload }),
-  });
+  return apiFetch<ValidationRunResponse>(
+    "/validation",
+    { method: "POST", body: JSON.stringify({ user_id: getUserId(), ...payload }) },
+    (status) => (status === 409 ? new AttemptEndedError() : null),
+  );
 }
 
 export async function getKnowledgeGaps(
   nodeId: string,
+  roadmapId?: string | null,
   userId?: string,
 ): Promise<KnowledgeGapItem[]> {
   const resolvedUserId = userId ?? getUserId();
   const params = new URLSearchParams({ user_id: resolvedUserId, node_id: nodeId });
+  if (roadmapId) params.set("roadmap_id", roadmapId);
   return apiFetch<KnowledgeGapItem[]>(`/knowledge-gaps?${params.toString()}`);
 }
 
 export async function getMockInterviewQuestions(
   nodeId: string,
+  roadmapId?: string | null,
   userId?: string,
 ): Promise<MockInterviewQuestionsResponse> {
-  const resolvedUserId = userId ?? getUserId();
+  const params = new URLSearchParams({ node_id: nodeId, user_id: userId ?? getUserId() });
+  if (roadmapId) params.set("roadmap_id", roadmapId);
   return apiFetch<MockInterviewQuestionsResponse>(
-    `/mock-interview/questions?node_id=${encodeURIComponent(nodeId)}&user_id=${encodeURIComponent(resolvedUserId)}`,
+    `/mock-interview/questions?${params.toString()}`,
   );
 }
 
@@ -460,47 +501,113 @@ export async function submitMockInterview(
   });
 }
 
-export async function getMentorContext(
-  nodeId?: string | null,
-  userId?: string,
-): Promise<MentorContextSnapshot> {
-  const resolvedUserId = userId ?? getUserId();
-  const params = new URLSearchParams({ user_id: resolvedUserId });
-  if (nodeId) params.set("node_id", nodeId);
-  return apiFetch<MentorContextSnapshot>(`/mentor/context?${params.toString()}`);
+/** Leave an official attempt without handing it in. The assistants come back. */
+export async function leaveAssessment(
+  nodeId: string,
+  modality: Modality,
+  roadmapId?: string | null,
+): Promise<void> {
+  const query = onRoadmap(roadmapId, { node_id: nodeId, modality });
+  return apiFetch<void>(`/validation/attempt?${query}`, { method: "DELETE" });
 }
 
-export async function sendMentorMessage(
-  payload: MentorRequest,
-  userId?: string,
-): Promise<MentorRunResponse> {
-  const resolvedUserId = userId ?? getUserId();
+export async function getMentorContext(
+  roadmapId?: string | null,
+): Promise<MentorContextSnapshot> {
+  return apiFetch<MentorContextSnapshot>(`/mentor/context?${onRoadmap(roadmapId)}`);
+}
+
+export async function getMentorConversation(roadmapId?: string | null): Promise<Conversation> {
+  return apiFetch<Conversation>(`/mentor/conversation?${onRoadmap(roadmapId)}`);
+}
+
+export async function sendMentorMessage(payload: {
+  message: string;
+  roadmap_id?: string | null;
+}): Promise<MentorRunResponse> {
   return apiFetch<MentorRunResponse>("/mentor", {
     method: "POST",
-    body: JSON.stringify({ user_id: resolvedUserId, ...payload }),
+    body: JSON.stringify({ user_id: getUserId(), ...payload }),
   });
 }
 
-export async function getTutorContext(
-  nodeId?: string | null,
-  nodeTitle?: string | null,
-  userId?: string,
-): Promise<TutorContext> {
-  const resolvedUserId = userId ?? getUserId();
-  const params = new URLSearchParams({ user_id: resolvedUserId });
-  if (nodeId) params.set("node_id", nodeId);
-  if (nodeTitle) params.set("node_title", nodeTitle);
-  return apiFetch<TutorContext>(`/tutor/context?${params.toString()}`);
+export async function dismissMentorSuggestion(
+  key: string,
+  roadmapId?: string | null,
+): Promise<void> {
+  return apiFetch<void>("/mentor/suggestions/dismiss", {
+    method: "POST",
+    body: JSON.stringify({ user_id: getUserId(), roadmap_id: roadmapId, key }),
+  });
 }
 
-export async function sendTutorMessage(
-  payload: TutorRequest,
-  userId?: string,
-): Promise<TutorRunResponse> {
-  const resolvedUserId = userId ?? getUserId();
+export async function getTutorConversation(
+  nodeId: string,
+  roadmapId?: string | null,
+): Promise<Conversation> {
+  return apiFetch<Conversation>(
+    `/tutor/conversation?${onRoadmap(roadmapId, { node_id: nodeId })}`,
+  );
+}
+
+export async function sendTutorMessage(payload: TutorRequest): Promise<TutorRunResponse> {
   return apiFetch<TutorRunResponse>("/tutor", {
     method: "POST",
-    body: JSON.stringify({ user_id: resolvedUserId, ...payload }),
+    body: JSON.stringify({ user_id: getUserId(), ...payload }),
+  });
+}
+
+/** One Node to study. Without a Node, the one where she stopped. */
+export async function getStudyDesk(
+  nodeId?: string | null,
+  roadmapId?: string | null,
+): Promise<StudyDesk> {
+  return apiFetch<StudyDesk>(
+    `/study/desk?${onRoadmap(roadmapId, nodeId ? { node_id: nodeId } : {})}`,
+  );
+}
+
+export async function saveStudyPosition(
+  where: { node_id: string; roadmap_id?: string | null },
+  position: Omit<StudyPosition, "focus"> & { focus?: boolean },
+): Promise<StudyPosition> {
+  return apiFetch<StudyPosition>("/study/position", {
+    method: "PUT",
+    body: JSON.stringify({ user_id: getUserId(), ...where, ...position }),
+  });
+}
+
+/** Without a Node, everything she saved on the Roadmap. */
+export async function listStudyEvidence(
+  nodeId: string | null,
+  roadmapId?: string | null,
+): Promise<StudyEvidenceList> {
+  return apiFetch<StudyEvidenceList>(
+    `/study/evidence?${onRoadmap(roadmapId, nodeId ? { node_id: nodeId } : {})}`,
+  );
+}
+
+/** Create, or replace the one with this id. */
+export async function saveStudyEvidence(
+  where: { node_id: string; roadmap_id?: string | null },
+  draft: EvidenceDraft,
+  id?: string | null,
+): Promise<StudyEvidence> {
+  const query = onRoadmap();
+  return id
+    ? apiFetch<StudyEvidence>(`/study/evidence/${encodeURIComponent(id)}?${query}`, {
+        method: "PUT",
+        body: JSON.stringify(draft),
+      })
+    : apiFetch<StudyEvidence>("/study/evidence", {
+        method: "POST",
+        body: JSON.stringify({ user_id: getUserId(), ...where, ...draft }),
+      });
+}
+
+export async function deleteStudyEvidence(id: string): Promise<void> {
+  return apiFetch<void>(`/study/evidence/${encodeURIComponent(id)}?${onRoadmap()}`, {
+    method: "DELETE",
   });
 }
 
@@ -523,10 +630,16 @@ export async function openForge(publicId: string): Promise<RoadmapResponse> {
   });
 }
 
-export async function mintShareLink(publicId: string): Promise<ForgeLinkMintResponse> {
-  return apiFetch<ForgeLinkMintResponse>(
+export type ShareExpiryDays = 1 | 7 | 30;
+
+export async function mintShareLink(
+  publicId: string,
+  expiresInDays: ShareExpiryDays,
+  approved: EvidencePick & { preview_version: string },
+): Promise<ForgeShareMintResponse> {
+  return apiFetch<ForgeShareMintResponse>(
     `/me/forges/${encodeURIComponent(publicId)}/share`,
-    { method: "POST" },
+    { method: "POST", body: JSON.stringify({ expires_in_days: expiresInDays, ...approved }) },
   );
 }
 
@@ -619,6 +732,14 @@ export async function listLearnerAgentCredentials(): Promise<LearnerAgentCredent
   return body.credentials;
 }
 
+export async function revokeAllLearnerAgentCredentials(): Promise<void> {
+  const res = await fetch(`${backendUrl}/me/agent-credentials`, {
+    method: "DELETE",
+    credentials: "same-origin",
+  });
+  if (!res.ok) throw await readApiError(res);
+}
+
 export async function revokeLearnerAgentCredential(id: string): Promise<void> {
   const res = await fetch(
     `${backendUrl}/me/agent-credentials/${encodeURIComponent(id)}`,
@@ -659,6 +780,28 @@ export async function submitLearnerFeedback(input: {
   if (!res.ok) throw await readApiError(res);
 }
 
+/** A field left out stays as it is. */
+export async function updateMyProfile(changes: {
+  display_name?: string;
+  motivation?: string;
+  years_xp?: YearsXpRange | null;
+  weekly_hours?: number | null;
+}): Promise<MeProfileResponse> {
+  return apiFetch<MeProfileResponse>("/me/profile", {
+    method: "PATCH",
+    body: JSON.stringify(changes),
+  });
+}
+
+/** A field left out stays as it is on the server. */
+export async function updateStudyReminders(change: ReminderChange): Promise<PrivacySettings> {
+  return apiFetch<PrivacySettings>("/me/privacy", { method: "PATCH", body: JSON.stringify(change) });
+}
+
+export async function getBillingSummary(): Promise<BillingSummary> {
+  return apiFetch<BillingSummary>("/billing/summary", { cache: "no-store" });
+}
+
 export async function updateMyLocale(locale: "en" | "pt-BR"): Promise<void> {
   await apiFetch("/me/locale", {
     method: "PATCH",
@@ -666,9 +809,11 @@ export async function updateMyLocale(locale: "en" | "pt-BR"): Promise<void> {
   });
 }
 
-export async function startBillingPortal(): Promise<string> {
+/** With an action, Stripe returns her to the subscription screen. */
+export async function startBillingPortal(action?: "card" | "cancel"): Promise<string> {
   const body = await apiFetch<{ portal_url: string }>("/billing/portal", {
     method: "POST",
+    ...(action ? { body: JSON.stringify({ action }) } : {}),
   });
   return body.portal_url;
 }
@@ -981,14 +1126,15 @@ export async function verifyOtp(
 }
 
 /** Public share fetch — no identity adoption (Bearer optional). */
-export async function fetchSharedForge(token: string): Promise<RoadmapResponse> {
+export async function fetchSharedForge(token: string): Promise<SharedRoadmap> {
   const res = await fetch(
     `${backendUrl}/public/share/${encodeURIComponent(token)}`,
+    { cache: "no-store", signal: AbortSignal.timeout(8000) },
   );
   if (!res.ok) {
     throw await readApiError(res);
   }
-  return res.json() as Promise<RoadmapResponse>;
+  return res.json() as Promise<SharedRoadmap>;
 }
 
 export class ResumeConflictError extends Error {
@@ -1039,3 +1185,92 @@ export function absoluteAppUrl(path: string): string {
   return `${window.location.origin}${base}${normalized}`;
 }
 
+
+export async function listShareLinks(): Promise<ForgeShareSummary[]> {
+  const body = await apiFetch<{ items: ForgeShareSummary[] }>("/me/shares", {
+    cache: "no-store",
+  });
+  return body.items;
+}
+
+/** What a public link created now would show. */
+export function fetchSharePreview(publicId: string, pick: EvidencePick) {
+  const query = new URLSearchParams([
+    ...pick.evidence_ids.map((id) => ["evidence_ids", id]),
+    ...pick.reveal_ids.map((id) => ["reveal_ids", id]),
+  ]).toString();
+  return apiFetch<SharePreview>(
+    `/me/forges/${encodeURIComponent(publicId)}/share-preview${query && `?${query}`}`,
+    { cache: "no-store" },
+  );
+}
+
+/** A link already revoked elsewhere counts as revoked. */
+export async function revokeOneShareLink(publicId: string, shareId: number): Promise<void> {
+  try {
+    await apiFetch<ForgeShareRevokeResponse>(
+      `/me/forges/${encodeURIComponent(publicId)}/shares/${shareId}`,
+      { method: "DELETE" },
+    );
+  } catch (error) {
+    if ((error as { status?: number }).status !== 404) throw error;
+  }
+}
+
+export function getPrivacySettings() {
+  return apiFetch<PrivacySettings>("/me/privacy", { cache: "no-store" });
+}
+
+/** Stops links, agents and reminders at once. Erasing the data comes later. */
+export function requestAccountDeletion() {
+  return apiFetch<PrivacySettings>("/me/privacy/deletion-request", {
+    method: "POST",
+    body: JSON.stringify({ confirm: true }),
+  });
+}
+
+export function getCvData() {
+  return apiFetch<CvData>("/me/privacy/cv", { cache: "no-store" });
+}
+
+export function keepCvData(signals: CvSignals) {
+  return apiFetch<CvData>("/me/privacy/cv", { method: "PUT", body: JSON.stringify(signals) });
+}
+
+export function removeCvData() {
+  return apiFetch<void>("/me/privacy/cv", { method: "DELETE" });
+}
+
+export async function listConversations(): Promise<ConversationSummary[]> {
+  const body = await apiFetch<{ items: ConversationSummary[] }>("/me/conversations", {
+    cache: "no-store",
+  });
+  return body.items;
+}
+
+export async function readSavedConversation(id: string): Promise<ChatMessage[]> {
+  const body = await apiFetch<Conversation>(`/me/conversations/${encodeURIComponent(id)}`, {
+    cache: "no-store",
+  });
+  return body.messages;
+}
+
+/** One conversation, or every one of them. One already gone counts as deleted. */
+export async function deleteConversations(id?: string): Promise<void> {
+  try {
+    await apiFetch<void>(`/me/conversations${id ? `/${encodeURIComponent(id)}` : ""}`, {
+      method: "DELETE",
+    });
+  } catch (error) {
+    if ((error as { status?: number }).status !== 404) throw error;
+  }
+}
+
+export async function downloadMyData(): Promise<void> {
+  const res = await fetch(`${backendUrl}/me/export`, {
+    credentials: "same-origin",
+    cache: "no-store",
+  });
+  if (!res.ok) throw await readApiError(res);
+  await saveResponse(res, "career-forge.zip");
+}

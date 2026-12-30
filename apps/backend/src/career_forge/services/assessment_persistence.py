@@ -1,85 +1,96 @@
-"""Shared persistence for rubric assessments — validation + mock interview (HAC-78).
-
-`persist_validation_result` and `persist_mock_interview_result` previously
-duplicated ~70 LOC of identical persistence (resolve user → upsert
-UserSkillNode → status/mastery → merge evidence → insert Validation). Both now
-delegate to `persist_assessment_result`; the only behavioural difference is the
-`mock_interview` evidence flag and the stored question shape (supplied by the
-caller).
-"""
+"""Record an official attempt and what it does to mastery (HAC-78, LABS01-251)."""
 
 from __future__ import annotations
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from career_forge.db.models.user_skill_node import UserSkillNode as UserSkillNodeRow
+from career_forge.db.models.forge_artifact import ForgeArtifact
+from career_forge.db.models.user_skill_node import UserSkillNode
 from career_forge.db.models.validation import Validation
-from career_forge.db.repositories.user import ensure_user
+from career_forge.db.repositories.user import get_by_external_id
+from career_forge.errors import NotFoundError
 from career_forge.schemas.common import SkillStatus, ValidationStatus
-from career_forge.schemas.validation import ValidationResponse
-from career_forge.services.roadmap import merge_validation_evidence
+from career_forge.schemas.validation import AssessmentInput, ValidationResponse
+from career_forge.services.roadmap import (
+    ensure_catalog_row,
+    ensure_state_rows,
+    get_user_roadmap,
+    scope_id,
+)
+from career_forge.services.roadmap import LearnerNode
 
 
-def persist_assessment_result(
+def record_official_attempt(
     session: Session,
-    *,
-    user_id: str,
-    node_id: str,
+    target: LearnerNode,
+    attempt: AssessmentInput,
     result: ValidationResponse,
-    questions: list[dict],
-    answers: list[dict],
-    mock_interview: bool = False,
-) -> tuple[Validation, UserSkillNodeRow]:
-    """Persist a rubric assessment attempt and update the user skill node.
+) -> None:
+    """Store the attempt and move only the assessed Node.
 
-    Single source for the shared upsert → evidence → insert body used by both
-    validation and mock interview. ``questions``/``answers`` are the JSON rows
-    to store; ``mock_interview`` tags the evidence summary.
+    Approval is never withdrawn: a later attempt below the cutoff recommends a
+    review and leaves the best grade. A locked Node that fails stays locked,
+    because its prerequisites are still pending.
     """
-    user = ensure_user(session, user_id)
+    # Two attempts sent at once are recorded one after the other.
+    user = get_by_external_id(session, attempt.user_id, lock=True)
+    if user is None:
+        raise NotFoundError("Learner not found")
+    artifact = target.artifact
+    row = ensure_state_rows(session, user, artifact).get(attempt.node_id)
+    if row is None:
+        row = ensure_catalog_row(
+            session, user, attempt.node_id, target.roadmap, artifact,
+        )
+    session.refresh(row)
 
-    user_skill = session.scalar(
-        select(UserSkillNodeRow).where(
-            UserSkillNodeRow.user_id == user.id,
-            UserSkillNodeRow.skill_node_id == node_id,
+    mastered = row.status == SkillStatus.APROVADO.value
+    if result.status == ValidationStatus.APROVADO:
+        row.status = SkillStatus.APROVADO.value
+        row.mastery_score = max(row.mastery_score, result.score) if mastered else result.score
+        row.review_recommended = False
+    elif mastered:
+        row.review_recommended = True
+    else:
+        row.mastery_score = result.score
+        if target.node.status != SkillStatus.BLOQUEADO:
+            row.status = SkillStatus.REVISAR.value
+
+    session.add(
+        Validation(
+            user_id=user.id,
+            skill_node_id=attempt.node_id,
+            user_skill_node_id=row.id,
+            artifact_id=scope_id(artifact),
+            modality=attempt.modality,
+            score=result.score,
+            passed=result.status == ValidationStatus.APROVADO,
+            feedback=result.mentor_summary,
+            outcome=result.model_dump(
+                mode="json", include={"criteria", "strengths", "gaps", "next_action"},
+            ),
+            questions=[
+                {"id": answer.question_id, "prompt": prompt, "rubric_criterion": criterion}
+                for answer, prompt, criterion in zip(
+                    attempt.answers, attempt.prompts, attempt.rubric, strict=True,
+                )
+            ],
+            answers=[answer.model_dump() for answer in attempt.answers],
         ),
     )
-    if user_skill is None:
-        user_skill = UserSkillNodeRow(
-            user_id=user.id,
-            skill_node_id=node_id,
-            status=SkillStatus.EM_ESTUDO.value,
-            mastery_score=0,
-        )
-        session.add(user_skill)
-        session.flush()
-
-    passed = result.status == ValidationStatus.APROVADO
-    new_status = SkillStatus.APROVADO if passed else SkillStatus.REVISAR
-
-    user_skill.status = new_status.value
-    user_skill.mastery_score = result.score
-    user_skill.evidence = merge_validation_evidence(
-        user_skill.evidence,
-        strengths=result.strengths,
-        gaps=result.gaps,
-        next_action=result.next_action,
-        mock_interview=mock_interview,
-    )
-
-    validation = Validation(
-        user_id=user.id,
-        skill_node_id=node_id,
-        user_skill_node_id=user_skill.id,
-        score=result.score,
-        passed=passed,
-        feedback=result.mentor_summary,
-        questions=questions,
-        answers=answers,
-    )
-    session.add(validation)
+    session.flush()
+    _store_opened(session, attempt.user_id, artifact, ensure_state_rows(session, user, artifact))
     session.commit()
-    session.refresh(validation)
-    session.refresh(user_skill)
-    return validation, user_skill
+
+
+def _store_opened(
+    session: Session,
+    user_id: str,
+    artifact: ForgeArtifact | None,
+    rows: dict[str, UserSkillNode],
+) -> None:
+    """Write down what the approval opened. An older release reads only the rows."""
+    for node in get_user_roadmap(session, user_id, artifact=artifact).nodes:
+        row = rows.get(node.node_id)
+        if row is not None and row.status == SkillStatus.BLOQUEADO.value:
+            row.status = node.status.value

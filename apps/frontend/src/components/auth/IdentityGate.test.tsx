@@ -21,6 +21,7 @@ import {
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
 vi.mock("next/link", () => ({
@@ -82,8 +83,8 @@ describe("IdentityGate freeze", () => {
 
     expect(screen.getByTestId("identity-gate-topbar")).toBeTruthy();
     expect(screen.getByTestId("brand-lockup")).toBeTruthy();
-    expect(screen.getByTestId("identity-gate-back-welcome").getAttribute("href")).toBe(
-      "/welcome",
+    expect(screen.getByTestId("identity-gate-back").getAttribute("href")).toBe(
+      "/",
     );
 
     fireEvent.change(screen.getByTestId("identity-gate-email"), {
@@ -139,8 +140,8 @@ describe("IdentityGate password", () => {
     expect(screen.queryByTestId("identity-gate-borderless")).toBeNull();
     expect(screen.getByTestId("identity-gate-topbar")).toBeTruthy();
     expect(screen.getByTestId("brand-lockup")).toBeTruthy();
-    expect(screen.getByTestId("identity-gate-back-welcome").getAttribute("href")).toBe(
-      "/welcome",
+    expect(screen.getByTestId("identity-gate-back").getAttribute("href")).toBe(
+      "/",
     );
     unmount();
 

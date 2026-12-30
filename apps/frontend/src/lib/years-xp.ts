@@ -27,7 +27,3 @@ export function yearMessageKey(years: string): YearMessageKey | null {
   }
   return null;
 }
-
-export function formatYearsXpLabel(value: YearsXpRange): string {
-  return YEARS_XP_LABELS[value];
-}

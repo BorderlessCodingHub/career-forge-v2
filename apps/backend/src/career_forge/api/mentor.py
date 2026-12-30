@@ -1,28 +1,26 @@
-"""Contextual mentor HTTP routes — HAC-13."""
+"""Mentor HTTP routes — the whole Roadmap (HAC-13, LABS01-251)."""
 
 from __future__ import annotations
+
+import uuid
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
-from career_forge.ai.executor import get_graph_executor
-from career_forge.ai.run import (
-    GraphRun,
-    GraphRunResult,
-    get_graph_run_store,
-    unwrap_graph_output,
-)
 from career_forge.api.deps import EmailExternalId
 from career_forge.db.session import get_db
+from career_forge.schemas.assistant import Conversation
 from career_forge.schemas.mentor import (
+    DismissSuggestionRequest,
     MentorContextSnapshot,
     MentorRequest,
-    MentorResponse,
     MentorRunResponse,
 )
+from career_forge.services import assistant_flow
 from career_forge.services import mentor as mentor_service
-from career_forge.services.learner_locale import account_output_locale
-from career_forge.services.provider_switch import stamp_run_provider
+from career_forge.services.conversations import read_conversation
+from career_forge.services.open_assessments import require_assistance
+from career_forge.services.roadmap import learner_roadmap
 
 router = APIRouter()
 
@@ -30,11 +28,34 @@ router = APIRouter()
 @router.get("/context", response_model=MentorContextSnapshot)
 def get_mentor_context(
     external_id: EmailExternalId,
-    node_id: str | None = Query(default=None),
+    roadmap_id: uuid.UUID | None = Query(None),
     db: Session = Depends(get_db),
 ) -> MentorContextSnapshot:
-    """Return learner memory snapshot for mentor UI bootstrap."""
-    return mentor_service.load_mentor_context(db, external_id, node_id)
+    """What the Mentor knows about this Roadmap, with the reviews it suggests."""
+    on = learner_roadmap(db, external_id, roadmap_id)
+    require_assistance(db, on)
+    return mentor_service.load_mentor_context(db, on)
+
+
+@router.get("/conversation", response_model=Conversation)
+def get_mentor_conversation(
+    external_id: EmailExternalId,
+    roadmap_id: uuid.UUID | None = Query(None),
+    db: Session = Depends(get_db),
+) -> Conversation:
+    return read_conversation(db, learner_roadmap(db, external_id, roadmap_id), "mentor")
+
+
+@router.post("/suggestions/dismiss", status_code=204)
+def dismiss_suggestion(
+    body: DismissSuggestionRequest,
+    external_id: EmailExternalId,
+    db: Session = Depends(get_db),
+) -> None:
+    """Ignore one suggestion. The Roadmap does not change."""
+    on = learner_roadmap(db, external_id, body.roadmap_id)
+    require_assistance(db, on)
+    mentor_service.dismiss_suggestion(db, on, body.key)
 
 
 @router.post("", response_model=MentorRunResponse)
@@ -43,34 +64,4 @@ async def chat_with_mentor(
     external_id: EmailExternalId,
     db: Session = Depends(get_db),
 ) -> MentorRunResponse:
-    """Run contextual mentor chat — collect via GraphExecutor."""
-    payload = body.model_copy(update={"user_id": external_id})
-    context = mentor_service.load_mentor_context(db, external_id, payload.node_id)
-
-    store = get_graph_run_store()
-    run = stamp_run_provider(
-        GraphRun(
-            graph_name="mentor",
-            user_id=external_id,
-            input={
-                **payload.model_dump(),
-                "context_snapshot": context.model_dump(),
-                "output_locale": account_output_locale(external_id, db),
-            },
-        ),
-        db,
-    )
-    store.save(run)
-
-    executor = get_graph_executor()
-    result = await executor.execute(run, stream=False)
-    assert isinstance(result, GraphRunResult)
-
-    mentor = unwrap_graph_output(result.run.output, MentorResponse)
-
-    return MentorRunResponse(
-        run_id=result.run.id,
-        status=result.run.status,
-        events=result.events,
-        mentor=mentor,
-    )
+    return await assistant_flow.ask_mentor(db, body.model_copy(update={"user_id": external_id}))

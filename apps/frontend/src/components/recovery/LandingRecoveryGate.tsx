@@ -1,14 +1,17 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { GoalPicker } from "@/components/diagnosis";
-import { PaywallPanel } from "@/components/billing/PaywallPanel";
-import { Button } from "@/components/ui";
+import { FirstTrail } from "@/components/home/FirstTrail";
+import { StudioHome } from "@/components/home/StudioHome";
+import { Button, ButtonLink } from "@/components/ui";
 import {
   getMyProfile,
+  getRoadmap,
+  getStudyDesk,
   listForges,
   openForge,
   startForgeRunFromProfile,
@@ -16,13 +19,18 @@ import {
 import { setForgeRunId } from "@/lib/forge-session";
 import { hydrateOnboardingFromProfile } from "@/lib/profile-reuse";
 import { isPaywallError, type PaywallError } from "@/lib/paywall";
-import type { ForgeArtifactSummary } from "@/types/contracts";
+import type { ForgeArtifactSummary, RoadmapResponse, StudyDesk } from "@/types/contracts";
 
 type GateState =
   | { status: "loading" }
   | { status: "empty"; hasDiagnosis: boolean }
-  | { status: "ready"; items: ForgeArtifactSummary[]; hasDiagnosis: boolean }
-  | { status: "new-forge"; items: ForgeArtifactSummary[] }
+  | {
+      status: "ready";
+      items: ForgeArtifactSummary[];
+      name: string | null;
+      roadmap: RoadmapResponse | null;
+      desk: StudyDesk | null;
+    }
   | { status: "error"; message: string };
 
 function pickContinueTarget(items: ForgeArtifactSummary[]): ForgeArtifactSummary {
@@ -32,6 +40,10 @@ function pickContinueTarget(items: ForgeArtifactSummary[]): ForgeArtifactSummary
 export function LandingRecoveryGate() {
   const router = useRouter();
   const t = useTranslations("recovery");
+  const params = useSearchParams();
+  const newTrail = params.get("new");
+  const startingNew = newTrail === "1" || newTrail === "start";
+  const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<GateState>({ status: "loading" });
   const [busy, setBusy] = useState(false);
   const [paywall, setPaywall] = useState<PaywallError | null>(null);
@@ -50,18 +62,26 @@ export function LandingRecoveryGate() {
           setState({ status: "empty", hasDiagnosis });
           return;
         }
-        setState({ status: "ready", items, hasDiagnosis });
+        // Study answers for the active trail. Without one, she opens the last trail first.
+        const active = pickContinueTarget(items).is_active;
+        const [roadmap, desk] = active
+          ? await Promise.all([
+              getRoadmap().catch(() => null),
+              getStudyDesk().catch(() => null),
+            ])
+          : [null, null];
+        if (cancelled) return;
+        setState({ status: "ready", items, name: profile?.display_name ?? null, roadmap, desk });
       } catch (err) {
         if (cancelled) return;
         const message = err instanceof Error ? err.message : t("failedLoad");
-        // Fail open into goal picker so onboarding still works.
         setState({ status: "error", message });
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [t]);
+  }, [t, attempt]);
 
   async function handleContinue(items: ForgeArtifactSummary[]) {
     const target = pickContinueTarget(items);
@@ -115,9 +135,18 @@ export function LandingRecoveryGate() {
     }
   }
 
+  const picker = (suggestedGoal?: string | null) => (
+    <GoalPicker
+      key={newTrail}
+      suggestedGoal={suggestedGoal}
+      chosenGoal={params.get("goal")}
+      startAt={newTrail === "start" ? "form" : "bench"}
+    />
+  );
+
   if (state.status === "loading") {
     return (
-      <main className="min-h-screen grid-dots flex items-center justify-center p-8">
+      <main className="studio-page" data-width="wide">
         <p className="text-text-secondary" data-testid="landing-recovery-loading">
           {t("checking")}
         </p>
@@ -125,134 +154,55 @@ export function LandingRecoveryGate() {
     );
   }
 
-  if (state.status === "empty") {
-    if (state.hasDiagnosis) {
-      return (
-        <main
-          className="min-h-screen grid-dots px-4 py-16"
-          data-screen="landing-recovery"
-        >
-          <div className="mx-auto max-w-lg space-y-6">
-            <div>
-              <h1 className="text-3xl font-semibold text-text-primary">
-                {t("welcome")}
-              </h1>
-              <p className="mt-2 text-text-secondary">{t("savedDiagnosis")}</p>
-            </div>
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <Button
-                data-testid="landing-reforge-profile"
-                disabled={busy}
-                onClick={() => void handleReforgeFromProfile()}
-              >
-                {t("reforge")}
-              </Button>
-              <Button
-                variant="ghost"
-                data-testid="landing-new-forge"
-                disabled={busy}
-                onClick={() => setState({ status: "new-forge", items: [] })}
-              >
-                {t("newFromScratch")}
-              </Button>
-            </div>
-            {paywall ? (
-              <PaywallPanel checkoutAvailable={paywall.checkoutAvailable} />
-            ) : null}
-          </div>
-        </main>
-      );
-    }
-    return <GoalPicker />;
-  }
-
-  if (state.status === "new-forge") {
-    return <GoalPicker />;
-  }
-
   if (state.status === "error") {
+    if (startingNew) return picker();
     return (
-      <main className="min-h-screen grid-dots p-8" data-screen="landing-recovery">
-        <div className="mx-auto max-w-lg space-y-4">
-          <p className="text-text-secondary">{state.message}</p>
+      <main className="mx-auto w-[90%] max-w-lg space-y-4 py-11" data-screen="landing-recovery">
+        <p role="alert" className="text-text-secondary">
+          {state.message}
+        </p>
+        <div className="flex flex-wrap gap-3">
           <Button
-            data-testid="landing-recovery-fallback"
-            onClick={() => setState({ status: "empty", hasDiagnosis: false })}
+            data-testid="landing-recovery-retry"
+            onClick={() => {
+              setBusy(false);
+              setState({ status: "loading" });
+              setAttempt((count) => count + 1);
+            }}
           >
-            {t("startNew")}
+            {t("retry")}
           </Button>
+          <ButtonLink href="/?new=1" variant="ghost" data-testid="landing-recovery-fallback">
+            {t("startNew")}
+          </ButtonLink>
         </div>
       </main>
     );
   }
 
-  const { items, hasDiagnosis } = state;
-  const last = pickContinueTarget(items);
+  if (state.status === "ready") {
+    const current = pickContinueTarget(state.items);
+    if (startingNew) return picker(current.goal_id);
+    return (
+      <StudioHome
+        current={current}
+        roadmap={state.roadmap}
+        desk={state.desk}
+        name={state.name}
+        busy={busy}
+        onOpen={() => void handleContinue(state.items)}
+        onNew={() => router.push("/?new=1")}
+      />
+    );
+  }
 
+  if (startingNew) return picker();
   return (
-    <main
-      className="min-h-screen grid-dots px-4 py-16"
-      data-screen="landing-recovery"
-    >
-      <div className="mx-auto max-w-lg space-y-6">
-        <div>
-          <h1 className="text-3xl font-semibold text-text-primary">
-            {t("welcome")}
-          </h1>
-          <p className="mt-2 text-text-secondary">
-            {items.length === 1
-              ? t("savedOne", { count: items.length })
-              : t("savedMany", { count: items.length })}
-          </p>
-        </div>
-
-        <div className="rounded-md border border-border bg-surface px-4 py-3">
-          <p className="text-sm text-text-secondary">{t("lastForge")}</p>
-          <p className="mt-1 font-medium text-text-primary">{last.title}</p>
-          {last.goal_id ? (
-            <p className="mt-0.5 text-sm text-text-secondary">{last.goal_id}</p>
-          ) : null}
-        </div>
-
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-          <Button
-            data-testid="landing-continue"
-            disabled={busy}
-            onClick={() => void handleContinue(items)}
-          >
-            {t("continue")}
-          </Button>
-          <Button
-            variant="ghost"
-            data-testid="landing-view-all"
-            disabled={busy}
-            onClick={() => router.push("/forges")}
-          >
-            {t("viewAll")}
-          </Button>
-          {hasDiagnosis ? (
-            <Button
-              variant="ghost"
-              data-testid="landing-reforge-profile"
-              disabled={busy}
-              onClick={() => void handleReforgeFromProfile()}
-            >
-              {t("reforge")}
-            </Button>
-          ) : null}
-          <Button
-            variant="ghost"
-            data-testid="landing-new-forge"
-            disabled={busy}
-            onClick={() => setState({ status: "new-forge", items })}
-          >
-            {t("newForge")}
-          </Button>
-        </div>
-        {paywall ? (
-          <PaywallPanel checkoutAvailable={paywall.checkoutAvailable} />
-        ) : null}
-      </div>
-    </main>
+    <FirstTrail
+      hasDiagnosis={state.hasDiagnosis}
+      busy={busy}
+      paywall={paywall}
+      onResume={() => void handleReforgeFromProfile()}
+    />
   );
 }

@@ -12,11 +12,11 @@ Career Forge lives inside the **Borderless** ecosystem. Steady-state UI should m
 
 | Element | Rule |
 |---------|------|
-| Background | `#121212` flat dark — not navy `#0B0F19` |
-| Nodes | Brand purple cards `#5316CC` with mint progress `#2DEBB1` |
-| Accent | Logo purple `#5316CC` — CTAs, active nav pill |
-| Connections | Code Breakers graph ref: dashed grey lines with arrowheads; **artifact vertical spine (shipped):** solid 2px status-colored card↔dot connectors (`roadmap-connector-{id}`) |
-| Canvas | Dot grid; zoom controls bottom-left; minimap bottom-right |
+| Background | Studio: `#0B0A10`. Welcome, legal and operator: `#121212` |
+| Nodes | Dark tiles; violet border for the recommended one, lavender for the selected one |
+| Accent | Studio: `#7C3AED` fills, `#C4B5FD` (`accent-ink`) for links and the current state. Elsewhere `#5316CC` |
+| Connections | Lines from real prerequisites (`SkillMap`). Selected ones are lavender |
+| Canvas | The map fits the page. No zoom and no minimap |
 
 **References:** [borderless-code-breakers-dashboard.png](./references/borderless-code-breakers-dashboard.png) · [borderless-logo-brand.png](./references/borderless-logo-brand.png)
 
@@ -29,28 +29,26 @@ Full token table + component specs: [BORDERLESS-THEMING.md](./BORDERLESS-THEMING
 - Dev-friendly — feels like a tool, not a course marketplace
 - Reference mood: [roadmap.sh](https://roadmap.sh) backend beginner — **layout inspiration only**
 
-### Goal picker — minimal first screen (HAC-24)
+### Goal picker (LABS01-251)
 
-- **Layout:** Narrow column (~560px), no centered hero block
-- **Cards:** Text-only row buttons — title + "Coming soon" for disabled tracks
-- **No chrome:** Skip icons, domain counts, sprout meta, sparkles footer
-- **Motivation:** Single textarea + inline char count; CTA right-aligned
-- **Typography:** 32px headline (not 44px); step label in mono uppercase
+- **Layout:** art and title on the left, one form on the right; one column on phones
+- **Choices:** specialization, then Express or Personalized. The one she follows is preselected
+- **Required:** objective and experience. Hours are required for Express only
+- **What is missing** is said under the field, after she tries to continue
 
 ### Onboarding diagnostic — pill rounds (HAC-24)
 
 - **Not chat bubbles** — batch 2 questions per round in pill cards
 - Each pill: tag label + prompt + textarea
-- 3 rounds: seniority/context → stack/domain → gaps mapping
+- Up to 2 rounds; Express has at most one question
 - Sidebar shows a live "What the AI is mapping" checklist
 
 ### Steady-state roadmap canvas (HAC-21 + Borderless + HAC-24)
 
-- **Code Breakers–style canvas** — purple rounded topic nodes, progress bar at bottom, dashed dependency lines
-- **Vertical spine layout (HAC-24)** — central spine, nodes alternate left/right, **solid horizontal branch connectors** card ↔ dot (status-colored), category headers on spine
-- Layout combines roadmap.sh spine with Borderless node styling
-- Each node: title, status pill, mastery % / progress bar when known
-- Locked nodes dimmed; current focus highlighted (purple glow + mint accent)
+- **Map of zones** — one zone per category (a forged Roadmap has one); Nodes that do not depend on each other sit side by side; lines follow `prerequisites`
+- Each Node: status with icon and words, title, what it needs, study `x/y`
+- On phones the lines go and the words stay
+- One panel beside the map holds the only filled button
 - Roadmap is the **hero** on `/roadmap` — full canvas area inside Borderless app shell
 - **Optional AI sidebar** (Explain, Test knowledge, Chat) — right panel inside shell; user opens when needed
 
@@ -84,11 +82,9 @@ Full token table: [design-tokens.md](./design-tokens.md) · [BORDERLESS-THEMING.
 
 | Region | Rule |
 |--------|------|
-| **Sidebar** | Fixed left ~240px; BORDERLESS logo; nav list; active item = solid purple pill |
+| **Navigation** | Top row; a bar at the bottom on phones |
 | **Top bar** | Search (⌘K hint), calendar/utilities, sign out — above canvas |
-| **Main canvas** | Dot grid background; roadmap nodes; pan/zoom |
-| **Floating controls** | Zoom +/- and fit — bottom-left of canvas |
-| **Minimap** | Small roadmap preview — bottom-right |
+| **Main canvas** | The skill map, with one panel beside it |
 | **Forge stream** | Timeline in content area; **no canvas nodes** until reveal |
 | **AI panel** | Optional right sidebar inside shell — not full-page chat |
 
@@ -119,7 +115,12 @@ Reuse names from [`prototype/components.jsx`](./prototype/components.jsx):
 | `ForgeTimelineItem` | reasoning / artifact / decision rows |
 | `ChatBubble` | Onboarding + mentor |
 | `PrimaryButton` / `GhostButton` | Actions |
-| `LandingRecoveryGate` | CAR-27/29 — `/` return-visit gate; Continue / View all / New forge; **Forge again from last diagnosis** when `GET /me/profile` has diagnosis; empty+diagnosis gate; falls open to `GoalPicker` when empty or API error |
+| `LandingRecoveryGate` | Loads `/` and chooses: `StudioHome`, `GoalPicker`, or the saved-diagnosis screen when there is no trail |
+| `StudioHome` / `TrailProgressPanel` | Início: goes on with the active trail; mastery and study counted apart |
+| `ButtonLink` | A link with the look of `Button` |
+| `PageHeading` | Tag, title, lead and actions at the top of every studio screen |
+| `StudioArt` | Isometric drawing of a specialization. Decorative |
+| `GoalPicker` / `ExperienceFields` | New trail: specialization, Express or Personalized, objective, experience, hours |
 | `WelcomeShell` + `marketing/welcome/` | CAR-56/92 — `/welcome` Premium B honesty pass; Start diagnosis→`/`; no scenery modals or confetti; pt-BR CAR-37; footer opens `/legal/*` |
 | `LegalDocument` | LABS01-142 — public `/legal/privacy`, `/legal/terms`, `/legal/security` in `cf_locale` |
 | `PlgLanding` | Exploration at `/welcome/plg` — EN product-led; CTA→`/`; not linked from default `/welcome` |
@@ -133,18 +134,33 @@ Reuse names from [`prototype/components.jsx`](./prototype/components.jsx):
 | `welcome-motion.ts` | CAR-38 — stagger/duration/translate constants + hero delay styles (grill bands) |
 | `profile-reuse.ts` | CAR-29 — `hydrateOnboardingFromProfile` writes diagnosis + intake into sessionStorage for `/onboarding/edit` |
 | `DeployBadge` | Global fixed footer (`z-auto`) — deploy SHA/time + API health dot; stays **below** drawers (`z-40`/`z-50`); `local dev` when build env unset |
-| `ChecklistProgress` | Shared study progress UI — `compact` (canvas card: `x/y` + thin mint bar) or `full` (drawer: label, bar, disclaimer); stats from `checklist-progress-stats.ts` |
+| `ChecklistProgress` | Shared study progress UI — `compact` (`x/y` + thin mint bar) or `full` (label, bar, disclaimer); stats from `checklist-progress-stats.ts` |
 | `checklist-progress-stats` | Pure helpers: `getChecklistProgress` (per topic) + `getTrailChecklistProgressPct` (item-pooled across topics via `sum completed / sum total`) |
-| `ArtifactShell` topbar | Trail name is the title on the left, beside the logo. `mentor-report-link` is the only filled button. Fundamentals, Coding agent, and Feedback are quiet text. Locale and sign out follow a divider. **No** progress ring. `SetupHeader` and the identity-gate topbar use the same bar and the same quiet account cluster (`LearnerTopbarActions`); setup has no trail title and no mentor report; the gate shows Back to Welcome instead of sign out. Below 1024px the brand stays, the trail title stays and truncates, and one quiet Account menu button opens that cluster. Mentor report stays the only filled action, inside the menu. The bar sits above the page and under the drawers |
-| `TrailProgressRing` | Compact ~44px SVG ring in **page intro** (below subtitle) — item-pooled checklist % (`accent-mint` stroke); **Study progress** label; hidden when no checklist items |
-| `MentorAvatar` | Brand gradient `from-accent-mint to-accent` — `MentorDrawer` header only |
-| `VerticalSpineSkeleton` | Loading placeholder for artifact spine (`vertical-spine-skeleton`) — connector stubs match loaded layout |
-| `VerticalSpine` connectors | Solid 2px `roadmap-connector-{id}` — `border` default, `warning` revisar, `accent-mint` selected |
-| `MentorReportView` | `/report` evidence cards — structured summary (gaps / correct answers / next step); `data-testid="mentor-report"` + `mentor-report-entry-{node_id}` |
+| `InlineConfirm` | Asks in place, under the row it affects, before a revocation. Cancel holds the focus and Escape cancels |
+| `StudioArea` / `StudioTopbar` / `AccountLink` | The learner area: theme, four destinations, Agents, and the avatar that opens the account. Bottom bar on phones |
+| `SplitPage` / `PageHeading` / `BackLink` | Title and art beside one panel; the title of a page; the way back |
+| `Sheet` / `OptionGroup` / `Meter` / `ProgressBar` | Grid paper with corner marks; one choice among a few; the grade ring; study progress |
+| `Bench` / `MiniBench` | The illustrative experiment of a new trail and of Practice. Always labeled as an example; it stores and sends nothing |
+| `AccountScreen` / `Panel` / `Row` / `Quota` | `components/account/parts.tsx`: account pages in panels of two columns, one line per link or setting, and the quota of the month |
+| `useTrailTitle` | One name for a trail on every screen: hers, or the specialization in her language |
+| `AssistantDrawer` | One right drawer with a Tutor / Mentor switch: the conversation the server kept, help level, ticked evidence, review suggestions, paused state. Mounted on Study, Roadmap, the mock interview and the result |
+| `EvidencePanel` | Evidence list and form on `/study`; delete asks in place with `InlineConfirm` |
+| `ConfirmAction` | A button that turns into its own `InlineConfirm`. Cancel gives the focus back |
+| `PrivacySection` | One subject on `/privacy`: heading, explanation, notice, own loading and failure |
+| `SensitiveNotice` | What looks like a secret or personal data in an evidence, hidden by default, with a choice to show it |
+| `CvSignalList` | Résumé data as removable chips, on `/privacy` and `/onboarding/edit` |
+| `SharedCopy` | The public copy of a trail. The owner reviews the same component before the link exists |
+| `DismissButton` | The ✕ of every drawer |
+| `SkillMapSkeleton` | Loading placeholder of the map |
+| `SkillMap` / `SkillNode` | The map: zones, levels and connectors from `prerequisites` |
+| `AssessmentChooser` | `/validate?node=`: mock interview, technical interview and practical challenge, each saying whether it counts |
+| `CriteriaList` | Grade by criterion; shared by the assessment result and `/report` |
+| `useNodeStatusLabel` | One set of status words for the card and the drawer |
+| `MentorReportView` | `/report` skills list, evidence cards and previous history — structured summary (gaps / correct answers / next step); `data-testid="mentor-report"` + `mentor-report-entry-{node_id}` |
 | `EmbedHostQueue` | Content desk proof ritual — pending live host groups, sandbox preview with explicit confirmation before Liberate, and liberated host Revoke; shares the Reference viewer sandbox/referrer policy |
 | `format-node-title.ts` | Display-only helpers — `formatNodeTitleForDisplay`, `formatGoalForDisplay` (Goal on `/report`), `humanizeNodeId`, `formatLegacyMentorSummary`; never mutates stored ids |
-| `NodeDrawer` study checklist | Right drawer: collapsible sections default open, optional tutor row, sticky `validate-node-cta`; Escape + focus return; **does not** gate validation |
-| `SkillNode` (canvas) | Uniform purple card — title, description, optional `ChecklistProgress` compact when checklist items exist; no mastery % on card |
+| `NodeDrawer` | The Node panel of the map: beside it on desktop, a sheet on phones. State, needs, study progress, gaps and actions; activities stay in Study |
+| `SkillNode` | Tile of the map: status in text and icon, title, what it needs, compact `ChecklistProgress`. The look follows the state; no grade |
 | Dismiss icon button | Square `h-9 w-9`, `text-red-400`, hover/focus `red-900/60` on dark elevated surfaces (drawer close); row delete uses lighter `text-red-500` + `red-500/10` (`EditableDiagnosis`) — same family, different weight |
 
 When adding a **new** shared pattern (e.g. drawer shell, SSE row variant), document it in [PRODUCT-SOURCE-OF-TRUTH.md](./PRODUCT-SOURCE-OF-TRUTH.md) Implementation notes.
@@ -155,16 +171,17 @@ When adding a **new** shared pattern (e.g. drawer shell, SSE row variant), docum
 
 | Screen type | Layout |
 |-------------|--------|
-| **All routes** | Fixed bottom `DeployBadge` (~32px, `z-auto`); root `body` uses `pb-8` so CTAs are not covered; overlays (node drawer, mentor drawer) use `z-40`/`z-50` and stack above the badge |
+| **All routes** | Fixed bottom `DeployBadge` (~32px, `z-auto`); root `body` uses `pb-8` so CTAs are not covered; overlays (node drawer, assistant drawer) use `z-40`/`z-50` and stack above the badge |
 | Marketing/entry | Centered hero, max-width ~720px |
-| Recovery (CAR-27/29) | Centered column ~`max-w-lg` / `max-w-2xl`; border+surface rows; Continue / Open primary; share/resume/revoke/rename ghost; resume conflict chooser on `/resume/[token]` — no cards-as-decoration beyond interactive list rows |
+| My roadmaps | One card per trail, with its art and progress; only the active one has the filled Open button; rename and ⋯ on each |
 | Editable diagnosis | Structured lists, full-width, single CTA "Generate roadmap" |
 | Forge (during stream) | **Timeline only** — centered or full-width column, numbered steps 1–N |
 | Forge reveal | Animation overlay → vertical roadmap materializes; after done, resume copy-once (`forge-resume-copy`) + optional email store (`forge-email-store`) beside roadmap CTA |
-| Roadmap steady state | `ArtifactShell` topbar: trail title on the left, filled `mentor-report-link` on the right; page intro = subtitle + optional centered `trail-progress-ring`; spine + uniform nodes + solid card↔dot connectors; **click node** → accordion drawer + sticky validate CTA; optional tutor row in drawer |
-| Mentor report | `/report` — learner header grid + validation cards; human **Goal** + topic titles; structured summary per entry; **Back to roadmap** CTA |
+| Roadmap steady state | Title, numbered stages, and the Node panel beside them |
+| Mentor report | `/report` — learner header grid + study/mastery per skill + one card per official attempt + previous history; human **Goal** + topic titles; structured summary per entry; **Back to roadmap** CTA |
 | Validation | Focus mode — question card dominant, minimal chrome |
-| Mentor | Report via topbar `mentor-report-link` → `/report` structured evidence cards; no contextual chat drawer on artifact canvas |
+| Study | `/study` — three columns: steps, reading, assistant; focus mode hides the navigation |
+| Mentor | `/report` is a destination of the navigation; conversation in `AssistantDrawer`, opened from the map page |
 
 Desktop-first **1280px**. Mobile responsive nice-to-have for hackathon.
 
@@ -196,7 +213,8 @@ Before merging UI for these screens, verify against prototype:
 
 **Mastery validation**
 - [ ] Headline: prove learning, not "quiz"
-- [ ] Result shows score + got right / improve / next step
+- [ ] Says whether the attempt counts before it starts
+- [ ] Result shows score, each criterion, got right / improve / next step
 - [ ] Optional collapsed mentor_summary
 
 ---

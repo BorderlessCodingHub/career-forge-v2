@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import sentry_sdk
@@ -9,14 +10,35 @@ import sentry_sdk
 from career_forge.config import settings
 
 
-def _scrub_email(event: dict[str, Any], _hint: dict[str, Any]) -> dict[str, Any]:
+# Whoever has one of these links can open it: public Roadmaps, resume, account, stream.
+_LINK_SECRETS = (
+    re.compile(r"(\b(?:share|resume)/)[\w-]{20,}"),
+    re.compile(r"(\b(?:token|ticket|code|state)=)[^&#\s\"']+"),
+)
+
+
+def _without_link_secrets(value: Any) -> Any:
+    if isinstance(value, str):
+        for secret in _LINK_SECRETS:
+            value = secret.sub(r"\1[hidden]", value)
+        return value
+    if isinstance(value, dict):
+        return {key: _without_link_secrets(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_without_link_secrets(item) for item in value]
+    return value
+
+
+def _scrub(event: dict[str, Any], _hint: dict[str, Any]) -> dict[str, Any]:
     event.pop("user", None)
-    return event
+    return _without_link_secrets(event)
 
 
 # sentry-sdk 3 removed send_default_pii; this matches the old False behavior.
 _DATA_COLLECTION = {
     "user_info": False,
+    # A frame may hold a résumé, a conversation or an answer.
+    "stack_frame_variables": False,
     "http_bodies": [],
     "graphql": {"document": False, "variables": False},
     "gen_ai": {"inputs": False, "outputs": False},
@@ -52,5 +74,7 @@ def init_sentry() -> None:
         release=release,
         data_collection=_DATA_COLLECTION,
         traces_sample_rate=1.0 if settings.env.lower() != "production" else 0.1,
-        before_send=_scrub_email,
+        before_send=_scrub,
+        # SDK 3 streams spans one by one; before_send_transaction is gone.
+        before_send_span=_scrub,
     )

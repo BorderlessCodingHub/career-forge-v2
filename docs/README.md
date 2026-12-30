@@ -39,7 +39,7 @@ Career Forge v2 — Borderless Labs (`labs.borderlesscoding.com/career-forge`). 
 | [engineering/AGENT-LIFECYCLE.md](./engineering/AGENT-LIFECYCLE.md) | Session planning · P/S/B · QA |
 | [engineering/DEPLOY-VPS.md](./engineering/DEPLOY-VPS.md) | Alternate VPS notes (Labs path is primary) |
 | [engineering/MEMBERSHIP.md](./engineering/MEMBERSHIP.md) | CAR-45 soft label · Borderless `GET members?email=` contract |
-| [engineering/ENTITLEMENT.md](./engineering/ENTITLEMENT.md) | Paywall · unpaid `external` blocked before diagnosis (ADR-005 / CAR-57) |
+| [engineering/ENTITLEMENT.md](./engineering/ENTITLEMENT.md) | Paywall · one forge for `external`, then the subscription · billing summary and portal (ADR-005, ADR-018) |
 | [engineering/FUNDAMENTALS-INGESTION.md](./engineering/FUNDAMENTALS-INGESTION.md) | Section blueprint · chapter is canonical · section ready |
 
 ## Product decisions (ADRs)
@@ -51,9 +51,17 @@ Career Forge v2 — Borderless Labs (`labs.borderlesscoding.com/career-forge`). 
 | [ADR-002 universal profile](./decisions/ADR-002-universal-profile-framework.md) | 5 profile dims — **keys live in prod**; no F2 schema migration |
 | [ADR-003 forge recovery](./decisions/ADR-003-forge-recovery-auth-scaffold.md) | Auth scaffold + forge artifacts (timing → ADR-005) |
 | [ADR-004 canonical skill content](./decisions/ADR-004-canonical-skill-content.md) | N:1 still stands; unit and node attach superseded by ADR-010 |
+| [ADR-005 identity gate](./decisions/ADR-005-identity-gate-product-entry.md) | Email identity at product entry · one forge for `external`, then the Paywall · public Bancada (§7) |
 | [ADR-010 Fundamentals](./decisions/ADR-010-fundamentals.md) | One reading per Goal, off the Roadmap |
 | [ADR-011 learner agent credential](./decisions/ADR-011-learner-agent-credential.md) | Coding agent lists Roadmaps, reads the active one, ticks checklist |
-| [ADR-005 identity gate](./decisions/ADR-005-identity-gate-product-entry.md) | Email identity at product entry · paywall before diagnosis |
+| [ADR-012 session cookie](./decisions/ADR-012-email-identity-session-cookie.md) | Email identity session in an HttpOnly cookie |
+| [ADR-013 official assessments](./decisions/ADR-013-official-assessments-per-roadmap.md) | What counts for mastery · state kept per Roadmap |
+| [ADR-014 study and assistance](./decisions/ADR-014-study-and-assistance.md) | Study page · private evidence · Tutor and Mentor pause in official attempts |
+| [ADR-015 learner data](./decisions/ADR-015-learner-data-control.md) | Résumé, conversations, sharing, export, deletion |
+| [ADR-016 Express diagnosis](./decisions/ADR-016-express-diagnosis.md) | Express beside the interview |
+| [ADR-017 studio identity](./decisions/ADR-017-studio-identity.md) | Look and navigation of the learner area · Bancada |
+| [ADR-018 account](./decisions/ADR-018-account-reminders-subscription.md) | Account, preferences, reminder days, subscription |
+| [product/ESTUDIO-BORDERLESS.md](./product/ESTUDIO-BORDERLESS.md) | Learner area: the 42 decisions, scope and acceptance (LABS01-251) |
 | [product/DIAGNOSIS-INTERVIEW.md](./product/DIAGNOSIS-INTERVIEW.md) | Engineering spec · API · sequence |
 | [product/learner-mail-absolute-links.md](./product/learner-mail-absolute-links.md) | Learner letters carry an absolute URL · grill lock 2026-10-18 |
 
@@ -67,7 +75,7 @@ Career Forge v2 — Borderless Labs (`labs.borderlesscoding.com/career-forge`). 
 
 | Doc | Purpose |
 |-----|---------|
-| [claude-design-docs/](../claude-design-docs/) | UI prototype + tokens (rebrand F3) |
+| [claude-design-docs/](../claude-design-docs/) | Screens, flow and tokens of the learner area; first prototype |
 
 ## Archive
 

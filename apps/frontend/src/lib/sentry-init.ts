@@ -1,6 +1,8 @@
 import * as Sentry from "@sentry/nextjs";
 
-/** Errors + tracing. Email is stripped. No learner feedback widget. */
+import { scrub } from "@/lib/sentry-scrub";
+
+/** Errors + tracing. Email and private links are stripped. No learner feedback widget. */
 export function initSentry(): void {
   const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN?.trim();
   if (!dsn) return;
@@ -17,9 +19,8 @@ export function initSentry(): void {
       (process.env.NODE_ENV === "production" ? "labs" : "local"),
     release,
     tracesSampleRate: process.env.NODE_ENV === "development" ? 1.0 : 0.1,
-    beforeSend(event) {
-      delete event.user;
-      return event;
-    },
+    beforeSend: (event) => scrub(event),
+    // Spans are sent one by one: beforeSendTransaction would never run.
+    beforeSendSpan: (span) => scrub(span),
   });
 }

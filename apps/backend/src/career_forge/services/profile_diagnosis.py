@@ -19,6 +19,7 @@ from career_forge.schemas.profile_diagnosis import (
     DiagnosisMotorIntake,
     parse_profile_diagnosis,
 )
+from career_forge.services.cv_data import keep_only_confirmed
 from career_forge.services.soft_gate import diagnosis_dump_for_persist
 
 
@@ -67,7 +68,7 @@ def confirm_diagnosis(
         goal_id=body.goal_id,
         motivation=body.motivation,
         years_xp=body.years_xp,
-        cv=body.cv,
+        weekly_hours=body.weekly_hours,
         answers=body.answers,
         cv_signals=body.cv_signals,
     )
@@ -96,6 +97,7 @@ def confirm_diagnosis(
         profile.motivation = body.motivation
         profile.diagnosis = envelope
 
+    keep_only_confirmed(session, body.user_id, diagnosis)
     session.commit()
     session.refresh(profile)
 
@@ -127,7 +129,6 @@ def load_forge_motor_input(session: Session, external_id: str) -> dict[str, Any]
         "goal_id": intake["goal_id"],
         "motivation": intake["motivation"],
         "years_xp": intake.get("years_xp"),
-        "cv": intake.get("cv"),
+        "weekly_hours": intake.get("weekly_hours"),
         "answers": intake.get("answers") or {},
-        "cv_signals": intake.get("cv_signals"),
     }

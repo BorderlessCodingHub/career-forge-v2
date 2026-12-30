@@ -19,6 +19,7 @@ from career_forge.schemas.fundamentals import (
     FundamentalsLocale,
 )
 from career_forge.schemas.fundamentals_ingestion import FundamentalsManifest
+from career_forge.schemas.study import FundamentalsChapterLink
 
 GOAL_IDS = ("rag-engineer", "agent-engineer", "llm-evals", "fine-tuning")
 _SECTION_ID = re.compile(r"^[a-z][a-z0-9]*(?:\.[a-z0-9]+)+$")
@@ -102,6 +103,30 @@ def _chapter_sections(goal_id: str) -> list[FundamentalsGuideSection] | None:
             )
         )
     return sections or None
+
+
+def chapters_for_skill(node_id: str) -> list[FundamentalsChapterLink]:
+    """Chapters an editor linked to this skill id. A similar title is not a link."""
+    root = fundamentals_content_dir()
+    links = json.loads((root / "skills.json").read_text(encoding="utf-8"))
+    for goal_id, skills in links.items():
+        wanted = skills.get(node_id)
+        if not wanted:
+            continue
+        manifest = FundamentalsManifest.model_validate_json(
+            (root / goal_id / "manifest.json").read_text(encoding="utf-8"),
+        )
+        titles = {section.id: section.title for section in manifest.sections}
+        return [
+            FundamentalsChapterLink(
+                goal_id=goal_id,
+                section_id=section_id,
+                title=titles[section_id],
+                lab_available=_lab_present(root / goal_id / "sections" / section_id),
+            )
+            for section_id in wanted
+        ]
+    return []
 
 
 def lab_download_filename(section_id: str) -> str:

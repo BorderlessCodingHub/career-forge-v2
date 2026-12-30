@@ -1,0 +1,50 @@
+{
+ "rag-engineer": {
+  "rag-embeddings": ["rag.m01.c05", "rag.m02.c01"],
+  "rag-chunking": ["rag.m01.c04", "rag.m06.c01"],
+  "rag-retrieval": ["rag.m02.c02", "rag.m02.c01", "rag.m02.c03"],
+  "rag-hybrid-search": ["rag.m04.c01", "rag.m02.c04"],
+  "rag-rerank": ["rag.m04.c02"],
+  "rag-grounding": ["rag.m03.c04", "rag.m03.c01"],
+  "rag-eval": ["rag.m03.c02", "rag.m03.c03", "rag.m03.c05"],
+  "rag-orchestration": ["rag.m01.c02", "rag.m02.c05", "rag.m06.c03"],
+  "rag-production": ["rag.m05.c01", "rag.m05.c05", "rag.m05.c06"],
+  "rag-latency-cost": ["rag.m05.c02", "rag.m05.c06"]
+ },
+ "agent-engineer": {
+  "agent-tool-use": ["agent.m01.c03", "agent.m01.c04", "agent.m04.c03"],
+  "agent-mcp": ["agent.m01.c03", "agent.m05.c02"],
+  "agent-orchestration": ["agent.m02.c03", "agent.m02.c02", "agent.m02.c04"],
+  "agent-planning": ["agent.m04.c01", "agent.m01.c02"],
+  "agent-memory": ["agent.m03.c01", "agent.m03.c02", "agent.m03.c03"],
+  "agent-multi-agent": ["agent.m04.c05", "agent.m02.c05"],
+  "agent-failure-modes": ["agent.m04.c03", "agent.m04.c04"],
+  "agent-observability": ["agent.m05.c05", "agent.m06.c04"],
+  "agent-guardrails": ["agent.m05.c02", "agent.m05.c01", "agent.m04.c02"],
+  "agent-ship": ["agent.m06.c01", "agent.m06.c02", "agent.m06.c05"]
+ },
+ "llm-evals": {
+  "evals-metrics": ["eval.m03.c02", "eval.m03.c03"],
+  "evals-llm-judge": ["eval.m03.c04", "eval.m03.c05"],
+  "evals-datasets": ["eval.m02.c01", "eval.m02.c02"],
+  "evals-regression": ["eval.m05.c02", "eval.m05.c01"],
+  "evals-tracing": ["eval.m04.c01", "eval.m04.c03"],
+  "evals-online": ["eval.m05.c03", "eval.m06.c02"],
+  "evals-prompt-versioning": ["eval.m05.c01", "eval.m02.c05"],
+  "evals-cost-latency": ["eval.m04.c02"],
+  "evals-guardrails-safety": ["eval.m05.c04"],
+  "evals-llmops": ["eval.m05.c05", "eval.m05.c06"]
+ },
+ "fine-tuning": {
+  "ft-when-to-tune": ["ft.m01.c04", "ft.m01.c01"],
+  "ft-data-prep": ["ft.m02.c02", "ft.m02.c03", "ft.m02.c04"],
+  "ft-sft": ["ft.m03.c01", "ft.m03.c02", "ft.m03.c03"],
+  "ft-lora": ["ft.m04.c02", "ft.m04.c01"],
+  "ft-quantization": ["ft.m04.c03"],
+  "ft-dpo": ["ft.m05.c03", "ft.m05.c02"],
+  "ft-alignment": ["ft.m05.c05", "ft.m05.c01"],
+  "ft-eval": ["ft.m03.c05"],
+  "ft-distributed": ["ft.m04.c04"],
+  "ft-serve": ["ft.m06.c02", "ft.m06.c01"]
+ }
+}

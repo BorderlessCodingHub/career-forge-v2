@@ -1,8 +1,11 @@
 "use client";
 
+import { ArrowRight, BookOpen, Check, CheckCheck, Layers, Terminal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
+import { AccountScreen, Panel, Row } from "@/components/account/parts";
+import { Button } from "@/components/ui";
 import {
   allowCodingAgentAuthorization,
   leaveCodingAgentAuthorization,
@@ -138,79 +141,97 @@ export function CodingAgentConnectPage() {
     }
   }
 
+  const open =
+    visit && (phase === "ready" || phase === "allowing" || phase === "refusing" || phase === "leaving");
+  const acts = [
+    { icon: Layers, text: t("actList") },
+    { icon: BookOpen, text: t("actRead") },
+    { icon: CheckCheck, text: t("actMark") },
+    { icon: Terminal, text: t("actTeach") },
+  ];
+
   return (
-    <main className="mx-auto w-full max-w-xl px-6 py-10" data-testid="coding-agent-connect">
-      <h1 className="text-2xl font-semibold text-text-primary">{visit?.name ?? t("title")}</h1>
+    <AccountScreen
+      back={{ href: "/coding-agent", label: t("agents") }}
+      title={visit ? t("allowName", { name: visit.name }) : t("title")}
+      lead={t("lead")}
+      data-testid="coding-agent-connect"
+    >
+      {phase === "loading" ? <p role="status">{t("loading")}</p> : null}
       {phase === "signed-out" ? (
-        <p className="mt-6 text-sm text-text-secondary" data-testid="coding-agent-connect-signed-out">
-          {t("signedOut")}
-        </p>
+        <p data-testid="coding-agent-connect-signed-out">{t("signedOut")}</p>
       ) : null}
-      {phase === "unavailable" ? (
-        <p className="mt-6 text-sm text-text-secondary">{t("unavailable")}</p>
-      ) : null}
+      {phase === "unavailable" ? <p>{t("unavailable")}</p> : null}
       {phase === "ended" ? (
-        <div className="mt-6" data-testid="coding-agent-connect-ended">
-          <p className="text-sm text-text-primary">{t("nothingGranted")}</p>
-          <p className="mt-2 text-sm text-text-secondary">{t("startAgain")}</p>
+        <div className="ac-stack" data-testid="coding-agent-connect-ended">
+          <p className="text-text-primary">{t("nothingGranted")}</p>
+          <p>{t("startAgain")}</p>
         </div>
       ) : null}
-      {(phase === "ready" || phase === "allowing" || phase === "refusing" || phase === "leaving") &&
-      visit ? (
-        <>
-          <p className="mt-3 text-sm text-text-primary" data-testid="coding-agent-connect-email">
-            {visit.email}
-          </p>
-          {visit.adding_another ? (
-            <p className="mt-3 text-sm text-text-primary" data-testid="coding-agent-connect-adding-another">
-              {t("addingAnother", { name: visit.name })}
-            </p>
-          ) : null}
-          <section className="mt-8" aria-label={t("actsLabel")}>
-            <h2 className="text-sm font-medium text-text-primary">{t("actsLabel")}</h2>
-            <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-text-secondary" data-testid="coding-agent-connect-acts">
-              <li>{t("actList")}</li>
-              <li>{t("actRead")}</li>
-              <li>{t("actMark")}</li>
-              <li>{t("actTeach")}</li>
+      {open ? (
+        <div className="ac-grid">
+          <Panel title={t("actsLabel")}>
+            <ul data-testid="coding-agent-connect-acts">
+              {acts.map((act) => (
+                <li key={act.text}>
+                  <Row icon={act.icon} label={act.text} />
+                </li>
+              ))}
             </ul>
-          </section>
-          {error ? (
-            <p className="mt-3 text-sm text-warning" role="alert">
-              {error}
+          </Panel>
+          <Panel title={t("connection")}>
+            <div className="ac-terminal" aria-hidden>
+              <Terminal className="h-6 w-6" />
+              <strong>{visit.name}</strong>
+              <ArrowRight className="h-4 w-4" />
+              <strong>{t("studio")}</strong>
+            </div>
+            <p className="text-text-primary" data-testid="coding-agent-connect-email">
+              {visit.email}
             </p>
-          ) : null}
-          <div className="mt-6 flex items-center gap-4">
-            <button
-              type="button"
-              disabled={phase !== "ready"}
-              data-testid="coding-agent-connect-allow"
-              className="inline-flex h-9 items-center rounded-md bg-accent px-4 text-xs font-medium text-white disabled:opacity-50"
-              onClick={() => void allow()}
-            >
-              {phase === "allowing" ? t("allowing") : t("allow")}
-            </button>
-            <button
-              type="button"
-              disabled={phase !== "ready"}
-              data-testid="coding-agent-connect-refuse"
-              className="inline-flex h-9 items-center rounded-md border border-border px-4 text-xs font-medium text-text-primary disabled:opacity-50"
-              onClick={() => void refuse()}
-            >
-              {t("refuse")}
-            </button>
-            <button
-              type="button"
-              disabled={phase !== "ready"}
-              data-testid="coding-agent-connect-leave"
-              className="inline-flex h-9 items-center text-xs font-medium text-text-secondary disabled:opacity-50"
-              onClick={() => void leave()}
-            >
-              {t("leave")}
-            </button>
-          </div>
-        </>
+            {visit.adding_another ? (
+              <p className="text-text-primary" data-testid="coding-agent-connect-adding-another">
+                {t("addingAnother", { name: visit.name })}
+              </p>
+            ) : null}
+            <p className="ac-detail">{t("limits")}</p>
+            {error ? (
+              <p className="text-warning" role="alert">
+                {error}
+              </p>
+            ) : null}
+            <div className="ac-actions">
+              <Button
+                type="button"
+                disabled={phase !== "ready"}
+                data-testid="coding-agent-connect-allow"
+                onClick={() => void allow()}
+              >
+                {phase === "allowing" ? t("allowing") : t("allow")}
+                <Check className="h-[17px] w-[17px]" aria-hidden />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={phase !== "ready"}
+                data-testid="coding-agent-connect-refuse"
+                onClick={() => void refuse()}
+              >
+                {t("refuse")}
+              </Button>
+              <Button
+                type="button"
+                variant="quiet"
+                disabled={phase !== "ready"}
+                data-testid="coding-agent-connect-leave"
+                onClick={() => void leave()}
+              >
+                {t("leave")}
+              </Button>
+            </div>
+          </Panel>
+        </div>
       ) : null}
-    </main>
+    </AccountScreen>
   );
 }

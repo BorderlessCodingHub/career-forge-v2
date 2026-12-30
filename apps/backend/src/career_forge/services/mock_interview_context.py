@@ -2,14 +2,21 @@
 
 from __future__ import annotations
 
+import uuid
 from typing import Any
 
 from sqlalchemy.orm import Session
 
+from career_forge.db.repositories.user import get_by_external_id
 from career_forge.errors import DomainError
 from career_forge.services.forge_context import LearnerForgeContext, build_forge_context_from_input
 from career_forge.services.profile_diagnosis import load_forge_motor_input
-from career_forge.services.roadmap import resolve_skill_node_catalog_entry, get_user_roadmap
+from career_forge.services.roadmap import (
+    find_artifact,
+    get_user_roadmap,
+    key_concepts_by_node,
+    resolve_skill_node_catalog_entry,
+)
 
 
 def _strip_checklist_fields(items: list[dict]) -> list[dict[str, str]]:
@@ -19,12 +26,17 @@ def _strip_checklist_fields(items: list[dict]) -> list[dict[str, str]]:
     ]
 
 
-def _open_gap_concepts(session: Session, *, user_id: str, node_id: str) -> list[str]:
+def _open_gap_concepts(
+    session: Session, *, user_id: str, node_id: str, roadmap_id: uuid.UUID | None,
+) -> list[str]:
     """Unresolved gap concepts for this node — lets the next mock target weak spots (HAC-68)."""
     try:
         from career_forge.services.knowledge_gaps import list_open_gaps
 
-        return [gap.concept for gap in list_open_gaps(session, user_id=user_id, skill_node_id=node_id)]
+        gaps = list_open_gaps(
+            session, user_id=user_id, skill_node_id=node_id, roadmap_id=roadmap_id,
+        )
+        return [gap.concept for gap in gaps]
     except Exception:
         return []
 
@@ -34,16 +46,31 @@ def build_mock_interview_context(
     *,
     user_id: str,
     node_id: str,
+    roadmap_id: uuid.UUID | None = None,
 ) -> tuple[dict[str, Any], LearnerForgeContext | None]:
     """Return study-block payload + optional learner forge context."""
     node = resolve_skill_node_catalog_entry(session, node_id)
 
-    roadmap = get_user_roadmap(session, user_id)
-    roadmap_node = next((item for item in roadmap.nodes if item.node_id == node_id), None)
+    user = get_by_external_id(session, user_id)
+    artifact = find_artifact(session, user, roadmap_id) if user is not None else None
+    roadmap = get_user_roadmap(session, user_id, artifact=artifact)
+    roadmap_node = roadmap.find(node_id)
     tasks = _strip_checklist_fields(roadmap_node.tasks if roadmap_node else [])
     references = _strip_checklist_fields(roadmap_node.references if roadmap_node else [])
 
-    open_gaps = _open_gap_concepts(session, user_id=user_id, node_id=node_id)
+    open_gaps = _open_gap_concepts(
+        session, user_id=user_id, node_id=node_id, roadmap_id=roadmap_id,
+    )
+
+    concepts = key_concepts_by_node(session, user, artifact).get(node_id)
+    if concepts:
+        node = {**node, "key_concepts": concepts}
+    if roadmap_node is not None:
+        # Her own Roadmap wins over the catalog row other learners may share.
+        mine = roadmap_node.model_dump(
+            include={"title", "description", "prerequisites", "outcomes", "rubric"},
+        )
+        node = {**node, **{key: value for key, value in mine.items() if value}}
 
     study_block = {
         "node_id": node_id,

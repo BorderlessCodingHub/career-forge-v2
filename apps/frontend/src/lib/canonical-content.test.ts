@@ -93,6 +93,33 @@ describe("canonical content", () => {
     expect(blocks).toEqual([{ type: "figure", alt: "ok", src: "/learn/ok.svg" }]);
   });
 
+  it("keeps a display math block together", () => {
+    const blocks = parseCanonicalMarkdown(
+      "A vector is an ordered collection of numbers:\n\n\\[\n\\mathbf{v}=[0.72,-0.14,0.33,\\ldots]\n\\]\n",
+    );
+
+    expect(blocks).toEqual([
+      {
+        type: "paragraph",
+        text: "A vector is an ordered collection of numbers:",
+      },
+      { type: "math", text: "\\mathbf{v}=[0.72,-0.14,0.33,\\ldots]" },
+    ]);
+  });
+
+  it("keeps a multiline display formula as one math block", () => {
+    const blocks = parseCanonicalMarkdown(
+      "\\[\n\\operatorname{cosine}(\\mathbf{a},\\mathbf{b})\n=\\frac{\\mathbf{a}\\cdot\\mathbf{b}}{\\lVert\\mathbf{a}\\rVert_2\\lVert\\mathbf{b}\\rVert_2}\n\\]\n",
+    );
+
+    expect(blocks).toEqual([
+      {
+        type: "math",
+        text: "\\operatorname{cosine}(\\mathbf{a},\\mathbf{b})\n=\\frac{\\mathbf{a}\\cdot\\mathbf{b}}{\\lVert\\mathbf{a}\\rVert_2\\lVert\\mathbf{b}\\rVert_2}",
+      },
+    ]);
+  });
+
   it("parses a blockquote as a labelled callout", () => {
     const blocks = parseCanonicalMarkdown(
       "> **The win.**\n> Same map, same ruler, re-embed cost.\n",

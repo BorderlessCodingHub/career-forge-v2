@@ -13,6 +13,34 @@ Linear: [borderless-coding](https://linear.app/borderless-coding) · team **Bord
 
 ---
 
+## In progress — LABS01-251 Estúdio Borderless (not merged)
+
+Recorded 2026-12-28. Branch `LABS01-251-estudio-privacy`. Nothing below is on `main` or on Labs. Until the merge, the rows further down describe the version before it.
+
+| Area | What changes | Decision |
+|------|--------------|----------|
+| Entry | Public Bancada at `/`; the account is asked for when she creates a Roadmap; Início goes on with the active one | [ADR-005](./decisions/ADR-005-identity-gate-product-entry.md) §7 |
+| Diagnosis | Express beside the interview; she corrects the premises | [ADR-016](./decisions/ADR-016-express-diagnosis.md) |
+| Mastery | Two official modalities, cutoff 70, approval never withdrawn, state kept per Roadmap | [ADR-013](./decisions/ADR-013-official-assessments-per-roadmap.md) |
+| Study | `/study`, private evidence, Tutor and Mentor on the server, paused in official attempts | [ADR-014](./decisions/ADR-014-study-and-assistance.md) |
+| Learner data | Links that expire, résumé read once, conversations deleted, export, deletion request | [ADR-015](./decisions/ADR-015-learner-data-control.md) |
+| Look | Studio identity in the learner area only | [ADR-017](./decisions/ADR-017-studio-identity.md) |
+| Account | `/account`, preferences, reminder days and time, subscription | [ADR-018](./decisions/ADR-018-account-reminders-subscription.md) |
+
+**Deploy:** Alembic `042` through `049`. Recreate the backend and the frontend together. 045 and 048 cannot be undone, and 045 can stop the deploy: read [DEPLOY-VPS](./engineering/DEPLOY-VPS.md) §7 first.
+
+**Before the merge:** the code review and the three gates are done ([review](./reviews/LABS01-251-code-review.md): SHIP, PASS, VERIFIED on 2026-12-28). A diagnosis and a forge with the real model were not run, because the test stack had no `OPENAI_API_KEY`.
+
+**Left for production:**
+
+- The hourly cron for `continuity_sweep`. Without it no reminder leaves.
+- Cancellation enabled in the Stripe portal.
+- Terms still open: deletion days, backup retention, retained categories, who processes deletions, expiry of unconfirmed interviews, Privacy Policy text, start of the 30 days for old links ([ADR-015](./decisions/ADR-015-learner-data-control.md)). While they are empty, the screen says the term is not set.
+
+**Known limits:** about 100 simultaneous signed-in requests still block the API for 30 s, `/health` included. The likely cause, not proven: each request keeps its connection until its answer is built, and the threads that would build it wait for a connection.
+
+---
+
 ## v1 (hackathon) — complete
 
 Borderless BASE hackathon motor shipped (diagnosis CTRR → forge SSE → validation → adaptive loop). Historical parity matrix and sprint board live under [archive/](./archive/).

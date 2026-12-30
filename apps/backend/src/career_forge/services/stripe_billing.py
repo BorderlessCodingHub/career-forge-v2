@@ -46,7 +46,15 @@ class StripeBillingClient(Protocol):
 
     def retrieve_checkout_session(self, session_id: str) -> dict[str, Any]: ...
 
-    def create_portal_session(self, *, customer_id: str, return_url: str) -> str: ...
+    def create_portal_session(
+        self, *, customer_id: str, return_url: str, cancel_subscription_id: str | None = None
+    ) -> str: ...
+
+    def read_subscription(self, subscription_id: str) -> dict[str, Any]: ...
+
+    def read_price(self) -> dict[str, Any]: ...
+
+    def list_paid_invoices(self, customer_id: str) -> list[dict[str, Any]]: ...
 
 
 def _stripe_form_post(path: str, secret: str, fields: dict[str, str], timeout: float) -> str:
@@ -128,12 +136,17 @@ class HttpStripeBillingClient:
             raise OSError("stripe checkout session invalid")
         return payload
 
-    def create_portal_session(self, *, customer_id: str, return_url: str) -> str:
+    def create_portal_session(
+        self, *, customer_id: str, return_url: str, cancel_subscription_id: str | None = None
+    ) -> str:
         fields = {
             "customer": customer_id,
             "return_url": return_url,
             "flow_data[type]": "payment_method_update",
         }
+        if cancel_subscription_id:
+            fields["flow_data[type]"] = "subscription_cancel"
+            fields["flow_data[subscription_cancel][subscription]"] = cancel_subscription_id
         payload = json.loads(
             self._post("/billing_portal/sessions", self._secret, fields, self._timeout)
         )
@@ -141,6 +154,25 @@ class HttpStripeBillingClient:
         if not isinstance(url, str) or not url:
             raise OSError("stripe portal session missing url")
         return url
+
+    def _read(self, path: str) -> dict[str, Any]:
+        payload = json.loads(self._get(path, self._secret, self._timeout))
+        if not isinstance(payload, dict):
+            raise OSError("stripe answer invalid")
+        return payload
+
+    def read_subscription(self, subscription_id: str) -> dict[str, Any]:
+        return self._read(
+            f"/subscriptions/{parse.quote(subscription_id, safe='')}?expand[]=default_payment_method"
+        )
+
+    def read_price(self) -> dict[str, Any]:
+        return self._read(f"/prices/{parse.quote(self._price_id, safe='')}")
+
+    def list_paid_invoices(self, customer_id: str) -> list[dict[str, Any]]:
+        query = parse.urlencode({"customer": customer_id, "status": "paid", "limit": 12})
+        rows = self._read(f"/invoices?{query}").get("data")
+        return rows if isinstance(rows, list) else []
 
 
 _client: StripeBillingClient | None = None

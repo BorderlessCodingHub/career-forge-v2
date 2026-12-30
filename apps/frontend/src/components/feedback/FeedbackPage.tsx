@@ -1,8 +1,11 @@
 "use client";
 
+import { MessageSquare, Send, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState, type FormEvent } from "react";
 
+import { AccountScreen, Panel, Row } from "@/components/account/parts";
+import { Button } from "@/components/ui";
 import {
   FeedbackLimitError,
   getMyProfile,
@@ -77,68 +80,65 @@ export function FeedbackPage() {
     }
   }
 
+  const blocked =
+    phase === "signed-out" ? t("signedOut")
+    : phase === "no-email" ? t("noEmail")
+    : phase === "unavailable" ? t("unavailable")
+    : null;
+
   return (
-    <main className="mx-auto w-full max-w-xl px-6 py-10">
-      <h1 className="text-2xl font-semibold text-text-primary">{t("title")}</h1>
-      <p className="mt-3 text-sm leading-6 text-text-secondary" data-testid="feedback-courtesy">
-        {t("courtesy")}
-      </p>
-
-      {phase === "signed-out" ? (
-        <p className="mt-6 text-sm text-text-secondary" data-testid="feedback-blocked">
-          {t("signedOut")}
-        </p>
-      ) : null}
-      {phase === "no-email" ? (
-        <p className="mt-6 text-sm text-text-secondary" data-testid="feedback-blocked">
-          {t("noEmail")}
-        </p>
-      ) : null}
-      {phase === "unavailable" ? (
-        <p className="mt-6 text-sm text-text-secondary" data-testid="feedback-blocked">
-          {t("unavailable")}
-        </p>
-      ) : null}
-
-      {phase === "ready" && email ? (
-        <form className="mt-6" onSubmit={(event) => void submit(event)}>
-          <p className="text-xs uppercase tracking-widest text-text-muted">{t("emailLabel")}</p>
-          <p className="mt-1 text-sm text-text-primary" data-testid="feedback-email">
-            {email}
-          </p>
-          <label className="mt-5 block text-xs uppercase tracking-widest text-text-muted" htmlFor="feedback-message">
-            {t("messageLabel")}
-          </label>
-          <textarea
-            id="feedback-message"
-            value={message}
-            maxLength={2000}
-            rows={6}
-            disabled={sending}
-            data-testid="feedback-message"
-            className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-text-primary outline-none focus:border-accent-mint"
-            onChange={(event) => setMessage(event.target.value)}
+    <AccountScreen
+      back={{ href: "/account", label: t("account") }}
+      title={t("title")}
+      lead={t("lead")}
+    >
+      <div className="ac-grid">
+        <Panel title={t("yourMessage")}>
+          {blocked ? <p data-testid="feedback-blocked">{blocked}</p> : null}
+          {phase === "ready" && email ? (
+            <form className="ac-stack" onSubmit={(event) => void submit(event)}>
+              <div className="st-field">
+                <label htmlFor="feedback-message">{t("messageLabel")}</label>
+                <textarea
+                  id="feedback-message"
+                  value={message}
+                  maxLength={2000}
+                  rows={6}
+                  disabled={sending}
+                  data-testid="feedback-message"
+                  onChange={(event) => setMessage(event.target.value)}
+                />
+              </div>
+              {thanks ? (
+                <p role="status" className="text-text-primary" data-testid="feedback-thanks">
+                  {t("thanks")}
+                </p>
+              ) : null}
+              {error ? (
+                <p className="text-warning" role="alert" data-testid="feedback-error">
+                  {error}
+                </p>
+              ) : null}
+              <div className="ac-actions">
+                <Button type="submit" disabled={sending} data-testid="feedback-submit">
+                  {sending ? t("sending") : t("submit")}
+                  <Send className="h-[17px] w-[17px]" aria-hidden />
+                </Button>
+              </div>
+            </form>
+          ) : null}
+        </Panel>
+        <Panel title={t("channel")}>
+          <Row
+            icon={MessageSquare}
+            label={t("answer")}
+            detail={<span data-testid="feedback-courtesy">{t("courtesy")}</span>}
           />
-          {thanks ? (
-            <p className="mt-3 text-sm text-text-primary" data-testid="feedback-thanks">
-              {t("thanks")}
-            </p>
+          {email ? (
+            <Row icon={UserRound} label={t("emailLabel")} detail={<span data-testid="feedback-email">{email}</span>} />
           ) : null}
-          {error ? (
-            <p className="mt-3 text-sm text-warning" role="alert" data-testid="feedback-error">
-              {error}
-            </p>
-          ) : null}
-          <button
-            type="submit"
-            disabled={sending}
-            data-testid="feedback-submit"
-            className="mt-4 inline-flex h-9 items-center rounded-md bg-accent px-4 text-xs font-medium text-white disabled:opacity-50"
-          >
-            {sending ? t("sending") : t("submit")}
-          </button>
-        </form>
-      ) : null}
-    </main>
+        </Panel>
+      </div>
+    </AccountScreen>
   );
 }

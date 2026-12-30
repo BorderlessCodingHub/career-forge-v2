@@ -141,7 +141,7 @@ def inject_missing_must_haves(
                 status=SkillStatus.BLOQUEADO,
                 mastery_score=0,
                 priority=Priority.MEDIUM,
-                rationale="Injected must-have (CAR-17)",
+                rationale=str(catalog_node.get("description") or "") or None,
                 prerequisites=edge_prereqs,
             ),
         )

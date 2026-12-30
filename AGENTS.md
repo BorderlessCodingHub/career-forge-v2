@@ -17,12 +17,15 @@ This file is the **table of contents**. Details live under [`docs/`](./docs/READ
 | **AI / LangGraph work** | [EXECUTION-FLOW](./docs/engineering/EXECUTION-FLOW.md) → [AI-EXECUTION](./docs/engineering/AI-EXECUTION.md) → [REPO-STRUCTURE](./docs/engineering/REPO-STRUCTURE.md) § AI layer | Use `GraphExecutor` + `AgentFactory` — no per-graph streaming |
 | **Debug LLM / traces** | [langsmith-inspect skill](./.cursor/skills/langsmith-inspect/SKILL.md) → [langsmith-inspect rule](./.cursor/rules/langsmith-inspect.mdc) | `./scripts/langsmith-env.sh` loads `.env` · inspect traces before changing prompts/graphs |
 | **Local runtime / failed to fetch** | [local-debug skill](./.cursor/skills/local-debug/SKILL.md) → [local-debug rule](./.cursor/rules/local-debug.mdc) | Docker logs · CORS · `logs/backend.log` when `ENV=local` |
-| **Diagnosis / onboarding AI** | [ADR-001](./docs/decisions/ADR-001-adaptive-diagnosis-ctrr.md) → [DIAGNOSIS-INTERVIEW](./docs/product/DIAGNOSIS-INTERVIEW.md) → [diagnosis-interview rule](./.cursor/rules/diagnosis-interview.mdc) | Multi-turn CTRR · ≤2 Q/turn · FE dumb renderer · soft gate in v2 pilot |
+| **Diagnosis / onboarding AI** | [ADR-001](./docs/decisions/ADR-001-adaptive-diagnosis-ctrr.md) → [ADR-016](./docs/decisions/ADR-016-express-diagnosis.md) → [DIAGNOSIS-INTERVIEW](./docs/product/DIAGNOSIS-INTERVIEW.md) → [diagnosis-interview rule](./.cursor/rules/diagnosis-interview.mdc) | Multi-turn CTRR · ≤2 Q/turn · FE dumb renderer · soft gate in v2 pilot |
 | **Bootstrap / first session** | [V2-PLAN](./docs/V2-PLAN.md) → [ROADMAP](./docs/ROADMAP.md) → [STATUS](./docs/STATUS.md) → [CHECKPOINT](./docs/CHECKPOINT.md) | Paste block below · `make smoke` when apps exist |
 | **Understand full application** | [CHECKPOINT](./docs/CHECKPOINT.md) → [engineering/REPO-STRUCTURE](./docs/engineering/REPO-STRUCTURE.md) → [engineering/EXECUTION-FLOW](./docs/engineering/EXECUTION-FLOW.md) | Canonical product + runtime overview |
 | **Cloud agent / Linear** | [CURSOR-CLOUD](./docs/CURSOR-CLOUD.md) | Linear Cursor plugin · team Borderless Labs · project Career Forge |
 | **Agent lifecycle / planning** | [AGENT-LIFECYCLE](./docs/engineering/AGENT-LIFECYCLE.md) → [ROADMAP](./docs/ROADMAP.md) | Classify P/S/B · parallel dispatch for [P] batches |
 | **UI from Claude Design** | [PRODUCT-SOURCE-OF-TRUTH](./claude-design-docs/PRODUCT-SOURCE-OF-TRUTH.md) → [claude-design-docs/README.md](./claude-design-docs/README.md) | Map prototype → Next.js; sync docs after paradigm change |
+| **Learner area (Estúdio)** | [ESTUDIO-BORDERLESS](./docs/product/ESTUDIO-BORDERLESS.md) → [ADR-017](./docs/decisions/ADR-017-studio-identity.md) → [ADR-005 §7](./docs/decisions/ADR-005-identity-gate-product-entry.md) (entry) | Components in `components/studio/` · one filled action per screen · PT and EN |
+| **Assessments, study, Tutor or Mentor** | [ADR-013](./docs/decisions/ADR-013-official-assessments-per-roadmap.md) → [ADR-014](./docs/decisions/ADR-014-study-and-assistance.md) | State belongs to a Roadmap · the mock interview never counts · assistants pause in official attempts |
+| **Learner data, account, reminders, subscription** | [ADR-015](./docs/decisions/ADR-015-learner-data-control.md) → [ADR-018](./docs/decisions/ADR-018-account-reminders-subscription.md) → [ENTITLEMENT](./docs/engineering/ENTITLEMENT.md) | A new personal field goes into the export and the deletion · do not invent retention terms |
 | **Delivery / merge** | [AGENT-DELIVERY](./docs/AGENT-DELIVERY.md) → [end-task-workflow](./.cursor/rules/end-task-workflow.mdc) | `SHIP + PASS + VERIFIED` then **manual Done in Linear** |
 | **Deploy Labs** | [DEPLOY-LABS-MANUAL](./docs/DEPLOY-LABS-MANUAL.md) | Path `/career-forge` on Labs VPS |
 
@@ -170,7 +173,7 @@ List and create issues on team **Borderless Labs**, project **Career Forge**. Me
 
 ## North star (demo)
 
-> Onboarding → **Live Roadmap Forge (stream)** → skill graph reveal → **Validate with AI** → roadmap reacts.
+> Bancada → diagnosis → **Live Roadmap Forge (stream)** → skill map reveal → study → **Validate with AI** → roadmap reacts.
 
 v2 goals: `rag-engineer` · `agent-engineer` · `llm-evals` · `fine-tuning` — see [V2-PLAN](./docs/V2-PLAN.md).
 

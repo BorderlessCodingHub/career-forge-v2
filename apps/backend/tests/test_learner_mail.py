@@ -78,6 +78,7 @@ def test_stored_pt_br_sends_the_reviewed_portuguese_copy() -> None:
 
     idle_subject, idle_text = continuity_idle_letter(
         url="https://labs.example/roadmap?from=continuity",
+        privacy_url="https://example.com/career-forge/privacy",
         locale="pt-BR",
     )
     assert idle_subject == "Sua trilha está aqui"
@@ -86,6 +87,7 @@ def test_stored_pt_br_sends_the_reviewed_portuguese_copy() -> None:
     node_subject, node_text = continuity_node_letter(
         title="Retrieval",
         url="https://labs.example/roadmap?from=continuity&node=retrieval",
+        privacy_url="https://example.com/career-forge/privacy",
         locale="pt-BR",
     )
     assert node_subject == "Continue com Retrieval"

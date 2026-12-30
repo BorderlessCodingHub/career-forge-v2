@@ -7,7 +7,9 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+from career_forge.schemas.common import FreeText
 from career_forge.schemas.diagnosis import DiagnosisResponse
+from career_forge.schemas.diagnosis_interview import WeeklyHours, YearsXpRange
 from career_forge.schemas.profile_diagnosis import DiagnosisMotorIntake
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -44,10 +46,21 @@ class MeLocaleUpdateResponse(BaseModel):
     locale: Literal["en", "pt-BR"]
 
 
+class MeProfileUpdateRequest(BaseModel, extra="forbid", str_strip_whitespace=True):
+    """PATCH /me/profile. A field left out stays as it is."""
+
+    display_name: FreeText = Field(default="", min_length=1, max_length=45)
+    motivation: FreeText = Field(default="", min_length=1, max_length=280)
+    years_xp: YearsXpRange | None = None
+    weekly_hours: WeeklyHours | None = None
+
+
 class MeProfileResponse(BaseModel):
     """Bearer principal profile + confirmed diagnosis for re-forge (CAR-29)."""
 
     external_id: str
+    # None while nobody told us her name.
+    display_name: str | None = None
     email: str | None = None
     membership_label: Literal["base", "psp", "external"] = "external"
     membership_entitled: bool = False

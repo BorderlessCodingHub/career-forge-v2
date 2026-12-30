@@ -95,7 +95,7 @@ class TestInject:
             "nodes": [
                 {"id": "a", "title": "A", "prerequisites": []},
                 {"id": "b", "title": "B", "prerequisites": ["a"]},
-                {"id": "c", "title": "C", "prerequisites": ["b"]},
+                {"id": "c", "title": "C", "description": "What C is for", "prerequisites": ["b"]},
             ],
         }
         graph = [_node("a"), _node("b")]
@@ -108,7 +108,7 @@ class TestInject:
         assert [n.node_id for n in out] == ["a", "b", "c"]
         injected = out[-1]
         assert injected.prerequisites == ["b"]
-        assert injected.rationale == "Injected must-have (CAR-17)"
+        assert injected.rationale == "What C is for"
 
     def test_inject_skips_unknown_catalog_ids(self) -> None:
         catalog = {"nodes": [{"id": "a", "title": "A", "prerequisites": []}]}

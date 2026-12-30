@@ -1,3 +1,4 @@
+import { nodePath } from "@/lib/study-path";
 import type {
   RoadmapChecklistItem,
   RoadmapNode,
@@ -70,9 +71,15 @@ export type ResolvedReferenceViewer = {
   references: RoadmapChecklistItem[];
 };
 
-export function buildReferenceViewerHref(nodeId: string, itemId: string): string {
-  const params = new URLSearchParams({ node: nodeId, item: itemId });
-  return `/reference?${params.toString()}`;
+export function buildReferenceViewerHref(
+  nodeId: string,
+  itemId: string,
+  { roadmapId, fromStudy = false }: { roadmapId?: string | null; fromStudy?: boolean } = {},
+): string {
+  return nodePath("/reference", nodeId, roadmapId, {
+    item: itemId,
+    from: fromStudy ? "study" : undefined,
+  });
 }
 
 export function resolveReferenceViewer(

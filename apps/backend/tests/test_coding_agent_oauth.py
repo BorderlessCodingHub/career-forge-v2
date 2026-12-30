@@ -178,6 +178,49 @@ def _registered_visit(raw_client: TestClient, token: str, *, name: str = "Cursor
     return opened.json()["id"]
 
 
+def test_revoking_all_ends_a_code_the_client_has_not_exchanged(raw_client: TestClient) -> None:
+    token = _learner("user-oauth-revoke-all", email="ana-revoke-all@example.com")
+    redirect_uri = "http://127.0.0.1:33418/callback"
+    client_id = raw_client.post(
+        "/oauth/register",
+        json={
+            "client_name": "Cursor",
+            "redirect_uris": [redirect_uri],
+            "token_endpoint_auth_method": "none",
+        },
+    ).json()["client_id"]
+    verifier, challenge = _pkce()
+    visit = raw_client.get(
+        "/oauth/authorize",
+        params={
+            "response_type": "code",
+            "client_id": client_id,
+            "redirect_uri": redirect_uri,
+            "code_challenge": challenge,
+            "code_challenge_method": "S256",
+            "state": "state-1",
+        },
+        headers=_auth(token),
+    ).json()
+    allowed = raw_client.post(f"/oauth/authorize/{visit['id']}/allow", headers=_auth(token))
+    code = parse_qs(urlsplit(allowed.json()["redirect_to"]).query)["code"][0]
+
+    assert raw_client.delete("/me/agent-credentials", headers=_auth(token)).status_code == 204
+    exchanged = raw_client.post(
+        "/oauth/token",
+        data={
+            "grant_type": "authorization_code",
+            "code": code,
+            "redirect_uri": redirect_uri,
+            "client_id": client_id,
+            "code_verifier": verifier,
+        },
+    )
+    assert exchanged.status_code == 400
+    listed = raw_client.get("/me/agent-credentials", headers=_auth(token))
+    assert listed.json() == {"credentials": []}
+
+
 def test_refusing_the_visit_grants_nothing(raw_client: TestClient) -> None:
     token = _learner("user-oauth-refuse", email="ana-oauth-refuse@example.com")
     visit_id = _registered_visit(raw_client, token)

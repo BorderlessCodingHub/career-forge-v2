@@ -26,6 +26,7 @@ def test_build_forge_context_from_plain_input() -> None:
             "goal_id": "agent-engineer",
             "motivation": "Quero ser AI engineer.",
             "years_xp": "0-1",
+            "weekly_hours": 6,
             "answers": {"q-r1-1": "Nada."},
         },
     )
@@ -33,6 +34,7 @@ def test_build_forge_context_from_plain_input() -> None:
     assert context.goal_id == "agent-engineer"
     assert context.interview_answers["q-r1-1"] == "Nada."
     assert "Falta de prática" in context.compact_summary()
+    assert "weekly_hours: 6" in context.compact_summary()
 
 
 def test_build_forge_context_prefers_profile_envelope_intake() -> None:

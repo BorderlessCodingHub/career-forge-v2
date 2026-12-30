@@ -13,7 +13,7 @@ from career_forge.ai.run import (
     unwrap_graph_output,
 )
 from career_forge.api.deps import EmailExternalId
-from career_forge.db.session import get_db
+from career_forge.db.session import get_db, off_loop_then_release
 from career_forge.schemas.diagnosis import (
     DiagnosisRequest,
     DiagnosisResponse,
@@ -37,19 +37,17 @@ async def create_diagnosis(
     db: Session = Depends(get_db),
 ) -> DiagnosisRunResponse:
     """Run onboarding diagnosis — collect full result (no SSE to client)."""
-    require_diagnosis_entitlement(db, external_id)
-    payload = body.model_copy(update={"user_id": external_id})
-    store = get_graph_run_store()
-    run = stamp_run_provider(
-        GraphRun(
-            graph_name="diagnosis",
-            user_id=external_id,
-            input=payload.model_dump(),
-        ),
-        db,
-    )
-    store.save(run)
 
+    def _open() -> GraphRun:
+        require_diagnosis_entitlement(db, external_id)
+        payload = body.model_copy(update={"user_id": external_id})
+        run = stamp_run_provider(
+            GraphRun(graph_name="diagnosis", user_id=external_id, input=payload.model_dump()), db,
+        )
+        get_graph_run_store().save(run)
+        return run
+
+    run = await off_loop_then_release(db, _open)
     executor = get_graph_executor()
     result = await executor.execute(run, stream=False)
     assert isinstance(result, GraphRunResult)

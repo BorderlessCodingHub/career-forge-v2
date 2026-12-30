@@ -112,7 +112,7 @@ describe("signOut", () => {
     expect(JSON.stringify(init.headers ?? {})).not.toContain("Authorization");
     expect(localStorage.getItem("career-forge.access-token")).toBeNull();
     expect(sessionStorage.getItem("career-forge.goal")).toBeNull();
-    expect(window.location.assign).toHaveBeenCalled();
+    expect(window.location.assign).toHaveBeenCalledWith("/?signin=1");
   });
 
   it("prompts before sign-out when in-progress work exists", async () => {

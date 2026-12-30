@@ -1,11 +1,36 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-import Link from "next/link";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  ChevronDown,
+  CircleCheck,
+  Lock,
+  MessageSquare,
+  RefreshCw,
+  Share2,
+  Target,
+} from "lucide-react";
+import { useFormatter, useTranslations } from "next-intl";
+import { useState } from "react";
 
-import { Button } from "@/components/ui";
+import { AssistantDrawer, type AssistantRole } from "@/components/assistant";
+import { PageHeading, ProgressBar } from "@/components/studio";
+import { EvidenceBody } from "@/components/study/EvidenceBody";
+import { Button, ButtonLink } from "@/components/ui";
+import { CriteriaList } from "@/components/validation/CriteriaList";
+import { evidenceName } from "@/lib/evidence-name";
 import { trackMessageKey } from "@/lib/goal-copy";
-import type { MentorReportResponse, MentorReportValidationEntry } from "@/types/contracts";
+import { nodePath } from "@/lib/study-path";
+import { useTrailTitle } from "@/lib/trail-title";
+import type {
+  MentorReportResponse,
+  MentorReportSkill,
+  MentorReportValidationEntry,
+  RoadmapResponse,
+  StudyEvidence,
+} from "@/types/contracts";
 
 import {
   formatLegacyMentorSummary,
@@ -16,195 +41,443 @@ import {
 
 type MentorReportViewProps = {
   report: MentorReportResponse;
+  /** What the map knows: which skills are locked, and the recommended one. */
+  roadmap?: RoadmapResponse | null;
+  /** Null while it loads. */
+  evidence?: StudyEvidence[] | "failed" | null;
+  onRetry?: () => void;
 };
 
-function EvidenceBulletList({
-  items,
-  tone,
-}: {
-  items: string[];
-  tone: "success" | "warning";
-}) {
-  const toneClass = tone === "success" ? "text-success" : "text-warning";
+const two = (value: number) => String(value).padStart(2, "0");
 
+function Points({ title, items, good }: { title: string; items: string[]; good: boolean }) {
+  if (items.length === 0) return null;
+  const Icon = good ? CircleCheck : Target;
   return (
-    <ul className="mt-2 space-y-2 text-sm text-text-secondary">
-      {items.map((item) => (
-        <li key={item} className="flex gap-2">
-          <span className={toneClass}>•</span>
-          <span>{item}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function MentorSummaryBlock({ entry }: { entry: MentorReportValidationEntry }) {
-  const t = useTranslations("report");
-  const structured = hasStructuredEvidence(entry);
-
-  if (structured) {
-    return (
-      <div className="mt-5 rounded-md border border-border bg-surface p-4">
-        <p className="text-xs font-semibold uppercase tracking-widest text-text-muted">
-          {t("mentorSummary")}
-        </p>
-
-        {entry.gaps.length > 0 && (
-          <div className="mt-4">
-            <p className="text-xs font-semibold uppercase tracking-widest text-warning">
-              {t("mainGaps")}
-            </p>
-            <EvidenceBulletList items={entry.gaps} tone="warning" />
-          </div>
-        )}
-
-        {entry.strengths.length > 0 && (
-          <div className="mt-4">
-            <p className="text-xs font-semibold uppercase tracking-widest text-success">
-              {t("positiveEvidence")}
-            </p>
-            <EvidenceBulletList items={entry.strengths} tone="success" />
-          </div>
-        )}
-
-        {entry.recommended_intervention.trim() && (
-          <div className="mt-4 rounded-md border border-accent/30 bg-accent/10 p-3">
-            <p className="text-xs font-semibold uppercase tracking-widest text-accent">
-              {t("nextStep")}
-            </p>
-            <p className="mt-2 text-sm text-text-secondary">
-              {entry.recommended_intervention}
-            </p>
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  if (!entry.mentor_summary.trim()) return null;
-
-  const legacyLines = formatLegacyMentorSummary(entry.mentor_summary);
-  return (
-    <div className="mt-5 rounded-md border border-border bg-surface p-4">
-      <p className="text-xs font-semibold uppercase tracking-widest text-text-muted">
-        {t("mentorSummary")}
-      </p>
-      <div className="mt-2 space-y-2 text-sm text-text-secondary">
-        {legacyLines.map((line) => (
-          <p key={line}>{line}</p>
+    <div className={`va-check ${good ? "va-ok" : "va-miss"}`}>
+      <Icon className="h-[19px] w-[19px]" aria-hidden />
+      <div className="min-w-0 [overflow-wrap:anywhere]">
+        <b>{title}</b>
+        {items.map((item) => (
+          <p key={item}>{item}</p>
         ))}
       </div>
     </div>
   );
 }
 
-function ValidationCard({ entry }: { entry: MentorReportValidationEntry }) {
+function Attempt({
+  entry,
+  threshold,
+  title,
+  open = false,
+}: {
+  entry: MentorReportValidationEntry;
+  threshold: number;
+  /** The skill, where the list around it does not say it. */
+  title?: string;
+  open?: boolean;
+}) {
   const t = useTranslations("report");
+  const format = useFormatter();
   const passed = entry.status === "aprovado";
-  const displayTitle = formatNodeTitleForDisplay(entry.node_title, entry.node_id);
-
+  const legacy = hasStructuredEvidence(entry)
+    ? []
+    : formatLegacyMentorSummary(entry.mentor_summary);
   return (
-    <article
-      className="rounded-md border border-border bg-surface-elevated p-5"
+    <details
+      className="va-attempt"
+      open={open}
       data-testid={`mentor-report-entry-${entry.node_id}`}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-xs uppercase tracking-widest text-text-muted">{t("topic")}</p>
-          <h3 className="text-lg font-semibold text-text-primary">{displayTitle}</h3>
+      <summary>
+        <b className="[overflow-wrap:anywhere]">
+          {title ? `${title} · ` : null}
+          {entry.modality ? t(`modality.${entry.modality}`) : t("modality.unknown")}
+          {entry.validated_at && (
+            <>
+              {" · "}
+              <time dateTime={entry.validated_at}>
+                {format.dateTime(new Date(entry.validated_at), { dateStyle: "medium" })}
+              </time>
+            </>
+          )}
+        </b>
+        <span className={passed ? "va-ok" : "va-miss"}>
+          {entry.score}/100
+          <span className="sr-only"> {t(passed ? "passed" : "needsReview")}</span>
+        </span>
+        <ChevronDown className="h-4 w-4" aria-hidden />
+      </summary>
+      {(entry.criteria ?? []).length > 0 && (
+        <div data-testid="report-criteria">
+          <CriteriaList criteria={entry.criteria ?? []} threshold={threshold} />
         </div>
-        <div className="text-right">
-          <p className="text-2xl font-bold text-text-primary">{entry.score}/100</p>
-          <span
-            className={`mt-1 inline-block rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-widest ${
-              passed ? "bg-success/15 text-success" : "bg-warning/15 text-warning"
-            }`}
-          >
-            {passed ? t("passed") : t("needsReview")}
-          </span>
+      )}
+      <Points title={t("positiveEvidence")} items={entry.strengths} good />
+      <Points title={t("mainGaps")} items={entry.gaps} good={false} />
+      {entry.recommended_intervention.trim() && (
+        <div className="va-check va-current">
+          <ArrowRight className="h-[19px] w-[19px]" aria-hidden />
+          <div>
+            <b>{t("nextStep")}</b>
+            <p>{entry.recommended_intervention}</p>
+          </div>
         </div>
-      </div>
-
-      <MentorSummaryBlock entry={entry} />
-    </article>
+      )}
+      {legacy.map((line) => (
+        <p key={line} className="va-note py-1">
+          {line}
+        </p>
+      ))}
+    </details>
   );
 }
 
-export function MentorReportView({ report }: MentorReportViewProps) {
+function Skill({
+  skill,
+  index,
+  attempts,
+  threshold,
+  locked,
+  open,
+}: {
+  skill: MentorReportSkill;
+  index: number;
+  attempts: MentorReportValidationEntry[];
+  threshold: number;
+  locked: boolean;
+  open: boolean;
+}) {
   const t = useTranslations("report");
+  let state = { tone: "va-current", icon: ArrowUpRight, label: t("masteryPending") };
+  if (skill.review_recommended) {
+    state = {
+      tone: "va-miss",
+      icon: RefreshCw,
+      label: t(skill.validated ? "masteryReview" : "needsReview"),
+    };
+  } else if (skill.validated) {
+    state = { tone: "va-ok", icon: CircleCheck, label: t("masteryValidated") };
+  } else if (locked) state = { tone: "", icon: Lock, label: t("locked") };
+  const Icon = state.icon;
+  const graded = skill.validated || attempts.length > 0;
+  return (
+    <details
+      className={`va-skill ${state.tone}`}
+      open={open}
+      data-testid={`report-skill-${skill.node_id}`}
+    >
+      <summary>
+        <span>{two(index + 1)}</span>
+        <div className="min-w-0">
+          <h3 className="[overflow-wrap:anywhere]">
+            {formatNodeTitleForDisplay(skill.node_title, skill.node_id)}
+          </h3>
+          <small className="va-status">
+            <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            {state.label}
+          </small>
+        </div>
+        <div className="va-items">
+          <small>
+            {t("activities", {
+              completed: skill.activities_completed,
+              total: skill.activities_total,
+            })}
+          </small>
+          {skill.activities_total > 0 && (
+            <ProgressBar
+              value={skill.activities_completed}
+              max={skill.activities_total}
+              label={t("activitiesLabel")}
+            />
+          )}
+        </div>
+        <strong>
+          {graded ? skill.mastery_score : "—"}
+          <small> / 100</small>
+        </strong>
+        <ChevronDown className="h-[17px] w-[17px]" aria-hidden />
+      </summary>
+      <div className="va-detail">
+        <p className="studio-tag">{t("attemptsTitle")}</p>
+        {attempts.length === 0 ? (
+          <p className="va-note">{t("noAttempts")}</p>
+        ) : (
+          attempts.map((entry, position) => (
+            <Attempt
+              key={entry.attempt_id ?? position}
+              entry={entry}
+              threshold={threshold}
+              open={position === 0}
+            />
+          ))
+        )}
+        <div className="st-row">
+          {locked ? null : (
+            <ButtonLink href={nodePath("/study", skill.node_id)} variant="ghost">
+              {t("study")}
+              <BookOpen className="h-4 w-4" aria-hidden />
+            </ButtonLink>
+          )}
+          <ButtonLink href={nodePath("/validate", skill.node_id)} variant="quiet">
+            {t(skill.validated ? "validateAgain" : locked ? "validateEarly" : "validate")}
+            <ArrowRight className="h-4 w-4" aria-hidden />
+          </ButtonLink>
+        </div>
+      </div>
+    </details>
+  );
+}
+
+function PreviousHistory({ report, threshold }: { report: MentorReportResponse; threshold: number }) {
+  const t = useTranslations("report");
+  const attempts = report.previous_history ?? [];
+  const study = report.previous_study ?? [];
+  const gaps = report.previous_gaps ?? [];
+  if (attempts.length + study.length + gaps.length === 0) return null;
+  return (
+    <section className="mt-12" data-testid="report-previous-history">
+      <h2>{t("previousTitle")}</h2>
+      <p className="mt-2">{t("previousLead")}</p>
+      <div className="va-detail mt-4">
+        {gaps.map((gap) => (
+          <p key={`${gap.node_id}-${gap.concept}`} className="va-note">
+            {t("previousGap", {
+              skill: formatNodeTitleForDisplay(gap.node_title, gap.node_id),
+              concept: gap.concept,
+            })}
+          </p>
+        ))}
+        {study.map((item) => (
+          <p key={item.node_id} className="va-note">
+            {t("previousStudy", {
+              skill: formatNodeTitleForDisplay(item.node_title, item.node_id),
+              count: item.completed_items,
+            })}
+          </p>
+        ))}
+        {attempts.map((entry, index) => (
+          <Attempt
+            key={entry.attempt_id ?? index}
+            entry={entry}
+            threshold={threshold}
+            title={formatNodeTitleForDisplay(entry.node_title, entry.node_id)}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function MentorReportView({ report, roadmap = null, evidence = [], onRetry }: MentorReportViewProps) {
+  const t = useTranslations("report");
+  const format = useFormatter();
+  const trailTitle = useTrailTitle();
   const tGoal = useTranslations("goal");
+  const [assistant, setAssistant] = useState<AssistantRole | null>(null);
   const goalKey = trackMessageKey(report.goal);
   const goalLabel = goalKey ? tGoal(goalKey) : formatGoalForDisplay(report.goal);
+  const title = trailTitle(report.track_title);
+  const threshold = report.pass_threshold ?? 70;
+  const skills = report.skills ?? [];
+
+  // Newest first. An attempt without a date came before the ones that have it.
+  const attempts = report.validations
+    .map((entry, index) => ({ entry, index, at: Date.parse(entry.validated_at ?? "") || 0 }))
+    .sort((a, b) => b.at - a.at || b.index - a.index)
+    .map(({ entry }) => entry);
+  const known = new Set(skills.map((skill) => skill.node_id));
+  const others = attempts.filter((entry) => !known.has(entry.node_id));
+  const firstPass = new Map<string, MentorReportValidationEntry>();
+  for (const entry of attempts) if (entry.status === "aprovado") firstPass.set(entry.node_id, entry);
+  const milestones = attempts.filter((entry) => firstPass.get(entry.node_id) === entry);
+
+  const done = skills.reduce((sum, skill) => sum + skill.activities_completed, 0);
+  const total = skills.reduce((sum, skill) => sum + skill.activities_total, 0);
+  const stats = [
+    [t("validatedLabel"), `${two(skills.filter((skill) => skill.validated).length)} / ${two(skills.length)}`],
+    [t("activitiesLabel"), total > 0 ? `${Math.round((100 * done) / total)}%` : "—"],
+    [t("attemptsLabel"), two(attempts.length)],
+  ];
+
+  const locked = new Set(
+    roadmap?.nodes.filter((node) => node.status === "bloqueado").map((node) => node.node_id),
+  );
+  const next =
+    skills.find((skill) => skill.review_recommended) ??
+    skills.find((skill) => skill.node_id === roadmap?.recommendation?.node_id) ??
+    skills.find((skill) => !skill.validated && !locked.has(skill.node_id));
+  const gap = attempts.find((entry) => entry.node_id === next?.node_id)?.gaps[0];
+
+  const profile = [
+    [t("learner"), report.display_name],
+    [t("goal"), goalLabel],
+    [t("experience"), report.profile_label],
+    [t("diagnosisGaps"), report.learner_gaps.join(", ")],
+  ].filter(([, value]) => value);
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10" data-screen="mentor-report" data-testid="mentor-report">
-      <div className="mb-8 rounded-md border border-border bg-surface px-5 py-4">
-        <p className="text-xs font-semibold uppercase tracking-widest text-accent">
-          {t("eyebrow")}
-        </p>
-        <h1 className="mt-2 text-2xl font-semibold text-text-primary">
-          {t("title")}
-        </h1>
-        <p className="mt-2 text-sm text-text-secondary">{t("lead")}</p>
-      </div>
+    <main
+      className="studio-page va-wrap va-report"
+      data-screen="mentor-report"
+      data-testid="mentor-report"
+    >
+      <PageHeading
+        eyebrow={`${t("eyebrow")} / ${title}`}
+        title={t("title")}
+        actions={
+          <>
+            <Button variant="ghost" onClick={() => setAssistant("mentor")}>
+              {t("askMentor")}
+              <MessageSquare className="h-4 w-4" aria-hidden />
+            </Button>
+            <ButtonLink href="/forges?share=active" variant="ghost">
+              {t("share")}
+              <Share2 className="h-4 w-4" aria-hidden />
+            </ButtonLink>
+          </>
+        }
+      />
 
-      <div className="mb-8 grid gap-4 rounded-md border border-border bg-surface-elevated p-5 sm:grid-cols-2">
-        <div>
-          <p className="text-xs uppercase tracking-widest text-text-muted">{t("learner")}</p>
-          <p className="mt-1 text-lg font-medium text-text-primary">{report.display_name}</p>
-        </div>
-        <div>
-          <p className="text-xs uppercase tracking-widest text-text-muted">{t("goal")}</p>
-          <p className="mt-1 text-lg font-medium text-text-primary">{goalLabel}</p>
-        </div>
-        <div>
-          <p className="text-xs uppercase tracking-widest text-text-muted">{t("trail")}</p>
-          <p className="mt-1 text-sm text-text-secondary">{report.track_title}</p>
-        </div>
-        <div>
-          <p className="text-xs uppercase tracking-widest text-text-muted">{t("profile")}</p>
-          <p className="mt-1 text-sm text-text-secondary">{report.profile_label}</p>
-        </div>
-      </div>
+      <dl className="st-meter">
+        {stats.map(([label, value]) => (
+          <div key={label}>
+            <dt>
+              <small>{label}</small>
+            </dt>
+            <dd>
+              <strong>{value}</strong>
+            </dd>
+          </div>
+        ))}
+      </dl>
 
-      {report.learner_gaps.length > 0 && (
-        <div className="mb-8 rounded-md border border-warning/30 bg-warning/5 p-5">
-          <p className="text-xs font-semibold uppercase tracking-widest text-warning">
-            {t("diagnosisGaps")}
-          </p>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {report.learner_gaps.map((gap) => (
-              <li
-                key={gap}
-                className="rounded-full border border-warning/40 bg-bg px-3 py-1 text-sm text-text-secondary"
-              >
-                {gap}
-              </li>
+      <div className="va-report-grid">
+        <div>
+          <div className="st-between">
+            <h2>{t("skillsTitle")}</h2>
+            <ButtonLink href="/roadmap" variant="quiet">
+              {t("seeMap")}
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </ButtonLink>
+          </div>
+          <p className="va-note mb-4">{t("skillsLead")}</p>
+          <div data-testid="report-skills">
+            {skills.map((skill, index) => (
+              <Skill
+                key={skill.node_id}
+                skill={skill}
+                index={index}
+                attempts={attempts.filter((entry) => entry.node_id === skill.node_id)}
+                threshold={threshold}
+                locked={locked.has(skill.node_id) && !skill.validated}
+                open={skill.node_id === attempts[0]?.node_id}
+              />
             ))}
-          </ul>
+          </div>
+          {others.length > 0 && (
+            <section className="mt-12" data-testid="report-other-attempts">
+              <h2>{t("othersTitle")}</h2>
+              <div className="va-detail mt-4">
+                {others.map((entry, index) => (
+                  <Attempt
+                    key={entry.attempt_id ?? index}
+                    entry={entry}
+                    threshold={threshold}
+                    title={formatNodeTitleForDisplay(entry.node_title, entry.node_id)}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+          <PreviousHistory report={report} threshold={threshold} />
         </div>
-      )}
 
-      {report.validations.length === 0 ? (
-        <div className="rounded-md border border-dashed border-border bg-surface p-8 text-center">
-          <p className="text-sm text-text-muted">
-            {t("empty")}
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-5">
-          {report.validations.map((entry) => (
-            <ValidationCard key={`${entry.node_id}-${entry.score}`} entry={entry} />
-          ))}
-        </div>
-      )}
+        <aside className="st-stack">
+          <section
+            className={`st-panel st-stack va-recommend ${next?.review_recommended ? "va-miss" : ""}`}
+          >
+            <p className="studio-tag">
+              {t(next?.review_recommended ? "reviewTag" : next ? "nextStep" : "doneTag")}
+            </p>
+            <h2 className="[overflow-wrap:anywhere]">
+              {next ? formatNodeTitleForDisplay(next.node_title, next.node_id) : t("allValidated")}
+            </h2>
+            {gap ? <p>{gap}</p> : null}
+            {next ? (
+              <ButtonLink href={nodePath("/study", next.node_id)}>
+                {t(next.review_recommended ? "reviewSkill" : "keepStudying")}
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </ButtonLink>
+            ) : (
+              <ButtonLink href="/forges">
+                {t("exploreTrails")}
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </ButtonLink>
+            )}
+          </section>
 
-      <div className="mt-8">
-        <Link href="/roadmap">
-          <Button variant="ghost">{t("backToTrail")}</Button>
-        </Link>
+          <section className="va-list" data-testid="report-milestones">
+            <h2>{t("milestones")}</h2>
+            {milestones.length === 0 ? <p className="va-note">{t("noMilestones")}</p> : null}
+            {milestones.map((entry) => (
+              <div key={entry.node_id}>
+                <CircleCheck className="h-[19px] w-[19px] shrink-0" aria-hidden />
+                <div className="min-w-0">
+                  <strong>{formatNodeTitleForDisplay(entry.node_title, entry.node_id)}</strong>
+                  <small>
+                    {entry.score}/100
+                    {entry.validated_at
+                      ? ` · ${format.dateTime(new Date(entry.validated_at), { dateStyle: "medium" })}`
+                      : null}
+                  </small>
+                </div>
+              </div>
+            ))}
+          </section>
+
+          <section className="va-list" data-testid="report-works">
+            <h2>{t("works")}</h2>
+            {evidence === "failed" ? (
+              <>
+                <p role="alert" className="va-note">{t("worksFailed")}</p>
+                <Button variant="ghost" onClick={onRetry}>{t("retry")}</Button>
+              </>
+            ) : null}
+            {evidence?.length === 0 ? <p className="va-note">{t("noWorks")}</p> : null}
+            {(evidence === "failed" ? [] : (evidence ?? [])).map((item) => (
+              <details key={item.id} className="va-file">
+                <summary className="[overflow-wrap:anywhere]">{evidenceName(item)}</summary>
+                {item.node_title ? <small>{item.node_title}</small> : null}
+                <EvidenceBody kind={item.kind} body={item.body} />
+              </details>
+            ))}
+          </section>
+
+          {profile.length > 0 && (
+            <section className="va-list" data-testid="report-profile">
+              <h2>{t("profile")}</h2>
+              {profile.map(([label, value]) => (
+                <div key={label}>
+                  <div className="min-w-0">
+                    <small>{label}</small>
+                    <span className="[overflow-wrap:anywhere]">{value}</span>
+                  </div>
+                </div>
+              ))}
+            </section>
+          )}
+        </aside>
       </div>
-    </div>
+
+      <AssistantDrawer
+        role={assistant}
+        onRole={setAssistant}
+        onClose={() => setAssistant(null)}
+        roadmapTitle={title}
+      />
+    </main>
   );
 }

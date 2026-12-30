@@ -39,7 +39,7 @@ Iframe-always is a lie: many hosts (MDN, GitHub, OpenAI docs) refuse framing. Ov
 | Slot | One document. Switching another Reference on the same Node **replaces** the slot |
 | Chrome | Node title, this item’s `done` control, list of the Node’s other References |
 | Return | Explicit CTA to that Node on the Roadmap (restore drawer). Browser back is extra |
-| Entry | NodeDrawer + this URL. Tutor/mentor/Forge timeline stay out of this cut |
+| Entry | NodeDrawer + this URL. Since LABS01-251 the entry is the References of Study. Tutor/mentor/Forge timeline stay out of this cut |
 | Invalid address | Return to Roadmap — no empty viewer, no product 404 |
 
 ### 3. Embed policy

@@ -42,17 +42,16 @@ describe("learner catalogs", () => {
     expect(pt.forge.title).toBe("Forjando sua trilha");
     expect(pt.forge.leanRoadmap).toBe("Trilha enxuta");
     expect(pt.forge.revealTitle).toBe("Sua trilha está pronta");
-    expect(pt.assess.mockTitle).toBe("Entrevista simulada — validação profunda");
-    expect(pt.mentor.drawerTitle).toBe("Mentor contextual");
-    expect(pt.tutor.drawerTitle).toBe("Tutor do capítulo");
-    expect(pt.report.eyebrow).toBe("Relatório Borderless");
-    expect(pt.report.title).toBe("Evidências de aprendizado");
+    expect(pt.assess.practice.name).toBe("Simulado");
+    expect(pt.assistant.help.solution).toBe("Solução comentada");
+    expect(pt.study.focusOn).toBe("Modo foco");
+    expect(pt.report.eyebrow).toBe("Relatório");
+    expect(pt.report.title).toBe("Sua evolução");
     expect(pt.paywall.eyebrow).toBe("Forge incluído esgotado");
     expect(pt.paywall.body).toBe(
       "Seu forge incluído acabou. USD $7/mês continua o Career Forge.",
     );
-    expect(pt.recovery.welcome).toBe("Que bom te ver de novo");
-    expect(pt.recovery.reforge).toBe("Forjar de novo a partir do último diagnóstico");
+    expect(pt.home.firstTitle).toBe("Sua primeira trilha");
     expect(en.paywall.body).toContain("USD $7/mo");
     expect(en.paywall.body).not.toMatch(/R\$|BRL/);
   });

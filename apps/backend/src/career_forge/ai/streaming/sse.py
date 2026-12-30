@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 from collections.abc import AsyncIterator
-from contextlib import suppress
+from contextlib import aclosing, suppress
 from typing import Any
 
 from fastapi.responses import StreamingResponse
@@ -36,8 +36,9 @@ async def events_to_sse(
     events: AsyncIterator[dict[str, Any] | StreamEvent],
 ) -> AsyncIterator[str]:
     """Pipe normalized executor events into SSE wire format."""
-    async for event in events:
-        yield format_sse(event)
+    async with aclosing(events) as stream:
+        async for event in stream:
+            yield format_sse(event)
 
 
 async def sse_connected_body(
@@ -49,8 +50,9 @@ async def sse_connected_body(
 
     async def _pump() -> None:
         try:
-            async for chunk in events:
-                await queue.put(chunk)
+            async with aclosing(events) as stream:
+                async for chunk in stream:
+                    await queue.put(chunk)
             await queue.put(None)
         except BaseException as exc:
             await queue.put(exc)

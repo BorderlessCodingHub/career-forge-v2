@@ -1,5 +1,7 @@
 # Borderless theming — Career Forge
 
+> **LABS01-251:** the learner area has its own tokens and no spine. See [ADR-017](../docs/decisions/ADR-017-studio-identity.md) and [design-tokens.md](./design-tokens.md). What follows holds for Welcome, legal and operator pages; its rows on the artifact topbar and spine are history.
+
 > **Canonical visual language** for Career Forge within the Borderless ecosystem. Agents read this before UI work alongside [PRODUCT-SOURCE-OF-TRUTH.md](./PRODUCT-SOURCE-OF-TRUTH.md).
 
 **Navigation:** [design-tokens.md](./design-tokens.md) · [UI-PRINCIPLES.md](./UI-PRINCIPLES.md) · [MOCK-PROTOTYPE-PLAN.md](./MOCK-PROTOTYPE-PLAN.md) · [UI-SUGGESTIONS-BACKLOG.md](./UI-SUGGESTIONS-BACKLOG.md)
@@ -142,13 +144,12 @@ UX flow from [UX-FLOW.md](./UX-FLOW.md) does **not** change:
 | Editable diagnosis | Full-width content inside shell or simplified chrome |
 | Forge stream | Timeline column; **hide canvas nodes** until reveal |
 | Reveal | Canvas fades in; nodes materialize from stream |
-| Steady `/roadmap` | `ArtifactShell` topbar (trail title on the left, filled `mentor-report-link` on the right) + page intro `trail-progress-ring` + vertical spine canvas with solid card↔dot connectors; mentor via node drawer; **no** duplicate page `<h1>` |
+| Steady `/roadmap` | `ArtifactShell` topbar (trail title on the left, filled `mentor-report-link` on the right) + page intro `trail-progress-ring` + vertical spine canvas with solid card↔dot connectors; Mentor from the line above the spine; **no** duplicate page `<h1>` |
 
 ### Artifact topbar + mentor (Next.js — 2026-05-28)
 
 | Element | Spec |
 |---------|------|
-| **`MentorAvatar`** | `bg-gradient-to-br from-accent-mint to-accent` — brand ribbon; used in `MentorDrawer` header |
 | **`trail-progress-ring`** | ~44px compact SVG ring, `accent-mint` stroke, center `%` — centered in page intro below subtitle; `getTrailChecklistProgressPct`: per-topic `getChecklistProgress` stats item-pooled; **Study progress** label; hidden when no checklist items |
 | **Topbar actions** | Trail title on the left. `mentor-report-link` is the only filled control (`h-9`, `bg-accent`, `FileText`). Fundamentals, Coding agent, Feedback, and sign out are quiet text. Locale stays a segmented control after a divider |
 | **Spine selection** | Active row dot: `border-accent-mint`, `shadow-[0_0_12px_var(--mint-glow)]` |

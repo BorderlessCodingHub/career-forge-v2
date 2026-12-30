@@ -26,17 +26,19 @@ UI documentation generated in Claude Design, per-screen product intent, and the 
 
 ---
 
-## Canonical flow (HAC-21)
+## Canonical flow (HAC-21, amended by LABS01-251)
 
 ```
-Goal → Onboarding chat → Editable diagnosis → [Generate roadmap] → Forge stream (steps only) → Animation reveal → Vertical roadmap + optional AI sidebar
+Bancada (public) → account → Goal form → Express or interview → Editable diagnosis → [Generate roadmap] → Forge stream (steps only) → Animation reveal → Skill map → Study / Validate
 ```
+
+The learner area follows the approved **L2 Borderless** prototype with real data ([ADR-017](../docs/decisions/ADR-017-studio-identity.md)). That prototype lives only on the branch `prototype/learn-redesign`, in `claude-design-docs/learn-redesign/`. What stays different on purpose: [ESTUDIO-BORDERLESS](../docs/product/ESTUDIO-BORDERLESS.md).
 
 Details: [UX-FLOW.md](./UX-FLOW.md)
 
 ---
 
-## Prototype
+## First prototype (history)
 
 Files exported from Claude Design (standalone React via Babel):
 
@@ -69,13 +71,13 @@ Legacy URL `Career OS.html` redirects automatically.
 |---------|-------------------|---------------------|
 | Post-diagnosis | Read-only result | Editable diagnosis + "Generate roadmap" |
 | Forge | Timeline + graph skeleton | Timeline only |
-| Steady state | Skill graph dashboard | Vertical roadmap + optional AI sidebar |
-
-Update the prototype: future issue (HAC-9 / HAC-18 UI).
+| Steady state | Skill graph dashboard | Skill map with the Node panel; study on its own page |
 
 ---
 
 ## Visual positioning (Borderless — HAC-23)
+
+> Holds for Welcome, legal and operator pages. The learner area uses the Studio identity ([ADR-017](../docs/decisions/ADR-017-studio-identity.md)).
 
 - **Identity:** Borderless Community — deep purple + mint/cyan, sidebar shell + canvas (Code Breakers)
 - **Inspired by** [roadmap.sh](https://roadmap.sh) — optional AI tutor sidebar (secondary layout)
@@ -92,14 +94,18 @@ Details: [BORDERLESS-THEMING.md](./BORDERLESS-THEMING.md) · [UI-PRINCIPLES.md](
 
 | # | Route | Name | Wow |
 |---|------|------|-----|
-| 1 | `/` | Goal Picker | Goal + motivation |
-| 2 | `/onboarding` | AI Diagnosis | Pill rounds — 2 questions/round, 3 rounds |
-| 3 | `/onboarding/edit` | **Editable diagnosis** | User corrects strengths/gaps |
-| 4 | `/roadmap/forge` | **Live Roadmap Forge** | Streaming timeline (steps 1–N) — no graph |
-| 4b | `/roadmap/forge/complete` | **Animation reveal** | Items fly into the vertical layout |
-| 5 | `/roadmap` | **Vertical roadmap** | Steady roadmap + optional AI sidebar |
-| 6 | `/validate/:topic` | Mastery Validation | Interview + score |
+| 0 | `/` | **Bancada** (visitor) · Início (signed in) | Tries a specialization before any account · goes on where she stopped |
+| 1 | `/?new=start` | Goal form | Objective, experience, hours; Express or personalized |
+| 2 | `/onboarding` | AI Diagnosis | Express: at most one question. Interview: 2 questions/round, up to 2 rounds |
+| 3 | `/onboarding/edit` | **Editable diagnosis** | User corrects premises, strengths and gaps |
+| 4 | `/forge` | **Live Roadmap Forge** | Streaming timeline (steps 1–N) — no graph |
+| 4b | `/forge/complete` | **Animation reveal** | The map itself comes in |
+| 5 | `/roadmap` | **Skill map** | Numbered stages, real prerequisites, Node panel |
+| 5b | `/study` | Study | Practice, concepts, references, evidence, Tutor |
+| 6 | `/validate?node=` | Mastery validation | Mock interview, technical interview or practical challenge |
 | 7 | `/roadmap` (updated) | Adaptive + Mentor | Roadmap reacted after validation |
+| 8 | `/report` | Evidence report | Studied and validated counted apart |
+| 9 | `/account`, `/privacy` | Account and data | Preferences, subscription, links, export, deletion |
 
 Full intent: [SCREEN-INTENT.md](./SCREEN-INTENT.md) · [UX-FLOW.md](./UX-FLOW.md)
 
@@ -140,8 +146,8 @@ When implementing:
 2. Map components → `apps/frontend/components/`
 3. Follow the routes in [UX-FLOW.md](./UX-FLOW.md) — not the prototype's legacy hash routes
 4. Forge timeline → consumes `EventSource` SSE (timeline only)
-5. Reveal → Framer Motion (items → vertical roadmap positions)
-6. Steady state → vertical roadmap layout + collapsible AI sidebar
+5. Reveal → the skill map with its entry animation
+6. Steady state → skill map + Node panel; Tutor and Mentor share one assistant panel
 
 Record divergences in [PRODUCT-SOURCE-OF-TRUTH.md](./PRODUCT-SOURCE-OF-TRUTH.md) → Implementation notes.
 

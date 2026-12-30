@@ -1,86 +1,111 @@
 "use client";
 
-import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { useParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
+import { SplitPage } from "@/components/studio";
+import { ButtonLink } from "@/components/ui";
+import { SharedCopy } from "@/components/share/SharedCopy";
 import { fetchSharedForge } from "@/lib/api-client";
-import type { RoadmapResponse } from "@/types/contracts";
+import { useTrailTitle } from "@/lib/trail-title";
+import type { SharedRoadmap } from "@/types/contracts";
+
+const CHECK_EVERY = 15000;
+const RETRY_AFTER = 5000;
+
+/** The server answered that this link is not valid. Anything else can be the connection. */
+function isRefusal(error: unknown): boolean {
+  const status = (error as { status?: number }).status ?? 0;
+  return status >= 400 && status < 500 && status !== 408 && status !== 429;
+}
 
 export default function ShareForgePage() {
+  const t = useTranslations("sharePrivacy");
+  const trailTitle = useTrailTitle();
   const params = useParams<{ token: string }>();
   const token = params.token;
-  const [roadmap, setRoadmap] = useState<RoadmapResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [copy, setCopy] = useState<{ token: string; data: SharedRoadmap } | null>(null);
+  const roadmap = copy?.token === token ? copy.data : null;
+  const [state, setState] = useState<"loading" | "ready" | "retrying" | "refused">("loading");
 
   useEffect(() => {
     if (!token) return;
-    let cancelled = false;
-    (async () => {
+    let version = 0;
+    let timer: number | undefined;
+    function hide() {
+      version++;
+      window.clearTimeout(timer);
+      setCopy(null);
+    }
+    async function verify() {
+      window.clearTimeout(timer);
+      if (document.hidden) return hide();
+      const request = ++version;
       try {
         const data = await fetchSharedForge(token);
-        if (!cancelled) setRoadmap(data);
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Share link unavailable");
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
+        if (request !== version) return;
+        setCopy({ token, data });
+        setState("ready");
+        timer = window.setTimeout(verify, CHECK_EVERY);
+      } catch (error) {
+        if (request !== version) return;
+        // The copy leaves the screen either way: it may have been withdrawn.
+        setCopy(null);
+        if (isRefusal(error)) return setState("refused");
+        setState("retrying");
+        timer = window.setTimeout(verify, RETRY_AFTER);
       }
-    })();
+    }
+    function disconnect() {
+      hide();
+      setState("retrying");
+    }
+    function refresh() {
+      hide();
+      void verify();
+    }
+    refresh();
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("pageshow", refresh);
+    window.addEventListener("pagehide", hide);
+    window.addEventListener("offline", disconnect);
+    window.addEventListener("online", refresh);
     return () => {
-      cancelled = true;
+      version++;
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("pageshow", refresh);
+      window.removeEventListener("pagehide", hide);
+      window.removeEventListener("offline", disconnect);
+      window.removeEventListener("online", refresh);
     };
   }, [token]);
 
   return (
-    <main
-      className="min-h-screen grid-dots px-4 py-10"
+    <SplitPage
+      className="is-long"
       data-screen="share-readonly"
+      eyebrow={t("readOnly")}
+      title={roadmap ? trailTitle(roadmap.track.title) : t("untitled")}
+      lead={t("readOnlyLead")}
+      aside={
+        <ButtonLink href="/" variant="ghost" className="mt-7">
+          {t("home")}
+          <ArrowRight className="h-4 w-4" aria-hidden />
+        </ButtonLink>
+      }
     >
-      <div className="mx-auto max-w-2xl space-y-6">
-        <div>
-          <p className="text-sm text-text-secondary">Shared roadmap · read-only</p>
-          <h1 className="mt-1 text-3xl font-semibold text-text-primary">
-            {roadmap?.track.title ?? "Shared forge"}
-          </h1>
-          <p className="mt-2 text-text-secondary">
-            This view does not adopt the owner session. Start your own forge from
-            home.
-          </p>
-        </div>
-
-        {loading ? <p className="text-text-secondary">Loading…</p> : null}
-        {error ? (
-          <p className="text-sm text-red-400" data-testid="share-error">
-            {error}
+      <div className="st-panel">
+        {state === "loading" || state === "retrying" ? <p role="status">{t(state)}</p> : null}
+        {state === "refused" ? (
+          <p className="text-danger" data-testid="share-error">
+            {t("unavailable")}
           </p>
         ) : null}
-
-        {roadmap ? (
-          <ol className="space-y-3" data-testid="share-node-list">
-            {roadmap.nodes.map((node) => (
-              <li
-                key={node.node_id}
-                className="rounded-md border border-border bg-surface px-4 py-3"
-              >
-                <p className="font-medium text-text-primary">{node.title}</p>
-                <p className="mt-1 text-sm text-text-secondary">
-                  {node.status} · {node.mastery_score}%
-                </p>
-                {node.rationale ? (
-                  <p className="mt-2 text-sm text-text-secondary">{node.rationale}</p>
-                ) : null}
-              </li>
-            ))}
-          </ol>
-        ) : null}
-
-        <Link href="/" className="inline-block text-sm text-accent">
-          Go to Career Forge home
-        </Link>
+        {roadmap ? <SharedCopy copy={roadmap} /> : null}
       </div>
-    </main>
+    </SplitPage>
   );
 }

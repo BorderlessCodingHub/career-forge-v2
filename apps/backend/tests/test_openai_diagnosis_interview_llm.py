@@ -19,6 +19,7 @@ from career_forge.schemas.diagnosis_interview import (
     RubricDimension,
 )
 from career_forge.schemas.llm_outputs import (
+    ClarificationOutput,
     EstimatedMasteryEntry,
     FinalizeDiagnosisOutput,
     JudgeBeliefOutput,
@@ -140,3 +141,28 @@ async def test_finalize_diagnosis_invokes_finalize_schema(llm: OpenAiDiagnosisIn
     assert diagnosis.profile.track_id == "rag-engineer-beginner"
     assert diagnosis.strengths == ["Motivação clara"]
     assert diagnosis.profile_score == pytest.approx(0.0)
+
+
+def _question(key: str) -> InterviewQuestion:
+    return InterviewQuestion(
+        id="q-1", topic="Topic", rubric_key=key,  # type: ignore[arg-type]
+        question="What have you built?", example_of_answer="A bot.",
+    )
+
+
+@pytest.mark.asyncio
+async def test_clarification_never_reopens_a_mapped_dimension(llm: OpenAiDiagnosisInterviewLlm) -> None:
+    belief = _judge_output(
+        constraints=_sample_dimension("constraints", confidence=0.9, status="mapped"),
+    ).to_belief_state()
+
+    llm._client.invoke = AsyncMock(return_value=ClarificationOutput(question=_question("constraints")))
+    assert await llm.clarify_essential(belief, SAMPLE_INTAKE) is None
+
+    llm._client.invoke = AsyncMock(return_value=ClarificationOutput(question=_question("hands_on_proof")))
+    question = await llm.clarify_essential(belief, SAMPLE_INTAKE)
+    assert question is not None and question.rubric_key == "hands_on_proof"
+
+    # The hours are declared, so pace and limits are never the essential question.
+    llm._client.invoke = AsyncMock(return_value=ClarificationOutput(question=_question("learning_velocity")))
+    assert await llm.clarify_essential(belief, SAMPLE_INTAKE) is None

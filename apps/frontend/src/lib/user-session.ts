@@ -1,5 +1,7 @@
 /** Email identity session — HttpOnly cookie, in-memory probe (ADR-012). */
 
+import { SIGN_IN_PATH } from "@/lib/entry";
+import { claimDrafts } from "@/lib/session/drafts";
 import {
   clearCareerForgeStorage,
   readString,
@@ -22,6 +24,13 @@ let pendingLogout: Promise<SignOutResult> | null = null;
 
 export function hasLogoutFailure(): boolean {
   return logoutFailed;
+}
+
+let accountClosed = false;
+
+/** The last probe found the session of an account that was erased. */
+export function hasClosedAccount(): boolean {
+  return accountClosed;
 }
 
 let memoryExternalId: string | null = null;
@@ -65,6 +74,7 @@ export function getUserId(): string {
 }
 
 export function rememberEmailIdentity(externalId: string): void {
+  claimDrafts(externalId);
   memoryExternalId = externalId;
   if (typeof window !== "undefined") {
     writeString(USER_ID_KEY, externalId, "local");
@@ -119,10 +129,20 @@ async function probeSession(): Promise<string | null> {
     method: "GET",
     credentials: "same-origin",
   });
+  accountClosed = res.status === 403 && (await refusalCode(res)) === "account_closed";
   if (res.status === 401 || res.status === 403) return null;
   if (!res.ok) throw new Error(`Session probe failed: ${res.status}`);
   const body = (await res.json()) as { external_id?: string };
   return body.external_id || null;
+}
+
+async function refusalCode(res: Response): Promise<string | undefined> {
+  try {
+    const body = (await res.json()) as { detail?: { code?: string } };
+    return body.detail?.code;
+  } catch {
+    return undefined;
+  }
 }
 
 /** After a login Set-Cookie, record identity in memory from the JSON body. */
@@ -147,9 +167,10 @@ export function hasInProgressWork(): boolean {
   );
 }
 
+/** Signing out opens the sign-in screen, not the bench. */
 function productEntryPath(): string {
   const base = (process.env.NEXT_PUBLIC_BASE_PATH ?? "").replace(/\/$/, "");
-  return `${base}/` || "/";
+  return `${base}${SIGN_IN_PATH}`;
 }
 
 export type SignOutResult = "signed-out" | "cancelled" | "failed";

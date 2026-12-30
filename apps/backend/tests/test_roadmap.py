@@ -6,7 +6,6 @@ from types import SimpleNamespace
 
 from career_forge.schemas.common import Priority, SkillStatus, UserSkillNode
 from career_forge.schemas.roadmap import RoadmapCategory, RoadmapNode, RoadmapResponse, RoadmapTrack
-from career_forge.services.planning import _roadmap_to_graph, _apply_graph_to_roadmap
 from career_forge.services.roadmap import (
     _catalog_node_from_generated_row,
     _checklist_counts,
@@ -290,7 +289,8 @@ def test_sync_roadmap_api(client) -> None:
     assert response.status_code == 200
     payload = response.json()
     http = next(n for n in payload["nodes"] if n["node_id"] == "rag-retrieval")
-    assert http["mastery_score"] == 55
+    # A grade sent by the browser is not one.
+    assert http["mastery_score"] == 0
 
 
 def test_generated_rows_keep_persisted_sort_order_and_evidence() -> None:
@@ -338,33 +338,6 @@ def test_delete_stale_generated_rows_removes_only_old_generated_rows() -> None:
     )
 
     assert deleted == [generated]
-
-
-def test_planning_roundtrip_preserves_tasks_and_references() -> None:
-    roadmap = RoadmapResponse(
-        track=RoadmapTrack(id="ai", title="AI"),
-        categories=[RoadmapCategory(id="ai_generated", label="AI")],
-        nodes=[
-            RoadmapNode(
-                node_id="python-ai",
-                title="Python para IA",
-                category="ai_generated",
-                description="Base",
-                status=SkillStatus.RECOMENDADO,
-                mastery_score=0,
-                priority=Priority.HIGH,
-                tasks=[{"title": "Criar notebook"}],
-                references=[{"title": "Python docs", "url": "https://docs.python.org"}],
-            ),
-        ],
-    )
-    graph = _roadmap_to_graph(roadmap)
-    updated = _apply_graph_to_roadmap(roadmap, graph)
-
-    assert graph[0].tasks == [{"title": "Criar notebook"}]
-    assert graph[0].references[0]["title"] == "Python docs"
-    assert updated.nodes[0].tasks == [{"title": "Criar notebook"}]
-    assert updated.nodes[0].references[0]["url"] == "https://docs.python.org"
 
 
 def test_enrich_checklist_items_adds_ids_and_done_state() -> None:
@@ -531,7 +504,7 @@ def test_sync_with_empty_checklist_keeps_stored_evidence(client) -> None:
     assert response.status_code == 200
     node = next(item for item in response.json()["nodes"] if item["node_id"] == node_id)
     assert node["status"] == "recomendado"
-    assert node["mastery_score"] == 40
+    assert node["mastery_score"] == 0
     assert node["rationale"] == "updated rationale"
     assert node["tasks"][0]["title"] == "Practice tools"
     assert node["references"][0]["url"] == "https://example.com/docs"

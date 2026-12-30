@@ -27,7 +27,7 @@ describe("ForgeEventLine", () => {
 
     expect(
       screen.getByText(
-        "We couldn't finish your trail just now. Try again in a few minutes.",
+        "We couldn't finish your roadmap just now. Try again in a few minutes.",
       ),
     ).toBeTruthy();
     expect(screen.queryByText(/openrouter/i)).toBeNull();

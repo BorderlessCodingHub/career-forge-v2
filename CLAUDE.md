@@ -210,14 +210,24 @@ At the start of a session involving implementation work, read in order:
 | `/health` | Health probe |
 | `/diagnosis/interview/start`, `/{session_id}/turn` | Multi-turn CTRR diagnosis |
 | `/forge`, `/forge/stream`, `/forge/{run_id}/stream` | Forge run + SSE; **402 paywall** after free forge for `external` |
+| `/billing/summary`, `/billing/portal` | Plan, quota, renewal and receipts; Stripe portal with `action`: `card` or `cancel` |
 | `/billing/checkout`, `/billing/sync`, `/billing/stripe/webhook` | Stripe Checkout, paid-return sync, webhook. Sync does not start a forge. |
 | `/roadmap/`, `/roadmap/sync` | Steady-state trail |
-| `/validation/questions`, `/validation` | Mastery validation |
-| `/mentor/context`, `/mentor` | Contextual mentor |
+| `/me/profile` | GET; PATCH changes name, objective, experience and hours ([ADR-018](./docs/decisions/ADR-018-account-reminders-subscription.md)) |
+| `/me/privacy`, `/me/privacy/deletion-request` | Reminder consent, days and time (`reminder_schedule`); deletion request (stops access; an operator erases later) and its receipt |
+| `/me/privacy/cv` | GET, PUT and DELETE the résumé data she confirmed ([ADR-015](./docs/decisions/ADR-015-learner-data-control.md)) |
+| `/me/conversations`, `/me/conversations/{id}` | List, read and delete Tutor and Mentor conversations |
+| `/me/export` | ZIP with her data. 409 during an official attempt |
+| `/me/shares`, `/me/forges/{id}/share-preview`, `/me/forges/{id}/share` | Public links with an expiry; `evidence_ids` and `reveal_ids` choose the evidence shown |
+| `/validation/questions`, `/validation` | Official assessments (the answers carry the `attempt_id` of the questions): `modality=interview` or `challenge`, optional `roadmap_id` ([ADR-013](./docs/decisions/ADR-013-official-assessments-per-roadmap.md)) |
+| `/validation/attempt` | DELETE leaves an open official attempt |
+| `/study/desk`, `/study/position`, `/study/evidence` | One Node to study, where the learner stopped, private evidence ([ADR-014](./docs/decisions/ADR-014-study-and-assistance.md)) |
+| `/tutor`, `/tutor/conversation` | Tutor about one Node. 409 during an official attempt |
+| `/mentor`, `/mentor/conversation`, `/mentor/context`, `/mentor/suggestions/dismiss` | Mentor about one Roadmap. 409 during an official attempt |
 | `/mentor-report` | Evidence report |
 | `/learn/{skill_id}` | Old skill-lesson address; does not present the lesson (404) |
 | `/reference/embed-hosts` | Learner embed allowlist GET |
-| `/mock-interview/questions`, `/mock-interview` | Mock interview + recalibration |
+| `/mock-interview/questions`, `/mock-interview` | Mock interview. Practice only: no grade, history or progression |
 
 ## Frontend routes
 
@@ -227,17 +237,22 @@ At the start of a session involving implementation work, read in order:
 | `(setup)/welcome/plg` | Product-led exploration (Granola rhythm) |
 | `/welcome/premium-a` | CAR-41 bake-off clone A (static HTML rewrite, unlinked, `noindex`) |
 | `/welcome/premium-b` | Redirect → `/welcome` (CAR-56) |
-| `(setup)/` | Goal entry |
-| `(setup)/onboarding` | Adaptive diagnosis interview |
-| `(setup)/onboarding/edit` | Editable diagnosis |
+| `(setup)/` | Visitor: the public Bancada (illustrative); the account is asked for when she goes on ([ADR-005](./docs/decisions/ADR-005-identity-gate-product-entry.md) §7). Signed in: Início goes on with the active trail, or offers the first one. `/?new=1`: the Bancada for a new trail. `/?new=start&goal=`: its form, with Express or personalized diagnosis. `/?signin=1`: sign-in |
+| `(setup)/onboarding` | Diagnosis: Express (at most one question) or personalized interview |
+| `(setup)/onboarding/edit` | Proposed profile: objective, experience, hours, strengths, gaps, priorities |
 | `(setup)/forge` | Live forge timeline SSE. Does not handle Checkout return. |
 | `/billing/return` | Checkout success or cancel. Syncs a paid session, then links to `/forges`. Does not start a forge. |
 | `(setup)/forges` | Forge list. Destination after Checkout return. |
+| `(setup)/account` | My account: plan and quota, links to the account screens, language, sign out |
+| `(setup)/account/preferences` | Name, objective, experience, hours, reminder days and time |
+| `(setup)/account/subscription` | Plan, quota, renewal, receipts; card and cancellation at Stripe |
+| `(setup)/privacy` | Study reminders, public links, résumé data, conversations, export, account deletion |
 | `(setup)/forge/complete` | Post-forge transition |
-| `(artifact)/roadmap` | Vertical roadmap |
+| `(artifact)/roadmap` | Skill map with real prerequisites, and the panel of the selected Node |
 | `(artifact)/learn/[skillId]` | Old skill-lesson address; does not present the lesson |
 | `(artifact)/reference` | CAR-85 in-product Node Reference viewer |
-| `(artifact)/validate` | Mastery validation |
+| `(artifact)/study` | Study one Node: practice, concepts, references, evidence |
+| `(artifact)/validate` | Choose mock interview, technical interview or practical challenge, then take it |
 | `(artifact)/report` | Mentor report |
 
 ## Environment

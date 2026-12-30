@@ -15,7 +15,7 @@ from sqlalchemy import delete, update
 from career_forge.auth.providers import get_auth_provider
 from career_forge.db.models.learner_agent_access import LearnerAgentAccess
 from career_forge.db.models.learner_agent_credential import LearnerAgentCredential
-from tests.coding_agent_access import grant_coding_agent, mcp_tool
+from tests.coding_agent_access import grant_coding_agent, mcp_tool, on_active
 from career_forge.db.models.user_skill_node import UserSkillNode as UserSkillNodeRow
 from career_forge.db.repositories.user import ensure_user, get_by_external_id
 from career_forge.db.session import SessionLocal
@@ -84,7 +84,9 @@ def _presence(external_id: str) -> datetime | None:
         return user.roadmap_presence_at
 
 
-def _node(prefix: str, *, status: SkillStatus, mastery: int) -> dict:
+def _node(
+    prefix: str, *, status: SkillStatus, mastery: int, after: str | None = None,
+) -> dict:
     return UserSkillNode(
         node_id=f"{prefix}-a",
         title=f"{prefix} A",
@@ -92,7 +94,7 @@ def _node(prefix: str, *, status: SkillStatus, mastery: int) -> dict:
         mastery_score=mastery,
         priority=Priority.HIGH,
         rationale="why this node",
-        prerequisites=[],
+        prerequisites=[f"{after}-a"] if after else [],
         key_concepts=[],
         tasks=[
             {
@@ -121,7 +123,7 @@ def test_one_call_marks_one_task_on_the_active_roadmap(raw_client: TestClient) -
             "type": "graph_ready",
             "graph": [
                 _node("open", status=SkillStatus.RECOMENDADO, mastery=40),
-                _node("locked", status=SkillStatus.BLOQUEADO, mastery=0),
+                _node("locked", status=SkillStatus.BLOQUEADO, mastery=0, after="open"),
             ],
         },
         graph_run_id="run-agent-checklist-open",
@@ -137,7 +139,7 @@ def test_one_call_marks_one_task_on_the_active_roadmap(raw_client: TestClient) -
             raw_client,
             secret,
             "set_checklist_item",
-            {"node_id": "open-a", "item_type": "task", "item_id": "open-task", "done": True},
+            {**on_active(raw_client, secret), "node_id": "open-a", "item_type": "task", "item_id": "open-task", "done": True},
         )
         assert marked.status_code == 200, marked.text
         node = next(item for item in marked.json()["nodes"] if item["node_id"] == "open-a")
@@ -184,7 +186,7 @@ def test_a_locked_node_is_refused_and_stays_unticked(raw_client: TestClient) -> 
             "type": "graph_ready",
             "graph": [
                 _node("open", status=SkillStatus.RECOMENDADO, mastery=40),
-                _node("locked", status=SkillStatus.BLOQUEADO, mastery=0),
+                _node("locked", status=SkillStatus.BLOQUEADO, mastery=0, after="open"),
             ],
         },
         graph_run_id="run-agent-checklist-locked",
@@ -196,7 +198,7 @@ def test_a_locked_node_is_refused_and_stays_unticked(raw_client: TestClient) -> 
             raw_client,
             secret,
             "set_checklist_item",
-            {"node_id": "locked-a", "item_type": "task", "item_id": "locked-task", "done": True},
+            {**on_active(raw_client, secret), "node_id": "locked-a", "item_type": "task", "item_id": "locked-task", "done": True},
         )
         assert refused.status_code == 200, refused.text
         assert refused.json()["isError"] is True
@@ -231,7 +233,7 @@ def test_one_call_marks_one_reference_and_leaves_the_task(raw_client: TestClient
             raw_client,
             secret,
             "set_checklist_item",
-            {"node_id": "open-a", "item_type": "reference", "item_id": "open-ref", "done": True},
+            {**on_active(raw_client, secret), "node_id": "open-a", "item_type": "reference", "item_id": "open-ref", "done": True},
         )
         assert marked.status_code == 200, marked.text
         node = next(item for item in marked.json()["nodes"] if item["node_id"] == "open-a")
@@ -262,7 +264,7 @@ def test_clearing_a_tick_does_not_count_as_roadmap_presence(raw_client: TestClie
             raw_client,
             secret,
             "set_checklist_item",
-            {"node_id": "open-a", "item_type": "task", "item_id": "open-task", "done": True},
+            {**on_active(raw_client, secret), "node_id": "open-a", "item_type": "task", "item_id": "open-task", "done": True},
         )
         assert marked.status_code == 200, marked.text
         stamped = _presence(user)
@@ -273,7 +275,7 @@ def test_clearing_a_tick_does_not_count_as_roadmap_presence(raw_client: TestClie
             raw_client,
             secret,
             "set_checklist_item",
-            {"node_id": "open-a", "item_type": "task", "item_id": "open-task", "done": False},
+            {**on_active(raw_client, secret), "node_id": "open-a", "item_type": "task", "item_id": "open-task", "done": False},
         )
         assert cleared.status_code == 200, cleared.text
         node = next(item for item in cleared.json()["nodes"] if item["node_id"] == "open-a")
@@ -295,7 +297,10 @@ def test_the_product_checklist_still_ticks_a_locked_node(raw_client: TestClient)
         user,
         {
             "type": "graph_ready",
-            "graph": [_node("locked", status=SkillStatus.BLOQUEADO, mastery=0)],
+            "graph": [
+                _node("open", status=SkillStatus.RECOMENDADO, mastery=0),
+                _node("locked", status=SkillStatus.BLOQUEADO, mastery=0, after="open"),
+            ],
         },
         graph_run_id="run-agent-checklist-product",
         goal_id="agent-engineer",
@@ -318,7 +323,7 @@ def test_the_product_checklist_still_ticks_a_locked_node(raw_client: TestClient)
             raw_client,
             secret,
             "set_checklist_item",
-            {"node_id": "locked-a", "item_type": "reference", "item_id": "locked-ref", "done": False},
+            {**on_active(raw_client, secret), "node_id": "locked-a", "item_type": "reference", "item_id": "locked-ref", "done": False},
         )
         assert refused.status_code == 200, refused.text
         assert refused.json()["isError"] is True
@@ -343,6 +348,7 @@ def test_checklist_fails_without_an_active_roadmap(raw_client: TestClient) -> No
             secret,
             "set_checklist_item",
             {
+                **on_active(raw_client, secret),
                 "node_id": _CATALOG_NODE,
                 "item_type": "task",
                 "item_id": "task-0",
@@ -383,6 +389,7 @@ def test_checklist_fails_when_the_product_would_fall_back_to_the_catalog(
             secret,
             "set_checklist_item",
             {
+                **on_active(raw_client, secret),
                 "node_id": _CATALOG_NODE,
                 "item_type": "task",
                 "item_id": "task-0",

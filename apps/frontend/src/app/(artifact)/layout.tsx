@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-import { ArtifactShellLayout } from "@/components/layout/ArtifactShellLayout";
+import { StudioArea } from "@/components/studio";
 
 export default function ArtifactLayout({ children }: { children: ReactNode }) {
-  return <ArtifactShellLayout>{children}</ArtifactShellLayout>;
+  return <StudioArea>{children}</StudioArea>;
 }

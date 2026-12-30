@@ -23,6 +23,7 @@ from career_forge.services.learner_agent_credential import (
     issue_credential,
     list_credentials,
     revoke_credential,
+    revoke_my_credentials,
 )
 
 router = APIRouter()
@@ -38,7 +39,12 @@ def get_agent_credentials(
     rows = list_credentials(db, external_id=external_id)
     return AgentCredentialList(
         credentials=[
-            AgentCredentialSummary(id=row.id, name=row.name, created_at=row.created_at)
+            AgentCredentialSummary(
+                id=row.id,
+                name=row.name,
+                created_at=row.created_at,
+                last_used_at=row.last_used_at,
+            )
             for row in rows
         ],
     )
@@ -65,6 +71,15 @@ def post_agent_credential(
         secret=secret,
         created_at=row.created_at,
     )
+
+
+@router.delete("/agent-credentials", status_code=204)
+def delete_agent_credentials(
+    external_id: EmailExternalId,
+    db: Session = Depends(get_db),
+) -> Response:
+    revoke_my_credentials(db, external_id=external_id)
+    return Response(status_code=204)
 
 
 @router.delete("/agent-credentials/{credential_id}", status_code=204)

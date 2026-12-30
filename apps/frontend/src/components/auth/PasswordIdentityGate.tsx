@@ -18,6 +18,7 @@ import {
   resendCareerForgeConfirmation,
   signInWithCareerForgePassword,
 } from "@/lib/api-client";
+import { rememberReturnPath, rememberSignupGoal } from "@/lib/entry";
 import { DEFAULT_PHONE_COUNTRY, signupPhone } from "@/lib/phone";
 
 type PasswordIdentityGateProps = {
@@ -30,6 +31,13 @@ type PasswordIdentityGateProps = {
 type CareerView = "signin" | "signup" | "forgot" | "check";
 
 const PASSWORD_MIN_LENGTH = 8;
+
+const PANEL_TITLE = {
+  signin: "careerForgeTitle",
+  signup: "createCareerForgeAccount",
+  forgot: "resetTitle",
+  check: "confirmTitle",
+} as const;
 
 export function PasswordIdentityGate({
   borderlessOAuth = false,
@@ -126,6 +134,7 @@ export function PasswordIdentityGate({
     }
     setBusy(true);
     resetFeedback();
+    rememberSignupGoal();
     try {
       const ack = phone.e164
         ? await registerCareerForgeAccount(trimmedName, trimmedEmail, password, phone.e164)
@@ -188,12 +197,15 @@ export function PasswordIdentityGate({
 
   return (
       <IdentityGateShell screen="identity-gate-password">
-        <div className="mx-auto max-w-md rounded-md border border-border bg-surface px-6 py-8">
-          <h1 className="text-2xl font-semibold text-text-primary">{t("careerForgeTitle")}</h1>
-          <p className="mt-2 text-sm text-text-secondary">{t("careerForgeDescription")}</p>
+          <div>
+            <h2>{t(PANEL_TITLE[view])}</h2>
+            {view === "signin" ? (
+              <p className="mt-2 text-sm text-text-secondary">{t("careerForgeDescription")}</p>
+            ) : null}
+          </div>
 
           {view === "check" ? (
-            <div className="mt-6 space-y-4">
+            <div className="st-stack">
               {error ? null : (
                 <p className="text-sm text-text-primary" data-testid="identity-gate-career-forge-sent">
                   {t("confirmationSent", { email: sentTo })}
@@ -213,18 +225,17 @@ export function PasswordIdentityGate({
 
           {view === "signup" ? (
             <form
-              className="mt-6 space-y-4"
+              className="st-stack"
               onSubmit={(event) => {
                 event.preventDefault();
                 void handleSignup();
               }}
             >
-              <label className="block space-y-1">
-                <span className="text-sm text-text-secondary">{t("fullName")}</span>
+              <label className="st-field">
+                <span>{t("fullName")}</span>
                 <input
                   type="text"
                   autoComplete="name"
-                  className="w-full rounded-md border border-border bg-bg px-3 py-2 text-sm text-text-primary"
                   value={name}
                   disabled={busy}
                   data-testid="identity-gate-career-forge-name"
@@ -279,7 +290,7 @@ export function PasswordIdentityGate({
 
           {view === "forgot" ? (
             <form
-              className="mt-6 space-y-4"
+              className="st-stack"
               onSubmit={(event) => {
                 event.preventDefault();
                 void handleForgot();
@@ -304,7 +315,7 @@ export function PasswordIdentityGate({
 
           {view === "signin" ? (
             <form
-              className="mt-6 space-y-4"
+              className="st-stack"
               onSubmit={(event) => {
                 event.preventDefault();
                 void handleCareerForgeSignIn();
@@ -326,7 +337,7 @@ export function PasswordIdentityGate({
               />
               <button
                 type="button"
-                className="text-sm text-accent underline-offset-2 hover:underline"
+                className="w-fit text-sm font-semibold text-accent-ink underline-offset-2 hover:underline"
                 data-testid="identity-gate-career-forge-forgot"
                 onClick={() => {
                   setView("forgot");
@@ -348,11 +359,11 @@ export function PasswordIdentityGate({
 
           {view === "signin" ? (
             <>
-              <p className="mt-4 text-sm text-text-secondary">
+              <p className="text-sm text-text-secondary">
                 {t("noAccount")}{" "}
                 <button
                   type="button"
-                  className="text-accent underline-offset-2 hover:underline"
+                  className="text-accent-ink underline-offset-2 hover:underline"
                   data-testid="identity-gate-career-forge-create"
                   onClick={() => {
                     setView("signup");
@@ -364,16 +375,17 @@ export function PasswordIdentityGate({
               </p>
               {borderlessOAuth ? (
                 <>
-                  <div className="mt-6 flex items-center gap-3">
+                  <div className="flex items-center gap-3">
                     <div className="h-px flex-1 bg-border" />
-                    <span className="text-xs uppercase tracking-wide text-text-muted">
+                    <span className="text-sm text-text-secondary">
                       {t("orDivider")}
                     </span>
                     <div className="h-px flex-1 bg-border" />
                   </div>
                   <a
                     href={borderlessStart}
-                    className="mt-4 flex w-full items-center justify-center gap-3 rounded-md border border-border bg-bg px-4 py-2.5 text-sm font-medium text-text-primary hover:bg-surface"
+                    onClick={rememberReturnPath}
+                    data-button="ghost"
                     data-testid="identity-gate-borderless"
                   >
                     <BrandMark size={18} />
@@ -385,7 +397,7 @@ export function PasswordIdentityGate({
           ) : (
             <button
               type="button"
-              className="mt-4 text-sm text-accent underline-offset-2 hover:underline"
+              className="w-fit text-sm font-semibold text-accent-ink underline-offset-2 hover:underline"
               data-testid="identity-gate-career-forge-back-signin"
               onClick={() => {
                 setView("signin");
@@ -399,7 +411,7 @@ export function PasswordIdentityGate({
           {canResend ? (
             <button
               type="button"
-              className="mt-3 block text-sm text-accent underline-offset-2 hover:underline"
+              className="w-fit text-sm font-semibold text-accent-ink underline-offset-2 hover:underline"
               data-testid="identity-gate-career-forge-resend"
               disabled={busy}
               onClick={() => void handleResend()}
@@ -408,16 +420,15 @@ export function PasswordIdentityGate({
             </button>
           ) : null}
           {notice && view !== "forgot" ? (
-            <p className="mt-3 text-sm text-text-primary" data-testid="identity-gate-career-forge-notice">
+            <p className="text-sm text-text-primary" data-testid="identity-gate-career-forge-notice">
               {notice}
             </p>
           ) : null}
           {error ? (
-            <p className="mt-3 text-sm text-red-400" data-testid="identity-gate-error">
+            <p className="text-sm text-danger" data-testid="identity-gate-error">
               {error}
             </p>
           ) : null}
-        </div>
       </IdentityGateShell>
     );
 }
@@ -436,12 +447,11 @@ function EmailField({
   testId?: string;
 }) {
   return (
-    <label className="block space-y-1">
-      <span className="text-sm text-text-secondary">{label}</span>
+    <label className="st-field">
+      <span>{label}</span>
       <input
         type="email"
         autoComplete="email"
-        className="w-full rounded-md border border-border bg-bg px-3 py-2 text-sm text-text-primary"
         placeholder="you@example.com"
         value={email}
         disabled={busy}
@@ -478,13 +488,13 @@ function SecretField({
   onToggle: () => void;
 }) {
   return (
-    <label className="block space-y-1">
-      <span className="text-sm text-text-secondary">{label}</span>
+    <label className="st-field">
+      <span>{label}</span>
       <div className="relative">
         <input
           type={shown ? "text" : "password"}
           autoComplete={autoComplete}
-          className="w-full rounded-md border border-border bg-bg px-3 py-2 pr-12 text-sm text-text-primary"
+          style={{ paddingRight: 48 }}
           value={value}
           disabled={disabled}
           data-testid={testId}

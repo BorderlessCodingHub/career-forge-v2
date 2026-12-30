@@ -24,6 +24,8 @@ api/forge.py  ──►  GraphExecutor  ──►  AgentFactory.get(name)
 
 **Rule:** Never call LangGraph/LangChain streaming directly from `api/` or per-graph modules. Always go through `GraphExecutor`.
 
+**Rule:** An `async` route or service does no database work on the event loop, and holds no connection while a model answers. Use `off_loop` for the work, and `off_loop_then_release` for the last work before a model call. Both are in `db/session.py`. The pool has 15 connections, and one wait for a locked row on the event loop stops every request.
+
 ---
 
 ## GraphRun entity
@@ -69,9 +71,10 @@ Registered names:
 | `diagnosis` | `build_diagnosis_graph` | Legacy / fallback path |
 | `diagnosis_interview` | `build_diagnosis_interview_graph` | Production CTRR interview |
 | `roadmap_forge` | `build_roadmap_forge_graph` | Live forge SSE |
-| `validation` | `build_validation_graph` | Mastery validation |
+| `validation` | `build_validation_graph` | Grades an official assessment; model `ASSESSMENT_MODEL` (ADR-013) |
 | `mock_interview` | `build_mock_interview_graph` | Mock interview loop |
-| `mentor` | `build_mentor_agent` | Contextual mentor |
+| `mentor` | `build_mentor_agent` | About one Roadmap; model `MENTOR_MODEL` (ADR-014) |
+| `tutor` | `build_tutor_agent` | About one Node; model `TUTOR_MODEL` (ADR-014) |
 
 Extend via `factory.register(name, builder_fn)`.
 

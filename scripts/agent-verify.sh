@@ -195,9 +195,10 @@ check grep -q '"/locale"' apps/backend/src/career_forge/api/me_profile.py
 check grep -q 'cf_locale' apps/frontend/src/lib/locale.ts
 check grep -q 'next-intl' apps/frontend/package.json
 check grep -q 'LocaleSwitch' apps/frontend/src/components/marketing/welcome/Navbar.tsx
-check grep -q 'LocaleSwitch' apps/frontend/src/components/layout/LearnerTopbarActions.tsx
-check grep -q 'LearnerTopbarActions' apps/frontend/src/components/layout/SetupHeader.tsx
-check grep -q 'LearnerTopbarActions' apps/frontend/src/components/layout/ArtifactShell.tsx
+check grep -q 'LocaleSwitch' apps/frontend/src/components/account/AccountPage.tsx
+check grep -q 'StudioArea' 'apps/frontend/src/app/(setup)/layout.tsx'
+check grep -q 'StudioArea' 'apps/frontend/src/app/(artifact)/layout.tsx'
+check file_lacks 'data-area="studio"' apps/frontend/src/app/globals.css
 check grep -q 'locale="en"' apps/frontend/src/app/operator/layout.tsx
 check grep -q 'updateMyLocale' apps/frontend/src/lib/api-client.ts
 check test -f apps/backend/alembic/versions/032_learner_feedback_notes.py
@@ -226,7 +227,7 @@ check grep -q '"oauth"' apps/frontend/api-proxy-rewrites.mjs
 check grep -q '"mcp"' apps/frontend/api-proxy-rewrites.mjs
 check test -f apps/frontend/src/app/\(setup\)/coding-agent/connect/page.tsx
 check test ! -d apps/frontend/src/app/\(setup\)/coding-agent/connect/\[visitId\]
-check grep -q 'codingAgent' apps/frontend/src/components/layout/LearnerTopbarActions.tsx
+check grep -q 'codingAgent' apps/frontend/src/components/studio/StudioTopbar.tsx
 check grep -q 'coding-agent' apps/frontend/src/app/\(setup\)/coding-agent/page.tsx
 check test -f apps/backend/src/career_forge/auth/email_session.py
 check test -f apps/backend/src/career_forge/auth/csrf.py
@@ -239,6 +240,54 @@ check grep -q 'SessionProbeResponse' apps/backend/src/career_forge/api/auth.py
 check grep -q 'loadEmailIdentitySession' apps/frontend/src/lib/user-session.ts
 check file_lacks 'career-forge.access-token' apps/frontend/src/lib/api-client.ts
 check grep -q 'EmailSessionHydrator' apps/frontend/src/app/layout.tsx
+
+# LABS01-251: studio, privacy and official assessments
+check test -f apps/backend/alembic/versions/042_privacy_controls.py
+check test -f apps/backend/alembic/versions/043_roadmap_history.py
+check test -f apps/backend/alembic/versions/044_study_assistance.py
+check test -f apps/backend/alembic/versions/045_discard_private_text.py
+check test -f apps/backend/alembic/versions/046_deletion_receipt.py
+check test -f apps/backend/alembic/versions/047_reminder_schedule.py
+check test -f apps/backend/alembic/versions/048_generated_skill_owner.py
+check test -f apps/backend/alembic/versions/049_cv_removed.py
+check grep -q '"/desk"' apps/backend/src/career_forge/api/study.py
+check grep -q '"/position"' apps/backend/src/career_forge/api/study.py
+check grep -q '"/evidence"' apps/backend/src/career_forge/api/study.py
+check grep -q '"/conversation"' apps/backend/src/career_forge/api/tutor.py
+check grep -q '"/conversation"' apps/backend/src/career_forge/api/mentor.py
+check grep -q '"/summary"' apps/backend/src/career_forge/api/billing.py
+check grep -q '"/attempt"' apps/backend/src/career_forge/api/validation.py
+check grep -q '"/shares"' apps/backend/src/career_forge/api/me_forges.py
+check grep -q '"/forges/{public_id}/share-preview"' apps/backend/src/career_forge/api/me_forges.py
+check grep -q '"/privacy"' apps/backend/src/career_forge/api/privacy.py
+check grep -q '"/privacy/cv"' apps/backend/src/career_forge/api/privacy.py
+check grep -q '"/privacy/deletion-request"' apps/backend/src/career_forge/api/privacy.py
+check grep -q '"/conversations"' apps/backend/src/career_forge/api/privacy.py
+check grep -q '"/export"' apps/backend/src/career_forge/api/privacy.py
+check test -f apps/backend/scripts/complete_deletion.py
+check test -f apps/backend/scripts/continuity_sweep.py
+check test -f apps/backend/src/career_forge/services/account_erasure.py
+check grep -q 'hide_parameters=True' apps/backend/src/career_forge/db/session.py
+check grep -q 'def off_loop_then_release' apps/backend/src/career_forge/db/session.py
+check grep -q 'off_loop' apps/backend/src/career_forge/ai/executor.py
+check grep -q 'ASSESSMENT_MODEL' .env.example
+check grep -q 'ASSESSMENT_MODEL' docker-compose.yml
+check grep -q 'ASSESSMENT_MODEL' docker-compose.prod.yml
+check test -f 'apps/frontend/src/app/(artifact)/study/page.tsx'
+check test -f 'apps/frontend/src/app/(setup)/account/page.tsx'
+check test -f 'apps/frontend/src/app/(setup)/account/preferences/page.tsx'
+check test -f 'apps/frontend/src/app/(setup)/account/subscription/page.tsx'
+check test -f 'apps/frontend/src/app/(setup)/privacy/page.tsx'
+check test -f 'apps/frontend/src/app/(setup)/forges/page.tsx'
+check file_lacks 'node.tasks.length > 0 &&' 'apps/frontend/src/app/(artifact)/study/StudyDeskContent.tsx'
+check grep -q 'holdPage' apps/frontend/src/components/assistant/AssistantDrawer.tsx
+check test -f docs/decisions/ADR-013-official-assessments-per-roadmap.md
+check test -f docs/decisions/ADR-014-study-and-assistance.md
+check test -f docs/decisions/ADR-015-learner-data-control.md
+check test -f docs/decisions/ADR-016-express-diagnosis.md
+check test -f docs/decisions/ADR-017-studio-identity.md
+check test -f docs/decisions/ADR-018-account-reminders-subscription.md
+check compgen -G 'docs/decisions/ADR-019-*.md'
 
 # No legacy app paths (exclude harness docs that mention the ban)
 LEGACY_EXCLUDE='(REPO-STRUCTURE|end-task-workflow|AGENT-LIFECYCLE|AGENT-DELIVERY|agent-verify\.sh)'

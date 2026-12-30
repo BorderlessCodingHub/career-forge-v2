@@ -171,7 +171,7 @@ def test_teach_next_node_uses_her_language(raw_client: TestClient) -> None:
         _clear_credentials()
 
 
-def test_teach_next_node_fails_without_a_next_node(raw_client: TestClient) -> None:
+def test_teach_next_node_needs_a_roadmap_and_not_tasks(raw_client: TestClient) -> None:
     user = "user-teach-empty"
     token = _learner(user, email="ana-teach-empty@example.com")
     access, _refresh, _credential_id = grant_coding_agent(raw_client, token)
@@ -193,10 +193,132 @@ def test_teach_next_node_fails_without_a_next_node(raw_client: TestClient) -> No
             graph_run_id="run-teach-empty",
             goal_id="rag-engineer",
         )
-        no_tasks = mcp_tool(raw_client, access, "teach_next_node")
-        assert no_tasks.status_code == 200, no_tasks.text
-        assert no_tasks.json()["isError"] is True
-        assert no_tasks.json()["content"] == [{"type": "text", "text": "No Next Node"}]
-        assert "structuredContent" not in no_tasks.json()
+        # A Node with no Tasks still gets a lesson, from what it aims at.
+        skill = mcp_tool(raw_client, access, "teach_next_node").json()["skill"]
+        assert "Node id: empty-node" in skill
+        assert "1. Empty" in skill
     finally:
         _clear_credentials()
+
+
+def test_she_can_ask_for_a_lesson_on_another_open_node(raw_client: TestClient) -> None:
+    user = "user-teach-chosen"
+    token = _learner(user, email="ana-teach-chosen@example.com")
+    access, _refresh, _credential_id = grant_coding_agent(raw_client, token)
+    graph = [
+        _node("next-node", status=SkillStatus.RECOMENDADO, title="Next", outcome="Do next"),
+        _node("open-node", status=SkillStatus.EM_ESTUDO, title="Open", outcome="Do open"),
+        _node(
+            "shut-node", status=SkillStatus.BLOQUEADO, title="Shut", outcome="Do shut",
+            prerequisites=["next-node"],
+        ),
+    ]
+    persist_graph_ready(
+        user, {"type": "graph_ready", "graph": graph},
+        graph_run_id="run-teach-chosen", goal_id="rag-engineer",
+    )
+    try:
+        chosen = mcp_tool(raw_client, access, "teach_next_node", {"node_id": "open-node"})
+        assert "Node id: open-node" in chosen.json()["skill"]
+        default = mcp_tool(raw_client, access, "teach_next_node")
+        assert "Node id: next-node" in default.json()["skill"]
+        recommendation = mcp_tool(raw_client, access, "read_roadmap").json()["recommendation"]
+        assert recommendation["node_id"] == "next-node"
+        assert mcp_tool(raw_client, access, "teach_next_node", {"node_id": "shut-node"}).json().get("isError")
+        assert mcp_tool(raw_client, access, "teach_next_node", {"node_id": "nope"}).json().get("isError")
+    finally:
+        _clear_credentials()
+
+
+def test_a_tick_for_a_roadmap_she_left_is_refused(raw_client: TestClient) -> None:
+    user = "user-tick-switched"
+    token = _learner(user, email="ana-tick-switched@example.com")
+    access, _refresh, _credential_id = grant_coding_agent(raw_client, token)
+    graph = {
+        "type": "graph_ready",
+        "graph": [_node("same-node", status=SkillStatus.RECOMENDADO, title="Same", outcome="Do")],
+    }
+    try:
+        persist_graph_ready(user, graph, graph_run_id="run-tick-a", goal_id="rag-engineer")
+        read = mcp_tool(raw_client, access, "read_roadmap").json()["roadmap_id"]
+        persist_graph_ready(user, graph, graph_run_id="run-tick-b", goal_id="rag-engineer")
+        tick = {
+            "node_id": "same-node", "item_type": "task", "item_id": "same-node-task", "done": True,
+        }
+        stale = mcp_tool(raw_client, access, "set_checklist_item", {**tick, "roadmap_id": read})
+        assert stale.json().get("isError")
+        # Without saying which Roadmap, it could land on the wrong one.
+        assert mcp_tool(raw_client, access, "set_checklist_item", tick).json().get("isError")
+        now = mcp_tool(raw_client, access, "read_roadmap").json()
+        assert now["nodes"][0]["tasks"][0]["done"] is False
+        done = mcp_tool(
+            raw_client, access, "set_checklist_item", {**tick, "roadmap_id": now["roadmap_id"]},
+        )
+        assert done.json()["nodes"][0]["tasks"][0]["done"] is True
+    finally:
+        _clear_credentials()
+
+
+def test_each_authorization_shows_when_it_was_last_used(raw_client: TestClient) -> None:
+    token = _learner("user-two-cursors", email="ana-two-cursors@example.com")
+    access, _refresh, used_id = grant_coding_agent(raw_client, token, name="Cursor")
+    grant_coding_agent(raw_client, token, name="Cursor")
+    try:
+        mcp_tool(raw_client, access, "list_roadmaps")
+        listed = raw_client.get(
+            "/me/agent-credentials", headers={"Authorization": f"Bearer {token}"},
+        ).json()["credentials"]
+        assert {row["id"]: row["last_used_at"] is not None for row in listed}[used_id] is True
+        assert sum(row["last_used_at"] is not None for row in listed) == 1
+        assert [row["name"] for row in listed] == ["Cursor", "Cursor"]
+    finally:
+        _clear_credentials()
+
+
+def test_an_official_attempt_gives_the_agent_no_help(raw_client: TestClient) -> None:
+    user = "user-teach-paused"
+    token = _learner(user, email="ana-paused@example.com")
+    access, _refresh, _id = grant_coding_agent(raw_client, token, name="Codex")
+    persist_graph_ready(
+        user,
+        {
+            "type": "graph_ready",
+            "graph": [
+                _node(
+                    "exam-node", status=SkillStatus.RECOMENDADO, title="Retrieval",
+                    outcome="SECRET OUTCOME", evidence="SECRET CRITERION",
+                ),
+            ],
+        },
+        graph_run_id="run-teach-paused",
+        goal_id="rag-engineer",
+    )
+    headers = {"Authorization": f"Bearer {token}"}
+    where = {"node_id": "exam-node"}
+
+    def act(name: str, arguments: dict | None = None):
+        return mcp_tool(raw_client, access, name, arguments or {}).json()
+
+    open_ = act("read_roadmap")
+    assert "SECRET CRITERION" in str(open_)
+    assert raw_client.get("/validation/questions", params=where, headers=headers).status_code == 200
+
+    lesson = act("teach_next_node")
+    assert lesson["isError"] and "official assessment" in lesson["content"][0]["text"]
+    read = act("read_roadmap")
+    assert "isError" not in read
+    assert "SECRET" not in str(read) and "why now" not in str(read)
+    paused = read
+    assert paused["paused_by"]["node_id"] == "exam-node"
+    task = paused["nodes"][0]["tasks"][0]
+    assert task == {"id": "exam-node-task", "title": "Practice Retrieval", "done": False}
+    ticked = act(
+        "set_checklist_item",
+        {"roadmap_id": paused["roadmap_id"], **where, "item_type": "task",
+         "item_id": task["id"], "done": True},
+    )
+    assert "isError" not in ticked and "SECRET" not in str(ticked)
+    assert ticked["nodes"][0]["tasks"][0]["done"] is True
+
+    assert raw_client.delete("/validation/attempt", params=where, headers=headers).status_code == 204
+    assert "SECRET CRITERION" in act("teach_next_node")["skill"]

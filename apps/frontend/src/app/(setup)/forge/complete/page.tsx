@@ -1,12 +1,15 @@
 "use client";
 
+import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ProductEntryGate } from "@/components/auth";
-import { StreamReveal } from "@/components/forge";
-import { Button } from "@/components/ui";
+import { SkillMap } from "@/components/roadmap";
+import { PageHeading } from "@/components/studio";
+import { Button, ButtonLink } from "@/components/ui";
 import {
   absoluteAppUrl,
   emailResumeLink,
@@ -15,12 +18,38 @@ import {
   mintResumeLink,
 } from "@/lib/api-client";
 import { getForgeGraph, type ForgeGraphNode } from "@/lib/forge-session";
+import { getMotivation } from "@/lib/onboarding-session";
+import { nodeQuery } from "@/lib/study-path";
+import type { RoadmapNode } from "@/types/contracts";
+
+/** The map reads a saved Node. A new one has no study or evidence yet. */
+function toMapNode(node: ForgeGraphNode, index: number): RoadmapNode {
+  return {
+    node_id: node.node_id,
+    title: node.title ?? node.node_id,
+    category: "ai_generated",
+    description: "",
+    icon: "",
+    side: "left",
+    sort_order: index,
+    prerequisites: node.prerequisites ?? [],
+    outcomes: [],
+    rubric: [],
+    status: node.status,
+    mastery_score: node.mastery_score,
+    tasks: [],
+    references: [],
+    checklist_completed: 0,
+    checklist_total: 0,
+  };
+}
 
 function ForgeCompleteContent() {
   const t = useTranslations("forge");
+  const router = useRouter();
+  const [aim, setAim] = useState("");
   const [graph, setGraph] = useState<ForgeGraphNode[] | null>(null);
   const [graphChecked, setGraphChecked] = useState(false);
-  const [revealed, setRevealed] = useState(0);
   const [resumeUrl, setResumeUrl] = useState<string | null>(null);
   const [resumeError, setResumeError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -29,20 +58,10 @@ function ForgeCompleteContent() {
   const [emailSendError, setEmailSendError] = useState<string | null>(null);
   const [resumePublicId, setResumePublicId] = useState<string | null>(null);
   const resumeMintedRef = useRef(false);
-  const sentinelRef = useRef<HTMLDivElement>(null);
-  const autoScrollRef = useRef(true);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      const { scrollHeight, scrollTop, clientHeight } = document.documentElement;
-      autoScrollRef.current = scrollHeight - scrollTop - clientHeight < 150;
-    };
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    setAim(getMotivation());
     const loaded = getForgeGraph();
     if (loaded?.length) {
       setGraph(loaded);
@@ -81,23 +100,6 @@ function ForgeCompleteContent() {
 
   useEffect(() => {
     if (!graph?.length) return;
-    if (revealed >= graph.length) return;
-    const timer = setTimeout(() => setRevealed((n) => n + 1), 280);
-    return () => clearTimeout(timer);
-  }, [graph, revealed]);
-
-  useEffect(() => {
-    if (revealed === 0) return;
-    if (!autoScrollRef.current) return;
-    const { scrollHeight, clientHeight } = document.documentElement;
-    if (scrollHeight <= clientHeight) return;
-    requestAnimationFrame(() => {
-      sentinelRef.current?.scrollIntoView({ behavior: "smooth" });
-    });
-  }, [revealed]);
-
-  useEffect(() => {
-    if (!graph?.length) return;
     if (resumeMintedRef.current) return;
     resumeMintedRef.current = true;
     let cancelled = false;
@@ -129,9 +131,11 @@ function ForgeCompleteContent() {
     };
   }, [graph, t]);
 
+  const nodes = useMemo(() => (graph ?? []).map(toMapNode), [graph]);
+
   if (!graphChecked) {
     return (
-      <main className="min-h-screen grid-dots p-8">
+      <main className="studio-page" data-width="text">
         <p className="text-text-secondary">{t("loadingTrail")}</p>
       </main>
     );
@@ -139,130 +143,107 @@ function ForgeCompleteContent() {
 
   if (!graph?.length) {
     return (
-      <main className="min-h-screen grid-dots p-8">
+      <main className="studio-page" data-width="text">
         <p className="text-text-secondary">{t("noGraph")}</p>
-        <Link href="/forge" className="mt-4 inline-block text-accent">
+        <Link href="/forge" className="mt-4 inline-block text-accent-ink">
           {t("backToForge")}
         </Link>
       </main>
     );
   }
 
-  const done = revealed >= graph.length;
-
   return (
-    <main
-      className="min-h-screen grid-dots px-4 py-10"
-      data-screen="forge-reveal"
-    >
-      <div className="mx-auto max-w-2xl">
-        <h1 className="text-3xl font-semibold text-text-primary">
-          {t("revealTitle")}
-        </h1>
-        <p className="mt-2 text-text-secondary">{t("revealLead")}</p>
-
-        <ol className="mt-10 space-y-4">
-          {graph.slice(0, revealed).map((node) => (
-            <li
-              key={node.node_id}
-              className="animate-[reveal_400ms_ease-out]"
-              style={{ animationFillMode: "backwards" }}
-            >
-              <div className="rounded-md border border-border bg-surface px-4 py-3">
-                <StreamReveal
-                  text={`${node.title ?? node.node_id} · ${node.status} · ${node.mastery_score}%`}
-                />
+    <main className="studio-page st-reveal" data-width="wide" data-screen="forge-reveal">
+      <PageHeading
+        eyebrow={t("revealEyebrow")}
+        title={t("revealTitle")}
+        lead={aim || t("revealLead")}
+        actions={
+          <ButtonLink href="/roadmap" data-testid="forge-to-roadmap">
+            {t("exploreTrail")}
+            <ArrowRight className="h-4 w-4" aria-hidden />
+          </ButtonLink>
+        }
+      />
+      <div className="st-map-grid">
+        <SkillMap
+          categories={[]}
+          nodes={nodes}
+          onSelectNode={(nodeId) => router.push(`/roadmap?${nodeQuery(nodeId).toString()}`)}
+        />
+        <aside
+          className="st-panel st-stack"
+          data-testid="forge-resume-copy"
+        >
+          <h2>{t("saveResume")}</h2>
+          <p className="text-sm text-text-secondary">{t("resumeHint")}</p>
+          {resumeUrl ? (
+            <div className="st-stack">
+              <div className="st-stack">
+                <code className="block truncate rounded bg-bg px-2 py-1 text-xs text-text-secondary">
+                  {resumeUrl}
+                </code>
+                <Button
+                  variant="ghost"
+                  data-testid="forge-resume-copy-btn"
+                  onClick={() => {
+                    void navigator.clipboard.writeText(resumeUrl).then(() => {
+                      setCopied(true);
+                    });
+                  }}
+                >
+                  {copied ? t("copied") : t("copyResume")}
+                </Button>
               </div>
-            </li>
-          ))}
-        </ol>
-        <div ref={sentinelRef} />
-
-        {done && (
-          <div className="mt-10 space-y-4">
-            <Link href="/roadmap">
-              <Button data-testid="forge-to-roadmap">
-                {t("exploreTrail")}
-              </Button>
-            </Link>
-
-            <div
-              className="rounded-md border border-border bg-surface px-4 py-3"
-              data-testid="forge-resume-copy"
-            >
-              <p className="text-sm font-medium text-text-primary">
-                {t("saveResume")}
-              </p>
-              <p className="mt-1 text-sm text-text-secondary">{t("resumeHint")}</p>
-              {resumeUrl ? (
-                <div className="mt-3 space-y-2">
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                    <code className="block flex-1 truncate rounded bg-bg px-2 py-1 text-xs text-text-secondary">
-                      {resumeUrl}
-                    </code>
-                    <Button
-                      variant="ghost"
-                      data-testid="forge-resume-copy-btn"
-                      onClick={() => {
-                        void navigator.clipboard.writeText(resumeUrl).then(() => {
-                          setCopied(true);
-                        });
-                      }}
+              {resumePublicId ? (
+                <div className="space-y-1">
+                  <Button
+                    variant="ghost"
+                    data-testid="forge-resume-email-btn"
+                    disabled={emailSendBusy || emailSent}
+                    onClick={() => {
+                      void (async () => {
+                        setEmailSendBusy(true);
+                        setEmailSendError(null);
+                        try {
+                          const res = await emailResumeLink(resumePublicId);
+                          setEmailSent(true);
+                          setResumeUrl(absoluteAppUrl(res.path));
+                        } catch (err) {
+                          setEmailSendError(
+                            err instanceof Error
+                              ? err.message
+                              : t("emailFailed"),
+                          );
+                        } finally {
+                          setEmailSendBusy(false);
+                        }
+                      })();
+                    }}
+                  >
+                    {emailSent
+                      ? t("emailSent")
+                      : emailSendBusy
+                        ? t("sending")
+                        : t("emailLink")}
+                  </Button>
+                  {emailSendError ? (
+                    <p
+                      className="text-sm text-danger"
+                      data-testid="forge-resume-email-error"
                     >
-                      {copied ? t("copied") : t("copyResume")}
-                    </Button>
-                  </div>
-                  {resumePublicId ? (
-                    <div className="space-y-1">
-                      <Button
-                        variant="ghost"
-                        data-testid="forge-resume-email-btn"
-                        disabled={emailSendBusy || emailSent}
-                        onClick={() => {
-                          void (async () => {
-                            setEmailSendBusy(true);
-                            setEmailSendError(null);
-                            try {
-                              const res = await emailResumeLink(resumePublicId);
-                              setEmailSent(true);
-                              setResumeUrl(absoluteAppUrl(res.path));
-                            } catch (err) {
-                              setEmailSendError(
-                                err instanceof Error
-                                  ? err.message
-                                  : t("emailFailed"),
-                              );
-                            } finally {
-                              setEmailSendBusy(false);
-                            }
-                          })();
-                        }}
-                      >
-                        {emailSent
-                          ? t("emailSent")
-                          : emailSendBusy
-                            ? t("sending")
-                            : t("emailLink")}
-                      </Button>
-                      {emailSendError ? (
-                        <p
-                          className="text-sm text-red-400"
-                          data-testid="forge-resume-email-error"
-                        >
-                          {emailSendError}
-                        </p>
-                      ) : null}
-                    </div>
+                      {emailSendError}
+                    </p>
                   ) : null}
                 </div>
-              ) : (
-                <p className="mt-2 text-sm text-text-secondary">
-                  {resumeError ?? t("preparingResume")}
-                </p>
-              )}
+              ) : null}
             </div>
-          </div>
-        )}
+          ) : (
+            <p className="mt-2 text-sm text-text-secondary">
+              {resumeError ?? t("preparingResume")}
+            </p>
+          )}
+        </aside>
       </div>
     </main>
   );

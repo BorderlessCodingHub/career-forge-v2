@@ -2,19 +2,26 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from collections.abc import Iterator
+from dataclasses import replace
+from datetime import UTC, datetime, time, timedelta
 
 import pytest
+from sqlalchemy import update
+from sqlalchemy.orm import Session
 
-from dataclasses import replace
-
+from career_forge.db.models.forge_artifact import ForgeArtifact
+from career_forge.db.models.user import User
+from career_forge.db.session import SessionLocal, engine
 from career_forge.services.continuity import (
     QUIET_STRETCH,
+    SendWindow,
     SpineNode,
     Stretch,
     continuity_message,
     is_due,
     next_node,
+    sweep_continuity_emails,
     try_send,
 )
 
@@ -27,6 +34,7 @@ def _stretch(**overrides: object) -> Stretch:
         accepted_presence_at=None,
         email="ana@example.com",
         has_roadmap=True,
+        reminders_allowed=True,
     )
     return replace(base, **overrides)  # type: ignore[arg-type]
 
@@ -98,6 +106,7 @@ def test_reviewed_locale_sends_the_portuguese_letter() -> None:
 
     assert subject == "Continue com Retrieval"
     assert "Retrieval é o próximo nó da sua trilha." in text
+    assert "/career-forge/privacy" in text
     assert url == "http://localhost:3300/career-forge/roadmap?from=continuity&node=retrieval"
 
 
@@ -135,6 +144,118 @@ class _Mailer:
         if self.fail:
             raise RuntimeError("rejected")
         self.sent.append((to_email, subject, text))
+
+
+def test_legacy_stretch_without_consent_never_sends() -> None:
+    stretch = Stretch(
+        presence_at=PRESENCE,
+        accepted_presence_at=None,
+        email="legacy@example.com",
+        has_roadmap=True,
+    )
+    mailer = _Mailer()
+
+    updated, accepted = try_send(
+        stretch, None, mailer, frontend_url="https://example.com/career-forge"
+    )
+
+    assert mailer.sent == []
+    assert accepted is False
+    assert updated == stretch
+    assert is_due(stretch, PRESENCE + QUIET_STRETCH) is False
+
+
+@pytest.fixture
+def sweep_session() -> Iterator[Session]:
+    # The sweep scans all users and commits per send. Keep its entire audience local.
+    with engine.connect() as connection:
+        connection.begin()
+        for table in ("users", "forge_artifacts", "user_skill_nodes"):
+            connection.exec_driver_sql(
+                f"CREATE TEMP TABLE {table} (LIKE {table} INCLUDING DEFAULTS "
+                "INCLUDING IDENTITY) ON COMMIT DROP"
+            )
+        with SessionLocal(
+            bind=connection, join_transaction_mode="create_savepoint", expire_on_commit=False
+        ) as session:
+            yield session
+
+
+def _quiet_user(name: str) -> User:
+    return User(
+        display_name=name,
+        email=f"{name}@example.com",
+        roadmap_presence_at=PRESENCE,
+        forge_artifacts=[ForgeArtifact(graph_run_id=name, title="Test", is_active=True)],
+    )
+
+
+def test_sweep_requires_consent_and_excludes_pending_deletion(sweep_session: Session) -> None:
+    legacy = _quiet_user("legacy")
+    deleted = _quiet_user("deleting")
+    deleted.study_reminders_consent_at = PRESENCE
+    deleted.deletion_requested_at = PRESENCE + timedelta(days=1)
+    allowed = _quiet_user("allowed")
+    allowed.study_reminders_consent_at = PRESENCE
+    sweep_session.add_all([legacy, deleted, allowed])
+    sweep_session.commit()
+    mailer = _Mailer()
+
+    sent = sweep_continuity_emails(
+        sweep_session,
+        now=PRESENCE + QUIET_STRETCH,
+        mailer=mailer,
+        frontend_url="https://example.com/career-forge",
+    )
+
+    assert sent == 1
+    assert [email for email, _, _ in mailer.sent] == ["allowed@example.com"]
+
+
+def test_sweep_respects_withdrawal_while_another_letter_is_sent(sweep_session: Session) -> None:
+    users = [_quiet_user("one"), _quiet_user("two")]
+    for user in users:
+        user.study_reminders_consent_at = PRESENCE
+    sweep_session.add_all(users)
+    sweep_session.commit()
+
+    class _WithdrawDuringSend(_Mailer):
+        def send_continuity(self, *, to_email: str, subject: str, text: str) -> None:
+            super().send_continuity(to_email=to_email, subject=subject, text=text)
+            # Change the remaining recipient's preference independently of the ORM cache.
+            sweep_session.connection().execute(
+                update(User).where(User.email != to_email).values(study_reminders_consent_at=None)
+            )
+
+    mailer = _WithdrawDuringSend()
+    sent = sweep_continuity_emails(
+        sweep_session,
+        now=PRESENCE + QUIET_STRETCH,
+        mailer=mailer,
+        frontend_url="https://example.com/career-forge",
+    )
+
+    assert sent == 1
+    assert len(mailer.sent) == 1
+
+
+def test_one_bad_record_does_not_stop_the_other_letters(sweep_session: Session) -> None:
+    users = [_quiet_user("broken"), _quiet_user("fine")]
+    for user in users:
+        user.study_reminders_consent_at = PRESENCE
+    users[0].reminder_days, users[0].reminder_timezone = [0], "Mars/Base"
+    users[0].reminder_time = PRESENCE.time()
+    sweep_session.add_all(users)
+    sweep_session.commit()
+    mailer = _Mailer()
+
+    sent = sweep_continuity_emails(
+        sweep_session, now=PRESENCE + QUIET_STRETCH, mailer=mailer,
+        frontend_url="https://example.com/career-forge",
+    )
+
+    assert sent == 1
+    assert [email for email, _, _ in mailer.sent] == ["fine@example.com"]
 
 
 def test_rejected_send_does_not_spend_the_stretch() -> None:
@@ -244,3 +365,50 @@ def test_try_send_refuses_a_stretch_that_is_not_due() -> None:
         )
 
     assert mailer.sent == []
+
+
+# 2026-10-08 is a Thursday, one week after PRESENCE.
+@pytest.mark.parametrize(
+    ("window", "now", "due"),
+    [
+        # 19:00 in São Paulo is 22:00 UTC.
+        (SendWindow((3,), time(19), "America/Sao_Paulo"), datetime(2026, 10, 8, 21, 59, tzinfo=UTC), False),
+        (SendWindow((3,), time(19), "America/Sao_Paulo"), datetime(2026, 10, 8, 22, 0, tzinfo=UTC), True),
+        # It is already Friday in UTC and still Thursday for her.
+        (SendWindow((3,), time(19), "America/Sao_Paulo"), datetime(2026, 10, 9, 2, 0, tzinfo=UTC), True),
+        (SendWindow((3,), time(19), "America/Sao_Paulo"), datetime(2026, 10, 9, 3, 0, tzinfo=UTC), False),
+        # Friday in Tokyo while it is Thursday in UTC.
+        (SendWindow((4,), time(6), "Asia/Tokyo"), datetime(2026, 10, 8, 21, 0, tzinfo=UTC), True),
+        (SendWindow((0, 2), time(8), "UTC"), datetime(2026, 10, 8, 12, 0, tzinfo=UTC), False),
+        # An hourly sweep passes at 23:00 and at midnight.
+        (SendWindow((3,), time(23, 30), "UTC"), datetime(2026, 10, 9, 0, 0, tzinfo=UTC), True),
+        (SendWindow((3,), time(23, 30), "UTC"), datetime(2026, 10, 9, 0, 30, tzinfo=UTC), False),
+    ],
+)
+def test_a_reminder_waits_for_the_day_and_time_she_chose(
+    window: SendWindow, now: datetime, due: bool
+) -> None:
+    assert is_due(_stretch(window=window), now) is due
+    assert is_due(_stretch(window=window, reminders_allowed=False), now) is False
+
+
+def test_the_sweep_sends_once_inside_her_window(sweep_session: Session) -> None:
+    user = _quiet_user("windowed")
+    user.study_reminders_consent_at = PRESENCE
+    user.reminder_days, user.reminder_time = [4], time(19)
+    user.reminder_timezone = "America/Sao_Paulo"
+    sweep_session.add(user)
+    sweep_session.commit()
+    mailer = _Mailer()
+    start = PRESENCE + QUIET_STRETCH
+
+    sent = [
+        hour
+        for hour in range(24 * 10)
+        if sweep_continuity_emails(
+            sweep_session, now=start + timedelta(hours=hour), mailer=mailer,
+            frontend_url="https://example.com/career-forge",
+        )
+    ]
+
+    assert [start + timedelta(hours=hour) for hour in sent] == [datetime(2026, 10, 9, 22, tzinfo=UTC)]

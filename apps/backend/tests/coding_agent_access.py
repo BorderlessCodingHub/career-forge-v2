@@ -112,3 +112,9 @@ def mcp_tool(
     if result.get("isError"):
         return ToolResult(200, result, response.text)
     return ToolResult(200, result["structuredContent"], response.text)
+
+
+def on_active(raw_client: TestClient, access_token: str) -> dict[str, object]:
+    """The Roadmap a tick is for: the one the agent has just read."""
+    read = mcp_tool(raw_client, access_token, "read_roadmap").json()
+    return {"roadmap_id": read.get("roadmap_id") or "none"}
