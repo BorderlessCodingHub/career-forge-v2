@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import AsyncIterator
+import weakref
+from collections.abc import AsyncIterator, Callable
 from typing import Any
 
 from career_forge.ai.factory import AgentFactory, get_agent_factory
@@ -33,6 +34,50 @@ from career_forge.schemas.stream_events import dump_stream_event
 from career_forge.services.cost_guard import CostGuard, get_cost_guard
 
 logger = logging.getLogger(__name__)
+
+
+class _ClosingRunStream:
+    """Yield executor events and persist the GraphRun when the visitor leaves.
+
+    ``async for`` does not close the iterator on cancel, and asyncio.run cancels
+    the scheduled ``aclose`` task. The finalizer writes the record if the stream
+    is dropped while still open.
+    """
+
+    def __init__(
+        self,
+        source: AsyncIterator[dict[str, Any]],
+        save: Callable[[], None],
+    ) -> None:
+        self._source = source
+        self._save = save
+        self._closed = False
+        self._abandon = weakref.finalize(self, save)
+
+    def __aiter__(self) -> _ClosingRunStream:
+        return self
+
+    async def __anext__(self) -> dict[str, Any]:
+        try:
+            return await self._source.__anext__()
+        except StopAsyncIteration:
+            await self.aclose()
+            raise
+        except BaseException:
+            await self.aclose()
+            raise
+
+    async def aclose(self) -> None:
+        if self._closed:
+            return
+        close = getattr(self._source, "aclose", None)
+        try:
+            if close is not None:
+                await close()
+        finally:
+            await off_loop(self._save)
+            self._closed = True
+            self._abandon.detach()
 
 
 class GraphExecutor:
@@ -109,7 +154,8 @@ class GraphExecutor:
             finally:
                 await off_loop(self._store.save, run)
 
-        return _generator()
+        store = self._store
+        return _ClosingRunStream(_generator(), lambda: store.save(run))
 
     async def _iter_normalized_events(
         self,

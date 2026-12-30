@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import aclosing
 from typing import Any
 
 import jwt
@@ -164,10 +165,11 @@ async def forge_stream(
 
     async def sse_body():
         graph_ready_event: dict[str, Any] | None = None
-        async for event in event_iter:
-            if isinstance(event, dict) and event.get("type") == "graph_ready":
-                graph_ready_event = event
-            yield format_sse(event)
+        async with aclosing(event_iter) as events:
+            async for event in events:
+                if isinstance(event, dict) and event.get("type") == "graph_ready":
+                    graph_ready_event = event
+                yield format_sse(event)
         goal_id = extract_goal_id(run.input if isinstance(run.input, dict) else None)
         artifact = await off_loop(
             persist_graph_ready,

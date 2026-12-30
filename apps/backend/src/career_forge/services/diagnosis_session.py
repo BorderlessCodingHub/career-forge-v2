@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import AsyncIterator
+from contextlib import aclosing
 from typing import Any, Protocol, runtime_checkable
 from uuid import UUID, uuid4
 
@@ -386,15 +387,16 @@ class DiagnosisSessionService:
         assert not isinstance(event_iter, GraphRunResult)
 
         async def _events() -> AsyncIterator[dict]:
-            async for event in event_iter:
-                if event.get("type") == "graph_complete":
-                    graph_output = event.get("output") or {}
-                    if isinstance(graph_output, dict) and "session" in graph_output:
-                        # A copy, because the run records the event itself.
-                        # Serialize only the public response, never graph state or stale notes.
-                        shown = await off_loop(self._keep_turn, session, graph_output)
-                        event = {**event, "output": shown.model_dump(mode="json")}
-                yield event
+            async with aclosing(event_iter) as events:
+                async for event in events:
+                    if event.get("type") == "graph_complete":
+                        graph_output = event.get("output") or {}
+                        if isinstance(graph_output, dict) and "session" in graph_output:
+                            # A copy, because the run records the event itself.
+                            # Serialize only the public response, never graph state or stale notes.
+                            shown = await off_loop(self._keep_turn, session, graph_output)
+                            event = {**event, "output": shown.model_dump(mode="json")}
+                    yield event
 
         async for line in events_to_sse(_events()):
             yield line
