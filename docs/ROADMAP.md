@@ -10,9 +10,9 @@ Classify work as **[P]** parallel · **[S]** sequential · **[B]** blocker. Para
 
 ---
 
-## In progress — Estúdio Borderless (not merged)
+## Done — Estúdio Borderless
 
-[LABS01-251](https://linear.app/borderless-coding/issue/LABS01-251) on branch `LABS01-251-estudio-privacy`, one PR for the whole issue. Scope: [ESTUDIO-BORDERLESS](./product/ESTUDIO-BORDERLESS.md). Decisions: [ADR-013 to ADR-018](./decisions/README.md) and [ADR-005](./decisions/ADR-005-identity-gate-product-entry.md) §7. State and what is left: [STATUS](./STATUS.md) § In progress.
+[LABS01-251](https://linear.app/borderless-coding/issue/LABS01-251) — PR #154 (`04e529e`), recorded 2026-12-29. Scope: [ESTUDIO-BORDERLESS](./product/ESTUDIO-BORDERLESS.md). Decisions: [ADR-013 to ADR-018](./decisions/README.md) and [ADR-005](./decisions/ADR-005-identity-gate-product-entry.md) §7. Alembic `042` through `049`. Recreate the backend and the frontend together. Production leftovers: [STATUS](./STATUS.md) § LABS01-251.
 
 ---
 
